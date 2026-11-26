@@ -305,10 +305,13 @@ document.addEventListener('change', (event) => {
 (() => {
   const canvas = document.getElementById('vm-history');
   if (!canvas) return;
-  const paintEmpty = (message) => {
+  const sizeCanvas = () => {
     const rect = canvas.getBoundingClientRect();
     canvas.width = Math.max(320, Math.floor(rect.width * devicePixelRatio));
     canvas.height = Math.floor(120 * devicePixelRatio);
+  };
+  const emptyState = (message) => {
+    sizeCanvas();
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#66758c';
@@ -319,11 +322,9 @@ document.addEventListener('change', (event) => {
   };
   fetch(canvas.dataset.url, {credentials:'same-origin', headers:{'Accept':'application/json'}}).then(r => r.ok ? r.json() : null).then(payload => {
     const samples = payload && payload.samples || [];
-    if (!samples.length) { paintEmpty('暂无 24 小时历史数据'); return; }
+    if (samples.length === 0) { emptyState('暂无 24 小时历史数据'); return; }
     const values = samples.map(sample => sample.MemoryPercent || 0);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(320, Math.floor(rect.width * devicePixelRatio));
-    canvas.height = Math.floor(120 * devicePixelRatio);
+    sizeCanvas();
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = '#2f80ed'; ctx.lineWidth = 2 * devicePixelRatio; ctx.beginPath();
@@ -333,7 +334,7 @@ document.addEventListener('change', (event) => {
       if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
-  }).catch(() => paintEmpty('历史数据暂时不可用'));
+  }).catch(() => { emptyState('历史数据暂时不可用'); });
 })();
 
 (() => {
