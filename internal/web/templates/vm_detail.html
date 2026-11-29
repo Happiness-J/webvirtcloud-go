@@ -161,6 +161,7 @@
     <div class="fold-body">
 <section class="panel">
   <div class="panel-head"><h2>固件与引导 <button type="button" class="help-tip" aria-label="说明" data-tip="这是虚拟机当前定义里实际生效的固件、安全启动、虚拟 TPM 和启动顺序。迁移或导出后先看这里，确认有没有变成 BIOS、丢掉安全启动或改了启动设备。这里只展示，不会修改固件。">?</button></h2><span class="pill muted">只读</span></div>
+  {{template "firmwaregap" .}}
   <table><tbody>
     <tr><th>固件</th><td>{{.Data.Boot.Firmware}}</td></tr>
     <tr><th>Secure Boot</th><td>{{.Data.Boot.SecureBoot}}</td></tr>
@@ -484,6 +485,9 @@
 {{end}}
 {{define "writethrough"}}  <h3>写穿透磁盘 <button type="button" class="help-tip" aria-label="说明" data-tip="缓存模式为写穿透时，每次写入都要落到宿主机后才返回。这里只列出这些磁盘，不改缓存。">?</button></h3>
   {{if .Data.WriteThrough}}<ul class="plain-list">{{range .Data.WriteThrough}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">没有缓存模式为写穿透的磁盘。</p>{{end}}
+{{end}}
+{{define "firmwaregap"}}  <h3>固件不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时 Linux 和 Windows 推荐 UEFI。这里只标出记录的系统推荐 UEFI、当前仍是 BIOS 的虚拟机，不改固件。">?</button></h3>
+  {{if .Data.FirmwareGap}}<p class="hint">{{.Data.FirmwareGap.OS}} 推荐 {{.Data.FirmwareGap.Recommend}}，当前仍是 {{.Data.FirmwareGap.Current}}。这里只对照，不改固件。</p>{{else}}<p class="hint">当前固件与记录的推荐一致，或没有可对照的系统。</p>{{end}}
 {{end}}
 {{define "diskbus"}}  <h3>总线不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="通用、Linux 和 BSD 推荐 virtio 数据盘。这里只对照当前总线和推荐值，不改总线。">?</button></h3>
   {{if .Data.DiskBus}}<ul class="plain-list">{{range .Data.DiskBus}}<li><code>{{.Target}}</code> <span class="muted">当前 {{.Bus}}，推荐 {{.Want}}</span></li>{{end}}</ul>{{else}}<p class="hint">数据盘总线与推荐的 virtio 一致。</p>{{end}}
