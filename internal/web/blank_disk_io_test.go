@@ -63,3 +63,60 @@ func TestVMDetailRendersBlankIODisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBlankWriteErrorDisksSkipOpticalAndExplicitPolicy(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu" error_policy="stop"/><source file="/images/db.qcow2"/><target dev="vdb"/></disk>
+		<disk type="block" device="DISK"><driver error_policy=" "/><source dev="/dev/sdb"/><target dev="vdc"/></disk>
+		<disk type="file" device="disk"><target dev="vdd"/></disk>
+		<disk type="file" device="disk"><driver error_policy="enospace"/><target dev="vde"/></disk>
+		<disk type="file" device="disk"><driver error_policy="report"/><source file="/images/fast.qcow2"/><target dev="vdf"/></disk>
+		<disk type="file" device="cdrom"><driver name="qemu"/><target dev="sda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu"/><target dev=""/></disk>
+	</devices></domain>`
+	got := blankWriteErrorDisks(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdc" || got[1].Source != "/dev/sdb" || got[2].Target != "vdd" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if blankWriteErrorDisks(`<domain><devices><disk device="disk"><driver error_policy="stop"/><target dev="vda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an explicit write-error policy was listed")
+	}
+	if blankWriteErrorDisks(`<domain><devices><disk device="cdrom"><target dev="sda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if blankWriteErrorDisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if blankWriteErrorDisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersBlankWriteErrorDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BlankDiskWriteError": []blankWriteErrorDisk{{Target: "vda", Source: "/images/web.qcow2"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskwerror", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘写错误策略留空", "vda", "/images/web.qcow2", "不改策略", "enospace"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskwerror", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已写明写错误策略") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}

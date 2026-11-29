@@ -13,6 +13,14 @@ type blankIODisk struct {
 	Source string
 }
 
+// blankWriteErrorDisk is a data disk whose driver write-error policy was left
+// empty. The list only names the target and never changes the policy. Optical
+// drives and disks with an explicit error_policy are not listed.
+type blankWriteErrorDisk struct {
+	Target string
+	Source string
+}
+
 // blankIODisks lists data disks whose driver io attribute is empty or missing.
 // A definition that cannot be parsed is not marked, so a lookup failure is not
 // shown as a blank IO mode. The result never changes the IO mode.
@@ -53,6 +61,51 @@ func blankIODisks(domainXML string) []blankIODisk {
 			source = disk.Source.Dev
 		}
 		out = append(out, blankIODisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
+
+// blankWriteErrorDisks lists data disks whose driver error_policy attribute is
+// empty or missing. A definition that cannot be parsed is not marked, so a
+// lookup failure is not shown as a blank write-error policy. The result never
+// changes the policy.
+func blankWriteErrorDisks(domainXML string) []blankWriteErrorDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					ErrorPolicy string `xml:"error_policy,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []blankWriteErrorDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" || strings.TrimSpace(disk.Driver.ErrorPolicy) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, blankWriteErrorDisk{Target: disk.Target.Dev, Source: source})
 	}
 	return out
 }

@@ -127,6 +127,7 @@
 {{template "idecdrom" .}}
 {{template "blankcdromcache" .}}
 {{template "blankdiskio" .}}
+{{template "blankdiskwerror" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -563,6 +564,9 @@
 {{end}}
 {{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
   {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "blankdiskwerror"}}  <h3>磁盘写错误策略留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写写错误策略。写入失败时是停住虚拟机、只在磁盘写满时停住，还是把错误交回客户机，要展开磁盘才知道。这里只标出，不改策略。">?</button></h3>
+  {{if .Data.BlankDiskWriteError}}<ul class="plain-list">{{range .Data.BlankDiskWriteError}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写写错误策略。建议写明 enospace：磁盘写满时暂停，其它写入错误仍报告给客户机。也可以用 stop 或 report。这里只标出，不改策略。</p>{{else}}<p class="hint">数据盘都已写明写错误策略，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "blankcdromcache"}}  <h3>光驱缓存没有写明 <button type="button" class="help-tip" aria-label="说明" data-tip="这些光驱没有填写缓存模式。安装镜像读取策略因此不明确。这里只标出，不改缓存，也不弹出。">?</button></h3>
   {{if .Data.BlankCDROMCache}}<ul class="plain-list">{{range .Data.BlankCDROMCache}}<li><code>{{.Target}}</code></li>{{end}}</ul><p class="hint">这些光驱没有填写缓存模式。这里只标出，不改缓存，也不弹出。</p>{{else}}<p class="hint">没有缓存模式留空的光驱，或这台虚拟机没有光驱。</p>{{end}}
