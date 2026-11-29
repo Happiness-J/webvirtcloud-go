@@ -130,6 +130,7 @@
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
+{{template "blankdiskcopyonread" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -575,6 +576,9 @@
 {{end}}
 {{define "blankdiskstartup"}}  <h3>磁盘没有启动策略 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写启动策略。磁盘文件暂时找不到时，是停住虚拟机、按必选盘处理，还是跳过这块盘继续启动，要读定义才知道。这里只标出，不改策略。">?</button></h3>
   {{if .Data.BlankDiskStartup}}<ul class="plain-list">{{range .Data.BlankDiskStartup}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写启动策略。留空时按必选盘处理：文件暂时找不到就停住，不启动。建议写明 requisite：文件缺失时等一小段再试，仍找不到再停住。可选盘用 optional，缺失时跳过这块盘继续启动。这里只标出，不改策略。</p>{{else}}<p class="hint">数据盘都已写明启动策略，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "blankdiskcopyonread"}}  <h3>没有打开读时复制 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写读时复制。从模板克隆出来的盘，读到还没分配的块时仍会落到后端镜像，详情里原先看不出。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.BlankDiskCopyOnRead}}<ul class="plain-list">{{range .Data.BlankDiskCopyOnRead}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写读时复制。建议在驱动上写明 copy_on_read=&quot;on&quot;：读未分配块时先复制到本盘。也可以写 off。这里只标出，不改磁盘。</p>{{else}}<p class="hint">数据盘都已写明读时复制，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "blankcdromcache"}}  <h3>光驱缓存没有写明 <button type="button" class="help-tip" aria-label="说明" data-tip="这些光驱没有填写缓存模式。安装镜像读取策略因此不明确。这里只标出，不改缓存，也不弹出。">?</button></h3>
   {{if .Data.BlankCDROMCache}}<ul class="plain-list">{{range .Data.BlankCDROMCache}}<li><code>{{.Target}}</code></li>{{end}}</ul><p class="hint">这些光驱没有填写缓存模式。这里只标出，不改缓存，也不弹出。</p>{{else}}<p class="hint">没有缓存模式留空的光驱，或这台虚拟机没有光驱。</p>{{end}}

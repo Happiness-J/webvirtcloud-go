@@ -223,3 +223,56 @@ func blankStartupDisks(domainXML string) []blankStartupDisk {
 	}
 	return out
 }
+
+// blankCopyOnReadDisk is a data disk whose copy-on-read mode was left empty.
+// The list only names the target and never changes the disk. Optical drives
+// and disks with an explicit copy_on_read are not listed.
+type blankCopyOnReadDisk struct {
+	Target string
+	Source string
+}
+
+// blankCopyOnReadDisks lists data disks whose driver copy_on_read attribute is
+// empty or missing. A definition that cannot be parsed is not marked, so a
+// lookup failure is not shown as a blank copy-on-read mode. The result never
+// changes the disk.
+func blankCopyOnReadDisks(domainXML string) []blankCopyOnReadDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					CopyOnRead string `xml:"copy_on_read,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []blankCopyOnReadDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" || strings.TrimSpace(disk.Driver.CopyOnRead) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, blankCopyOnReadDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
