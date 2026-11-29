@@ -329,6 +329,7 @@
 <section class="panel">
   <h2>NUMA 与 CPU 亲和性<button type="button" class="help-tip" aria-label="说明" data-tip="先看宿主机有哪些 NUMA 节点和 CPU，再决定绑定范围。这里的拓扑只读展示；提交后仍由现有任务校验执行。">?</button></h2>
   <p class="hint">用来让性能敏感的虚拟机靠近同一组内存和 CPU。当前宿主机节点：{{.Data.Topology.Nodes}}。CPU 范围：{{.Data.Topology.CPUs}}。绑定会在下次启动时生效，不会立即迁移正在运行的 vCPU。</p>
+{{template "nonuma" .}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="numa-bind"><input name="snapshot" placeholder="节点，例如 {{.Data.Topology.Nodes}}" required><button class="btn">绑定 NUMA</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="cpu-pin"><input name="snapshot" placeholder="CPU 集合，例如 {{.Data.Topology.CPUs}}" required><button class="btn">设置 vCPU 亲和性</button></form><h2>CPU 与内存调优</h2>
   <p class="hint">“在线并持久化”会同时更新运行态和下次启动配置，仅适用于运行中或已挂起的虚拟机；增大 vCPU 前需确认当前最大 vCPU 上限。资源变更不会自动修改 guest 内应用配置。</p>
   <div class="grid two compact">
@@ -476,6 +477,9 @@
 {{if eq .User.Role "admin"}}
 {{if .Data.Detail.XML}}<section class="panel"><div class="panel-head"><h2>虚拟机 XML</h2><a href="/hosts/{{.Data.Host.ID}}/command">高级命令中心</a></div><details><summary>展开 XML</summary><pre class="output xml">{{.Data.Detail.XML}}</pre></details></section>{{end}}
 {{end}}
+{{end}}
+{{define "nonuma"}}  <h3>没有 NUMA 绑定 <button type="button" class="help-tip" aria-label="说明" data-tip="多节点宿主机上，没有绑 NUMA 的运行中虚拟机可能跨节点访问内存。这里只标出还没有节点绑定的虚拟机，不绑定，也不迁移。">?</button></h3>
+  {{if .Data.NoNUMA}}<p class="hint">这台宿主机有多个 NUMA 节点，虚拟机正在运行，但没有绑到 NUMA 节点。这里只提示，不绑定，也不迁移。</p>{{else}}<p class="hint">已有 NUMA 绑定，或宿主机只有一个节点，或虚拟机没有在运行。</p>{{end}}
 {{end}}
 {{define "noiothread"}}  <h3>没有 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="两块及以上数据盘共用默认 IO 线程时，一块盘的等待会拖住另一块。这里只标出还没有单独 IO 线程的虚拟机，不添加线程。">?</button></h3>
   {{if .Data.NoIOThread}}<p class="hint">这台虚拟机有两块及以上数据盘，但没有单独 IO 线程。</p>{{else}}<p class="hint">已有单独 IO 线程，或数据盘不到两块。</p>{{end}}

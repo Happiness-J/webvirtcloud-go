@@ -399,7 +399,7 @@ func (s *Server) hostVMsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	groups := s.loadVMGroups(r.Context(), []store.Host{host})
 	groups = s.filterDesktopGroups(r, groups)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "hosts", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "Exposed": s.exposedConsoles(r, groups)}})
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "hosts", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "Exposed": s.exposedConsoles(r, groups)}})
 }
 
 func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
@@ -410,7 +410,7 @@ func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	groups := s.loadVMGroups(r.Context(), hosts)
 	groups = s.filterDesktopGroups(r, groups)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
 }
 
 func (s *Server) exposedConsoles(r *http.Request, groups []vmGroup) map[string]bool {
@@ -462,6 +462,32 @@ func (s *Server) deepSnapshots(r *http.Request, groups []vmGroup) []deepSnapshot
 			snapshots[domain.Name] = items
 		}
 		out = append(out, deepSnapshotChains(group.Host.ID, group.Host.Name, group.Domains, snapshots)...)
+	}
+	return out
+}
+
+func (s *Server) unboundNUMAs(r *http.Request, groups []vmGroup) map[string]bool {
+	out := map[string]bool{}
+	for _, group := range groups {
+		if group.Err != "" {
+			continue
+		}
+		capabilities, err := s.libvirt.Capabilities(r.Context(), group.Host.ID)
+		if err != nil || numaCellCount(capabilities) < 2 {
+			continue
+		}
+		for _, domain := range group.Domains {
+			if domain.State != "running" {
+				continue
+			}
+			xmlText, err := s.libvirt.DomainXML(r.Context(), group.Host.ID, domain.Name)
+			if err != nil {
+				continue
+			}
+			if unboundNUMA(domain.State, xmlText, capabilities) {
+				out[group.Host.ID+"/"+domain.Name] = true
+			}
+		}
 	}
 	return out
 }
@@ -772,7 +798,9 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 		vmTags = map[string][]string{}
 	}
 	topology := hostTopology{}
+	capabilitiesXML := ""
 	if capabilities, capErr := s.libvirt.Capabilities(r.Context(), host.ID); capErr == nil {
+		capabilitiesXML = capabilities
 		topology = parseHostTopology(capabilities)
 	}
 	schedules, schedErr := s.db.ListVMSchedules(r.Context(), host.ID, vmName)
@@ -789,7 +817,7 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 	}
 	page := pageData{Title: vmName, Nav: "vms", Data: map[string]any{
 		"Drills": drills, "Schedules": schedules,
-		"Host": host, "VM": vmName, "Detail": detail, "WriteThrough": writeThroughDisks(detail.XML), "UntunedDisks": untunedDisks(detail.XML), "NoIOThread": noDedicatedIOThread(detail.XML), "DiskBus": diskBusMismatches(detail.XML), "MigrationCheck": s.migrationPrecheck(r, host.ID, detail.BlockList), "BackupChainReady": backupChainReady(detail.Backups), "BackupReport": buildBackupReport(detail.Backups, drills, store.BackupPolicy{}), "InfoRows": infoRows, "Actions": actions, "Balloon": balloon,
+		"Host": host, "VM": vmName, "Detail": detail, "WriteThrough": writeThroughDisks(detail.XML), "UntunedDisks": untunedDisks(detail.XML), "NoIOThread": noDedicatedIOThread(detail.XML), "NoNUMA": unboundNUMA(detail.Domain.State, detail.XML, capabilitiesXML), "DiskBus": diskBusMismatches(detail.XML), "MigrationCheck": s.migrationPrecheck(r, host.ID, detail.BlockList), "BackupChainReady": backupChainReady(detail.Backups), "BackupReport": buildBackupReport(detail.Backups, drills, store.BackupPolicy{}), "InfoRows": infoRows, "Actions": actions, "Balloon": balloon,
 		"ConsoleWarnings": consoleWarnings, "ConsoleAllowed": consoleAllowed,
 		"ScreenshotAllowed": consoleAllowed && consoleAvailable(detail.Domain.State),
 		"RemovableTargets":  removableDiskTargets(detail.BlockList),
