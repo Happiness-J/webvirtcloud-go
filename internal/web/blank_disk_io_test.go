@@ -291,3 +291,59 @@ func TestVMDetailRendersBlankCopyOnReadDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestSingleQueueVirtioDisksSkipMultiQueueAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver name="qemu" queues="1"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver queues="4"/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver queues="2"/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver queues="1"/><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><driver queues="1"/><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver queues="1"/><target dev="" bus="virtio"/></disk>
+	</devices></domain>`
+	got := singleQueueVirtioDisks(xmlText)
+	if len(got) != 2 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[0].Queues != 1 || got[1].Target != "vdb" || got[1].Source != "/images/db.qcow2" || got[1].Queues != 1 {
+		t.Fatalf("disks = %+v", got)
+	}
+	if singleQueueVirtioDisks(`<domain><devices><disk device="disk"><driver queues="2"/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a multi-queue virtio disk was listed")
+	}
+	if singleQueueVirtioDisks(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if singleQueueVirtioDisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if singleQueueVirtioDisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersSingleQueueVirtioDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"SingleQueueDisks": []singleQueueVirtioDisk{{Target: "vda", Source: "/images/web.qcow2", Queues: 1}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "singlequeuedisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘控制器仍是单队列", "vda", "/images/web.qcow2", "1 队列", "不改队列", "queues"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "singlequeuedisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都至少有 2 个队列") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}

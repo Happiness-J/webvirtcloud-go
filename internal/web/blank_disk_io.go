@@ -276,3 +276,69 @@ func blankCopyOnReadDisks(domainXML string) []blankCopyOnReadDisk {
 	}
 	return out
 }
+
+// singleQueueVirtioDisk is a virtio data disk whose driver queues are below
+// two. Libvirt treats a missing queues attribute as one queue. The notice
+// never changes the queue count. Optical drives and non-virtio disks are not
+// listed.
+type singleQueueVirtioDisk struct {
+	Target string
+	Source string
+	Queues int
+}
+
+// singleQueueVirtioDisks lists virtio data disks whose driver queues are
+// missing or below two. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as a single queue. The result never changes
+// the disk.
+func singleQueueVirtioDisks(domainXML string) []singleQueueVirtioDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					Queues int `xml:"queues,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []singleQueueVirtioDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		queues := disk.Driver.Queues
+		if queues <= 0 {
+			queues = 1
+		}
+		if queues >= 2 {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, singleQueueVirtioDisk{Target: disk.Target.Dev, Source: source, Queues: queues})
+	}
+	return out
+}
