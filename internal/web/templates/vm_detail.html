@@ -499,6 +499,7 @@
     {{if .Data.Detail.Addresses}}<table><thead><tr><th>接口</th><th>协议</th><th>地址</th><th>来源</th></tr></thead><tbody>{{range .Data.Detail.Addresses}}<tr><td>{{.Interface}}</td><td>{{.Protocol}}</td><td><code>{{.Address}}/{{.Prefix}}</code></td><td>{{.Source}}</td></tr>{{end}}</tbody></table>
     {{else}}<p class="empty">尚未获得客户机 IP。Windows 和 Linux 安装并启动 QEMU Guest Agent 后可直接读取；没有 agent 时会尝试 libvirt DHCP 租约。</p>{{end}}
     <h2>块设备</h2><pre class="output">{{.Data.Detail.BlockDevs}}</pre>{{template "singlequeuenics" .}}
+{{template "openoffloadnics" .}}
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
@@ -569,6 +570,9 @@
 {{end}}
 {{define "singlequeuenics"}}  <h3>单队列 virtio <button type="button" class="help-tip" aria-label="说明" data-tip="队列数平时要展开单台性能设置才看得到。virtio 网卡没写队列，或队列数小于 2，在多 vCPU 上容易打满一个队列。这里只列出，不改队列。">?</button></h3>
   {{if .Data.SingleQueueNICs}}<ul class="plain-list">{{range .Data.SingleQueueNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Queues}} 队列</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡的队列数小于 2。多 vCPU 时流量容易挤在一个队列里。这里只提示，不改队列。</p>{{else}}<p class="hint">virtio 网卡都至少有 2 个队列，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "openoffloadnics"}}  <h3>没有关闭卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="卸载平时要展开单台网卡才看得到。virtio 网卡的 host 或 guest 没有写成 off 时，校验和与分段仍由宿主机或客户机代做。这里只列出，不改卸载。">?</button></h3>
+  {{if .Data.OpenOffloadNICs}}<ul class="plain-list">{{range .Data.OpenOffloadNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Label}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有关闭 host 或 guest 卸载。留空时按仍开启处理。这里只标出，不改卸载。</p>{{else}}<p class="hint">virtio 网卡都已关闭 host 和 guest 卸载，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
   {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
