@@ -123,6 +123,7 @@
 {{template "discardoff" .}}
 {{template "noiothread" .}}
 {{template "diskbus" .}}
+{{template "emulatednics" .}}
   <h2>磁盘容量</h2>
   {{if .Data.Detail.BlockList}}<table><thead><tr><th>类型</th><th>用途</th><th>目标</th><th>容量</th><th>源</th></tr></thead><tbody>{{range .Data.Detail.BlockList}}<tr><td>{{.Type}}</td><td>{{.Device}}</td><td><code>{{.Target}}</code></td><td>{{if .CapacityBytes}}{{bytes .CapacityBytes}}{{else}}<span class="muted">未知</span>{{end}}</td><td><code>{{.Source}}</code></td></tr>{{end}}</tbody></table>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/disk-resize" class="inline-form">
@@ -496,6 +497,9 @@
 {{end}}
 {{define "firmwaregap"}}  <h3>固件不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时 Linux 和 Windows 推荐 UEFI。这里只标出记录的系统推荐 UEFI、当前仍是 BIOS 的虚拟机，不改固件。">?</button></h3>
   {{if .Data.FirmwareGap}}<p class="hint">{{.Data.FirmwareGap.OS}} 推荐 {{.Data.FirmwareGap.Recommend}}，当前仍是 {{.Data.FirmwareGap.Current}}。这里只对照，不改固件。</p>{{else}}<p class="hint">当前固件与记录的推荐一致，或没有可对照的系统。</p>{{end}}
+{{end}}
+{{define "emulatednics"}}  <h3>模拟网卡 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时通用、Linux 和 BSD 推荐 virtio 网卡。这里只标出仍使用 e1000、rtl8139 等模拟型号的网卡，不改型号。">?</button></h3>
+  {{if .Data.EmulatedNICs}}<ul class="plain-list">{{range .Data.EmulatedNICs}}<li><code>{{.Model}}</code>{{if .MAC}} <span class="muted">{{.MAC}}</span>{{end}} <span class="muted">推荐 virtio</span></li>{{end}}</ul><p class="hint">这些网卡仍是模拟型号。这里只对照，不改型号。</p>{{else}}<p class="hint">网卡型号与推荐的 virtio 一致，或这台虚拟机没有模拟网卡。</p>{{end}}
 {{end}}
 {{define "diskbus"}}  <h3>总线不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="通用、Linux 和 BSD 推荐 virtio 数据盘。这里只对照当前总线和推荐值，不改总线。">?</button></h3>
   {{if .Data.DiskBus}}<ul class="plain-list">{{range .Data.DiskBus}}<li><code>{{.Target}}</code> <span class="muted">当前 {{.Bus}}，推荐 {{.Want}}</span></li>{{end}}</ul>{{else}}<p class="hint">数据盘总线与推荐的 virtio 一致。</p>{{end}}
