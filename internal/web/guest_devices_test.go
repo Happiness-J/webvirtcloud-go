@@ -6,8 +6,8 @@ import (
 )
 
 func TestGuestDevices(t *testing.T) {
-	state := parseGuestDevices(`<domain><devices><rng model="virtio"></rng><watchdog model="i6300esb" action="shutdown"/></devices></domain>`)
-	if !state.RNG || state.Watchdog != "shutdown" {
+	state := parseGuestDevices(`<domain><devices><rng model="virtio"></rng><watchdog model="i6300esb" action="shutdown"/><panic model="isa"/></devices></domain>`)
+	if !state.RNG || !state.Panic || state.Watchdog != "shutdown" {
 		t.Fatalf("state=%#v", state)
 	}
 	args, err := rngArgs("web-01", true)
