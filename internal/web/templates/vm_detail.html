@@ -125,6 +125,7 @@
 {{template "noiothread" .}}
 {{template "diskbus" .}}
 {{template "emulatednics" .}}
+{{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
   {{if .Data.Detail.BlockList}}<table><thead><tr><th>类型</th><th>用途</th><th>目标</th><th>容量</th><th>源</th></tr></thead><tbody>{{range .Data.Detail.BlockList}}<tr><td>{{.Type}}</td><td>{{.Device}}</td><td><code>{{.Target}}</code></td><td>{{if .CapacityBytes}}{{bytes .CapacityBytes}}{{else}}<span class="muted">未知</span>{{end}}</td><td><code>{{.Source}}</code></td></tr>{{end}}</tbody></table>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/disk-resize" class="inline-form">
@@ -537,6 +538,9 @@
 {{end}}
 {{define "missingtablet"}}  <h3>没有指针平板 <button type="button" class="help-tip" aria-label="说明" data-tip="只有 PS/2 鼠标时，网页控制台里的指针和点击容易对不齐。USB 平板会把指针位置直接交给客户机。这里只对照，不添加设备。">?</button></h3>
   {{if .Data.MissingTablet}}<p class="hint">当前没有 USB 平板指针{{if .Data.MissingTablet.Bus}}，可见的是 <code>{{.Data.MissingTablet.Type}}</code> / <code>{{.Data.MissingTablet.Bus}}</code>{{end}}。网页控制台里指针和点击容易对不齐。这里只对照，不添加设备。</p>{{else}}<p class="hint">已有 USB 平板指针，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "unsetmtu"}}  <h3>没有设置 MTU <button type="button" class="help-tip" aria-label="说明" data-tip="MTU 平时要进单台网卡设置才看得到。没填写时，和宿主机或虚拟网络不一致，大包会被丢掉。这里只列出，不改 MTU。">?</button></h3>
+  {{if .Data.UnsetMTUNICs}}<ul class="plain-list">{{range .Data.UnsetMTUNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 MTU。和宿主机或虚拟网络不一致时，大包会被丢掉。这里只列出，不改 MTU。</p>{{else}}<p class="hint">网卡都已填写 MTU，或这台虚拟机没有网卡。</p>{{end}}
 {{end}}
 {{define "emulatednics"}}  <h3>模拟网卡 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时通用、Linux 和 BSD 推荐 virtio 网卡。这里只标出仍使用 e1000、rtl8139 等模拟型号的网卡，不改型号。">?</button></h3>
   {{if .Data.EmulatedNICs}}<ul class="plain-list">{{range .Data.EmulatedNICs}}<li><code>{{.Model}}</code>{{if .MAC}} <span class="muted">{{.MAC}}</span>{{end}} <span class="muted">推荐 virtio</span></li>{{end}}</ul><p class="hint">这些网卡仍是模拟型号。这里只对照，不改型号。</p>{{else}}<p class="hint">网卡型号与推荐的 virtio 一致，或这台虚拟机没有模拟网卡。</p>{{end}}
