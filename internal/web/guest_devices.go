@@ -9,6 +9,7 @@ import (
 
 type guestDeviceState struct {
 	RNG      bool
+	Panic    bool
 	Watchdog string
 }
 
@@ -26,12 +27,13 @@ func parseGuestDeviceState(xmlText string) (guestDeviceState, bool) {
 			Watchdogs []struct {
 				Action string `xml:"action,attr"`
 			} `xml:"watchdog"`
+			Panics []struct{} `xml:"panic"`
 		} `xml:"devices"`
 	}
 	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
 		return guestDeviceState{}, false
 	}
-	state := guestDeviceState{RNG: len(parsed.Devices.RNGs) > 0}
+	state := guestDeviceState{RNG: len(parsed.Devices.RNGs) > 0, Panic: len(parsed.Devices.Panics) > 0}
 	if len(parsed.Devices.Watchdogs) > 0 {
 		state.Watchdog = parsed.Devices.Watchdogs[0].Action
 		if state.Watchdog == "" {
