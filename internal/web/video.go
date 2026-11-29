@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 type videoDevice struct {
@@ -66,4 +67,21 @@ func videoVRAM(value string) int {
 		return 64
 	}
 	return number
+}
+
+// emulatedVideo is a graphics adapter that is not virtio. The notice only
+// compares the configured model and never changes it. A missing video device
+// is not listed.
+type emulatedVideo struct {
+	Model string
+	VRAM  int
+}
+
+func emulatedVideoModel(xmlText string) *emulatedVideo {
+	device := parseVideo(xmlText)
+	model := strings.ToLower(strings.TrimSpace(device.Model))
+	if model == "" || model == "virtio" {
+		return nil
+	}
+	return &emulatedVideo{Model: model, VRAM: device.VRAM}
 }
