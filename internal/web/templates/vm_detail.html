@@ -473,6 +473,7 @@
   <section class="panel"><h2>客户机代理 <span class="status-pills">{{if .Data.Detail.AgentOnline}}<span class="pill ok">代理在线</span>{{else}}<span class="pill bad">代理离线</span>{{end}}</span><button type="button" class="help-tip" aria-label="说明" data-tip="通过虚拟机内的 QEMU Guest Agent 读取真实主机名、IP 和磁盘。代理在线表示这次打开页面时探活成功，代理离线表示探活没有成功。冻结文件系统只用于备份或快照前让客户机短暂停止写入，不会在客户机里执行任意命令。">?</button></h2>
 <p class="hint">用来确认客户机真实身份和地址，或在备份前暂停写入。客户机必须已安装并运行 qemu-guest-agent。冻结后请及时解冻；这里不提供任意命令执行。</p>
 <p class="hint">{{if .Data.Detail.AgentOnline}}这次打开页面时，客户机代理已响应。{{else}}这次打开页面时，客户机代理没有响应。Windows 安装 QEMU Guest Agent，Linux 安装并启动 qemu-guest-agent。{{end}}</p>
+{{template "missingserial" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -513,6 +514,9 @@
   {{if .Data.EmulatedVideo}}<p class="hint">当前显卡是 <code>{{.Data.EmulatedVideo.Model}}</code>{{if gt .Data.EmulatedVideo.VRAM 0}}，显存 {{.Data.EmulatedVideo.VRAM}} MiB{{end}}，不是 virtio。这里只对照，不改显卡。</p>{{else}}<p class="hint">当前显卡是 virtio，或这台虚拟机没有显卡。</p>{{end}}
 {{end}}
 
+{{define "missingserial"}}  <h3>没有 virtio 串口通道 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机代理依赖 virtio-serial 通道。没有通道时，列表上的“没有代理”分不清是没装代理还是没通道。这里只对照，不添加通道。">?</button></h3>
+  {{if .Data.MissingSerial}}<p class="hint">当前没有 virtio 串口通道。客户机代理即使已安装也无法连上宿主机，列表上的“没有代理”这时看不出是没装还是没通道。这里只对照，不添加通道。</p>{{else}}<p class="hint">已有 virtio 串口通道，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "clockoffset"}}  <h3>时钟没有使用 UTC <button type="button" class="help-tip" aria-label="说明" data-tip="Linux 推荐把客户机时钟偏移设为 UTC，避免和宿主机夏令时或本地时区对不齐。这里只标出偏移不是 UTC 的虚拟机，不改时钟。">?</button></h3>
   {{if .Data.ClockOffset}}<p class="hint">当前时钟偏移是 <code>{{.Data.ClockOffset.Offset}}</code>，不是 UTC。Linux 客户机的系统时间可能和宿主机对不齐。这里只对照，不改时钟。</p>{{else}}<p class="hint">时钟偏移已是 UTC，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
