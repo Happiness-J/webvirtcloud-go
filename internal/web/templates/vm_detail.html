@@ -128,6 +128,7 @@
 {{template "blankcdromcache" .}}
 {{template "blankdiskio" .}}
 {{template "blankdiskwerror" .}}
+{{template "blankdiskzeroes" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -567,6 +568,9 @@
 {{end}}
 {{define "blankdiskwerror"}}  <h3>磁盘写错误策略留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写写错误策略。写入失败时是停住虚拟机、只在磁盘写满时停住，还是把错误交回客户机，要展开磁盘才知道。这里只标出，不改策略。">?</button></h3>
   {{if .Data.BlankDiskWriteError}}<ul class="plain-list">{{range .Data.BlankDiskWriteError}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写写错误策略。建议写明 enospace：磁盘写满时暂停，其它写入错误仍报告给客户机。也可以用 stop 或 report。这里只标出，不改策略。</p>{{else}}<p class="hint">数据盘都已写明写错误策略，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "blankdiskzeroes"}}  <h3>没有零块检测 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写零块检测。留空时客户机写入的整块零不会被收成稀疏洞，磁盘文件会按实际写入变大。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.BlankDiskZeroes}}<ul class="plain-list">{{range .Data.BlankDiskZeroes}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写零块检测。建议写明 unmap：识别到的零块按洞处理，并配合丢弃。也可以用 on 或 off。这里只标出，不改磁盘。</p>{{else}}<p class="hint">数据盘都已写明零块检测，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "blankcdromcache"}}  <h3>光驱缓存没有写明 <button type="button" class="help-tip" aria-label="说明" data-tip="这些光驱没有填写缓存模式。安装镜像读取策略因此不明确。这里只标出，不改缓存，也不弹出。">?</button></h3>
   {{if .Data.BlankCDROMCache}}<ul class="plain-list">{{range .Data.BlankCDROMCache}}<li><code>{{.Target}}</code></li>{{end}}</ul><p class="hint">这些光驱没有填写缓存模式。这里只标出，不改缓存，也不弹出。</p>{{else}}<p class="hint">没有缓存模式留空的光驱，或这台虚拟机没有光驱。</p>{{end}}

@@ -120,3 +120,60 @@ func TestVMDetailRendersBlankWriteErrorDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBlankZeroesDisksSkipOpticalAndExplicitMode(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu" detect_zeroes="unmap"/><source file="/images/db.qcow2"/><target dev="vdb"/></disk>
+		<disk type="block" device="DISK"><driver detect_zeroes=" "/><source dev="/dev/sdb"/><target dev="vdc"/></disk>
+		<disk type="file" device="disk"><target dev="vdd"/></disk>
+		<disk type="file" device="disk"><driver detect_zeroes="on"/><target dev="vde"/></disk>
+		<disk type="file" device="disk"><driver detect_zeroes="off"/><source file="/images/fast.qcow2"/><target dev="vdf"/></disk>
+		<disk type="file" device="cdrom"><driver name="qemu"/><target dev="sda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu"/><target dev=""/></disk>
+	</devices></domain>`
+	got := blankZeroesDisks(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdc" || got[1].Source != "/dev/sdb" || got[2].Target != "vdd" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if blankZeroesDisks(`<domain><devices><disk device="disk"><driver detect_zeroes="unmap"/><target dev="vda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an explicit zero-detection mode was listed")
+	}
+	if blankZeroesDisks(`<domain><devices><disk device="cdrom"><target dev="sda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if blankZeroesDisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if blankZeroesDisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersBlankZeroesDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BlankDiskZeroes": []blankZeroesDisk{{Target: "vda", Source: "/images/web.qcow2"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskzeroes", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"没有零块检测", "vda", "/images/web.qcow2", "不改磁盘", "unmap"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskzeroes", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已写明零块检测") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
