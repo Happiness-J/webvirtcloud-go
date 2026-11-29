@@ -92,6 +92,9 @@ type DomainDetail struct {
 	MemoryStats string
 	Events      string
 	GuestAgent  string
+	// AgentOnline is true only when the guest-agent probe succeeded.
+	// A failed probe stays false even if the command returned text.
+	AgentOnline bool
 	Backups     []Backup
 	// PowerRequest reports a pending guest ACPI shutdown or reboot request.
 	// An empty value means libvirt currently reports no pending request.

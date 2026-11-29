@@ -458,9 +458,9 @@
 {{end}}
 <div class="grid two">
   <section class="panel"><h2>摘要</h2><dl class="kv">{{range .Data.InfoRows}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl></section>
-  <section class="panel"><h2>客户机代理<button type="button" class="help-tip" aria-label="说明" data-tip="通过虚拟机内的 QEMU Guest Agent 读取真实主机名、IP 和磁盘。冻结文件系统只用于备份或快照前让客户机短暂停止写入，不会在客户机里执行任意命令。">?</button></h2>
+  <section class="panel"><h2>客户机代理 <span class="status-pills">{{if .Data.Detail.AgentOnline}}<span class="pill ok">代理在线</span>{{else}}<span class="pill bad">代理离线</span>{{end}}</span><button type="button" class="help-tip" aria-label="说明" data-tip="通过虚拟机内的 QEMU Guest Agent 读取真实主机名、IP 和磁盘。代理在线表示这次打开页面时探活成功，代理离线表示探活没有成功。冻结文件系统只用于备份或快照前让客户机短暂停止写入，不会在客户机里执行任意命令。">?</button></h2>
 <p class="hint">用来确认客户机真实身份和地址，或在备份前暂停写入。客户机必须已安装并运行 qemu-guest-agent。冻结后请及时解冻；这里不提供任意命令执行。</p>
-<p class="hint">{{if .Data.Detail.GuestAgent}}代理在线。{{else}}代理未响应。Windows 安装 QEMU Guest Agent，Linux 安装并启动 qemu-guest-agent。{{end}}</p>
+<p class="hint">{{if .Data.Detail.AgentOnline}}这次打开页面时，客户机代理已响应。{{else}}这次打开页面时，客户机代理没有响应。Windows 安装 QEMU Guest Agent，Linux 安装并启动 qemu-guest-agent。{{end}}</p>
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
