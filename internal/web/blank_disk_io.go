@@ -162,3 +162,64 @@ func blankZeroesDisks(domainXML string) []blankZeroesDisk {
 	}
 	return out
 }
+
+// blankStartupDisk is a data disk whose startup policy was left empty.
+// The list only names the target and never changes the policy. Optical
+// drives and disks with an explicit startupPolicy are not listed.
+type blankStartupDisk struct {
+	Target string
+	Source string
+}
+
+// blankStartupDisks lists data disks whose startupPolicy attribute is empty
+// or missing. A definition that cannot be parsed is not marked, so a lookup
+// failure is not shown as a blank startup policy. The result never changes
+// the policy.
+func blankStartupDisks(domainXML string) []blankStartupDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					StartupPolicy string `xml:"startupPolicy,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File          string `xml:"file,attr"`
+					Dev           string `xml:"dev,attr"`
+					StartupPolicy string `xml:"startupPolicy,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []blankStartupDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		policy := strings.TrimSpace(disk.Source.StartupPolicy)
+		if policy == "" {
+			policy = strings.TrimSpace(disk.Driver.StartupPolicy)
+		}
+		if policy != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, blankStartupDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}

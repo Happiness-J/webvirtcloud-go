@@ -129,6 +129,7 @@
 {{template "blankdiskio" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
+{{template "blankdiskstartup" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -571,6 +572,9 @@
 {{end}}
 {{define "blankdiskzeroes"}}  <h3>没有零块检测 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写零块检测。留空时客户机写入的整块零不会被收成稀疏洞，磁盘文件会按实际写入变大。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.BlankDiskZeroes}}<ul class="plain-list">{{range .Data.BlankDiskZeroes}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写零块检测。建议写明 unmap：识别到的零块按洞处理，并配合丢弃。也可以用 on 或 off。这里只标出，不改磁盘。</p>{{else}}<p class="hint">数据盘都已写明零块检测，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "blankdiskstartup"}}  <h3>磁盘没有启动策略 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写启动策略。磁盘文件暂时找不到时，是停住虚拟机、按必选盘处理，还是跳过这块盘继续启动，要读定义才知道。这里只标出，不改策略。">?</button></h3>
+  {{if .Data.BlankDiskStartup}}<ul class="plain-list">{{range .Data.BlankDiskStartup}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写启动策略。留空时按必选盘处理：文件暂时找不到就停住，不启动。建议写明 requisite：文件缺失时等一小段再试，仍找不到再停住。可选盘用 optional，缺失时跳过这块盘继续启动。这里只标出，不改策略。</p>{{else}}<p class="hint">数据盘都已写明启动策略，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "blankcdromcache"}}  <h3>光驱缓存没有写明 <button type="button" class="help-tip" aria-label="说明" data-tip="这些光驱没有填写缓存模式。安装镜像读取策略因此不明确。这里只标出，不改缓存，也不弹出。">?</button></h3>
   {{if .Data.BlankCDROMCache}}<ul class="plain-list">{{range .Data.BlankCDROMCache}}<li><code>{{.Target}}</code></li>{{end}}</ul><p class="hint">这些光驱没有填写缓存模式。这里只标出，不改缓存，也不弹出。</p>{{else}}<p class="hint">没有缓存模式留空的光驱，或这台虚拟机没有光驱。</p>{{end}}

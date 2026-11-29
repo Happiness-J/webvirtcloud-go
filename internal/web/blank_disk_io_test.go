@@ -177,3 +177,60 @@ func TestVMDetailRendersBlankZeroesDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBlankStartupDisksSkipOpticalAndExplicitPolicy(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu"/><source file="/images/db.qcow2" startupPolicy="requisite"/><target dev="vdb"/></disk>
+		<disk type="block" device="DISK"><source dev="/dev/sdb" startupPolicy=" "/><target dev="vdc"/></disk>
+		<disk type="file" device="disk"><target dev="vdd"/></disk>
+		<disk type="file" device="disk"><source file="/images/opt.qcow2" startupPolicy="optional"/><target dev="vde"/></disk>
+		<disk type="file" device="disk"><driver startupPolicy="mandatory"/><source file="/images/fast.qcow2"/><target dev="vdf"/></disk>
+		<disk type="file" device="cdrom"><source file="/images/boot.iso"/><target dev="sda"/></disk>
+		<disk type="file" device="disk"><source file="/images/none.qcow2"/><target dev=""/></disk>
+	</devices></domain>`
+	got := blankStartupDisks(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdc" || got[1].Source != "/dev/sdb" || got[2].Target != "vdd" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if blankStartupDisks(`<domain><devices><disk device="disk"><source file="/images/db.qcow2" startupPolicy="optional"/><target dev="vda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an explicit startup policy was listed")
+	}
+	if blankStartupDisks(`<domain><devices><disk device="cdrom"><target dev="sda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if blankStartupDisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if blankStartupDisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersBlankStartupDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BlankDiskStartup": []blankStartupDisk{{Target: "vda", Source: "/images/web.qcow2"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskstartup", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有启动策略", "vda", "/images/web.qcow2", "不改策略", "requisite"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskstartup", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已写明启动策略") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
