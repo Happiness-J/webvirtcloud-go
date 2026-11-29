@@ -474,7 +474,8 @@
 <h2>客户机 IP</h2>
     {{if .Data.Detail.Addresses}}<table><thead><tr><th>接口</th><th>协议</th><th>地址</th><th>来源</th></tr></thead><tbody>{{range .Data.Detail.Addresses}}<tr><td>{{.Interface}}</td><td>{{.Protocol}}</td><td><code>{{.Address}}/{{.Prefix}}</code></td><td>{{.Source}}</td></tr>{{end}}</tbody></table>
     {{else}}<p class="empty">尚未获得客户机 IP。Windows 和 Linux 安装并启动 QEMU Guest Agent 后可直接读取；没有 agent 时会尝试 libvirt DHCP 租约。</p>{{end}}
-    <h2>块设备</h2><pre class="output">{{.Data.Detail.BlockDevs}}</pre><h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
+    <h2>块设备</h2><pre class="output">{{.Data.Detail.BlockDevs}}</pre>{{template "singlequeuenics" .}}
+  <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
 {{if .Data.Detail.XML}}<section class="panel"><div class="panel-head"><h2>虚拟机 XML</h2><a href="/hosts/{{.Data.Host.ID}}/command">高级命令中心</a></div><details><summary>展开 XML</summary><pre class="output xml">{{.Data.Detail.XML}}</pre></details></section>{{end}}
@@ -500,6 +501,9 @@
 {{end}}
 {{define "emulatednics"}}  <h3>模拟网卡 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时通用、Linux 和 BSD 推荐 virtio 网卡。这里只标出仍使用 e1000、rtl8139 等模拟型号的网卡，不改型号。">?</button></h3>
   {{if .Data.EmulatedNICs}}<ul class="plain-list">{{range .Data.EmulatedNICs}}<li><code>{{.Model}}</code>{{if .MAC}} <span class="muted">{{.MAC}}</span>{{end}} <span class="muted">推荐 virtio</span></li>{{end}}</ul><p class="hint">这些网卡仍是模拟型号。这里只对照，不改型号。</p>{{else}}<p class="hint">网卡型号与推荐的 virtio 一致，或这台虚拟机没有模拟网卡。</p>{{end}}
+{{end}}
+{{define "singlequeuenics"}}  <h3>单队列 virtio <button type="button" class="help-tip" aria-label="说明" data-tip="队列数平时要展开单台性能设置才看得到。virtio 网卡没写队列，或队列数小于 2，在多 vCPU 上容易打满一个队列。这里只列出，不改队列。">?</button></h3>
+  {{if .Data.SingleQueueNICs}}<ul class="plain-list">{{range .Data.SingleQueueNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Queues}} 队列</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡的队列数小于 2。多 vCPU 时流量容易挤在一个队列里。这里只提示，不改队列。</p>{{else}}<p class="hint">virtio 网卡都至少有 2 个队列，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "diskbus"}}  <h3>总线不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="通用、Linux 和 BSD 推荐 virtio 数据盘。这里只对照当前总线和推荐值，不改总线。">?</button></h3>
   {{if .Data.DiskBus}}<ul class="plain-list">{{range .Data.DiskBus}}<li><code>{{.Target}}</code> <span class="muted">当前 {{.Bus}}，推荐 {{.Want}}</span></li>{{end}}</ul>{{else}}<p class="hint">数据盘总线与推荐的 virtio 一致。</p>{{end}}
