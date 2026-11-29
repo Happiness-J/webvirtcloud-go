@@ -306,6 +306,7 @@
   </div>
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再应用 Windows 或 Linux 优化档。</span></div>{{end}}
 {{template "clockoffset" .}}
+{{template "openhpet" .}}
 </section>
     </div>
   </details>
@@ -530,6 +531,9 @@
 
 {{define "missingserial"}}  <h3>没有 virtio 串口通道 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机代理依赖 virtio-serial 通道。没有通道时，列表上的“没有代理”分不清是没装代理还是没通道。这里只对照，不添加通道。">?</button></h3>
   {{if .Data.MissingSerial}}<p class="hint">当前没有 virtio 串口通道。客户机代理即使已安装也无法连上宿主机，列表上的“没有代理”这时看不出是没装还是没通道。这里只对照，不添加通道。</p>{{else}}<p class="hint">已有 virtio 串口通道，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
+  {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
 {{end}}
 {{define "clockoffset"}}  <h3>时钟没有使用 UTC <button type="button" class="help-tip" aria-label="说明" data-tip="Linux 推荐把客户机时钟偏移设为 UTC，避免和宿主机夏令时或本地时区对不齐。这里只标出偏移不是 UTC 的虚拟机，不改时钟。">?</button></h3>
   {{if .Data.ClockOffset}}<p class="hint">当前时钟偏移是 <code>{{.Data.ClockOffset.Offset}}</code>，不是 UTC。Linux 客户机的系统时间可能和宿主机对不齐。这里只对照，不改时钟。</p>{{else}}<p class="hint">时钟偏移已是 UTC，或这台虚拟机的定义读不到。</p>{{end}}
