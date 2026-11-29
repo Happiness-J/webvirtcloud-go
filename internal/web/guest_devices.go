@@ -13,6 +13,11 @@ type guestDeviceState struct {
 }
 
 func parseGuestDevices(xmlText string) guestDeviceState {
+	state, _ := parseGuestDeviceState(xmlText)
+	return state
+}
+
+func parseGuestDeviceState(xmlText string) (guestDeviceState, bool) {
 	var parsed struct {
 		Devices struct {
 			RNGs []struct {
@@ -24,7 +29,7 @@ func parseGuestDevices(xmlText string) guestDeviceState {
 		} `xml:"devices"`
 	}
 	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
-		return guestDeviceState{}
+		return guestDeviceState{}, false
 	}
 	state := guestDeviceState{RNG: len(parsed.Devices.RNGs) > 0}
 	if len(parsed.Devices.Watchdogs) > 0 {
@@ -33,7 +38,7 @@ func parseGuestDevices(xmlText string) guestDeviceState {
 			state.Watchdog = "reset"
 		}
 	}
-	return state
+	return state, true
 }
 
 func rngArgs(vm string, add bool) ([]string, error) {
