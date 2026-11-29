@@ -227,7 +227,8 @@
   <div class="panel-head"><h2>磁盘控制器</h2><span class="pill muted">关机后生效</span></div>
   <p class="hint">可选 virtio、SATA、SCSI 或模拟 NVMe。NVMe 队列数范围为 1 到 16。</p>
   {{if .Data.DiskControllers}}<table><thead><tr><th>目标</th><th>控制器</th><th>队列</th></tr></thead><tbody>{{range .Data.DiskControllers}}<tr><td><code>{{.Target}}</code></td><td>{{if .Bus}}{{.Bus}}{{else}}未设置{{end}}</td><td>{{if gt .Queues 0}}{{.Queues}}{{else}}-{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>没有可读的磁盘控制器</strong><span>创建或启动虚拟机后会在这里显示控制器类型。</span></div>{{end}}
-  {{if eq .Data.Detail.Domain.State "shut off"}}
+{{template "idecontrollers" .}}
+    {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="disk-controller">
     <select name="snapshot" required>{{range .Data.DiskControllers}}<option value="{{.Target}}">{{.Target}}</option>{{end}}</select>
@@ -538,6 +539,9 @@
 {{end}}
 {{define "singlequeuenics"}}  <h3>单队列 virtio <button type="button" class="help-tip" aria-label="说明" data-tip="队列数平时要展开单台性能设置才看得到。virtio 网卡没写队列，或队列数小于 2，在多 vCPU 上容易打满一个队列。这里只列出，不改队列。">?</button></h3>
   {{if .Data.SingleQueueNICs}}<ul class="plain-list">{{range .Data.SingleQueueNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Queues}} 队列</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡的队列数小于 2。多 vCPU 时流量容易挤在一个队列里。这里只提示，不改队列。</p>{{else}}<p class="hint">virtio 网卡都至少有 2 个队列，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "idecontrollers"}}  <h3>磁盘控制器仍是 IDE <button type="button" class="help-tip" aria-label="说明" data-tip="系统盘以外的控制器仍可能是 IDE。多块盘时中断和队列都挤在一起。这里只列出型号仍是 IDE 的磁盘控制器，不改控制器。">?</button></h3>
+  {{if .Data.IDEControllers}}<ul class="plain-list">{{range .Data.IDEControllers}}<li><code>{{.Target}}</code> <span class="muted">{{.Bus}}</span></li>{{end}}</ul><p class="hint">这些磁盘控制器仍是 IDE。多块盘时中断和队列都挤在一起。这里只对照，不改控制器。</p>{{else}}<p class="hint">没有仍是 IDE 的磁盘控制器，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "diskbus"}}  <h3>总线不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="通用、Linux 和 BSD 推荐 virtio 数据盘。这里只对照当前总线和推荐值，不改总线。">?</button></h3>
   {{if .Data.DiskBus}}<ul class="plain-list">{{range .Data.DiskBus}}<li><code>{{.Target}}</code> <span class="muted">当前 {{.Bus}}，推荐 {{.Want}}</span></li>{{end}}</ul>{{else}}<p class="hint">数据盘总线与推荐的 virtio 一致。</p>{{end}}
