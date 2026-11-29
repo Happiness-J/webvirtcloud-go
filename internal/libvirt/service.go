@@ -492,6 +492,7 @@ func (s *Service) Detail(ctx context.Context, hostID, name string, includeXML bo
 	go func() {
 		defer wg.Done()
 		detail.GuestAgent, guestErr = s.GuestAgentInfo(ctx, hostID, name)
+		detail.AgentOnline = guestErr == nil
 	}()
 	go func() {
 		defer wg.Done()
