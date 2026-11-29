@@ -126,6 +126,7 @@
 {{template "diskbus" .}}
 {{template "idecdrom" .}}
 {{template "blankcdromcache" .}}
+{{template "blankdiskio" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -559,6 +560,9 @@
 {{end}}
 {{define "singlequeuenics"}}  <h3>单队列 virtio <button type="button" class="help-tip" aria-label="说明" data-tip="队列数平时要展开单台性能设置才看得到。virtio 网卡没写队列，或队列数小于 2，在多 vCPU 上容易打满一个队列。这里只列出，不改队列。">?</button></h3>
   {{if .Data.SingleQueueNICs}}<ul class="plain-list">{{range .Data.SingleQueueNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Queues}} 队列</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡的队列数小于 2。多 vCPU 时流量容易挤在一个队列里。这里只提示，不改队列。</p>{{else}}<p class="hint">virtio 网卡都至少有 2 个队列，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
+  {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "blankcdromcache"}}  <h3>光驱缓存没有写明 <button type="button" class="help-tip" aria-label="说明" data-tip="这些光驱没有填写缓存模式。安装镜像读取策略因此不明确。这里只标出，不改缓存，也不弹出。">?</button></h3>
   {{if .Data.BlankCDROMCache}}<ul class="plain-list">{{range .Data.BlankCDROMCache}}<li><code>{{.Target}}</code></li>{{end}}</ul><p class="hint">这些光驱没有填写缓存模式。这里只标出，不改缓存，也不弹出。</p>{{else}}<p class="hint">没有缓存模式留空的光驱，或这台虚拟机没有光驱。</p>{{end}}
