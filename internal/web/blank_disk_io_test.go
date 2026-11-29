@@ -1,0 +1,65 @@
+package web
+
+import (
+	"strings"
+	"testing"
+
+	"webvirtcloud-go/internal/store"
+)
+
+func TestBlankIODisksSkipOpticalAndExplicitIO(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu" io="native"/><source file="/images/db.qcow2"/><target dev="vdb"/></disk>
+		<disk type="block" device="DISK"><driver io=" "/><source dev="/dev/sdb"/><target dev="vdc"/></disk>
+		<disk type="file" device="disk"><target dev="vdd"/></disk>
+		<disk type="file" device="disk"><driver io="threads"/><target dev="vde"/></disk>
+		<disk type="file" device="disk"><driver io="io_uring"/><source file="/images/fast.qcow2"/><target dev="vdf"/></disk>
+		<disk type="file" device="cdrom"><driver name="qemu"/><target dev="sda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu"/><target dev=""/></disk>
+	</devices></domain>`
+	got := blankIODisks(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdc" || got[1].Source != "/dev/sdb" || got[2].Target != "vdd" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if blankIODisks(`<domain><devices><disk device="disk"><driver io="native"/><target dev="vda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an explicit io mode was listed")
+	}
+	if blankIODisks(`<domain><devices><disk device="cdrom"><target dev="sda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if blankIODisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if blankIODisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersBlankIODisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BlankDiskIO": []blankIODisk{{Target: "vda", Source: "/images/web.qcow2"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskio", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘 IO 模式留空", "vda", "/images/web.qcow2", "不改 IO"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskio", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已写明 IO 模式") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
