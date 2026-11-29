@@ -234,3 +234,60 @@ func TestVMDetailRendersBlankStartupDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBlankCopyOnReadDisksSkipOpticalAndExplicitMode(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu" copy_on_read="on"/><source file="/images/db.qcow2"/><target dev="vdb"/></disk>
+		<disk type="block" device="DISK"><driver copy_on_read=" "/><source dev="/dev/sdb"/><target dev="vdc"/></disk>
+		<disk type="file" device="disk"><target dev="vdd"/></disk>
+		<disk type="file" device="disk"><driver copy_on_read="off"/><target dev="vde"/></disk>
+		<disk type="file" device="disk"><driver copy_on_read="off"/><source file="/images/fast.qcow2"/><target dev="vdf"/></disk>
+		<disk type="file" device="cdrom"><driver name="qemu"/><target dev="sda"/></disk>
+		<disk type="file" device="disk"><driver name="qemu"/><target dev=""/></disk>
+	</devices></domain>`
+	got := blankCopyOnReadDisks(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdc" || got[1].Source != "/dev/sdb" || got[2].Target != "vdd" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if blankCopyOnReadDisks(`<domain><devices><disk device="disk"><driver copy_on_read="on"/><target dev="vda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an explicit copy-on-read mode was listed")
+	}
+	if blankCopyOnReadDisks(`<domain><devices><disk device="cdrom"><target dev="sda"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if blankCopyOnReadDisks("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if blankCopyOnReadDisks("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersBlankCopyOnReadDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BlankDiskCopyOnRead": []blankCopyOnReadDisk{{Target: "vda", Source: "/images/web.qcow2"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskcopyonread", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"没有打开读时复制", "vda", "/images/web.qcow2", "不改磁盘", "copy_on_read"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "blankdiskcopyonread", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已写明读时复制") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
