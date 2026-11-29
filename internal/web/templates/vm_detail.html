@@ -120,6 +120,7 @@
   {{if .Data.DuplicateDisks}}<ul class="plain-list">{{range .Data.DuplicateDisks}}<li><code>{{.Name}}</code>：{{range $i, $target := .Targets}}{{if $i}}、{{end}}{{$target}}{{end}}</li>{{end}}</ul>{{else}}<p class="hint">没有同一路径被挂载两次。</p>{{end}}
 {{template "writethrough" .}}
 {{template "untuneddisks" .}}
+{{template "discardoff" .}}
 {{template "noiothread" .}}
 {{template "diskbus" .}}
   <h2>磁盘容量</h2>
@@ -483,6 +484,9 @@
 {{end}}
 {{define "noiothread"}}  <h3>没有 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="两块及以上数据盘共用默认 IO 线程时，一块盘的等待会拖住另一块。这里只标出还没有单独 IO 线程的虚拟机，不添加线程。">?</button></h3>
   {{if .Data.NoIOThread}}<p class="hint">这台虚拟机有两块及以上数据盘，但没有单独 IO 线程。</p>{{else}}<p class="hint">已有单独 IO 线程，或数据盘不到两块。</p>{{end}}
+{{end}}
+{{define "discardoff"}}  <h3>没有开启空间回收 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有把 discard 设为 unmap，客户机释放的空间不会还给宿主机。这里只列出，不改配置。">?</button></h3>
+  {{if .Data.DiscardOff}}<ul class="plain-list">{{range .Data.DiscardOff}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都已开启空间回收，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "untuneddisks"}}  <h3>没有限速 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有读写字节上限，也没有读写 IOPS 上限。一块盘的大量读写可能影响同一台主机上的其他虚拟机。这里只列出，不设置限速。">?</button></h3>
   {{if .Data.UntunedDisks}}<ul class="plain-list">{{range .Data.UntunedDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都有读写字节或 IOPS 上限，或这台虚拟机没有数据盘。</p>{{end}}
