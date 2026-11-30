@@ -591,3 +591,66 @@ func virtioDisksWithoutPackedOn(domainXML string) []splitRingDisk {
 	}
 	return out
 }
+
+// sharedPageDisk is a virtio data disk whose queues still share one
+// descriptor page set. Libvirt treats a missing page_per_vq attribute, and
+// any value other than on, as the default shared pages. The notice never
+// changes the queue.
+type sharedPageDisk struct {
+	Target    string
+	Source    string
+	PagePerVQ string
+}
+
+// virtioDisksWithoutPagePerVQ lists virtio data disks whose driver
+// page_per_vq attribute is not on. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as shared pages. The result never
+// changes a queue. Optical drives and non-virtio disks are not listed.
+func virtioDisksWithoutPagePerVQ(domainXML string) []sharedPageDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					PagePerVQ string `xml:"page_per_vq,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []sharedPageDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(disk.Driver.PagePerVQ))
+		if value == "on" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, sharedPageDisk{Target: disk.Target.Dev, Source: source, PagePerVQ: value})
+	}
+	return out
+}
