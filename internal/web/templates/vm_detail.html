@@ -135,6 +135,7 @@
 {{template "blankdiskcopyonread" .}}
 {{template "singlequeuedisks" .}}
 {{template "unnumberediothreaddisks" .}}
+{{template "openioeventfddisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -638,7 +639,12 @@
 {{end}}
 
 {{define "unnumberediothreaddisks"}}  <h3>磁盘没有独立 IO 线程编号 <button type="button" class="help-tip" aria-label="说明" data-tip="整机已经有 IO 线程时，单块 virtio 数据盘仍可能没挂到编号线程上。读写会挤在默认线程里。这里只标出没有填写 iothread 的 virtio 数据盘，不添加线程。">?</button></h3>
-  {{if .Data.UnnumberedIOThreadDisks}}<ul class="plain-list">{{range .Data.UnnumberedIOThreadDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 iothread。整机线程数不会自动挂到某一块盘上。建议在驱动上写明 iothread=&quot;1&quot; 或对应编号。这里只标出，不添加线程。</p>{{else}}<p class="hint">virtio 数据盘都已填写 IO 线程编号，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+  {{if .Data.UnnumberedIOThreadDisks}}<ul class="plain-list">{{range .Data.UnnumberedIOThreadDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}
+
+</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 iothread。整机线程数不会自动挂到某一块盘上。建议在驱动上写明 iothread=&quot;1&quot; 或对应编号。这里只标出，不添加线程。</p>{{else}}<p class="hint">virtio 数据盘都已填写 IO 线程编号，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "openioeventfddisks"}}  <h3>磁盘没有关闭 ioeventfd <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有把 ioeventfd 写成 off。留空时读写通知仍走事件文件描述符，和 IO 模式、写错误、零块检测、读时复制不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.OpenIOEventFDDisks}}<ul class="plain-list">{{range .Data.OpenIOEventFDDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}} <span class="muted">{{if .IOEventFD}}{{.IOEventFD}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有把 ioeventfd 写成 off。留空或写成 on 时仍走事件文件描述符。建议在驱动上写明 ioeventfd=&quot;off&quot;。这里只标出，不改磁盘。</p>{{else}}<p class="hint">virtio 数据盘都已把 ioeventfd 写成 off，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 {{end}}
 {{define "singlequeuedisks"}}  <h3>磁盘控制器仍是单队列 <button type="button" class="help-tip" aria-label="说明" data-tip="数据盘已经换到 virtio 时，驱动队列仍可能只有一条。多 vCPU 时读写容易挤在一个队列里。这里只标出队列不足两条的 virtio 数据盘，不改队列。">?</button></h3>
   {{if .Data.SingleQueueDisks}}<ul class="plain-list">{{range .Data.SingleQueueDisks}}<li><code>{{.Target}}</code> <span class="muted">{{.Queues}} 队列</span>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘的队列数小于 2。没写队列时按一条算。多 vCPU 时读写容易挤在一个队列里。建议在驱动上写明 queues=&quot;2&quot; 或更多。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 数据盘都至少有 2 个队列，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
