@@ -466,3 +466,65 @@ func virtioDisksWithoutIOEventFDOff(domainXML string) []openIOEventFDDisk {
 	}
 	return out
 }
+
+// splitRingDisk is a virtio data disk whose driver queue still uses a split
+// ring. Libvirt treats a missing packed attribute, and any value other than
+// on, as the default split virtqueue. The notice never changes the queue.
+type splitRingDisk struct {
+	Target string
+	Source string
+	Packed string
+}
+
+// virtioDisksWithoutPackedOn lists virtio data disks whose driver packed
+// attribute is not on. A definition that cannot be parsed is not marked, so a
+// lookup failure is not shown as a split ring. The result never changes a
+// queue. Optical drives and non-virtio disks are not listed.
+func virtioDisksWithoutPackedOn(domainXML string) []splitRingDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					Packed string `xml:"packed,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []splitRingDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(disk.Driver.Packed))
+		if value == "on" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, splitRingDisk{Target: disk.Target.Dev, Source: source, Packed: value})
+	}
+	return out
+}

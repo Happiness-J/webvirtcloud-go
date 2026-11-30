@@ -460,3 +460,60 @@ func TestVMDetailRendersOpenIOEventFDDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioDisksWithoutPackedOnSkipPackedAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver packed="on"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver packed=" OFF "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver packed=" ON "/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver packed=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver packed="maybe"/><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><driver packed="off"/><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver packed="off"/><target dev="" bus="virtio"/></disk>
+	</devices></domain>`
+	got := virtioDisksWithoutPackedOn(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[0].Packed != "" || got[1].Target != "vdc" || got[1].Source != "/dev/sdc" || got[1].Packed != "off" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" || got[2].Packed != "" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutPackedOn(`<domain><devices><disk device="disk"><driver packed="on"/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a packed virtio disk was listed")
+	}
+	if virtioDisksWithoutPackedOn(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutPackedOn("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutPackedOn("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersSplitRingDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"SplitRingDisks": []splitRingDisk{{Target: "vda", Source: "/images/web.qcow2", Packed: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "splitringdisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘队列没有用打包模式", "vda", "/images/web.qcow2", "off", "未写目标", "未写明", "不改队列", "packed", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "splitringdisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 packed 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
