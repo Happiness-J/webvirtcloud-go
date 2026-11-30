@@ -134,6 +134,7 @@
 {{template "blankdiskstartup" .}}
 {{template "blankdiskcopyonread" .}}
 {{template "singlequeuedisks" .}}
+{{template "unnumberediothreaddisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -620,6 +621,9 @@
 </li>{{end}}</ul><p class="hint">这些数据盘没有填写读时复制。建议在驱动上写明 copy_on_read=&quot;on&quot;：读未分配块时先复制到本盘。也可以写 off。这里只标出，不改磁盘。</p>{{else}}<p class="hint">数据盘都已写明读时复制，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 
+{{define "unnumberediothreaddisks"}}  <h3>磁盘没有独立 IO 线程编号 <button type="button" class="help-tip" aria-label="说明" data-tip="整机已经有 IO 线程时，单块 virtio 数据盘仍可能没挂到编号线程上。读写会挤在默认线程里。这里只标出没有填写 iothread 的 virtio 数据盘，不添加线程。">?</button></h3>
+  {{if .Data.UnnumberedIOThreadDisks}}<ul class="plain-list">{{range .Data.UnnumberedIOThreadDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 iothread。整机线程数不会自动挂到某一块盘上。建议在驱动上写明 iothread=&quot;1&quot; 或对应编号。这里只标出，不添加线程。</p>{{else}}<p class="hint">virtio 数据盘都已填写 IO 线程编号，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
 {{define "singlequeuedisks"}}  <h3>磁盘控制器仍是单队列 <button type="button" class="help-tip" aria-label="说明" data-tip="数据盘已经换到 virtio 时，驱动队列仍可能只有一条。多 vCPU 时读写容易挤在一个队列里。这里只标出队列不足两条的 virtio 数据盘，不改队列。">?</button></h3>
   {{if .Data.SingleQueueDisks}}<ul class="plain-list">{{range .Data.SingleQueueDisks}}<li><code>{{.Target}}</code> <span class="muted">{{.Queues}} 队列</span>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘的队列数小于 2。没写队列时按一条算。多 vCPU 时读写容易挤在一个队列里。建议在驱动上写明 queues=&quot;2&quot; 或更多。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 数据盘都至少有 2 个队列，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 {{end}}
