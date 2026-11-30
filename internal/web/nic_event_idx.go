@@ -102,3 +102,52 @@ func virtioNICsWithoutPackedOn(domainXML string) []splitRingNIC {
 	}
 	return out
 }
+
+// unnumberedIOThreadNIC is a virtio NIC whose driver does not name an
+// IOThread. A domain-wide IOThread count, or a numbered disk, does not assign
+// the NIC. The notice never adds a thread. Non-virtio NICs are not listed.
+type unnumberedIOThreadNIC struct {
+	MAC string
+}
+
+// virtioNICsWithoutIOThread lists virtio NICs whose driver iothread attribute
+// is blank or zero. A definition that cannot be parsed is not marked, so a
+// lookup failure is not shown as a missing thread. The result never adds a
+// thread.
+func virtioNICsWithoutIOThread(domainXML string) []unnumberedIOThreadNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					IOThread string `xml:"iothread,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []unnumberedIOThreadNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		thread := strings.TrimSpace(iface.Driver.IOThread)
+		if thread != "" && thread != "0" {
+			continue
+		}
+		out = append(out, unnumberedIOThreadNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+		})
+	}
+	return out
+}

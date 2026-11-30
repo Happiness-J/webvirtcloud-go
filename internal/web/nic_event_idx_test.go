@@ -132,3 +132,60 @@ func TestVMDetailRendersSplitRingNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutIOThreadSkipNumberedAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><iothreads>2</iothreads><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" iothread="1"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver iothread="0"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver iothread=" 2 "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:06"/><model type="virtio"/><driver iothread=" "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:07"/><model type="virtio"/><driver/></interface>
+		<interface type="network"><model type="virtio"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/></interface>
+	</devices></domain>`
+	got := virtioNICsWithoutIOThread(xmlText)
+	want := []string{"52:54:00:11:22:33", "52:54:00:00:00:04", "52:54:00:00:00:06", "52:54:00:00:00:07", ""}
+	if len(got) != len(want) {
+		t.Fatalf("nics = %+v", got)
+	}
+	for i, mac := range want {
+		if got[i].MAC != mac {
+			t.Fatalf("nic %d = %+v", i, got[i])
+		}
+	}
+	if virtioNICsWithoutIOThread("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+	if virtioNICsWithoutIOThread("<domain>") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+}
+
+func TestVMDetailRendersUnnumberedIOThreadNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"UnnumberedIOThreadNICs": []unnumberedIOThreadNIC{{MAC: "52:54:00:11:22:33"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "unnumberediothreadnics", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有独立 IO 线程编号", "52:54:00:11:22:33", "未写 MAC", "不添加线程", "iothread", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "unnumberediothreadnics", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已填写 IO 线程编号") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
