@@ -342,3 +342,64 @@ func singleQueueVirtioDisks(domainXML string) []singleQueueVirtioDisk {
 	}
 	return out
 }
+
+// unnumberedIOThreadDisk is a virtio data disk whose driver does not name an
+// IOThread. A domain-wide IOThread count does not assign a disk. The notice
+// never adds a thread. Optical drives and non-virtio disks are not listed.
+type unnumberedIOThreadDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutIOThread lists virtio data disks whose driver iothread
+// attribute is blank or zero. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as a missing thread. The result
+// never adds a thread.
+func virtioDisksWithoutIOThread(domainXML string) []unnumberedIOThreadDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					IOThread string `xml:"iothread,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []unnumberedIOThreadDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		thread := strings.TrimSpace(disk.Driver.IOThread)
+		if thread != "" && thread != "0" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, unnumberedIOThreadDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
