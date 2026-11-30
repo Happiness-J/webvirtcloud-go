@@ -415,11 +415,6 @@ func TestFormatMemoryStats(t *testing.T) {
 	if _, err := formatMemoryStats("last_update 9223372036854775808\n"); err == nil || !strings.Contains(err.Error(), "超出可表示范围") {
 		t.Fatalf("overflow error = %v", err)
 	}
-	// One past the maximum int64 must not be converted.
-	overflow := formatMemoryStats("last_update 9223372036854775808\n")
-	if !strings.Contains(overflow, "9223372036854775808") {
-		t.Fatalf("formatMemoryStats(last_update overflow) = %q", overflow)
-	}
 }
 
 func TestSnapshotMetadataAndOrder(t *testing.T) {
