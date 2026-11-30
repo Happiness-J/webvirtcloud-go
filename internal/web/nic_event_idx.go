@@ -203,3 +203,54 @@ func virtioNICsWithoutPagePerVQ(domainXML string) []sharedPageNIC {
 	}
 	return out
 }
+
+// defaultDepthNIC is a virtio NIC whose descriptor ring still uses the
+// default depth. Libvirt treats a missing queue_size attribute as that
+// default. The notice never changes the queue.
+type defaultDepthNIC struct {
+	MAC       string
+	QueueSize string
+}
+
+// virtioNICsWithoutQueueSize lists virtio NICs whose driver queue_size
+// attribute is empty. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as a default depth. The result never changes
+// a queue. Non-virtio NICs are not listed. A filled value, including one
+// that is not a number, is left as written.
+func virtioNICsWithoutQueueSize(domainXML string) []defaultDepthNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					QueueSize string `xml:"queue_size,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultDepthNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.TrimSpace(iface.Driver.QueueSize)
+		if value != "" {
+			continue
+		}
+		out = append(out, defaultDepthNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+		})
+	}
+	return out
+}
