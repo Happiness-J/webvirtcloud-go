@@ -189,3 +189,66 @@ func TestVMDetailRendersUnnumberedIOThreadNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutPagePerVQ(t *testing.T) {
+	xmlText := `<domain><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" queues="4" page_per_vq="on"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver page_per_vq="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver page_per_vq=" ON "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:06"/><model type="virtio"/><driver page_per_vq=" "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:07"/><model type="virtio"/><driver/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:08"/><model type="virtio"/><driver page_per_vq="maybe"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/><driver page_per_vq="off"/></interface>
+	</devices></domain>`
+	got := virtioNICsWithoutPagePerVQ(xmlText)
+	if len(got) != 5 {
+		t.Fatalf("nics = %+v", got)
+	}
+	want := []sharedPageNIC{
+		{MAC: "52:54:00:11:22:33", PagePerVQ: ""},
+		{MAC: "52:54:00:00:00:04", PagePerVQ: "off"},
+		{MAC: "52:54:00:00:00:06", PagePerVQ: ""},
+		{MAC: "52:54:00:00:00:07", PagePerVQ: ""},
+		{MAC: "52:54:00:00:00:08", PagePerVQ: "maybe"},
+	}
+	for i, item := range want {
+		if got[i].MAC != item.MAC || got[i].PagePerVQ != item.PagePerVQ {
+			t.Fatalf("nic %d = %+v", i, got[i])
+		}
+	}
+	if virtioNICsWithoutPagePerVQ("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+	if virtioNICsWithoutPagePerVQ("<domain>") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+}
+
+func TestVMDetailRendersSharedPageNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"SharedPageNICs": []sharedPageNIC{{MAC: "52:54:00:11:22:33", PagePerVQ: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "sharedpagenics", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有按队列分页", "52:54:00:11:22:33", "off", "未写 MAC", "未写明", "不改队列", "page_per_vq", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "sharedpagenics", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 page_per_vq 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
