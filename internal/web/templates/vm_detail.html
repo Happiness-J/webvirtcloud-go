@@ -179,6 +179,7 @@
 <section class="panel">
   <div class="panel-head"><h2>固件与引导 <button type="button" class="help-tip" aria-label="说明" data-tip="这是虚拟机当前定义里实际生效的固件、安全启动、虚拟 TPM 和启动顺序。迁移或导出后先看这里，确认有没有变成 BIOS、丢掉安全启动或改了启动设备。这里只展示，不会修改固件。">?</button></h2><span class="pill muted">只读</span></div>
   {{template "firmwaregap" .}}
+  {{template "insecureuefi" .}}
   {{template "legacymachine" .}}
   <table><tbody>
     <tr><th>固件</th><td>{{.Data.Boot.Firmware}}</td></tr>
@@ -540,6 +541,9 @@
 {{end}}
 {{define "legacymachine"}}  <h3>机器类型仍是旧版 <button type="button" class="help-tip" aria-label="说明" data-tip="新建虚拟机常用 q35。停在 pc 或 i440fx 时，PCIe、热插拔和较新设备与 q35 不一致。这里只标出机器类型不是 q35 的虚拟机，不改机器类型。">?</button></h3>
   {{if .Data.LegacyMachine}}<p class="hint">当前机器类型是 <code>{{.Data.LegacyMachine.Machine}}</code>，不是 q35。PCIe 拓扑、热插拔和较新设备可能与 q35 不一致。这里只对照，不改机器类型。</p>{{else}}<p class="hint">机器类型已是 q35，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "insecureuefi"}}  <h3>安全启动没有打开 <button type="button" class="help-tip" aria-label="说明" data-tip="固件已经是 UEFI，但 loader 没有把 secure 写成 yes 时，客户机仍按未签名方式启动。这里只标出这类虚拟机，不改固件。">?</button></h3>
+  {{if .Data.InsecureUEFI}}<p class="hint">固件已是 UEFI，但 loader 没有 secure=&quot;yes&quot;。客户机不会按安全启动校验签名。这里只对照，不改固件。</p>{{else}}<p class="hint">安全启动已打开，或固件不是 UEFI，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "firmwaregap"}}  <h3>固件不一致 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时 Linux 和 Windows 推荐 UEFI。这里只标出记录的系统推荐 UEFI、当前仍是 BIOS 的虚拟机，不改固件。">?</button></h3>
   {{if .Data.FirmwareGap}}<p class="hint">{{.Data.FirmwareGap.OS}} 推荐 {{.Data.FirmwareGap.Recommend}}，当前仍是 {{.Data.FirmwareGap.Current}}。这里只对照，不改固件。</p>{{else}}<p class="hint">当前固件与记录的推荐一致，或没有可对照的系统。</p>{{end}}
