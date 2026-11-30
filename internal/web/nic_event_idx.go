@@ -151,3 +151,55 @@ func virtioNICsWithoutIOThread(domainXML string) []unnumberedIOThreadNIC {
 	}
 	return out
 }
+
+// sharedPageNIC is a virtio NIC whose queues still share one descriptor
+// page set. Libvirt treats a missing page_per_vq attribute, and any value
+// other than on, as the default shared pages. The notice never changes the
+// queue.
+type sharedPageNIC struct {
+	MAC       string
+	PagePerVQ string
+}
+
+// virtioNICsWithoutPagePerVQ lists virtio NICs whose driver page_per_vq
+// attribute is not on. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as shared pages. The result never changes a
+// queue. Non-virtio NICs are not listed.
+func virtioNICsWithoutPagePerVQ(domainXML string) []sharedPageNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					PagePerVQ string `xml:"page_per_vq,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []sharedPageNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.PagePerVQ))
+		if value == "on" {
+			continue
+		}
+		out = append(out, sharedPageNIC{
+			MAC:       strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			PagePerVQ: value,
+		})
+	}
+	return out
+}
