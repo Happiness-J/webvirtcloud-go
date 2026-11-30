@@ -148,6 +148,7 @@
 {{template "openioeventfddisks" .}}
 {{template "openeventidxdisks" .}}
 {{template "splitringdisks" .}}
+{{template "sharedpagedisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -683,6 +684,9 @@
 {{end}}
 {{define "splitringdisks"}}  <h3>磁盘队列没有用打包模式 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有把 packed 写成 on。队列数够了仍可能走拆分环，和「仍是单队列」不是同一项。这里只标出，不改队列。">?</button></h3>
   {{if .Data.SplitRingDisks}}<ul class="plain-list">{{range .Data.SplitRingDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}} <span class="muted">{{if .Packed}}{{.Packed}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有把 packed 写成 on。留空或写成 off 时队列仍走拆分环。建议在驱动上写明 packed=&quot;on&quot;。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 数据盘都已把 packed 写成 on，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "sharedpagedisks"}}  <h3>磁盘没有按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有把 page_per_vq 写成 on。多队列仍共用描述符页，和「仍是单队列」不是同一项。这里只标出，不改队列。">?</button></h3>
+  {{if .Data.SharedPageDisks}}<ul class="plain-list">{{range .Data.SharedPageDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}} <span class="muted">{{if .PagePerVQ}}{{.PagePerVQ}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有把 page_per_vq 写成 on。留空或写成 off 时，多个队列仍共用同一组描述符页。建议在驱动上写明 page_per_vq=&quot;on&quot;。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 数据盘都已把 page_per_vq 写成 on，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 {{end}}
 {{define "singlequeuedisks"}}  <h3>磁盘控制器仍是单队列 <button type="button" class="help-tip" aria-label="说明" data-tip="数据盘已经换到 virtio 时，驱动队列仍可能只有一条。多 vCPU 时读写容易挤在一个队列里。这里只标出队列不足两条的 virtio 数据盘，不改队列。">?</button></h3>
   {{if .Data.SingleQueueDisks}}<ul class="plain-list">{{range .Data.SingleQueueDisks}}<li><code>{{.Target}}</code> <span class="muted">{{.Queues}} 队列</span>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘的队列数小于 2。没写队列时按一条算。多 vCPU 时读写容易挤在一个队列里。建议在驱动上写明 queues=&quot;2&quot; 或更多。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 数据盘都至少有 2 个队列，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
