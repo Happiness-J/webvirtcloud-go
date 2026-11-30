@@ -502,6 +502,7 @@
     {{else}}<p class="empty">尚未获得客户机 IP。Windows 和 Linux 安装并启动 QEMU Guest Agent 后可直接读取；没有 agent 时会尝试 libvirt DHCP 租约。</p>{{end}}
     <h2>块设备</h2><pre class="output">{{.Data.Detail.BlockDevs}}</pre>{{template "singlequeuenics" .}}
 {{template "openoffloadnics" .}}
+{{template "blanklinknics" .}}
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
@@ -581,6 +582,9 @@
 {{end}}
 {{define "openoffloadnics"}}  <h3>没有关闭卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="卸载平时要展开单台网卡才看得到。virtio 网卡的 host 或 guest 没有写成 off 时，校验和与分段仍由宿主机或客户机代做。这里只列出，不改卸载。">?</button></h3>
   {{if .Data.OpenOffloadNICs}}<ul class="plain-list">{{range .Data.OpenOffloadNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Label}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有关闭 host 或 guest 卸载。留空时按仍开启处理。这里只标出，不改卸载。</p>{{else}}<p class="hint">virtio 网卡都已关闭 host 和 guest 卸载，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "blanklinknics"}}  <h3>网卡链路没有写明开启 <button type="button" class="help-tip" aria-label="说明" data-tip="链路状态平时要展开单台网卡才看得到。virtio 网卡的 link state 没有写成 up 时，详情里原先看不出链路是不是明确开启。这里只列出，不改链路。">?</button></h3>
+  {{if .Data.BlankLinkNICs}}<ul class="plain-list">{{range .Data.BlankLinkNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .State}}{{.State}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把链路写成 up。留空时不算明确开启，写成 down 时链路是关闭的。这里只标出，不改链路。</p>{{else}}<p class="hint">virtio 网卡都已把链路写成 up，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
   {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
