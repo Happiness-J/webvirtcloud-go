@@ -129,3 +129,71 @@ func TestVMDetailRendersBalloonWithoutAutodeflate(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBalloonWithoutFreePageReporting(t *testing.T) {
+	off := balloonWithoutFreePageReporting(`<domain><devices><memballoon model="virtio" freePageReporting="off"/></devices></domain>`)
+	if off == nil || off.Value != "off" {
+		t.Fatalf("freePageReporting off = %#v", off)
+	}
+	blank := balloonWithoutFreePageReporting(`<domain><devices><memballoon model="virtio"/></devices></domain>`)
+	if blank == nil || blank.Value != "" {
+		t.Fatalf("missing freePageReporting = %#v", blank)
+	}
+	padded := balloonWithoutFreePageReporting(`<domain><devices><memballoon model="virtio" freePageReporting=" OFF "/></devices></domain>`)
+	if padded == nil || padded.Value != "off" {
+		t.Fatalf("padded freePageReporting = %#v", padded)
+	}
+	other := balloonWithoutFreePageReporting(`<domain><devices><memballoon model=" VIRTIO " freePageReporting="default"/></devices></domain>`)
+	if other == nil || other.Value != "default" {
+		t.Fatalf("non-on freePageReporting = %#v", other)
+	}
+	if balloonWithoutFreePageReporting(`<domain><devices><memballoon model="virtio" freePageReporting="on"/></devices></domain>`) != nil {
+		t.Fatal("freePageReporting on was marked")
+	}
+	if balloonWithoutFreePageReporting(`<domain><devices><memballoon model="virtio" freePageReporting="ON"/></devices></domain>`) != nil {
+		t.Fatal("uppercase freePageReporting on was marked")
+	}
+	if balloonWithoutFreePageReporting(`<domain><devices><memballoon model="none" freePageReporting="off"/></devices></domain>`) != nil {
+		t.Fatal("model none was marked")
+	}
+	if balloonWithoutFreePageReporting(`<domain><devices><memballoon model="xen" freePageReporting="off"/></devices></domain>`) != nil {
+		t.Fatal("non-virtio balloon was marked")
+	}
+	if balloonWithoutFreePageReporting(`<domain><devices></devices></domain>`) != nil {
+		t.Fatal("missing balloon was marked")
+	}
+	if balloonWithoutFreePageReporting("<not") != nil {
+		t.Fatal("unreadable XML was marked")
+	}
+	if balloonWithoutFreePageReporting("  ") != nil {
+		t.Fatal("blank XML was marked")
+	}
+}
+
+func TestVMDetailRendersBalloonWithoutFreePageReporting(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BalloonFreePage": &balloonFreePageReporting{Value: "off"},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonfreepage", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"内存气泡没有空闲页上报", "freePageReporting", "空闲页", "不改气球", "data-tip", "<code>off</code>"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonfreepage", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "已打开空闲页上报") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
