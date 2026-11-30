@@ -314,6 +314,7 @@
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再应用 Windows 或 Linux 优化档。</span></div>{{end}}
 {{template "clockoffset" .}}
 {{template "openhpet" .}}
+{{template "openrtc" .}}
 {{template "openpit" .}}
 </section>
     </div>
@@ -543,6 +544,9 @@
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
+{{end}}
+{{define "openrtc"}}  <h3>实时时钟不是追平策略 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机 RTC 的 tickpolicy 留空或不是 catchup 时，暂停后再恢复，时钟不会把停住的那段时间追平。这里只标出 RTC 没有使用追平策略的虚拟机，不改计时器。">?</button></h3>
+  {{if .Data.OpenRTC}}<p class="hint">实时时钟 <code>{{.Data.OpenRTC.Name}}</code> 仍开着{{if .Data.OpenRTC.TickPolicy}}，tickpolicy 是 <code>{{.Data.OpenRTC.TickPolicy}}</code>{{else}}，没有把 tickpolicy 设为 catchup{{end}}。暂停后时钟不会追平。这里只对照，不改计时器。</p>{{else}}<p class="hint">RTC 已关闭，或 tickpolicy 已是 catchup，或这台虚拟机没有 RTC，或定义读不到。</p>{{end}}
 {{end}}
 {{define "openpit"}}  <h3>旧式 PIT 计时器未关闭 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 PIT 仍开着、且 tickpolicy 不是 discard 时，会按固定节拍和宿主机时钟抢占。Linux 客户机通常把它关掉，或把 tickpolicy 设为 discard。这里只标出 PIT 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenPIT}}<p class="hint">旧式 PIT 计时器 <code>{{.Data.OpenPIT.Name}}</code> 仍开着{{if .Data.OpenPIT.TickPolicy}}，tickpolicy 是 <code>{{.Data.OpenPIT.TickPolicy}}</code>{{else}}，没有把 tickpolicy 设为 discard{{end}}，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">PIT 已关闭，或 tickpolicy 已是 discard，或这台虚拟机没有 PIT，或定义读不到。</p>{{end}}
