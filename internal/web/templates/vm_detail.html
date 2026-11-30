@@ -122,6 +122,7 @@
 {{template "defaultcache" .}}
 {{template "untuneddisks" .}}
 {{template "discardoff" .}}
+{{template "shareabledisks" .}}
 {{template "noiothread" .}}
 {{template "diskbus" .}}
 {{template "idecdrom" .}}
@@ -514,6 +515,9 @@
 {{end}}
 {{define "noiothread"}}  <h3>没有 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="两块及以上数据盘共用默认 IO 线程时，一块盘的等待会拖住另一块。这里只标出还没有单独 IO 线程的虚拟机，不添加线程。">?</button></h3>
   {{if .Data.NoIOThread}}<p class="hint">这台虚拟机有两块及以上数据盘，但没有单独 IO 线程。</p>{{else}}<p class="hint">已有单独 IO 线程，或数据盘不到两块。</p>{{end}}
+{{end}}
+{{define "shareabledisks"}}  <h3>数据盘仍可共享 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘带 shareable。同一镜像可能被多台虚拟机同时写，互相覆盖。这里只列出带共享标记的数据盘，不改磁盘。">?</button></h3>
+  {{if .Data.ShareableDisks}}<ul class="plain-list">{{range .Data.ShareableDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘带共享标记。同一镜像可能被多台虚拟机同时写。这里只对照，不改磁盘。</p>{{else}}<p class="hint">没有带共享标记的数据盘，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
 {{define "discardoff"}}  <h3>没有开启空间回收 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有把 discard 设为 unmap，客户机释放的空间不会还给宿主机。这里只列出，不改配置。">?</button></h3>
   {{if .Data.DiscardOff}}<ul class="plain-list">{{range .Data.DiscardOff}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都已开启空间回收，或这台虚拟机没有数据盘。</p>{{end}}
