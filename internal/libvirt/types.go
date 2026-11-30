@@ -92,8 +92,8 @@ type DomainDetail struct {
 	MemoryStats string
 	Events      string
 	GuestAgent  string
-	// AgentOnline is true only when the guest-agent probe succeeded.
-	// A failed probe stays false even if the command returned text.
+	// AgentOnline reports whether the QEMU guest agent answered. GuestAgent
+	// still carries the agent output or the failure text for display.
 	AgentOnline bool
 	Backups     []Backup
 	// PowerRequest reports a pending guest ACPI shutdown or reboot request.

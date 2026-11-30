@@ -506,6 +506,7 @@ func (s *Service) Detail(ctx context.Context, hostID, name string, includeXML bo
 		}()
 	}
 	wg.Wait()
+	detail.AgentOnline = guestErr == nil
 	detail.BlockList = ParseBlockDevices(detail.BlockDevs)
 	// Fill in the current capacity of each resizable disk so the detail
 	// page can show it next to the resize form. Lookups are best effort:
