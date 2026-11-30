@@ -321,6 +321,7 @@
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
+{{template "missinghypervclock" .}}
 {{template "openpit" .}}
 </section>
     </div>
@@ -564,6 +565,9 @@
 {{end}}
 {{define "openrtc"}}  <h3>实时时钟不是追平策略 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机 RTC 的 tickpolicy 留空或不是 catchup 时，暂停后再恢复，时钟不会把停住的那段时间追平。这里只标出 RTC 没有使用追平策略的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenRTC}}<p class="hint">实时时钟 <code>{{.Data.OpenRTC.Name}}</code> 仍开着{{if .Data.OpenRTC.TickPolicy}}，tickpolicy 是 <code>{{.Data.OpenRTC.TickPolicy}}</code>{{else}}，没有把 tickpolicy 设为 catchup{{end}}。暂停后时钟不会追平。这里只对照，不改计时器。</p>{{else}}<p class="hint">RTC 已关闭，或 tickpolicy 已是 catchup，或这台虚拟机没有 RTC，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervclock"}}  <h3>没有 Hyper-V 时钟 <button type="button" class="help-tip" aria-label="说明" data-tip="Windows 客户机没有把 hypervclock 的 present 写成 yes 时，仍走模拟时钟，时间会和宿主机漂移。这里只标出没有这个计时器、或 present 不是 yes 的虚拟机，不改计时器。">?</button></h3>
+  {{if .Data.MissingHypervClock}}<p class="hint">{{if .Data.MissingHypervClock.Name}}hypervclock <code>{{.Data.MissingHypervClock.Name}}</code>{{if .Data.MissingHypervClock.Present}} 的 present 是 <code>{{.Data.MissingHypervClock.Present}}</code>，不是 yes{{else}} 的 present 不是 yes{{end}}{{else}}定义里没有 hypervclock{{end}}。Windows 客户机仍走模拟时钟，时间可能和宿主机漂移。这里只对照，不改计时器。</p>{{else}}<p class="hint">hypervclock 已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingkvmclock"}}  <h3>没有 kvmclock <button type="button" class="help-tip" aria-label="说明" data-tip="Linux 客户机没有开启 kvmclock 时，仍走模拟时钟，时间会和宿主机漂移。这里只标出没有开启 kvmclock 的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.MissingKVMClock}}<p class="hint">{{if .Data.MissingKVMClock.Name}}kvmclock <code>{{.Data.MissingKVMClock.Name}}</code> 没有开启{{else}}定义里没有 kvmclock{{end}}。Linux 客户机仍走模拟时钟，时间可能和宿主机漂移。这里只对照，不改计时器。</p>{{else}}<p class="hint">kvmclock 已开启，或这台虚拟机的定义读不到。</p>{{end}}
