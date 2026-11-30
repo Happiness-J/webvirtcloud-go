@@ -403,6 +403,7 @@
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/resource" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="kind" value="memory-max"><label>最大内存<input name="memory_amount" value="{{memoryAmount (index .Data.Detail.Info "Max memory")}}" required pattern="[1-9][0-9]*[KkMmGgTtPpEe]"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}></label><button class="btn" data-confirm="最大内存决定运行中可热加的上限，虚拟机需要关机后修改。确定继续吗？"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}>更新内存上限</button></form>
 {{template "missingballoon" .}}
 {{template "balloonautodeflate" .}}
+{{template "balloonfreepage" .}}
 {{template "flatmemory" .}}
 {{template "defaultcpu" .}}
   <div class="stats"><div class="stat"><strong>{{.Data.Balloon.Current}}</strong><span>当前分配</span></div><div class="stat"><strong>{{.Data.Balloon.GuestUsed}}</strong><span>客户机占用</span></div><div class="stat"><strong>{{.Data.Balloon.Reclaimed}}</strong><span>已回收</span></div></div>
@@ -606,6 +607,9 @@
 {{end}}
 {{define "missingballoon"}}  <h3>内存气球没有开启 <button type="button" class="help-tip" aria-label="说明" data-tip="有内存上限但没有 virtio 气球时，空闲内存不能在不重启的情况下还给宿主机。这里只标出没有气球的虚拟机，不添加设备，也不调整内存。">?</button></h3>
   {{if .Data.MissingBalloon}}<p class="hint">当前没有 virtio 内存气球{{if .Data.MissingBalloon.Model}}，可见型号是 <code>{{.Data.MissingBalloon.Model}}</code>{{end}}。空闲内存不能在不重启的情况下还给宿主机。这里只提示，不添加、不调整。</p>{{else}}<p class="hint">已开启 virtio 内存气球，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "balloonfreepage"}}  <h3>内存气泡没有空闲页上报 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 freePageReporting 不是 on 时，客户机空闲页不会主动报给宿主机回收。这和自动收缩不是同一项。这里只标出 model 是 virtio 但没有打开空闲页上报的气球，不改气球。">?</button></h3>
+  {{if .Data.BalloonFreePage}}<p class="hint">virtio 内存气球没有打开空闲页上报{{if .Data.BalloonFreePage.Value}}，freePageReporting 是 <code>{{.Data.BalloonFreePage.Value}}</code>{{else}}，freePageReporting 留空{{end}}。客户机空闲页不会主动报给宿主机回收。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开空闲页上报，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
 {{end}}
 {{define "balloonautodeflate"}}  <h3>内存气球没有自动收缩 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 autodeflate 不是 on 时，客户机压力上来也不会自己把空闲页还给宿主机。这里只标出 model 是 virtio 但没有打开自动收缩的气球，不改气球。">?</button></h3>
   {{if .Data.BalloonAutodeflate}}<p class="hint">virtio 内存气球没有打开自动收缩{{if .Data.BalloonAutodeflate.Value}}，autodeflate 是 <code>{{.Data.BalloonAutodeflate.Value}}</code>{{else}}，autodeflate 留空{{end}}。客户机压力上来时不会自己把空闲页还给宿主机。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开自动收缩，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}

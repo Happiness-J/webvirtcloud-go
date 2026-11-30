@@ -76,3 +76,41 @@ func balloonWithoutAutodeflate(xmlText string) *balloonAutodeflate {
 	}
 	return &balloonAutodeflate{Value: value}
 }
+
+// balloonWithoutFreePageReporting reports a virtio balloon whose
+// freePageReporting is not on. Only a readable virtio balloon is marked;
+// model none, a non-virtio model, a missing balloon, and a definition that
+// cannot be parsed are not. A missing freePageReporting attribute, or any
+// value other than on, is marked. The result never changes the balloon.
+type balloonFreePageReporting struct {
+	Value string
+}
+
+func balloonWithoutFreePageReporting(xmlText string) *balloonFreePageReporting {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			Balloon *struct {
+				Model             string `xml:"model,attr"`
+				FreePageReporting string `xml:"freePageReporting,attr"`
+			} `xml:"memballoon"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	if parsed.Devices.Balloon == nil {
+		return nil
+	}
+	model := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Model))
+	if model != "" && model != "virtio" {
+		return nil
+	}
+	value := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.FreePageReporting))
+	if value == "on" {
+		return nil
+	}
+	return &balloonFreePageReporting{Value: value}
+}
