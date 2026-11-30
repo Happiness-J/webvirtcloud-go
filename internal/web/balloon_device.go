@@ -38,3 +38,41 @@ func missingMemoryBalloon(xmlText string) *memoryBalloon {
 	}
 	return &memoryBalloon{Model: model}
 }
+
+// balloonWithoutAutodeflate reports a virtio balloon whose autodeflate is not
+// on. Only a readable virtio balloon is marked; model none, a non-virtio
+// model, a missing balloon, and a definition that cannot be parsed are not.
+// A missing autodeflate attribute, or any value other than on, is marked.
+// The result never changes the balloon.
+type balloonAutodeflate struct {
+	Value string
+}
+
+func balloonWithoutAutodeflate(xmlText string) *balloonAutodeflate {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			Balloon *struct {
+				Model       string `xml:"model,attr"`
+				Autodeflate string `xml:"autodeflate,attr"`
+			} `xml:"memballoon"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	if parsed.Devices.Balloon == nil {
+		return nil
+	}
+	model := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Model))
+	if model != "" && model != "virtio" {
+		return nil
+	}
+	value := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Autodeflate))
+	if value == "on" {
+		return nil
+	}
+	return &balloonAutodeflate{Value: value}
+}

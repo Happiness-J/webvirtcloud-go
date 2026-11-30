@@ -61,3 +61,71 @@ func TestVMDetailRendersMissingMemoryBalloon(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBalloonWithoutAutodeflate(t *testing.T) {
+	off := balloonWithoutAutodeflate(`<domain><devices><memballoon model="virtio" autodeflate="off"/></devices></domain>`)
+	if off == nil || off.Value != "off" {
+		t.Fatalf("autodeflate off = %#v", off)
+	}
+	blank := balloonWithoutAutodeflate(`<domain><devices><memballoon model="virtio"/></devices></domain>`)
+	if blank == nil || blank.Value != "" {
+		t.Fatalf("missing autodeflate = %#v", blank)
+	}
+	padded := balloonWithoutAutodeflate(`<domain><devices><memballoon model="virtio" autodeflate=" OFF "/></devices></domain>`)
+	if padded == nil || padded.Value != "off" {
+		t.Fatalf("padded autodeflate = %#v", padded)
+	}
+	deflate := balloonWithoutAutodeflate(`<domain><devices><memballoon model=" VIRTIO " autodeflate="default"/></devices></domain>`)
+	if deflate == nil || deflate.Value != "default" {
+		t.Fatalf("non-on autodeflate = %#v", deflate)
+	}
+	if balloonWithoutAutodeflate(`<domain><devices><memballoon model="virtio" autodeflate="on"/></devices></domain>`) != nil {
+		t.Fatal("autodeflate on was marked")
+	}
+	if balloonWithoutAutodeflate(`<domain><devices><memballoon model="virtio" autodeflate="ON"/></devices></domain>`) != nil {
+		t.Fatal("uppercase autodeflate on was marked")
+	}
+	if balloonWithoutAutodeflate(`<domain><devices><memballoon model="none"/></devices></domain>`) != nil {
+		t.Fatal("disabled balloon was marked")
+	}
+	if balloonWithoutAutodeflate(`<domain><devices><memballoon model="xen"/></devices></domain>`) != nil {
+		t.Fatal("non-virtio balloon was marked")
+	}
+	if balloonWithoutAutodeflate(`<domain><devices></devices></domain>`) != nil {
+		t.Fatal("missing balloon was marked")
+	}
+	if balloonWithoutAutodeflate("<not") != nil {
+		t.Fatal("invalid XML was marked")
+	}
+	if balloonWithoutAutodeflate("  ") != nil {
+		t.Fatal("blank XML was marked")
+	}
+}
+
+func TestVMDetailRendersBalloonWithoutAutodeflate(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BalloonAutodeflate": &balloonAutodeflate{Value: "off"},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonautodeflate", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"内存气球没有自动收缩", "autodeflate", "空闲页", "不改气球", "data-tip", "<code>off</code>"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonautodeflate", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "已打开自动收缩") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
