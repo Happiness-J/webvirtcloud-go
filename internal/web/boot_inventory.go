@@ -16,6 +16,17 @@ type bootInventory struct {
 	Loader     string
 }
 
+// bootXMLParsed reports whether the domain XML can be read. A parse failure
+// must not be shown as a firmware finding.
+func bootXMLParsed(xmlText string) bool {
+	var parsed struct {
+		OS struct {
+			Firmware string `xml:"firmware,attr"`
+		} `xml:"os"`
+	}
+	return xml.Unmarshal([]byte(xmlText), &parsed) == nil
+}
+
 func parseBootInventory(xmlText string) bootInventory {
 	var parsed struct {
 		OS struct {
