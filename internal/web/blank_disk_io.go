@@ -654,3 +654,66 @@ func virtioDisksWithoutPagePerVQ(domainXML string) []sharedPageDisk {
 	}
 	return out
 }
+
+// defaultDepthDisk is a virtio data disk whose descriptor ring still uses
+// the default depth. Libvirt treats a missing queue_size attribute as that
+// default. The notice never changes the queue.
+type defaultDepthDisk struct {
+	Target    string
+	Source    string
+	QueueSize string
+}
+
+// virtioDisksWithoutQueueSize lists virtio data disks whose driver
+// queue_size attribute is empty. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as a default depth. The result
+// never changes a queue. Optical drives and non-virtio disks are not listed.
+// A filled value, including one that is not a number, is left as written.
+func virtioDisksWithoutQueueSize(domainXML string) []defaultDepthDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					QueueSize string `xml:"queue_size,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultDepthDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.TrimSpace(disk.Driver.QueueSize)
+		if value != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultDepthDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
