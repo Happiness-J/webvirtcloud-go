@@ -461,6 +461,64 @@ func TestVMDetailRendersOpenIOEventFDDisks(t *testing.T) {
 	}
 }
 
+func TestVirtioDisksWithoutEventIdxOffSkipClosedAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver event_idx="off"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver event_idx=" ON "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver event_idx=" OFF "/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver event_idx=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver event_idx="maybe"/><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><driver event_idx="on"/><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver event_idx="on"/><target dev="" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ioeventfd="off"/><source file="/images/io.qcow2"/><target dev="vdf" bus="virtio"/></disk>
+	</devices></domain>`
+	got := virtioDisksWithoutEventIdxOff(xmlText)
+	if len(got) != 4 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[0].EventIdx != "" || got[1].Target != "vdc" || got[1].Source != "/dev/sdc" || got[1].EventIdx != "on" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" || got[2].EventIdx != "" || got[3].Target != "vdf" || got[3].EventIdx != "" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutEventIdxOff(`<domain><devices><disk device="disk"><driver event_idx="off"/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a closed virtio disk was listed")
+	}
+	if virtioDisksWithoutEventIdxOff(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutEventIdxOff("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutEventIdxOff("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersOpenEventIdxDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"OpenEventIdxDisks": []openEventIdxDisk{{Target: "vda", Source: "/images/web.qcow2", EventIdx: "on"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "openeventidxdisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有关闭事件索引", "vda", "/images/web.qcow2", "on", "未写目标", "未写明", "不改驱动", "event_idx", "ioeventfd", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "openeventidxdisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 event_idx 写成 off") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
+
 func TestVirtioDisksWithoutPackedOnSkipPackedAndNonVirtio(t *testing.T) {
 	xmlText := `<domain><devices>
 		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>

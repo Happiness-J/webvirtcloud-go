@@ -467,6 +467,69 @@ func virtioDisksWithoutIOEventFDOff(domainXML string) []openIOEventFDDisk {
 	return out
 }
 
+// openEventIdxDisk is a virtio data disk whose driver still uses event index.
+// Libvirt treats a missing event_idx, and any value other than off, as the
+// default event index. The notice never changes the driver. A blank value is
+// not the same as turning ioeventfd off.
+type openEventIdxDisk struct {
+	Target   string
+	Source   string
+	EventIdx string
+}
+
+// virtioDisksWithoutEventIdxOff lists virtio data disks whose driver
+// event_idx attribute is not off. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as an open event index. The result
+// never changes a driver. Optical drives and non-virtio disks are not listed.
+func virtioDisksWithoutEventIdxOff(domainXML string) []openEventIdxDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					EventIdx string `xml:"event_idx,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []openEventIdxDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(disk.Driver.EventIdx))
+		if value == "off" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, openEventIdxDisk{Target: disk.Target.Dev, Source: source, EventIdx: value})
+	}
+	return out
+}
+
 // splitRingDisk is a virtio data disk whose driver queue still uses a split
 // ring. Libvirt treats a missing packed attribute, and any value other than
 // on, as the default split virtqueue. The notice never changes the queue.
