@@ -306,3 +306,55 @@ func virtioNICsWithoutIOMMU(domainXML string) []untranslatedNIC {
 	}
 	return out
 }
+
+// atsOffNIC is a virtio NIC whose driver leaves PCIe Address Translation
+// Services off. Libvirt treats a missing ats attribute, and any value other
+// than on, as ATS left off. Offload and queue settings do not turn this
+// attribute on. The notice never changes the driver.
+type atsOffNIC struct {
+	MAC string
+	ATS string
+}
+
+// virtioNICsWithoutATS lists virtio NICs whose driver ats attribute is not
+// on. A definition that cannot be parsed is not marked, so a lookup failure
+// is not shown as ATS left off. The result never changes a driver.
+// Non-virtio NICs are not listed.
+func virtioNICsWithoutATS(domainXML string) []atsOffNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					ATS string `xml:"ats,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []atsOffNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.ATS))
+		if value == "on" {
+			continue
+		}
+		out = append(out, atsOffNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			ATS: value,
+		})
+	}
+	return out
+}

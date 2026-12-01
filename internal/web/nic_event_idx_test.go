@@ -372,3 +372,68 @@ func TestVMDetailRendersUntranslatedNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutATS(t *testing.T) {
+	xmlText := `<domain><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" ats="on"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver ats="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver ats=" ON "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:06"/><model type="virtio"/><driver ats=" "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:07"/><model type="virtio"/><driver/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:08"/><model type="virtio"/><driver ats="maybe"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/><driver ats="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:09"/><model type="virtio"/><driver queues="4" name="vhost"/></interface>
+	</devices></domain>`
+	got := virtioNICsWithoutATS(xmlText)
+	if len(got) != 6 {
+		t.Fatalf("nics = %+v", got)
+	}
+	want := []atsOffNIC{
+		{MAC: "52:54:00:11:22:33", ATS: ""},
+		{MAC: "52:54:00:00:00:04", ATS: "off"},
+		{MAC: "52:54:00:00:00:06", ATS: ""},
+		{MAC: "52:54:00:00:00:07", ATS: ""},
+		{MAC: "52:54:00:00:00:08", ATS: "maybe"},
+		{MAC: "52:54:00:00:00:09", ATS: ""},
+	}
+	for i, item := range want {
+		if got[i].MAC != item.MAC || got[i].ATS != item.ATS {
+			t.Fatalf("nic %d = %+v, want %+v", i, got[i], item)
+		}
+	}
+	if virtioNICsWithoutATS("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+	if virtioNICsWithoutATS("<domain>") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+}
+
+func TestVMDetailRendersATSOffNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"ATSOffNICs": []atsOffNIC{{MAC: "52:54:00:11:22:33", ATS: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "noatsnic", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有打开地址类型服务", "52:54:00:11:22:33", "off", "未写 MAC", "未写明", "不改驱动", "ats", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "noatsnic", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 ats 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
