@@ -334,6 +334,7 @@
 {{template "missinghypervvendorid" .}}
 {{template "missinghypervreset" .}}
 {{template "missinghypervruntime" .}}
+{{template "missinghypervreenlightenment" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -719,6 +720,9 @@
 {{end}}
 {{define "missinghypervruntime"}}  <h3>没有打开 Hyper-V 运行时 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V runtime 写成 on 时，仍缺少合成运行时钟。这和 Hyper-V 时钟、时钟定时器、时钟频率都不是同一项。这里只标出 features 里没有把 hyperv runtime 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVRuntime}}<p class="hint">这台虚拟机的 features 里没有把 hyperv runtime 写成 on。没有运行时参考时，客户机仍缺少合成运行时钟。这里只对照，不改特性，也不改 Hyper-V 时钟、时钟定时器或时钟频率。</p>{{else}}<p class="hint">Hyper-V 运行时已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervreenlightenment"}}  <h3>没有打开 Hyper-V 再启蒙 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V reenlightenment 写成 on 时，宿主迁移后时钟仍按旧启蒙继续走。这和 Hyper-V 放松计时、同步时钟都不是同一项。这里只标出 features 里没有把 hyperv reenlightenment 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVReenlightenment}}<p class="hint">这台虚拟机的 features 里没有把 hyperv reenlightenment 写成 on。宿主迁移后客户机时钟仍按旧启蒙继续走。这里只对照，不改特性，也不改 Hyper-V 放松计时或同步时钟。</p>{{else}}<p class="hint">Hyper-V 再启蒙已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghypervreset"}}  <h3>没有打开 Hyper-V 重置 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V reset 写成 on 时，复位仍要退出到宿主机。这和 Hyper-V 处理器间中断、刷新缓存、虚拟中断都不是同一项。这里只标出 features 里没有把 hyperv reset 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVReset}}<p class="hint">这台虚拟机的 features 里没有把 hyperv reset 写成 on。没有合成重置时，客户机复位仍要退出到宿主机。这里只对照，不改特性，也不改处理器间中断、刷新缓存或虚拟中断。</p>{{else}}<p class="hint">Hyper-V 重置已打开，或这台虚拟机的定义读不到。</p>{{end}}
