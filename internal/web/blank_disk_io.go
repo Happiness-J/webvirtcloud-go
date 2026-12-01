@@ -1158,3 +1158,65 @@ func virtioDisksWithoutMaxSectors(domainXML string) []defaultMaxSectorsDisk {
 	}
 	return out
 }
+
+// defaultMaxTransferDisk is a virtio data disk whose driver left the request
+// byte size empty. Libvirt treats a missing max_transfer attribute as the
+// default transfer size. The sector cap, block sizes, and queue depth are
+// separate settings and do not fill this one. The notice never changes the size.
+type defaultMaxTransferDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutMaxTransfer lists virtio data disks whose driver
+// max_transfer attribute is empty. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as a missing request size. The
+// result never changes a size. Optical drives and non-virtio disks are not
+// listed. A filled value is left as written.
+func virtioDisksWithoutMaxTransfer(domainXML string) []defaultMaxTransferDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					MaxTransfer string `xml:"max_transfer,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultMaxTransferDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.Driver.MaxTransfer) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultMaxTransferDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}

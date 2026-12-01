@@ -157,6 +157,7 @@
 {{template "defaultphysicalblockdisks" .}}
 {{template "defaultdiscardgranularitydisks" .}}
 {{template "defaultmaxsectorsdisks" .}}
+{{template "defaultmaxtransferdisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -785,6 +786,10 @@
 {{end}}
 {{define "defaultmaxsectorsdisks"}}  <h3>磁盘没有写明扇区上限 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 max_sectors。留空时单次请求扇区数仍是默认值。和「磁盘没有写明逻辑块大小」「磁盘没有写明物理块大小」「磁盘没有写明丢弃粒度」「磁盘没有写明队列深度」不是同一项。这里只标出，不改扇区上限。">?</button></h3>
   {{if .Data.DefaultMaxSectorsDisks}}<ul class="plain-list">{{range .Data.DefaultMaxSectorsDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 max_sectors。留空时单次请求扇区数仍是默认值。块大小、丢弃粒度和队列深度已经写明也不会补上这项。建议在 driver 上写明 max_sectors。这里只标出，不改扇区上限。</p>{{else}}<p class="hint">virtio 数据盘都已填写 max_sectors，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+
+{{end}}
+{{define "defaultmaxtransferdisks"}}  <h3>磁盘没有写明请求大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 max_transfer。留空时单次请求字节数仍是默认值。和「磁盘没有写明扇区上限」「磁盘没有写明块大小」「磁盘没有写明队列深度」不是同一项。这里只标出，不改请求大小。">?</button></h3>
+  {{if .Data.DefaultMaxTransferDisks}}<ul class="plain-list">{{range .Data.DefaultMaxTransferDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 max_transfer。留空时单次请求字节数仍是默认值。扇区上限、块大小和队列深度已经写明也不会补上这项。建议在 driver 上写明 max_transfer。这里只标出，不改请求大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 max_transfer，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 
 {{end}}
 {{define "atsoffdisks"}}  <h3>磁盘没有打开地址类型服务 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有把 ats 写成 on。磁盘侧 PCIe 地址类型服务仍关着，和「磁盘没有打开地址翻译」不是同一项。这里只标出，不改驱动。">?</button></h3>
