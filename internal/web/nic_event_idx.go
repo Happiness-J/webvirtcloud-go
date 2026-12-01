@@ -308,6 +308,59 @@ func virtioNICsWithoutRXQueueSize(domainXML string) []defaultRXDepthNIC {
 	return out
 }
 
+// defaultTXDepthNIC is a virtio NIC whose transmit ring still uses the
+// default depth. Libvirt treats a missing tx_queue_size attribute as that
+// default. A receive rx_queue_size does not fill the transmit ring. The
+// notice never changes the queue.
+type defaultTXDepthNIC struct {
+	MAC         string
+	TXQueueSize string
+}
+
+// virtioNICsWithoutTXQueueSize lists virtio NICs whose driver tx_queue_size
+// attribute is empty. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as a default transmit depth. The result never
+// changes a queue. Non-virtio NICs are not listed. A filled value, including
+// one that is not a number, is left as written. A receive rx_queue_size is not
+// treated as a transmit-ring depth.
+func virtioNICsWithoutTXQueueSize(domainXML string) []defaultTXDepthNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					TXQueueSize string `xml:"tx_queue_size,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultTXDepthNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.TrimSpace(iface.Driver.TXQueueSize)
+		if value != "" {
+			continue
+		}
+		out = append(out, defaultTXDepthNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+		})
+	}
+	return out
+}
+
 // untranslatedNIC is a virtio NIC whose driver does not enable IOMMU
 // address translation. Libvirt treats a missing iommu attribute, and any
 // value other than on, as translation left off. A guest IOMMU device does
