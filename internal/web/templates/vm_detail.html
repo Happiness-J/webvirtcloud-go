@@ -318,6 +318,7 @@
 {{template "openvmport" .}}
 {{template "missinghypervrelaxed" .}}
 {{template "missinghypervvapic" .}}
+{{template "missinghypervspinlocks" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -660,6 +661,9 @@
 {{end}}
 {{define "missinghypervvapic"}}  <h3>没有打开 Hyper-V 虚拟中断 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V vapic 写成 on 时，中断退出仍更频繁。这和 APIC、Hyper-V 放松计时、自旋锁都不是同一项。这里只标出 features 里没有把 hyperv vapic 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVVapic}}<p class="hint">这台虚拟机的 features 里没有把 hyperv vapic 写成 on。客户机没有虚拟 APIC 辅助，中断退出仍更频繁。这里只对照，不改特性，也不改 APIC、放松计时或自旋锁。</p>{{else}}<p class="hint">Hyper-V 虚拟中断已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervspinlocks"}}  <h3>没有打开 Hyper-V 自旋锁 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V spinlocks 写成 on 时，锁上仍会忙等。这和 Hyper-V 放松计时、虚拟中断都不是同一项。这里只标出 features 里没有把 hyperv spinlocks 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVSpinlocks}}<p class="hint">这台虚拟机的 features 里没有把 hyperv spinlocks 写成 on。客户机在锁上仍忙等。这里只对照，不改特性，也不改放松计时或虚拟中断。</p>{{else}}<p class="hint">Hyper-V 自旋锁已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmm"}}  <h3>没有打开 SMM <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 SMM 时，固件进不了系统管理模式。这和安全启动开关不是同一项。这里只标出 features 里没有打开 SMM 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMM}}<p class="hint">这台虚拟机的 features 里没有打开 SMM。固件因此进不了系统管理模式。这里只对照，不改特性，也不改安全启动。</p>{{else}}<p class="hint">SMM 已打开，或这台虚拟机的定义读不到。</p>{{end}}
