@@ -572,6 +572,7 @@
 {{template "noiommunic" .}}
 {{template "noatsnic" .}}
 {{template "rssnics" .}}
+{{template "hashreportnics" .}}
 {{template "openmergedrxnics" .}}
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
@@ -782,6 +783,9 @@
 {{end}}
 {{define "openmergedrxnics"}}  <h3>网卡没有关闭合并接收 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 mrg_rxbuf 写成 off。留空时合并接收缓冲仍按默认打开，和「没有关闭卸载」不是同一项。这里只标出，不改驱动。">?</button></h3>
   {{if .Data.OpenMergedRxNICs}}<ul class="plain-list">{{range .Data.OpenMergedRxNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .MergedRx}}{{.MergedRx}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 mrg_rxbuf 写成 off。留空或写成 on 时，合并接收缓冲仍按默认打开。卸载已经对照过，也不会自动关掉这项。建议在驱动上写明 mrg_rxbuf=&quot;off&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 mrg_rxbuf 写成 off，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "hashreportnics"}}  <h3>网卡没有打开哈希上报 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 rss_hash_report 写成 on。留空时接收哈希不会报给客户机，和「网卡没有打开接收扩展」不是同一项。这里只标出，不改驱动。">?</button></h3>
+  {{if .Data.HashReportOffNICs}}<ul class="plain-list">{{range .Data.HashReportOffNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .HashReport}}{{.HashReport}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 rss_hash_report 写成 on。留空或写成 off 时，接收哈希不会报给客户机。接收扩展、队列深度和卸载已经对照过，也不会自动打开这项。建议在驱动上写明 rss_hash_report=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 rss_hash_report 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "rssnics"}}  <h3>网卡没有打开接收扩展 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 rss 写成 on。多队列接收扩展仍是默认关闭，和「网卡没有写明队列深度」不是同一项。这里只标出，不改驱动。">?</button></h3>
   {{if .Data.RSSOffNICs}}<ul class="plain-list">{{range .Data.RSSOffNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .RSS}}{{.RSS}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 rss 写成 on。留空或写成 off 时，多队列接收扩展仍是默认关闭。队列深度、卸载和主机通知已经对照过，也不会自动打开这项。建议在驱动上写明 rss=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 rss 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
