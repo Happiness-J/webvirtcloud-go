@@ -572,6 +572,60 @@ func virtioNICsWithoutMergedRxOff(domainXML string) []openMergedRxNIC {
 	return out
 }
 
+// hashReportOffNIC is a virtio NIC whose driver does not report the
+// receive hash to the guest. Libvirt treats a missing rss_hash_report
+// attribute, and any value other than on, as hash reporting left at its
+// default off. Receive-side scaling, queue depth, and offload do not turn
+// this attribute on. The notice never changes the driver.
+type hashReportOffNIC struct {
+	MAC        string
+	HashReport string
+}
+
+// virtioNICsWithoutHashReport lists virtio NICs whose driver
+// rss_hash_report attribute is not on. A definition that cannot be parsed
+// is not marked, so a lookup failure is not shown as hash reporting left
+// off. The result never changes a driver. Non-virtio NICs are not listed.
+// rss written on is not treated as rss_hash_report.
+func virtioNICsWithoutHashReport(domainXML string) []hashReportOffNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					HashReport string `xml:"rss_hash_report,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []hashReportOffNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.HashReport))
+		if value == "on" {
+			continue
+		}
+		out = append(out, hashReportOffNIC{
+			MAC:        strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			HashReport: value,
+		})
+	}
+	return out
+}
+
 // defaultHostNotifyNIC is a virtio NIC whose driver does not name a host
 // notification path. Libvirt treats a missing or blank host_notify attribute
 // as the default notification path. A filled value is left as written. The
