@@ -781,3 +781,65 @@ func virtioDisksWithoutIOMMU(domainXML string) []untranslatedDisk {
 	}
 	return out
 }
+
+// defaultAIODisk is a virtio data disk whose driver left the async mode
+// empty. Libvirt treats a missing aio attribute as the default submission
+// mode. The IO mode attribute is a separate setting and does not fill this
+// one. The notice never changes the driver.
+type defaultAIODisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutAIO lists virtio data disks whose driver aio attribute
+// is empty. A definition that cannot be parsed is not marked, so a lookup
+// failure is not shown as the default async mode. The result never changes
+// a driver. Optical drives and non-virtio disks are not listed. A filled
+// value is left as written.
+func virtioDisksWithoutAIO(domainXML string) []defaultAIODisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					AIO string `xml:"aio,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultAIODisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.Driver.AIO) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultAIODisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
