@@ -338,6 +338,7 @@
 {{template "missinghypervevmcs" .}}
 {{template "missinghypervavic" .}}
 {{template "missinghypervemsrbitmap" .}}
+{{template "missinghypervxmminput" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -734,6 +735,9 @@
 
 {{define "missinghypervemsrbitmap"}}  <h3>没有打开 Hyper-V 扩展 MSR 位图 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V emsr_bitmap 写成 on 时，读写模型专用寄存器仍要逐次陷入。这和 Hyper-V 嵌套虚拟化不是同一项。这里只标出 features 里没有把 hyperv emsr_bitmap 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVEMSRBitmap}}<p class="hint">这台虚拟机的 features 里没有把 hyperv emsr_bitmap 写成 on。没有扩展 MSR 位图时，客户机读写模型专用寄存器仍要逐次陷入。这里只对照，不改特性，也不改嵌套虚拟化。</p>{{else}}<p class="hint">Hyper-V 扩展 MSR 位图已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervxmminput"}}  <h3>没有打开 Hyper-V 宽寄存器入参 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V xmm_input 写成 on 时，超调用仍不能用 XMM 寄存器传参。这和 Hyper-V 处理器间中断不是同一项。这里只标出 features 里没有把 hyperv xmm_input 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVXMMInput}}<p class="hint">这台虚拟机的 features 里没有把 hyperv xmm_input 写成 on。没有宽寄存器入参时，超调用仍不能用 XMM 寄存器传参。这里只对照，不改特性，也不改处理器间中断。</p>{{else}}<p class="hint">Hyper-V 宽寄存器入参已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghypervevmcs"}}  <h3>没有打开 Hyper-V 嵌套虚拟化 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V evmcs 写成 on 时，客户机里的虚拟机仍走软件路径。这和 Hyper-V 虚拟中断、放松计时、同步时钟都不是同一项。这里只标出 features 里没有把 hyperv evmcs 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVEVMCS}}<p class="hint">这台虚拟机的 features 里没有把 hyperv evmcs 写成 on。没有启发嵌套时，客户机里的虚拟机仍走软件路径。这里只对照，不改特性，也不改 Hyper-V 虚拟中断。</p>{{else}}<p class="hint">Hyper-V 嵌套虚拟化已打开，或这台虚拟机的定义读不到。</p>{{end}}
