@@ -806,3 +806,61 @@ func TestVMDetailRendersDefaultAIODisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioDisksWithoutATSSkipOnAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2" iommu="on"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ats="on" iommu="off"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver ats=" ON "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver ats="off"/><source file="/images/off.qcow2"/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ats=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ats="off"/><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><driver ats="off"/><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ats="off"/><target dev="" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver ats="maybe"/><source file="/images/maybe.qcow2"/><target dev="vdf" bus="virtio"/></disk>
+	</devices></domain>`
+	got := virtioDisksWithoutATS(xmlText)
+	if len(got) != 4 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[0].ATS != "" || got[1].Target != "vdd" || got[1].Source != "/images/off.qcow2" || got[1].ATS != "off" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" || got[2].ATS != "" || got[3].Target != "vdf" || got[3].Source != "/images/maybe.qcow2" || got[3].ATS != "maybe" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutATS(`<domain><devices><disk device="disk"><driver ats="on" iommu="off"/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a disk with ats on was listed")
+	}
+	if virtioDisksWithoutATS(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutATS("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutATS("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersATSOffDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"ATSOffDisks": []atsOffDisk{{Target: "vda", Source: "/images/web.qcow2", ATS: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "atsoffdisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有打开地址类型服务", "vda", "/images/web.qcow2", "off", "未写目标", "未写明", "不改驱动", "ats", "地址翻译", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "atsoffdisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 ats 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
