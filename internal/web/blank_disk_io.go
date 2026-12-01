@@ -843,3 +843,67 @@ func virtioDisksWithoutAIO(domainXML string) []defaultAIODisk {
 	}
 	return out
 }
+
+// atsOffDisk is a virtio data disk whose driver leaves PCIe Address
+// Translation Services off. Libvirt treats a missing ats attribute, and any
+// value other than on, as ATS left off. IOMMU translation is a separate
+// driver attribute and does not turn this one on. The notice never changes
+// the driver.
+type atsOffDisk struct {
+	Target string
+	Source string
+	ATS    string
+}
+
+// virtioDisksWithoutATS lists virtio data disks whose driver ats attribute
+// is not on. A definition that cannot be parsed is not marked, so a lookup
+// failure is not shown as ATS left off. The result never changes a driver.
+// Optical drives and non-virtio disks are not listed.
+func virtioDisksWithoutATS(domainXML string) []atsOffDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					ATS string `xml:"ats,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []atsOffDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(disk.Driver.ATS))
+		if value == "on" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, atsOffDisk{Target: disk.Target.Dev, Source: source, ATS: value})
+	}
+	return out
+}
