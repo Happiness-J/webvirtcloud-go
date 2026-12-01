@@ -197,3 +197,74 @@ func TestVMDetailRendersBalloonWithoutFreePageReporting(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBalloonWithoutStatsPeriod(t *testing.T) {
+	blank := balloonWithoutStatsPeriod(`<domain><devices><memballoon model="virtio"/></devices></domain>`)
+	if blank == nil || blank.Value != "" {
+		t.Fatalf("missing period = %#v", blank)
+	}
+	emptyStats := balloonWithoutStatsPeriod(`<domain><devices><memballoon model="virtio"><stats/></memballoon></devices></domain>`)
+	if emptyStats == nil || emptyStats.Value != "" {
+		t.Fatalf("stats without period = %#v", emptyStats)
+	}
+	whitespace := balloonWithoutStatsPeriod(`<domain><devices><memballoon model="virtio"><stats period="  "/></memballoon></devices></domain>`)
+	if whitespace == nil || whitespace.Value != "" {
+		t.Fatalf("blank period = %#v", whitespace)
+	}
+	defaultModel := balloonWithoutStatsPeriod(`<domain><devices><memballoon/></devices></domain>`)
+	if defaultModel == nil || defaultModel.Value != "" {
+		t.Fatalf("default virtio model = %#v", defaultModel)
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices><memballoon model="virtio"><stats period="10"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("filled period was marked")
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices><memballoon model=" VIRTIO "><stats period=" 5 "/></memballoon></devices></domain>`) != nil {
+		t.Fatal("padded period was marked")
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices><memballoon model="virtio"><stats period="0"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("explicit zero period was marked")
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices><memballoon model="none"/></devices></domain>`) != nil {
+		t.Fatal("model none was marked")
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices><memballoon model="xen"/></devices></domain>`) != nil {
+		t.Fatal("non-virtio balloon was marked")
+	}
+	if balloonWithoutStatsPeriod(`<domain><devices></devices></domain>`) != nil {
+		t.Fatal("missing balloon was marked")
+	}
+	if balloonWithoutStatsPeriod("<not") != nil {
+		t.Fatal("unreadable XML was marked")
+	}
+	if balloonWithoutStatsPeriod("  ") != nil {
+		t.Fatal("blank XML was marked")
+	}
+}
+
+func TestVMDetailRendersBalloonWithoutStatsPeriod(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BalloonStatsPeriod": &balloonStatsPeriod{},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonstatsperiod", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"内存气泡没有统计周期", "period", "统计", "不改气球", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloonstatsperiod", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "已填写统计周期") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}

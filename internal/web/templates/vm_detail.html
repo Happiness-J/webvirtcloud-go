@@ -406,6 +406,7 @@
 {{template "missingballoon" .}}
 {{template "balloonautodeflate" .}}
 {{template "balloonfreepage" .}}
+{{template "balloonstatsperiod" .}}
 {{template "flatmemory" .}}
 {{template "defaultcpu" .}}
   <div class="stats"><div class="stat"><strong>{{.Data.Balloon.Current}}</strong><span>当前分配</span></div><div class="stat"><strong>{{.Data.Balloon.GuestUsed}}</strong><span>客户机占用</span></div><div class="stat"><strong>{{.Data.Balloon.Reclaimed}}</strong><span>已回收</span></div></div>
@@ -614,6 +615,9 @@
 {{end}}
 {{define "balloonfreepage"}}  <h3>内存气泡没有空闲页上报 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 freePageReporting 不是 on 时，客户机空闲页不会主动报给宿主机回收。这和自动收缩不是同一项。这里只标出 model 是 virtio 但没有打开空闲页上报的气球，不改气球。">?</button></h3>
   {{if .Data.BalloonFreePage}}<p class="hint">virtio 内存气球没有打开空闲页上报{{if .Data.BalloonFreePage.Value}}，freePageReporting 是 <code>{{.Data.BalloonFreePage.Value}}</code>{{else}}，freePageReporting 留空{{end}}。客户机空闲页不会主动报给宿主机回收。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开空闲页上报，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
+{{end}}
+{{define "balloonstatsperiod"}}  <h3>内存气泡没有统计周期 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球没有填写 stats 的 period 时，气球统计不会按周期上报。这和自动收缩、空闲页上报不是同一项。这里只标出 model 是 virtio 但没有填写 period 的气球，不改气球。">?</button></h3>
+  {{if .Data.BalloonStatsPeriod}}<p class="hint">virtio 内存气球没有填写统计周期。气球统计不会按周期上报。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已填写统计周期，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
 {{end}}
 {{define "balloonautodeflate"}}  <h3>内存气球没有自动收缩 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 autodeflate 不是 on 时，客户机压力上来也不会自己把空闲页还给宿主机。这里只标出 model 是 virtio 但没有打开自动收缩的气球，不改气球。">?</button></h3>
   {{if .Data.BalloonAutodeflate}}<p class="hint">virtio 内存气球没有打开自动收缩{{if .Data.BalloonAutodeflate.Value}}，autodeflate 是 <code>{{.Data.BalloonAutodeflate.Value}}</code>{{else}}，autodeflate 留空{{end}}。客户机压力上来时不会自己把空闲页还给宿主机。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开自动收缩，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
