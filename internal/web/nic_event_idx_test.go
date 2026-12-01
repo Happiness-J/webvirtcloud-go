@@ -667,3 +667,67 @@ func TestVMDetailRendersRSSOffNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutMergedRxOffSkipOffAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" mrg_rxbuf="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver mrg_rxbuf="on"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver mrg_rxbuf=" OFF "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:06"/><model type="virtio"/><driver mrg_rxbuf=" "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:07"/><model type="virtio"/><driver/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:08"/><model type="virtio"/><driver mrg_rxbuf="maybe"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/><driver mrg_rxbuf="on"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:09"/><model type="virtio"/><driver host="off" guest="off" name="vhost"/></interface>
+	</devices></domain>`
+	got := virtioNICsWithoutMergedRxOff(xmlText)
+	if len(got) != 6 {
+		t.Fatalf("nics = %+v", got)
+	}
+	want := []openMergedRxNIC{
+		{MAC: "52:54:00:11:22:33", MergedRx: ""},
+		{MAC: "52:54:00:00:00:04", MergedRx: "on"},
+		{MAC: "52:54:00:00:00:06", MergedRx: ""},
+		{MAC: "52:54:00:00:00:07", MergedRx: ""},
+		{MAC: "52:54:00:00:00:08", MergedRx: "maybe"},
+		{MAC: "52:54:00:00:00:09", MergedRx: ""},
+	}
+	for i, item := range want {
+		if got[i].MAC != item.MAC || got[i].MergedRx != item.MergedRx {
+			t.Fatalf("nic %d = %+v, want %+v", i, got[i], item)
+		}
+	}
+	if virtioNICsWithoutMergedRxOff("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+	if virtioNICsWithoutMergedRxOff("<domain>") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+}
+
+func TestVMDetailRendersOpenMergedRxNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"OpenMergedRxNICs": []openMergedRxNIC{{MAC: "52:54:00:11:22:33", MergedRx: "on"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "openmergedrxnics", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有关闭合并接收", "52:54:00:11:22:33", "on", "未写 MAC", "未写明", "不改驱动", "mrg_rxbuf", "卸载", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	var empty strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&empty, "openmergedrxnics", pageData{Data: map[string]any{}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(empty.String(), "都已把 mrg_rxbuf 写成 off") {
+		t.Fatalf("empty state missing: %s", empty.String())
+	}
+}

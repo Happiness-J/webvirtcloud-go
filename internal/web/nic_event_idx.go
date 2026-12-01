@@ -519,6 +519,59 @@ func virtioNICsWithoutRSS(domainXML string) []rssOffNIC {
 	return out
 }
 
+// openMergedRxNIC is a virtio NIC whose driver leaves merged receive
+// buffers on. Libvirt treats a missing mrg_rxbuf attribute, and any value
+// other than off, as merged receive buffers left at the default on. Offload
+// does not turn this attribute off. The notice never changes the driver.
+type openMergedRxNIC struct {
+	MAC      string
+	MergedRx string
+}
+
+// virtioNICsWithoutMergedRxOff lists virtio NICs whose driver mrg_rxbuf
+// attribute is not off. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as merged receive left on. The result never
+// changes a driver. Non-virtio NICs are not listed. Closed offload is not
+// treated as mrg_rxbuf.
+func virtioNICsWithoutMergedRxOff(domainXML string) []openMergedRxNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					MergedRx string `xml:"mrg_rxbuf,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []openMergedRxNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.MergedRx))
+		if value == "off" {
+			continue
+		}
+		out = append(out, openMergedRxNIC{
+			MAC:      strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			MergedRx: value,
+		})
+	}
+	return out
+}
+
 // defaultHostNotifyNIC is a virtio NIC whose driver does not name a host
 // notification path. Libvirt treats a missing or blank host_notify attribute
 // as the default notification path. A filled value is left as written. The
