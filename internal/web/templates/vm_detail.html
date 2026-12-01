@@ -315,6 +315,7 @@
 {{template "missingapic" .}}
 {{template "missingpae" .}}
 {{template "missingsmm" .}}
+{{template "openvmport" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -644,6 +645,9 @@
 {{end}}
 {{define "missingpae"}}  <h3>没有打开 PAE <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 PAE 时，32 位客户机访问不了 4 GiB 以上内存。这里只标出 features 里没有打开 PAE 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingPAE}}<p class="hint">这台虚拟机的 features 里没有打开 PAE。32 位客户机因此访问不了 4 GiB 以上内存。这里只对照，不改特性。</p>{{else}}<p class="hint">PAE 已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "openvmport"}}  <h3>没有关闭虚拟机端口 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把虚拟机端口写成关闭时，VMware 的后门通道仍按默认打开。这和 SMM 不是同一项。这里只标出 features 里没有把 vmport 写成 off 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.OpenVMPort}}<p class="hint">这台虚拟机的 features 里没有把虚拟机端口写成关闭。VMware 的后门通道仍按默认打开。这里只对照，不改特性，也不改 SMM。</p>{{else}}<p class="hint">虚拟机端口已关闭，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmm"}}  <h3>没有打开 SMM <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 SMM 时，固件进不了系统管理模式。这和安全启动开关不是同一项。这里只标出 features 里没有打开 SMM 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMM}}<p class="hint">这台虚拟机的 features 里没有打开 SMM。固件因此进不了系统管理模式。这里只对照，不改特性，也不改安全启动。</p>{{else}}<p class="hint">SMM 已打开，或这台虚拟机的定义读不到。</p>{{end}}
