@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose features do not enable SMM. The notice is read-only and is separate from the secure-boot flag.
 - Versioned OpenAPI 0.4.0 contract with operator-scoped VM creation/lifecycle endpoints, admin-scoped VM deletion, structured errors, and asynchronous job polling.
 - Separate read-only, operator, and admin API bearer tokens with startup validation that prevents cross-scope token reuse.
 - Dedicated VM deletion danger zone with exact-name confirmation, and direct VM management entry points from the dashboard.
