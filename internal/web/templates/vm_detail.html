@@ -187,6 +187,7 @@
   {{if eq .User.Role "admin"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/mdev" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><label>物理设备<input name="parent" required placeholder="pci_0000_00_02_0"></label><label>切分类型<input name="mdev_type" required placeholder="nvidia-300"></label><button class="btn">切分 vGPU</button></form><p class="hint">切分后刷新本页，把新的介导设备分配给虚拟机。SR-IOV 虚拟功能会标成 SR-IOV，和普通 PCI 一起分配。</p>{{end}}
 {{template "legacyusb" .}}
 {{template "noiommu" .}}
+{{template "iommuintremap" .}}
 {{if .Data.AssignedDevices}}<table><thead><tr><th>类型</th><th>设备</th><th>标识</th><th></th></tr></thead><tbody>{{range .Data.AssignedDevices}}<tr><td>{{if eq .Kind "usb"}}USB{{else if eq .Kind "pci"}}PCI{{else if eq .Kind "mdev"}}vGPU{{else}}块设备{{end}}</td><td>{{.Description}}</td><td><code>{{.Source}}</code></td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="hostdev-detach"><input type="hidden" name="snapshot" value="{{.Source}}"><input type="hidden" name="confirm" value="yes"><button class="btn danger" data-confirm="确定从虚拟机移除这个主机设备吗？">移除</button></form></td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有分配主机设备</strong><span>选择下方空闲的 USB 设备或块设备后即可分配。</span></div>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="hostdev-attach">
@@ -974,6 +975,9 @@
 {{end}}
 {{define "idecdrom"}}  <h3>光驱仍是老式 IDE <button type="button" class="help-tip" aria-label="说明" data-tip="数据盘已经换到 virtio 或 SATA 时，安装光驱仍可能留在 IDE 上。这里只标出总线仍是 IDE 的光驱，不改总线，也不弹出。">?</button></h3>
   {{if .Data.IDEOptical}}<ul class="plain-list">{{range .Data.IDEOptical}}<li><code>{{.Target}}</code> <span class="muted">{{.Bus}}</span></li>{{end}}</ul><p class="hint">这些光驱的总线仍是 IDE。数据盘换成 virtio 或 SATA 后，安装光驱可能还留在老式总线上。这里只对照，不改总线，也不弹出。</p>{{else}}<p class="hint">没有仍是 IDE 的光驱，或这台虚拟机没有光驱。</p>{{end}}
+{{end}}
+{{define "iommuintremap"}}  <h3>IOMMU 没有打开中断重映射 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 intremap 写成 on 时，直通设备的中断仍可能走软件路径。这和「没有 IOMMU」不是同一项。这里只标出已有 intel IOMMU 但没有把 intremap 写成 on 的虚拟机，不改设备。">?</button></h3>
+  {{if .Data.IOMMUIntremapOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 intremap 写成 on。没写、空白、off 或其它值时，直通中断仍可能走软件路径。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 intremap=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">中断重映射已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
