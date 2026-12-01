@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose video model does not state vram. The notice is read-only and is separate from the emulated video model flag.
 - VM detail device area marks guests whose features do not enable SMM. The notice is read-only and is separate from the secure-boot flag.
 - VM detail device area marks guests whose features do not turn vmport off. The notice is read-only and is separate from the SMM flag.
 - VM detail CPU area marks guests whose cpu check is not none. The notice is read-only and is separate from the host-passthrough mode flag.
