@@ -690,3 +690,62 @@ func TestVMDetailRendersDefaultDepthDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioDisksWithoutIOMMUSkipOnAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver iommu="on"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver iommu=" ON "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver iommu="off"/><source file="/images/off.qcow2"/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver iommu=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver iommu="off"/><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><driver iommu="off"/><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver iommu="off"/><target dev="" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver iommu="maybe"/><source file="/images/maybe.qcow2"/><target dev="vdf" bus="virtio"/></disk>
+		<iommu model="intel"/>
+	</devices></domain>`
+	got := virtioDisksWithoutIOMMU(xmlText)
+	if len(got) != 4 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[0].IOMMU != "" || got[1].Target != "vdd" || got[1].Source != "/images/off.qcow2" || got[1].IOMMU != "off" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" || got[2].IOMMU != "" || got[3].Target != "vdf" || got[3].Source != "/images/maybe.qcow2" || got[3].IOMMU != "maybe" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutIOMMU(`<domain><devices><disk device="disk"><driver iommu="on"/><target dev="vda" bus="virtio"/></disk><iommu model="virtio"/></devices></domain>`) != nil {
+		t.Fatal("a translated virtio disk was listed")
+	}
+	if virtioDisksWithoutIOMMU(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutIOMMU("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutIOMMU("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersUntranslatedDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"UntranslatedDisks": []untranslatedDisk{{Target: "vda", Source: "/images/web.qcow2", IOMMU: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "untranslateddisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有打开地址翻译", "vda", "/images/web.qcow2", "off", "未写目标", "未写明", "不改驱动", "iommu", "没有 IOMMU", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "untranslateddisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 iommu 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
