@@ -864,3 +864,60 @@ func TestVMDetailRendersATSOffDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioDisksWithoutLogicalBlockSkipFilledAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><blockio logical_block_size="512"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><blockio logical_block_size=" 4096 "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><blockio physical_block_size="4096"/><source file="/images/phys.qcow2"/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><blockio logical_block_size=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><target dev="" bus="virtio"/></disk>
+	</devices></domain>`
+	got := virtioDisksWithoutLogicalBlock(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdd" || got[1].Source != "/images/phys.qcow2" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutLogicalBlock(`<domain><devices><disk device="disk"><blockio logical_block_size="512" physical_block_size=""/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a disk with a logical block size was listed")
+	}
+	if virtioDisksWithoutLogicalBlock(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutLogicalBlock("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutLogicalBlock("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersDefaultLogicalBlockDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"DefaultLogicalBlockDisks": []defaultLogicalBlockDisk{{Target: "vda", Source: "/images/web.qcow2"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "defaultlogicalblockdisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有写明逻辑块大小", "vda", "/images/web.qcow2", "未写目标", "不改块大小", "logical_block_size", "物理块大小", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "defaultlogicalblockdisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已填写 logical_block_size") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}

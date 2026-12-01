@@ -907,3 +907,66 @@ func virtioDisksWithoutATS(domainXML string) []atsOffDisk {
 	}
 	return out
 }
+
+// defaultLogicalBlockDisk is a virtio data disk whose blockio left the
+// logical block size empty. Libvirt treats a missing logical_block_size
+// attribute as the default logical block. The physical block size is a
+// separate setting and does not fill this one. The notice never changes
+// the block size.
+type defaultLogicalBlockDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutLogicalBlock lists virtio data disks whose blockio
+// logical_block_size attribute is empty. A definition that cannot be parsed
+// is not marked, so a lookup failure is not shown as the default logical
+// block. The result never changes a block size. Optical drives and
+// non-virtio disks are not listed. A filled value is left as written.
+func virtioDisksWithoutLogicalBlock(domainXML string) []defaultLogicalBlockDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device  string `xml:"device,attr"`
+				BlockIO struct {
+					Logical string `xml:"logical_block_size,attr"`
+				} `xml:"blockio"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultLogicalBlockDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.BlockIO.Logical) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultLogicalBlockDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
