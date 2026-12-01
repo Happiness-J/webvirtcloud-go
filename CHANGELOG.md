@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose video model does not state vgamem. The notice is read-only and is separate from the vram and heads flags.
 - Help tips on section titles paint above the following panel instead of being clipped by it.
 - VM detail disk area lists virtio data disks whose driver does not state max_transfer. The notice is read-only and is separate from the sector cap, block size, and queue depth.
 - VM detail disk area lists virtio data disks whose driver does not state max_sectors. The notice is read-only and is separate from block size, discard granularity, and queue depth.
