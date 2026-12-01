@@ -254,3 +254,55 @@ func virtioNICsWithoutQueueSize(domainXML string) []defaultDepthNIC {
 	}
 	return out
 }
+
+// untranslatedNIC is a virtio NIC whose driver does not enable IOMMU
+// address translation. Libvirt treats a missing iommu attribute, and any
+// value other than on, as translation left off. A guest IOMMU device does
+// not turn this driver attribute on. The notice never changes the driver.
+type untranslatedNIC struct {
+	MAC   string
+	IOMMU string
+}
+
+// virtioNICsWithoutIOMMU lists virtio NICs whose driver iommu attribute is
+// not on. A definition that cannot be parsed is not marked, so a lookup
+// failure is not shown as translation left off. The result never changes a
+// driver. Non-virtio NICs are not listed.
+func virtioNICsWithoutIOMMU(domainXML string) []untranslatedNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					IOMMU string `xml:"iommu,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []untranslatedNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.IOMMU))
+		if value == "on" {
+			continue
+		}
+		out = append(out, untranslatedNIC{
+			MAC:   strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			IOMMU: value,
+		})
+	}
+	return out
+}

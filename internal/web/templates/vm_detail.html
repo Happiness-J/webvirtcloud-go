@@ -534,6 +534,7 @@
 {{template "unnumberediothreadnics" .}}
 {{template "sharedpagenics" .}}
 {{template "defaultdepthnics" .}}
+{{template "noiommunic" .}}
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
@@ -656,6 +657,9 @@
 
 {{define "defaultdepthnics"}}  <h3>网卡没有写明队列深度 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有填写 queue_size。留空时仍用默认描述符环深度，队列再多也是默认深度。这里只标出，不改队列。">?</button></h3>
   {{if .Data.DefaultDepthNICs}}<ul class="plain-list">{{range .Data.DefaultDepthNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">未写明</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有填写 queue_size。留空时仍用默认描述符环深度，队列再多也是默认深度。建议在驱动上写明 queue_size。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 网卡都已填写 queue_size，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "noiommunic"}}  <h3>网卡没有打开地址翻译 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 iommu 写成 on。网卡仍不走地址翻译，和「没有 IOMMU」不是同一项。这里只标出，不改驱动。">?</button></h3>
+  {{if .Data.UntranslatedNICs}}<ul class="plain-list">{{range .Data.UntranslatedNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .IOMMU}}{{.IOMMU}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 iommu 写成 on。留空或写成 off 时，网卡仍不走地址翻译。客户机里已有 IOMMU 设备也不会自动打开这项。建议在驱动上写明 iommu=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 iommu 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "splitringnics"}}  <h3>网卡队列没有用打包模式 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 packed 写成 on。队列数够了仍可能走拆分环，和「网卡没有多队列」不是同一项。这里只标出，不改队列。">?</button></h3>
   {{if .Data.SplitRingNICs}}<ul class="plain-list">{{range .Data.SplitRingNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .Packed}}{{.Packed}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 packed 写成 on。留空或写成 off 时队列仍走拆分环。建议在驱动上写明 packed=&quot;on&quot;。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 网卡都已把 packed 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}

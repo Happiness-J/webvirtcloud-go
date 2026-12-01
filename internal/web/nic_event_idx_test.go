@@ -308,3 +308,67 @@ func TestVMDetailRendersDefaultDepthNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutIOMMU(t *testing.T) {
+	xmlText := `<domain><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" iommu="on"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver iommu="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver iommu=" ON "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:06"/><model type="virtio"/><driver iommu=" "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:07"/><model type="virtio"/><driver/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:08"/><model type="virtio"/><driver iommu="maybe"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/><driver iommu="off"/></interface>
+		<iommu model="intel"/>
+	</devices></domain>`
+	got := virtioNICsWithoutIOMMU(xmlText)
+	if len(got) != 5 {
+		t.Fatalf("nics = %+v", got)
+	}
+	want := []untranslatedNIC{
+		{MAC: "52:54:00:11:22:33", IOMMU: ""},
+		{MAC: "52:54:00:00:00:04", IOMMU: "off"},
+		{MAC: "52:54:00:00:00:06", IOMMU: ""},
+		{MAC: "52:54:00:00:00:07", IOMMU: ""},
+		{MAC: "52:54:00:00:00:08", IOMMU: "maybe"},
+	}
+	for i, item := range want {
+		if got[i].MAC != item.MAC || got[i].IOMMU != item.IOMMU {
+			t.Fatalf("nic %d = %+v, want %+v", i, got[i], item)
+		}
+	}
+	if virtioNICsWithoutIOMMU("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+	if virtioNICsWithoutIOMMU("<domain>") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+}
+
+func TestVMDetailRendersUntranslatedNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"UntranslatedNICs": []untranslatedNIC{{MAC: "52:54:00:11:22:33", IOMMU: "off"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "noiommunic", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有打开地址翻译", "52:54:00:11:22:33", "off", "未写 MAC", "未写明", "不改驱动", "iommu", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "noiommunic", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已把 iommu 写成 on") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
