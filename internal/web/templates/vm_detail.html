@@ -330,6 +330,7 @@
 {{template "missinghypervstimerdirect" .}}
 {{template "missinghypervvpindex" .}}
 {{template "missinghypervtlbflush" .}}
+{{template "missinghypervtlbflushdirect" .}}
 {{template "missinghypervipi" .}}
 {{template "missinghypervfrequencies" .}}
 {{template "missinghypervvendorid" .}}
@@ -714,6 +715,9 @@
 {{end}}
 {{define "missinghypervvpindex"}}  <h3>没有打开 Hyper-V 处理器编号 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V vpindex 写成 on 时，认不出各 vCPU 的编号。这和 Hyper-V 同步时钟、虚拟中断、时钟定时器都不是同一项。这里只标出 features 里没有把 hyperv vpindex 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVVPIndex}}<p class="hint">这台虚拟机的 features 里没有把 hyperv vpindex 写成 on。没有虚拟处理器索引时，客户机认不出各 vCPU 编号。这里只对照，不改特性，也不改同步时钟、虚拟中断或时钟定时器。</p>{{else}}<p class="hint">Hyper-V 处理器编号已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervtlbflushdirect"}}  <h3>Hyper-V 页表刷新没有直接模式 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V tlbflush 的 direct 写成 on 时，跨 vCPU 的页表刷新仍要经过超级调用。这和「没有打开 Hyper-V 刷新缓存」不是同一项。这里只标出 hyperv tlbflush 的 direct 没有写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVTLBFlushDirect}}<p class="hint">这台虚拟机的 hyperv tlbflush 没有把 direct 写成 on。没有直接模式时，页表刷新仍要经过超级调用。这里只对照，不改特性，也不改 tlbflush 是否打开。</p>{{else}}<p class="hint">Hyper-V 页表刷新直接模式已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghypervtlbflush"}}  <h3>没有打开 Hyper-V 刷新缓存 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V tlbflush 写成 on 时，跨 vCPU 的页表刷新仍要退出到宿主机。这和 Hyper-V 虚拟中断、同步时钟、处理器编号都不是同一项，也和 CPU 模式、特性检查、迁移检查分开。这里只标出 features 里没有把 hyperv tlbflush 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVTLBFlush}}<p class="hint">这台虚拟机的 features 里没有把 hyperv tlbflush 写成 on。跨 vCPU 的页表刷新仍要退出到宿主机。这里只对照，不改特性，也不改虚拟中断、同步时钟、处理器编号、CPU 模式、特性检查或迁移检查。</p>{{else}}<p class="hint">Hyper-V 刷新缓存已打开，或这台虚拟机的定义读不到。</p>{{end}}
