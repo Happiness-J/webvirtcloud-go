@@ -191,6 +191,7 @@
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
 {{template "iommueim" .}}
+{{template "iommuawbits" .}}
 {{if .Data.AssignedDevices}}<table><thead><tr><th>类型</th><th>设备</th><th>标识</th><th></th></tr></thead><tbody>{{range .Data.AssignedDevices}}<tr><td>{{if eq .Kind "usb"}}USB{{else if eq .Kind "pci"}}PCI{{else if eq .Kind "mdev"}}vGPU{{else}}块设备{{end}}</td><td>{{.Description}}</td><td><code>{{.Source}}</code></td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="hostdev-detach"><input type="hidden" name="snapshot" value="{{.Source}}"><input type="hidden" name="confirm" value="yes"><button class="btn danger" data-confirm="确定从虚拟机移除这个主机设备吗？">移除</button></form></td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有分配主机设备</strong><span>选择下方空闲的 USB 设备或块设备后即可分配。</span></div>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="hostdev-attach">
@@ -1002,6 +1003,9 @@
 {{end}}
 {{define "iommueim"}}  <h3>IOMMU 没有打开扩展中断 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 eim 写成 on 时，x2APIC 中断仍可能无法重映射。这和「没有 IOMMU」「IOMMU 没有打开中断重映射」不是同一项。这里只标出已有 intel IOMMU 但没有把 eim 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUEIMOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 eim 写成 on。没写、空白、off 或其它值时，x2APIC 中断仍可能无法重映射。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 eim=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">扩展中断已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "iommuawbits"}}  <h3>IOMMU 没有写明地址宽度 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有填写 aw_bits 时，客户机地址宽度仍用默认值。这和「没有 IOMMU」「IOMMU 没有打开缓存模式」不是同一项。这里只标出已有 intel IOMMU 但没有填写 aw_bits 的虚拟机，不改设备。">?</button></h3>
+  {{if .Data.IOMMUAddressWidthBlank}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有填写 aw_bits。没写或空白时，客户机地址宽度仍用默认值。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 aw_bits。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">地址宽度已填写，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
