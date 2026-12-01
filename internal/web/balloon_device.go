@@ -114,3 +114,47 @@ func balloonWithoutFreePageReporting(xmlText string) *balloonFreePageReporting {
 	}
 	return &balloonFreePageReporting{Value: value}
 }
+
+// balloonWithoutStatsPeriod reports a virtio balloon that does not set a
+// stats period. Only a readable virtio balloon is marked; model none, a
+// non-virtio model, a missing balloon, and a definition that cannot be
+// parsed are not. A missing stats period attribute, or a blank value, is
+// marked. Any non-blank period, including zero, is treated as filled in and
+// is not marked. The result never changes the balloon.
+type balloonStatsPeriod struct {
+	Value string
+}
+
+func balloonWithoutStatsPeriod(xmlText string) *balloonStatsPeriod {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			Balloon *struct {
+				Model string `xml:"model,attr"`
+				Stats *struct {
+					Period string `xml:"period,attr"`
+				} `xml:"stats"`
+			} `xml:"memballoon"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	if parsed.Devices.Balloon == nil {
+		return nil
+	}
+	model := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Model))
+	if model != "" && model != "virtio" {
+		return nil
+	}
+	value := ""
+	if parsed.Devices.Balloon.Stats != nil {
+		value = strings.TrimSpace(parsed.Devices.Balloon.Stats.Period)
+	}
+	if value != "" {
+		return nil
+	}
+	return &balloonStatsPeriod{Value: value}
+}
