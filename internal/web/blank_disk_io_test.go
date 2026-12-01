@@ -1035,3 +1035,60 @@ func TestVMDetailRendersDefaultDiscardGranularityDisks(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioDisksWithoutMaxSectorsSkipFilledAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<disk type="file" device="disk"><source file="/images/web.qcow2"/><target dev="vda" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver max_sectors="2048"/><source file="/images/db.qcow2"/><target dev="vdb" bus="virtio"/></disk>
+		<disk type="block" device="DISK"><driver max_sectors=" 1024 "/><source dev="/dev/sdc"/><target dev="vdc" bus="VIRTIO"/></disk>
+		<disk type="file" device="disk"><driver discard="unmap" queue_size="256"/><blockio logical_block_size="512" physical_block_size="4096" discard_granularity="4096"/><source file="/images/sized.qcow2"/><target dev="vdd" bus="virtio"/></disk>
+		<disk type="file" device="disk"><driver max_sectors=" "/><source file="/images/blank.qcow2"/><target dev="vde" bus="virtio"/></disk>
+		<disk type="file" device="disk"><source file="/images/sata.qcow2"/><target dev="sda" bus="sata"/></disk>
+		<disk type="file" device="cdrom"><target dev="sdb" bus="virtio"/></disk>
+		<disk type="file" device="disk"><target dev="" bus="virtio"/></disk>
+	</devices></domain>`
+	got := virtioDisksWithoutMaxSectors(xmlText)
+	if len(got) != 3 || got[0].Target != "vda" || got[0].Source != "/images/web.qcow2" || got[1].Target != "vdd" || got[1].Source != "/images/sized.qcow2" || got[2].Target != "vde" || got[2].Source != "/images/blank.qcow2" {
+		t.Fatalf("disks = %+v", got)
+	}
+	if virtioDisksWithoutMaxSectors(`<domain><devices><disk device="disk"><driver max_sectors="2048"/><target dev="vda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("a disk with a sector cap was listed")
+	}
+	if virtioDisksWithoutMaxSectors(`<domain><devices><disk device="cdrom"><target dev="sda" bus="virtio"/></disk></devices></domain>`) != nil {
+		t.Fatal("an optical drive was listed")
+	}
+	if virtioDisksWithoutMaxSectors("<not") != nil {
+		t.Fatal("invalid XML was listed")
+	}
+	if virtioDisksWithoutMaxSectors("  ") != nil {
+		t.Fatal("blank XML was listed")
+	}
+}
+
+func TestVMDetailRendersDefaultMaxSectorsDisks(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"DefaultMaxSectorsDisks": []defaultMaxSectorsDisk{{Target: "vda", Source: "/images/web.qcow2"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "defaultmaxsectorsdisks", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"磁盘没有写明扇区上限", "vda", "/images/web.qcow2", "未写目标", "不改扇区上限", "max_sectors", "逻辑块大小", "物理块大小", "丢弃粒度", "队列深度", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "defaultmaxsectorsdisks", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "都已填写 max_sectors") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}
