@@ -970,3 +970,66 @@ func virtioDisksWithoutLogicalBlock(domainXML string) []defaultLogicalBlockDisk 
 	}
 	return out
 }
+
+// defaultPhysicalBlockDisk is a virtio data disk whose blockio left the
+// physical block size empty. Libvirt treats a missing physical_block_size
+// attribute as the default physical block. The logical block size is a
+// separate setting and does not fill this one. The notice never changes
+// the block size.
+type defaultPhysicalBlockDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutPhysicalBlock lists virtio data disks whose blockio
+// physical_block_size attribute is empty. A definition that cannot be parsed
+// is not marked, so a lookup failure is not shown as the default physical
+// block. The result never changes a block size. Optical drives and
+// non-virtio disks are not listed. A filled value is left as written.
+func virtioDisksWithoutPhysicalBlock(domainXML string) []defaultPhysicalBlockDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device  string `xml:"device,attr"`
+				BlockIO struct {
+					Physical string `xml:"physical_block_size,attr"`
+				} `xml:"blockio"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultPhysicalBlockDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.BlockIO.Physical) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultPhysicalBlockDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
