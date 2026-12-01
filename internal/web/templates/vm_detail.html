@@ -426,6 +426,7 @@
 {{template "defaultcpu" .}}
 {{template "opencpucheck" .}}
 {{template "opencpumigratable" .}}
+{{template "opencpupmu" .}}
   <div class="stats"><div class="stat"><strong>{{.Data.Balloon.Current}}</strong><span>当前分配</span></div><div class="stat"><strong>{{.Data.Balloon.GuestUsed}}</strong><span>客户机占用</span></div><div class="stat"><strong>{{.Data.Balloon.Reclaimed}}</strong><span>已回收</span></div></div>
   {{if ne .Data.Detail.Domain.State "shut off"}}<p class="hint">虚拟机正在运行，最大 vCPU 上限和最大内存需关机后修改。</p>{{end}}
   <p class="hint">当前配置：{{index .Data.Detail.Info "CPU(s)"}} vCPU{{if .Data.MaxVCPUs}}（上限 {{.Data.MaxVCPUs}}）{{end}}，最大内存 {{bytes .Data.MaxMemoryBytes}}。在线调大内存不得超过宿主机和 libvirt 允许的上限。</p>
@@ -640,6 +641,9 @@
 {{end}}
 {{define "opencpumigratable"}}  <h3>CPU 没有关闭迁移检查 <button type="button" class="help-tip" aria-label="说明" data-tip="cpu 的 migratable 留空时仍按默认可迁移特性集裁剪，宿主独有的特性进不了客户机。这和 CPU 模式是不是 host-passthrough、以及有没有把 check 写成 none，都不是同一项。这里只标出没有把 migratable 写成 off 的虚拟机，不改 CPU。">?</button></h3>
   {{if .Data.OpenCPUMigratable}}<p class="hint">当前 CPU 的 migratable 是 <code>{{.Data.OpenCPUMigratable.Migratable}}</code>，不是 off。特性仍可能被裁成可迁移集合。这里只对照，不改 CPU，也不改 CPU 模式或特性检查。</p>{{else}}<p class="hint">已把 migratable 写成 off，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "opencpupmu"}}  <h3>CPU 没有关闭性能计数 <button type="button" class="help-tip" aria-label="说明" data-tip="cpu 的 pmu 留空时，客户机仍能读宿主机性能计数器。这和 CPU 模式是不是 host-passthrough、有没有把 check 写成 none、有没有把 migratable 写成 off，都不是同一项。这里只标出没有把 pmu 写成 off 的虚拟机，不改 CPU。">?</button></h3>
+  {{if .Data.OpenCPUPMU}}<p class="hint">当前 CPU 的 pmu 是 <code>{{.Data.OpenCPUPMU.PMU}}</code>，不是 off。客户机仍可能读到宿主机性能计数器。这里只对照，不改 CPU，也不改 CPU 模式、特性检查或迁移检查。</p>{{else}}<p class="hint">已把 pmu 写成 off，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingballoon"}}  <h3>内存气球没有开启 <button type="button" class="help-tip" aria-label="说明" data-tip="有内存上限但没有 virtio 气球时，空闲内存不能在不重启的情况下还给宿主机。这里只标出没有气球的虚拟机，不添加设备，也不调整内存。">?</button></h3>
   {{if .Data.MissingBalloon}}<p class="hint">当前没有 virtio 内存气球{{if .Data.MissingBalloon.Model}}，可见型号是 <code>{{.Data.MissingBalloon.Model}}</code>{{end}}。空闲内存不能在不重启的情况下还给宿主机。这里只提示，不添加、不调整。</p>{{else}}<p class="hint">已开启 virtio 内存气球，或这台虚拟机的定义读不到。</p>{{end}}
