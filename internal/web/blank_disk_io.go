@@ -717,3 +717,67 @@ func virtioDisksWithoutQueueSize(domainXML string) []defaultDepthDisk {
 	}
 	return out
 }
+
+// untranslatedDisk is a virtio data disk whose driver does not enable
+// IOMMU address translation. Libvirt treats a missing iommu attribute, and
+// any value other than on, as translation left off. A guest IOMMU device
+// does not turn this driver attribute on. The notice never changes the
+// driver.
+type untranslatedDisk struct {
+	Target string
+	Source string
+	IOMMU  string
+}
+
+// virtioDisksWithoutIOMMU lists virtio data disks whose driver iommu
+// attribute is not on. A definition that cannot be parsed is not marked, so
+// a lookup failure is not shown as translation left off. The result never
+// changes a driver. Optical drives and non-virtio disks are not listed.
+func virtioDisksWithoutIOMMU(domainXML string) []untranslatedDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					IOMMU string `xml:"iommu,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []untranslatedDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(disk.Driver.IOMMU))
+		if value == "on" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, untranslatedDisk{Target: disk.Target.Dev, Source: source, IOMMU: value})
+	}
+	return out
+}
