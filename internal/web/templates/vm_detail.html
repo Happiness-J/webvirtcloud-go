@@ -321,6 +321,7 @@
 {{template "blankvideoheads" .}}
 {{template "blankvideovgamem" .}}
 {{template "blankvideovgaconf" .}}
+{{template "blankvideoprimary" .}}
 {{template "emulatedsound" .}}
 {{template "soundmultichannel" .}}
 {{template "missingtablet" .}}
@@ -658,6 +659,9 @@
 {{end}}
 {{define "blankvideoheads"}}  <h3>显卡没有写明显示头 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 heads 没有填写时，显示头数仍是默认值，多屏客户机看不出接了几路。这和「显卡没有写明显存」「显卡仍是模拟型号」不是同一项。这里只标出 video model 里没有填写 heads 的虚拟机，不改显示头，也不改型号。">?</button></h3>
   {{if .Data.BlankVideoHeads}}<p class="hint">这台虚拟机的 video model 没有填写 heads。留空时显示头数仍是默认值。这里只对照，不改显示头，也不改型号。</p>{{else}}<p class="hint">显示头已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "blankvideoprimary"}}  <h3>显卡没有写明主显卡 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 primary 写成 yes 时，多显卡的引导输出仍不明确。这和「显卡没有写明显示头」「显卡没有写明文本模式」不是同一项。这里只标出已有显卡但没有把 primary 写成 yes 的虚拟机，不改显卡。">?</button></h3>
+  {{if .Data.BlankVideoPrimary}}<p class="hint">这台虚拟机已有显卡，但没有把 primary 写成 yes。没写、空白或其它值时，多显卡的引导输出仍不明确。型号、显存、显示头和文本模式已经对照过，也不会自动改成主显卡。建议在这块显卡上写明 primary=&quot;yes&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">主显卡已写成 yes，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
 {{end}}
 {{define "blankvideovgaconf"}}  <h3>显卡没有写明文本模式 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 vgaconf 没有填写时，文本控制台仍用默认策略。这和「显卡仍是模拟型号」不是同一项。这里只标出已有显卡但没有填写 vgaconf 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoVGAConf}}<p class="hint">这台虚拟机已有显卡，但 video model 没有填写 vgaconf。留空时文本控制台仍用默认策略。型号、显存和显示头已经对照过，也不会自动填写这项。建议在显卡型号上写明 vgaconf。这里只对照，不改显卡。</p>{{else}}<p class="hint">文本模式已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
