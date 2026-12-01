@@ -85,3 +85,38 @@ func emulatedVideoModel(xmlText string) *emulatedVideo {
 	}
 	return &emulatedVideo{Model: model, VRAM: device.VRAM}
 }
+
+// blankVideoVRAM reports a graphics adapter whose model does not state vram.
+// Left unset, the framebuffer stays at the hypervisor default. A video device
+// without a model, or a model whose vram is missing or not a positive number,
+// is marked. A definition that cannot be parsed, or one with no video device,
+// is not marked. The result never changes the adapter and is independent of
+// whether the model is virtio or emulated.
+func blankVideoVRAM(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type string `xml:"type,attr"`
+					VRAM string `xml:"vram,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	model := parsed.Devices.Videos[0].Model
+	if strings.TrimSpace(model.Type) == "" {
+		return false
+	}
+	value := strings.TrimSpace(model.VRAM)
+	if value == "" {
+		return true
+	}
+	number, err := strconv.Atoi(value)
+	return err != nil || number <= 0
+}
