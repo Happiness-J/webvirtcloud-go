@@ -1220,3 +1220,66 @@ func virtioDisksWithoutMaxTransfer(domainXML string) []defaultMaxTransferDisk {
 	}
 	return out
 }
+
+// defaultLogicalSectorDisk is a virtio data disk whose driver left the
+// logical sector size empty. Libvirt treats a missing logical_sector_size
+// attribute as the default logical sector. Logical and physical block sizes
+// are separate settings and do not fill this one. The notice never changes
+// the sector size.
+type defaultLogicalSectorDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutLogicalSector lists virtio data disks whose driver
+// logical_sector_size attribute is empty. A definition that cannot be parsed
+// is not marked, so a lookup failure is not shown as a missing logical sector.
+// The result never changes a sector size. Optical drives and non-virtio disks
+// are not listed. A filled value is left as written.
+func virtioDisksWithoutLogicalSector(domainXML string) []defaultLogicalSectorDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					LogicalSector string `xml:"logical_sector_size,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultLogicalSectorDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.Driver.LogicalSector) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultLogicalSectorDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
