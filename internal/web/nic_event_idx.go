@@ -465,6 +465,60 @@ func virtioNICsWithoutATS(domainXML string) []atsOffNIC {
 	return out
 }
 
+// rssOffNIC is a virtio NIC whose driver leaves receive-side scaling off.
+// Libvirt treats a missing rss attribute, and any value other than on, as
+// the multi-queue receive extension left at its default off. Queue depth,
+// offload, and host notification do not turn this attribute on. The notice
+// never changes the driver.
+type rssOffNIC struct {
+	MAC string
+	RSS string
+}
+
+// virtioNICsWithoutRSS lists virtio NICs whose driver rss attribute is not
+// on. A definition that cannot be parsed is not marked, so a lookup failure
+// is not shown as receive-side scaling left off. The result never changes a
+// driver. Non-virtio NICs are not listed. A filled queue depth is not treated
+// as rss.
+func virtioNICsWithoutRSS(domainXML string) []rssOffNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					RSS string `xml:"rss,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []rssOffNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		value := strings.ToLower(strings.TrimSpace(iface.Driver.RSS))
+		if value == "on" {
+			continue
+		}
+		out = append(out, rssOffNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+			RSS: value,
+		})
+	}
+	return out
+}
+
 // defaultHostNotifyNIC is a virtio NIC whose driver does not name a host
 // notification path. Libvirt treats a missing or blank host_notify attribute
 // as the default notification path. A filled value is left as written. The
