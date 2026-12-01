@@ -325,6 +325,7 @@
 {{template "missinghypervspinlocks" .}}
 {{template "missinghypervsynic" .}}
 {{template "missinghypervstimer" .}}
+{{template "missinghypervvpindex" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -686,6 +687,9 @@
 {{end}}
 {{define "missinghypervstimer"}}  <h3>没有打开 Hyper-V 时钟定时器 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V stimer 写成 on 时，没有参考计数定时器，客户机仍用周期性时钟。这和 Hyper-V 时钟、同步时钟、放松计时都不是同一项。这里只标出 features 里没有把 hyperv stimer 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVStimer}}<p class="hint">这台虚拟机的 features 里没有把 hyperv stimer 写成 on。没有参考计数定时器时，客户机仍用周期性时钟。这里只对照，不改特性，也不改同步时钟、放松计时、虚拟中断、自旋锁或 hypervclock。</p>{{else}}<p class="hint">Hyper-V 时钟定时器已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervvpindex"}}  <h3>没有打开 Hyper-V 处理器编号 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V vpindex 写成 on 时，认不出各 vCPU 的编号。这和 Hyper-V 同步时钟、虚拟中断、时钟定时器都不是同一项。这里只标出 features 里没有把 hyperv vpindex 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVVPIndex}}<p class="hint">这台虚拟机的 features 里没有把 hyperv vpindex 写成 on。没有虚拟处理器索引时，客户机认不出各 vCPU 编号。这里只对照，不改特性，也不改同步时钟、虚拟中断或时钟定时器。</p>{{else}}<p class="hint">Hyper-V 处理器编号已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmm"}}  <h3>没有打开 SMM <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 SMM 时，固件进不了系统管理模式。这和安全启动开关不是同一项。这里只标出 features 里没有打开 SMM 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMM}}<p class="hint">这台虚拟机的 features 里没有打开 SMM。固件因此进不了系统管理模式。这里只对照，不改特性，也不改安全启动。</p>{{else}}<p class="hint">SMM 已打开，或这台虚拟机的定义读不到。</p>{{end}}
