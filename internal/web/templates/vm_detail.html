@@ -320,6 +320,7 @@
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
 {{template "missingapiceoi" .}}
+{{template "missingasynctearown" .}}
 {{template "missingpae" .}}
 {{template "missingsmm" .}}
 {{template "openvmport" .}}
@@ -710,6 +711,9 @@
 {{end}}
 {{define "missingapic"}}  <h3>没有打开 APIC <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 APIC 时，多处理器的中断模型不完整。这里只标出 features 里没有打开 APIC 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingAPIC}}<p class="hint">这台虚拟机的 features 里没有打开 APIC。多处理器客户机的中断模型可能不完整。这里只对照，不改特性。</p>{{else}}<p class="hint">APIC 已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingasynctearown"}}  <h3>没有打开异步拆除 <button type="button" class="help-tip" aria-label="说明" data-tip="features 里没有把 async-teardown 写成 on 时，关机拆除仍走同步路径。这和「没有打开 ACPI」不是同一项。这里只标出没有把 async-teardown 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingAsyncTeardown}}<p class="hint">这台虚拟机没有把 async-teardown 写成 on。没有打开异步拆除时，关机拆除仍走同步路径。这里只对照，不改特性。</p>{{else}}<p class="hint">异步拆除已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingapiceoi"}}  <h3>APIC 没有打开中断结束优化 <button type="button" class="help-tip" aria-label="说明" data-tip="APIC 已经打开但没有把 eoi 写成 on 时，中断结束仍走完整路径。这和「没有打开 APIC」不是同一项。这里只标出 APIC 已打开但没有把 eoi 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingAPICEOI}}<p class="hint">这台虚拟机的 APIC 已打开，但没有把 eoi 写成 on。没有打开中断结束优化时，中断结束仍走完整路径。这里只对照，不改特性，也不改 APIC 开关。</p>{{else}}<p class="hint">中断结束优化已打开，或 APIC 没有打开，或这台虚拟机的定义读不到。</p>{{end}}
