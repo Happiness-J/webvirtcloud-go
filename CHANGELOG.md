@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose tsc timer does not state a frequency. The notice is read-only and is separate from whether the timer mode is paravirt.
 - VM detail device area marks guests whose Hyper-V stimer direct mode is not on. The notice is read-only and is separate from whether the synthetic timer itself is on.
 - VM detail device area marks guests whose features do not turn Hyper-V xmm_input on. The notice is read-only and is separate from the inter-processor interrupt flag.
 - VM detail device area marks guests whose features do not turn Hyper-V emsr_bitmap on. The notice is read-only and is separate from the nested virtualization flag.
