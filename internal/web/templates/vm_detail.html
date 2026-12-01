@@ -329,6 +329,7 @@
 {{template "missinghypervstimer" .}}
 {{template "missinghypervvpindex" .}}
 {{template "missinghypervtlbflush" .}}
+{{template "missinghypervipi" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -700,6 +701,9 @@
 {{end}}
 {{define "missinghypervtlbflush"}}  <h3>没有打开 Hyper-V 刷新缓存 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V tlbflush 写成 on 时，跨 vCPU 的页表刷新仍要退出到宿主机。这和 Hyper-V 虚拟中断、同步时钟、处理器编号都不是同一项，也和 CPU 模式、特性检查、迁移检查分开。这里只标出 features 里没有把 hyperv tlbflush 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHyperVTLBFlush}}<p class="hint">这台虚拟机的 features 里没有把 hyperv tlbflush 写成 on。跨 vCPU 的页表刷新仍要退出到宿主机。这里只对照，不改特性，也不改虚拟中断、同步时钟、处理器编号、CPU 模式、特性检查或迁移检查。</p>{{else}}<p class="hint">Hyper-V 刷新缓存已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervipi"}}  <h3>没有打开 Hyper-V 处理器间中断 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V ipi 写成 on 时，跨 vCPU 的通知仍要退出到宿主机。这和 Hyper-V 刷新缓存、虚拟中断、同步时钟都不是同一项，也和 CPU 模式、特性检查、迁移检查分开。这里只标出 features 里没有把 hyperv ipi 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVIPI}}<p class="hint">这台虚拟机的 features 里没有把 hyperv ipi 写成 on。没有合成处理器间中断时，跨 vCPU 通知仍要退出到宿主机。这里只对照，不改特性，也不改刷新缓存、虚拟中断、同步时钟、CPU 模式、特性检查或迁移检查。</p>{{else}}<p class="hint">Hyper-V 处理器间中断已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmm"}}  <h3>没有打开 SMM <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 SMM 时，固件进不了系统管理模式。这和安全启动开关不是同一项。这里只标出 features 里没有打开 SMM 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMM}}<p class="hint">这台虚拟机的 features 里没有打开 SMM。固件因此进不了系统管理模式。这里只对照，不改特性，也不改安全启动。</p>{{else}}<p class="hint">SMM 已打开，或这台虚拟机的定义读不到。</p>{{end}}
