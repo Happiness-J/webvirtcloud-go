@@ -464,3 +464,52 @@ func virtioNICsWithoutATS(domainXML string) []atsOffNIC {
 	}
 	return out
 }
+
+// defaultHostNotifyNIC is a virtio NIC whose driver does not name a host
+// notification path. Libvirt treats a missing or blank host_notify attribute
+// as the default notification path. A filled value is left as written. The
+// notice never changes the driver. This is separate from event_idx.
+type defaultHostNotifyNIC struct {
+	MAC string
+}
+
+// virtioNICsWithoutHostNotify lists virtio NICs whose driver host_notify
+// attribute is missing or blank. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as a default notification path.
+// Non-virtio NICs are not listed. The result never changes a driver.
+func virtioNICsWithoutHostNotify(domainXML string) []defaultHostNotifyNIC {
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Model struct {
+					Type string `xml:"type,attr"`
+				} `xml:"model"`
+				Driver struct {
+					HostNotify string `xml:"host_notify,attr"`
+				} `xml:"driver"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultHostNotifyNIC
+	for _, iface := range domain.Devices.Interfaces {
+		if strings.ToLower(strings.TrimSpace(iface.Model.Type)) != "virtio" {
+			continue
+		}
+		if strings.TrimSpace(iface.Driver.HostNotify) != "" {
+			continue
+		}
+		out = append(out, defaultHostNotifyNIC{
+			MAC: strings.ToLower(strings.TrimSpace(iface.MAC.Address)),
+		})
+	}
+	return out
+}
