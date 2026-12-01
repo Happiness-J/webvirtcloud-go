@@ -567,6 +567,7 @@
 {{template "defaulttxdepthnics" .}}
 {{template "noiommunic" .}}
 {{template "noatsnic" .}}
+{{template "rssnics" .}}
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
@@ -761,6 +762,9 @@
 {{end}}
 {{define "noatsnic"}}  <h3>网卡没有打开地址类型服务 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 ats 写成 on。PCIe 地址类型服务仍关着，直通设备翻译不了地址。这里只标出，不改驱动。">?</button></h3>
   {{if .Data.ATSOffNICs}}<ul class="plain-list">{{range .Data.ATSOffNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .ATS}}{{.ATS}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 ats 写成 on。留空或写成 off 时，PCIe 地址类型服务仍关着，直通设备翻译不了地址。卸载和队列已经对照过，也不会自动打开这项。建议在驱动上写明 ats=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 ats 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "rssnics"}}  <h3>网卡没有打开接收扩展 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 rss 写成 on。多队列接收扩展仍是默认关闭，和「网卡没有写明队列深度」不是同一项。这里只标出，不改驱动。">?</button></h3>
+  {{if .Data.RSSOffNICs}}<ul class="plain-list">{{range .Data.RSSOffNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .RSS}}{{.RSS}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 rss 写成 on。留空或写成 off 时，多队列接收扩展仍是默认关闭。队列深度、卸载和主机通知已经对照过，也不会自动打开这项。建议在驱动上写明 rss=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 rss 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "splitringnics"}}  <h3>网卡队列没有用打包模式 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有把 packed 写成 on。队列数够了仍可能走拆分环，和「网卡没有多队列」不是同一项。这里只标出，不改队列。">?</button></h3>
   {{if .Data.SplitRingNICs}}<ul class="plain-list">{{range .Data.SplitRingNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .Packed}}{{.Packed}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 packed 写成 on。留空或写成 off 时队列仍走拆分环。建议在驱动上写明 packed=&quot;on&quot;。这里只标出，不改队列。</p>{{else}}<p class="hint">virtio 网卡都已把 packed 写成 on，或这台虚拟机没有 virtio 网卡。</p>{{end}}
