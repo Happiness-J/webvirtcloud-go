@@ -154,6 +154,7 @@
 {{template "atsoffdisks" .}}
 {{template "defaultaiodisks" .}}
 {{template "defaultlogicalblockdisks" .}}
+{{template "defaultphysicalblockdisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
   <h2>磁盘容量</h2>
@@ -725,6 +726,9 @@
 {{end}}
 {{define "defaultlogicalblockdisks"}}  <h3>磁盘没有写明逻辑块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 logical_block_size。留空时仍用默认逻辑块，客户机看到的块大小和镜像对不上。和「磁盘没有写明物理块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultLogicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultLogicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 logical_block_size。留空时仍用默认逻辑块，客户机看到的块大小和镜像对不上。物理块大小已经填写也不会补上这项。建议在 blockio 上写明 logical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 logical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
+  {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 {{end}}
 {{define "atsoffdisks"}}  <h3>磁盘没有打开地址类型服务 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有把 ats 写成 on。磁盘侧 PCIe 地址类型服务仍关着，和「磁盘没有打开地址翻译」不是同一项。这里只标出，不改驱动。">?</button></h3>
   {{if .Data.ATSOffDisks}}<ul class="plain-list">{{range .Data.ATSOffDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}} <span class="muted">{{if .ATS}}{{.ATS}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有把 ats 写成 on。没写、空白、off 或其它值时，磁盘侧 PCIe 地址类型服务仍关着。地址翻译已经打开也不会补上这项。建议在驱动上写明 ats=&quot;on&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 数据盘都已把 ats 写成 on，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
