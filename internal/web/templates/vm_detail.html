@@ -380,6 +380,7 @@
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
+{{template "missingtscparavirt" .}}
 {{template "missinghypervclock" .}}
 {{template "openpit" .}}
 </section>
@@ -655,6 +656,9 @@
 {{end}}
 {{define "missinghypervclock"}}  <h3>没有 Hyper-V 时钟 <button type="button" class="help-tip" aria-label="说明" data-tip="Windows 客户机没有把 hypervclock 的 present 写成 yes 时，仍走模拟时钟，时间会和宿主机漂移。这里只标出没有这个计时器、或 present 不是 yes 的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.MissingHypervClock}}<p class="hint">{{if .Data.MissingHypervClock.Name}}hypervclock <code>{{.Data.MissingHypervClock.Name}}</code>{{if .Data.MissingHypervClock.Present}} 的 present 是 <code>{{.Data.MissingHypervClock.Present}}</code>，不是 yes{{else}} 的 present 不是 yes{{end}}{{else}}定义里没有 hypervclock{{end}}。Windows 客户机仍走模拟时钟，时间可能和宿主机漂移。这里只对照，不改计时器。</p>{{else}}<p class="hint">hypervclock 已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingtscparavirt"}}  <h3>TSC 时钟没有半虚拟模式 <button type="button" class="help-tip" aria-label="说明" data-tip="clock 里名为 tsc 的计时器没有把 mode 写成 paravirt 时，时间戳计数仍走默认路径。这和「没有 kvmclock」不是同一项。这里只标出没有把 tsc 计时器的 mode 写成 paravirt 的虚拟机，不改计时器。">?</button></h3>
+  {{if .Data.MissingTSCParavirt}}<p class="hint">tsc 计时器 <code>{{.Data.MissingTSCParavirt.Name}}</code>{{if .Data.MissingTSCParavirt.Mode}} 的 mode 是 <code>{{.Data.MissingTSCParavirt.Mode}}</code>，不是 paravirt{{else}} 没有把 mode 写成 paravirt{{end}}。时间戳计数仍走默认路径。这里只对照，不改计时器。</p>{{else}}<p class="hint">tsc 计时器的 mode 已是 paravirt，或这台虚拟机没有 tsc 计时器，或定义读不到。</p>{{end}}
 {{end}}
 {{define "missingkvmclock"}}  <h3>没有 kvmclock <button type="button" class="help-tip" aria-label="说明" data-tip="Linux 客户机没有开启 kvmclock 时，仍走模拟时钟，时间会和宿主机漂移。这里只标出没有开启 kvmclock 的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.MissingKVMClock}}<p class="hint">{{if .Data.MissingKVMClock.Name}}kvmclock <code>{{.Data.MissingKVMClock.Name}}</code> 没有开启{{else}}定义里没有 kvmclock{{end}}。Linux 客户机仍走模拟时钟，时间可能和宿主机漂移。这里只对照，不改计时器。</p>{{else}}<p class="hint">kvmclock 已开启，或这台虚拟机的定义读不到。</p>{{end}}
