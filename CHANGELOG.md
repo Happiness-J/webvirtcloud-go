@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose features do not turn ps2 on. The notice is read-only and is separate from whether a USB tablet pointer is present.
 - VM detail device area marks guests whose features do not turn async-teardown on. The notice is read-only and is separate from whether ACPI itself is enabled.
 - VM detail device area marks guests whose APIC is on but whose eoi shortcut is not on. The notice is read-only and is separate from whether APIC itself is enabled.
 - VM detail device area marks guests whose tsc timer does not state a frequency. The notice is read-only and is separate from whether the timer mode is paravirt.
