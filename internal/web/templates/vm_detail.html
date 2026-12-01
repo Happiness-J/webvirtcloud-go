@@ -349,6 +349,7 @@
 {{template "missingkvmpvipi" .}}
 {{template "missingkvmdirtyring" .}}
 {{template "missingkvmdirtyringsize" .}}
+{{template "missingmsrsunknown" .}}
 {{template "missingvmcoreinfo" .}}
 {{template "missingioapicdriver" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
@@ -781,6 +782,9 @@
 {{end}}
 {{define "missingkvmdirtyringsize"}}  <h3>KVM 脏页环没有写明大小 <button type="button" class="help-tip" aria-label="说明" data-tip="dirty-ring 已写成 on 但没有填写 size 时，脏页环仍用默认长度。这和「没有打开 KVM 脏页环」不是同一项。这里只标出 dirty-ring 已打开但没有填写 size 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingKVMDirtyRingSize}}<p class="hint">这台虚拟机的 kvm dirty-ring 已写成 on，但没有填写 size。打开后仍用默认环长。这里只对照，不改特性，也不改 dirty-ring 开关本身。</p>{{else}}<p class="hint">大小已写明，脏页环没有打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmsrsunknown"}}  <h3>没有写明未知 MSR 策略 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 msrs unknown 写成 fault 时，读到未知模型专用寄存器仍走默认处理。这和「没有打开崩溃信息」不是同一项。这里只标出 features 里没有把 msrs unknown 写成 fault 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingMSRsUnknown}}<p class="hint">这台虚拟机的 features 里没有把 msrs unknown 写成 fault。没有写明未知 MSR 策略时，客户机读到未知模型专用寄存器仍走默认处理。这里只对照，不改特性，也不改崩溃信息。</p>{{else}}<p class="hint">未知 MSR 策略已写成 fault，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvmcoreinfo"}}  <h3>没有打开崩溃信息 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 vmcoreinfo 写成 on 时，崩溃转储拿不到客户机内存布局。这和「没有 panic 设备」不是同一项。这里只标出 features 里没有把 vmcoreinfo 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingVMCoreInfo}}<p class="hint">这台虚拟机的 features 里没有把 vmcoreinfo 写成 on。没有打开崩溃信息时，崩溃转储拿不到客户机内存布局。这里只对照，不改特性，也不添加 panic 设备。</p>{{else}}<p class="hint">崩溃信息已打开，或这台虚拟机的定义读不到。</p>{{end}}
