@@ -555,6 +555,7 @@
 {{template "blanklinknics" .}}
 {{template "userbackendnics" .}}
 {{template "openeventidxnics" .}}
+{{template "defaulthostnotifynics" .}}
 {{template "splitringnics" .}}
 {{template "unnumberediothreadnics" .}}
 {{template "sharedpagenics" .}}
@@ -720,6 +721,9 @@
 {{end}}
 {{define "blanklinknics"}}  <h3>网卡链路没有写明开启 <button type="button" class="help-tip" aria-label="说明" data-tip="链路状态平时要展开单台网卡才看得到。virtio 网卡的 link state 没有写成 up 时，详情里原先看不出链路是不是明确开启。这里只列出，不改链路。">?</button></h3>
   {{if .Data.BlankLinkNICs}}<ul class="plain-list">{{range .Data.BlankLinkNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .State}}{{.State}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把链路写成 up。留空时不算明确开启，写成 down 时链路是关闭的。这里只标出，不改链路。</p>{{else}}<p class="hint">virtio 网卡都已把链路写成 up，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "defaulthostnotifynics"}}  <h3>网卡没有写明主机通知 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 网卡没有填写 host_notify。留空时通知路径仍是默认值，和「没有关闭事件索引」不是同一项。这里只标出，不改驱动。">?</button></h3>
+  {{if .Data.DefaultHostNotifyNICs}}<ul class="plain-list">{{range .Data.DefaultHostNotifyNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">未写明</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有填写 host_notify。留空或未填写时，通知路径仍是默认值。已经关闭事件索引也不会补上这项。建议在 driver 上写明 host_notify。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已填写 host_notify，或这台虚拟机没有 virtio 网卡。</p>{{end}}
 {{end}}
 {{define "openeventidxnics"}}  <h3>没有关闭事件索引 <button type="button" class="help-tip" aria-label="说明" data-tip="事件索引平时要展开单台网卡才看得到。virtio 网卡的 event_idx 没有写成 off 时，通知仍走事件索引，和关闭卸载不是同一项。这里只列出，不改驱动。">?</button></h3>
   {{if .Data.OpenEventIdxNICs}}<ul class="plain-list">{{range .Data.OpenEventIdxNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .EventIdx}}{{.EventIdx}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有把 event_idx 写成 off。留空或写成 on 时仍使用事件索引。建议在驱动上写明 event_idx=&quot;off&quot;。这里只标出，不改驱动。</p>{{else}}<p class="hint">virtio 网卡都已把 event_idx 写成 off，或这台虚拟机没有 virtio 网卡。</p>{{end}}

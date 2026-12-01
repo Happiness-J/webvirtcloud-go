@@ -549,3 +549,56 @@ func TestVMDetailRendersATSOffNICs(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestVirtioNICsWithoutHostNotifySkipFilledAndNonVirtio(t *testing.T) {
+	xmlText := `<domain><devices>
+		<interface type="network"><mac address="52:54:00:11:22:33"/><model type="virtio"/></interface>
+		<interface type="bridge"><mac address="52:54:00:AA:BB:CC"/><model type="virtio"/><driver name="vhost" host_notify="yes"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:04"/><model type="virtio"/><driver host_notify="  "/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:05"/><model type="virtio"/><driver event_idx="off"/></interface>
+		<interface type="network"><mac address="52:54:00:00:00:01"/><model type="e1000e"/></interface>
+	</devices></domain>`
+	got := virtioNICsWithoutHostNotify(xmlText)
+	if len(got) != 3 {
+		t.Fatalf("notices = %#v", got)
+	}
+	want := []string{"52:54:00:11:22:33", "52:54:00:00:00:04", "52:54:00:00:00:05"}
+	for i, mac := range want {
+		if got[i].MAC != mac {
+			t.Fatalf("notice %d = %#v", i, got[i])
+		}
+	}
+	if virtioNICsWithoutHostNotify("  ") != nil {
+		t.Fatal("blank xml")
+	}
+	if virtioNICsWithoutHostNotify("<domain>") != nil {
+		t.Fatal("broken xml")
+	}
+}
+
+func TestVMDetailRendersDefaultHostNotifyNICs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"DefaultHostNotifyNICs": []defaultHostNotifyNIC{{MAC: "52:54:00:11:22:33"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "defaulthostnotifynics", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"网卡没有写明主机通知", "52:54:00:11:22:33", "未写 MAC", "未写明", "不改驱动", "host_notify", "事件索引", "data-tip"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	var empty strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&empty, "defaulthostnotifynics", pageData{Data: map[string]any{}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(empty.String(), "都已填写 host_notify") {
+		t.Fatalf("empty = %s", empty.String())
+	}
+}
