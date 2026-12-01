@@ -346,6 +346,7 @@
 {{template "missingkvmhintdedicated" .}}
 {{template "missingkvmpollcontrol" .}}
 {{template "missingkvmpvipi" .}}
+{{template "missingkvmdirtyring" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -763,6 +764,9 @@
 {{end}}
 {{define "missingkvmpvipi"}}  <h3>没有打开 KVM 半虚拟中断 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 kvm pv-ipi 写成 on 时，跨 vCPU 中断仍走完整路径。这和「没有打开 Hyper-V 处理器间中断」不是同一项。这里只标出 features 里没有把 kvm pv-ipi 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingKVMPvIPI}}<p class="hint">这台虚拟机的 features 里没有把 kvm pv-ipi 写成 on。没有打开 KVM 半虚拟中断时，跨 vCPU 中断仍走完整路径。这里只对照，不改特性，也不改 Hyper-V 处理器间中断。</p>{{else}}<p class="hint">KVM 半虚拟中断已打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingkvmdirtyring"}}  <h3>没有打开 KVM 脏页环 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 kvm dirty-ring 写成 on 时，脏页仍走位图而不是环形缓冲。这和「没有打开 KVM 半虚拟中断」不是同一项。这里只标出 features 里没有把 kvm dirty-ring 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingKVMDirtyRing}}<p class="hint">这台虚拟机的 features 里没有把 kvm dirty-ring 写成 on。没有打开 KVM 脏页环时，脏页仍走位图而不是环形缓冲。这里只对照，不改特性，也不改 kvm pv-ipi。</p>{{else}}<p class="hint">KVM 脏页环已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingkvmhidden"}}  <h3>没有隐藏 KVM 身份 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 kvm hidden 写成 on 时，仍能从 CPUID 看出自己跑在 KVM 上。这和「没有 kvmclock」不是同一项。这里只标出 features 里没有把 kvm hidden 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingKVMHidden}}<p class="hint">这台虚拟机的 features 里没有把 kvm hidden 写成 on。没有隐藏 KVM 身份时，客户机仍能从 CPUID 看出自己跑在 KVM 上。这里只对照，不改特性，也不改 kvmclock。</p>{{else}}<p class="hint">KVM 身份已隐藏，或这台虚拟机的定义读不到。</p>{{end}}
