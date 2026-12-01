@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Help tips on section titles paint above the following panel instead of being clipped by it.
 - VM detail disk area lists virtio data disks whose driver does not state max_sectors. The notice is read-only and is separate from block size, discard granularity, and queue depth.
 - VM detail device area marks guests whose video model does not state vram. The notice is read-only and is separate from the emulated video model flag.
 - VM detail device area marks guests whose features do not enable SMM. The notice is read-only and is separate from the secure-boot flag.
