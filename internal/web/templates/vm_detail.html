@@ -332,6 +332,7 @@
 {{template "missinghypervipi" .}}
 {{template "missinghypervfrequencies" .}}
 {{template "missinghypervvendorid" .}}
+{{template "missinghypervreset" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="video-model">
@@ -714,6 +715,9 @@
 {{end}}
 {{define "missinghypervvendorid"}}  <h3>没有写明 Hyper-V 厂商号 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有填写 Hyper-V vendor_id 时，看到的仍是默认厂商号。这和 Hyper-V 放松计时、时钟频率、同步时钟都不是同一项。这里只标出 features 里没有填写 hyperv vendor_id 的虚拟机，不改厂商号。">?</button></h3>
   {{if .Data.MissingHyperVVendorID}}<p class="hint">这台虚拟机的 features 里没有填写 hyperv vendor_id。留空时客户机看到的是默认厂商号。这里只对照，不改厂商号，也不改放松计时、时钟频率或同步时钟。</p>{{else}}<p class="hint">Hyper-V 厂商号已填写，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghypervreset"}}  <h3>没有打开 Hyper-V 重置 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 Hyper-V reset 写成 on 时，复位仍要退出到宿主机。这和 Hyper-V 处理器间中断、刷新缓存、虚拟中断都不是同一项。这里只标出 features 里没有把 hyperv reset 写成 on 的虚拟机，不改特性。">?</button></h3>
+  {{if .Data.MissingHyperVReset}}<p class="hint">这台虚拟机的 features 里没有把 hyperv reset 写成 on。没有合成重置时，客户机复位仍要退出到宿主机。这里只对照，不改特性，也不改处理器间中断、刷新缓存或虚拟中断。</p>{{else}}<p class="hint">Hyper-V 重置已打开，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmm"}}  <h3>没有打开 SMM <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 SMM 时，固件进不了系统管理模式。这和安全启动开关不是同一项。这里只标出 features 里没有打开 SMM 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMM}}<p class="hint">这台虚拟机的 features 里没有打开 SMM。固件因此进不了系统管理模式。这里只对照，不改特性，也不改安全启动。</p>{{else}}<p class="hint">SMM 已打开，或这台虚拟机的定义读不到。</p>{{end}}
