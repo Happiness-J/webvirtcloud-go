@@ -192,3 +192,33 @@ func blankVideoVGAMem(xmlText string) bool {
 	number, err := strconv.Atoi(value)
 	return err != nil || number <= 0
 }
+
+// blankVideoVGAConf reports a graphics adapter whose model does not state
+// vgaconf. Left unset, the text console stays on the hypervisor default
+// policy. A video device without a model, or a model whose vgaconf attribute
+// is missing or blank, is marked. A definition that cannot be parsed, or one
+// with no video device, is not marked. The result never changes the adapter
+// and is independent of the model, vram, heads, and vgamem notices.
+func blankVideoVGAConf(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type    string `xml:"type,attr"`
+					VGAConf string `xml:"vgaconf,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	model := parsed.Devices.Videos[0].Model
+	if strings.TrimSpace(model.Type) == "" {
+		return false
+	}
+	return strings.TrimSpace(model.VGAConf) == ""
+}
