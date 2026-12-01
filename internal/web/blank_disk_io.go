@@ -1096,3 +1096,65 @@ func virtioDisksWithoutDiscardGranularity(domainXML string) []defaultDiscardGran
 	}
 	return out
 }
+
+// defaultMaxSectorsDisk is a virtio data disk whose driver left the request
+// sector cap empty. Libvirt treats a missing max_sectors attribute as the
+// default request size. Block sizes, discard granularity, and queue depth are
+// separate settings and do not fill this one. The notice never changes the cap.
+type defaultMaxSectorsDisk struct {
+	Target string
+	Source string
+}
+
+// virtioDisksWithoutMaxSectors lists virtio data disks whose driver
+// max_sectors attribute is empty. A definition that cannot be parsed is not
+// marked, so a lookup failure is not shown as the default sector cap. The
+// result never changes a cap. Optical drives and non-virtio disks are not
+// listed. A filled value is left as written.
+func virtioDisksWithoutMaxSectors(domainXML string) []defaultMaxSectorsDisk {
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Driver struct {
+					MaxSectors string `xml:"max_sectors,attr"`
+				} `xml:"driver"`
+				Source struct {
+					File string `xml:"file,attr"`
+					Dev  string `xml:"dev,attr"`
+				} `xml:"source"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+					Bus string `xml:"bus,attr"`
+				} `xml:"target"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if strings.TrimSpace(domainXML) == "" {
+		return nil
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
+		return nil
+	}
+	var out []defaultMaxSectorsDisk
+	for _, disk := range domain.Devices.Disks {
+		if disk.Device != "" && !strings.EqualFold(strings.TrimSpace(disk.Device), "disk") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(disk.Target.Bus), "virtio") {
+			continue
+		}
+		if strings.TrimSpace(disk.Target.Dev) == "" {
+			continue
+		}
+		if strings.TrimSpace(disk.Driver.MaxSectors) != "" {
+			continue
+		}
+		source := disk.Source.File
+		if source == "" {
+			source = disk.Source.Dev
+		}
+		out = append(out, defaultMaxSectorsDisk{Target: disk.Target.Dev, Source: source})
+	}
+	return out
+}
