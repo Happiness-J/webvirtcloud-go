@@ -149,6 +149,7 @@
 {{template "missingiothreadpin" .}}
 {{template "missingvcpusched" .}}
 {{template "missingvcpupin" .}}
+{{template "missingemulatorperiod" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
@@ -1066,6 +1067,11 @@
 {{define "missingvcpupin"}}  <h3>没有绑定 vCPU <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 vcpupin 时，vCPU 仍可能落到任意核。仿真线程绑定和 IO 线程绑定都不能代替它。这和「没有绑定仿真线程」「没有绑定 IO 线程」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingVCPUPin}}<p class="hint">这台虚拟机没有填写 cputune vcpupin。vCPU 仍可能落到任意核。只绑定仿真线程，或只绑定 IO 线程，都不算绑定 vCPU。这里只对照，不改 CPU，也不改线程绑定或调度策略。</p>{{else}}<p class="hint">已绑定 vCPU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+
+{{define "missingemulatorperiod"}}  <h3>没有写明仿真线程调度周期 <button type="button" class="help-tip" aria-label="说明" data-tip="没有同时填写 cputune 的 emulator_period 与 emulator_quota 时，仿真线程仍按默认周期争用。只填其中一项不算写明。整机 global_period 和 vCPU 的 period、quota 都不能代替它。这和「CPU 没有写明全局调度周期」「CPU 没有写明调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingEmulatorPeriod}}<p class="hint">这台虚拟机没有同时填写 cputune 的 emulator_period 与 emulator_quota。仿真线程仍按默认周期争用。只填写其中一项，或只写明整机 global_period 与 global_quota、vCPU 的 period 与 quota，都不算仿真线程调度周期。这里只对照，不改 CPU，也不改全局周期或 vCPU 周期。</p>{{else}}<p class="hint">已同时写明仿真线程调度周期，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 
 {{define "missingiothreadpin"}}  <h3>没有绑定 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 iothreadpin 时，磁盘 IO 线程仍可能落到任意核。仿真线程绑定和磁盘上的 IO 线程编号都不能代替它。这和「没有绑定仿真线程」「磁盘没有独立 IO 线程编号」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingIOThreadPin}}<p class="hint">这台虚拟机没有填写 cputune iothreadpin。磁盘 IO 线程仍可能落到任意核。只绑定仿真线程，或只给磁盘写 IO 线程编号，都不算绑定 IO 线程。这里只对照，不改 CPU，也不改线程编号、份额或仿真线程绑定。</p>{{else}}<p class="hint">已绑定 IO 线程，或这台虚拟机的定义读不到。</p>{{end}}
