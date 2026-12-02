@@ -492,6 +492,7 @@
 {{template "balloondeflateonoom" .}}
 {{template "flatmemory" .}}
 {{template "defaultcpu" .}}
+{{template "blankcputopology" .}}
 {{template "opencpucheck" .}}
 {{template "opencpumigratable" .}}
 {{template "opencpupmu" .}}
@@ -752,6 +753,9 @@
 {{end}}
 {{define "defaultcpu"}}  <h3>CPU 仍是默认模式 <button type="button" class="help-tip" aria-label="说明" data-tip="创建后 CPU 模式留空或设成 custom 时，热迁移和性能特性与直接使用宿主 CPU 不一致。这里只标出不是 host-passthrough 的虚拟机，不改模式。">?</button></h3>
   {{if .Data.DefaultCPU}}<p class="hint">当前 CPU 模式是 <code>{{.Data.DefaultCPU.Mode}}</code>，不是 host-passthrough。热迁移和性能特性可能和直接使用宿主 CPU 不一致。这里只对照，不改模式。</p>{{else}}<p class="hint">已使用 host-passthrough，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "blankcputopology"}}  <h3>CPU 没有写明拓扑 <button type="button" class="help-tip" aria-label="说明" data-tip="cpu 没有填写 topology 时，插槽、核数和线程仍靠默认摊分。这和 CPU 模式、特性检查、性能计数，以及有没有按 NUMA 放置，都不是同一项。这里只标出已有 cpu 但没有填写 topology 的虚拟机，不改 CPU。">?</button></h3>
+  {{if .Data.BlankCPUTopology}}<p class="hint">已有 CPU 没有填写拓扑。插槽、核数和线程仍靠默认摊分。这里只对照，不改 CPU，也不改 CPU 模式或 NUMA 放置。</p>{{else}}<p class="hint">CPU 已填写拓扑，或这台虚拟机没有 cpu 元素，或定义读不到。</p>{{end}}
 {{end}}
 {{define "opencpucheck"}}  <h3>CPU 没有关闭特性检查 <button type="button" class="help-tip" aria-label="说明" data-tip="cpu 的 check 留空时仍按默认做特性检查，换一台宿主机就可能因特性对不上而起不来。这和 CPU 模式是不是 host-passthrough 不是同一项。这里只标出没有把 check 写成 none 的虚拟机，不改 CPU。">?</button></h3>
   {{if .Data.OpenCPUCheck}}<p class="hint">当前 CPU 的 check 是 <code>{{.Data.OpenCPUCheck.Check}}</code>，不是 none。换一台宿主机时，特性检查仍可能拦住启动。这里只对照，不改 CPU，也不改 CPU 模式。</p>{{else}}<p class="hint">已把 check 写成 none，或这台虚拟机的定义读不到。</p>{{end}}
