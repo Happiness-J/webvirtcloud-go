@@ -322,6 +322,7 @@
     </form>
   </div>
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再添加或移除随机数设备和看门狗。</span></div>{{end}}
+{{template "blankwatchdogaction" .}}
 </section>
 <section class="panel">
   <div class="panel-head"><h2>图形控制台与显卡</h2></div>
@@ -765,6 +766,9 @@
 {{end}}
 {{define "balloonfreepage"}}  <h3>内存气泡没有空闲页上报 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 freePageReporting 不是 on 时，客户机空闲页不会主动报给宿主机回收。这和自动收缩不是同一项。这里只标出 model 是 virtio 但没有打开空闲页上报的气球，不改气球。">?</button></h3>
   {{if .Data.BalloonFreePage}}<p class="hint">virtio 内存气球没有打开空闲页上报{{if .Data.BalloonFreePage.Value}}，freePageReporting 是 <code>{{.Data.BalloonFreePage.Value}}</code>{{else}}，freePageReporting 留空{{end}}。客户机空闲页不会主动报给宿主机回收。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开空闲页上报，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
+{{end}}
+{{define "blankwatchdogaction"}}  <h3>看门狗没有写明超时动作 <button type="button" class="help-tip" aria-label="说明" data-tip="看门狗的 action 留空时，客户机停止响应后仍按默认动作处理。这和有没有看门狗不是同一项。这里只标出已有看门狗但没有把 action 写成 reset、shutdown、poweroff、pause、dump 或 none 的虚拟机，不改看门狗。">?</button></h3>
+  {{if .Data.BlankWatchdogAction}}<p class="hint">已有看门狗没有写明超时动作{{range .Data.BlankWatchdogAction}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。客户机停止响应后仍按默认动作处理。这里只提示，不改看门狗。</p>{{else}}<p class="hint">看门狗已写明超时动作，或这台虚拟机没有看门狗，或定义读不到。</p>{{end}}
 {{end}}
 {{define "balloondeflateonoom"}}  <h3>内存气泡没有在内存不足时收缩 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 deflate-on-oom 不是 on 时，客户机内存不足也不会主动把气泡里的页面交还宿主机。这和自动收缩、空闲页上报不是同一项。这里只标出 model 是 virtio 但没有把 deflate-on-oom 写成 on 的气球，不改气泡。">?</button></h3>
   {{if .Data.BalloonDeflateOnOOM}}<p class="hint">virtio 内存气泡没有在内存不足时收缩{{if .Data.BalloonDeflateOnOOM.Value}}，deflate-on-oom 是 <code>{{.Data.BalloonDeflateOnOOM.Value}}</code>{{else}}，deflate-on-oom 留空{{end}}。客户机内存不足时气泡仍不主动交还页面。这里只提示，不改气泡。</p>{{else}}<p class="hint">virtio 气泡已在内存不足时收缩，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
