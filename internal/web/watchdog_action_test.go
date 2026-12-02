@@ -68,3 +68,5 @@ func TestVMDetailRendersWatchdogWithoutAction(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+// A watchdog action outside the documented set stays marked so the notice matches the written rule.
