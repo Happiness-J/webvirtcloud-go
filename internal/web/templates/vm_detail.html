@@ -165,6 +165,7 @@
 {{template "unsetmtu" .}}
 {{template "blankhostmtu" .}}
 {{template "trustguestrx" .}}
+{{template "blanktxmode" .}}
   <h2>磁盘容量</h2>
   {{if .Data.Detail.BlockList}}<table><thead><tr><th>类型</th><th>用途</th><th>目标</th><th>容量</th><th>源</th></tr></thead><tbody>{{range .Data.Detail.BlockList}}<tr><td>{{.Type}}</td><td>{{.Device}}</td><td><code>{{.Target}}</code></td><td>{{if .CapacityBytes}}{{bytes .CapacityBytes}}{{else}}<span class="muted">未知</span>{{end}}</td><td><code>{{.Source}}</code></td></tr>{{end}}</tbody></table>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/disk-resize" class="inline-form">
@@ -911,6 +912,9 @@
 {{end}}
 {{define "trustguestrx"}}  <h3>网卡没有信任客户机过滤 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有网卡，但没有把 trustGuestRxFilters 写成 yes 时，客户机改的接收过滤仍可能被宿主机丢掉。这和「网卡没有打开接收扩展」「网卡没有写明主机侧 MTU」不是同一项。这里只标出已有网卡但没有把 trustGuestRxFilters 写成 yes 的虚拟机，不改网卡。">?</button></h3>
   {{if .Data.UntrustedGuestRxNICs}}<ul class="plain-list">{{range .Data.UntrustedGuestRxNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 trustGuestRxFilters 写成 yes。没写、空白或其它值时，客户机改的接收过滤仍可能被宿主机丢掉。队列、接收扩展和主机侧 MTU 已经对照过，也不会自动打开这项。建议在驱动上写明 trustGuestRxFilters=&quot;yes&quot;。这里只对照，不改网卡。</p>{{else}}<p class="hint">信任客户机过滤已写成 yes，或这台虚拟机没有网卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "blanktxmode"}}  <h3>网卡没有写明发送模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有网卡，但驱动没有填写 txmode 时，发送仍按默认方式排队。这和「网卡没有写明队列深度」「网卡没有关闭卸载」不是同一项。这里只标出已有网卡但没有填写 txmode 的虚拟机，不改网卡。">?</button></h3>
+  {{if .Data.BlankTxModeNICs}}<ul class="plain-list">{{range .Data.BlankTxModeNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 txmode。没写或空白时，发送仍按默认方式排队。队列深度、卸载和接收队列深度已经对照过，也不会自动填写这项。建议在驱动上写明 txmode。这里只对照，不改网卡。</p>{{else}}<p class="hint">发送模式已填写，或这台虚拟机没有网卡，或定义读不到。</p>{{end}}
 {{end}}
 
 {{define "emulatednics"}}  <h3>模拟网卡 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时通用、Linux 和 BSD 推荐 virtio 网卡。这里只标出仍使用 e1000、rtl8139 等模拟型号的网卡，不改型号。">?</button></h3>
