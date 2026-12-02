@@ -141,6 +141,7 @@
 {{template "blankdiskio" .}}
 {{template "missingdiskioweight" .}}
 {{template "missingcpushares" .}}
+{{template "missingcpuperiodquota" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
@@ -1026,6 +1027,10 @@
 {{end}}
 {{define "missingcpushares"}}  <h3>CPU 没有写明调度份额 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 shares 时，vCPU 仍按默认份额调度。这和「CPU 没有写明拓扑」不是同一项。这里只标出没有填写 shares 的虚拟机，不改 CPU。">?</button></h3>
   {{if .Data.MissingCPUShares}}<p class="hint">这台虚拟机没有填写 cputune shares。vCPU 仍按默认份额调度。这里只对照，不改 CPU，也不改拓扑、特性检查或性能计数。</p>{{else}}<p class="hint">已写明 CPU 调度份额，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingcpuperiodquota"}}  <h3>CPU 没有写明调度周期 <button type="button" class="help-tip" aria-label="说明" data-tip="没有同时填写 cputune 的 period 与 quota 时，vCPU 仍按默认周期争用。只填其中一项不算写明周期。这和「CPU 没有写明调度份额」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingCPUPeriodQuota}}<p class="hint">这台虚拟机没有同时填写 cputune 的 period 与 quota。vCPU 仍按默认周期争用。只填写 period 或只填写 quota 都不算写明。调度份额已经对照过，也不会代替周期。这里只对照，不改 CPU，也不改份额、拓扑或性能计数。</p>{{else}}<p class="hint">已同时写明 CPU 调度周期，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingdiskioweight"}}  <h3>没有写明磁盘 IO 权重 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 blkiotune 的 weight 时，磁盘仍按默认权重争用。这和「磁盘 IO 模式留空」「磁盘没有写明队列深度」不是同一项。这里只标出没有填写 weight 的虚拟机，不改磁盘。">?</button></h3>
