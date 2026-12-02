@@ -148,6 +148,7 @@
 {{template "missingemulatorpin" .}}
 {{template "missingiothreadpin" .}}
 {{template "missingvcpusched" .}}
+{{template "missingvcpupin" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
@@ -1060,6 +1061,10 @@
 
 {{define "missingvcpusched"}}  <h3>没有写明 vCPU 调度策略 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 vcpusched 时，vCPU 仍按默认策略排队。调度份额和调度周期都不能代替它。这和「CPU 没有写明调度份额」「CPU 没有写明调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingVCPUSched}}<p class="hint">这台虚拟机没有填写 cputune vcpusched。vCPU 仍按默认策略排队。只写明调度份额，或只写明 period 与 quota，都不算写明调度策略。这里只对照，不改 CPU，也不改份额或周期。</p>{{else}}<p class="hint">已写明 vCPU 调度策略，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingvcpupin"}}  <h3>没有绑定 vCPU <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 vcpupin 时，vCPU 仍可能落到任意核。仿真线程绑定和 IO 线程绑定都不能代替它。这和「没有绑定仿真线程」「没有绑定 IO 线程」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingVCPUPin}}<p class="hint">这台虚拟机没有填写 cputune vcpupin。vCPU 仍可能落到任意核。只绑定仿真线程，或只绑定 IO 线程，都不算绑定 vCPU。这里只对照，不改 CPU，也不改线程绑定或调度策略。</p>{{else}}<p class="hint">已绑定 vCPU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingiothreadpin"}}  <h3>没有绑定 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 iothreadpin 时，磁盘 IO 线程仍可能落到任意核。仿真线程绑定和磁盘上的 IO 线程编号都不能代替它。这和「没有绑定仿真线程」「磁盘没有独立 IO 线程编号」不是同一项。这里只标出，不改 CPU。">?</button></h3>
