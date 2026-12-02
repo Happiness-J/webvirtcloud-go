@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose intel IOMMU does not set passthrough to on. The notice is read-only and is separate from whether an IOMMU exists and whether address translation is on.
 - VM detail device area marks guests whose video model does not set edid to on. The notice is read-only and is separate from the heads and primary flags.
 - VM detail device area marks guests whose SMM is on but whose tseg size is blank. The notice is read-only and is separate from whether SMM itself is enabled.
 - VM detail device area marks guests whose features do not turn ps2 on. The notice is read-only and is separate from whether a USB tablet pointer is present.

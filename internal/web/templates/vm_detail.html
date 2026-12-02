@@ -197,6 +197,7 @@
 {{template "iommueim" .}}
 {{template "iommuawbits" .}}
 {{template "iommudmatranslation" .}}
+{{template "iommupassthrough" .}}
 {{if .Data.AssignedDevices}}<table><thead><tr><th>类型</th><th>设备</th><th>标识</th><th></th></tr></thead><tbody>{{range .Data.AssignedDevices}}<tr><td>{{if eq .Kind "usb"}}USB{{else if eq .Kind "pci"}}PCI{{else if eq .Kind "mdev"}}vGPU{{else}}块设备{{end}}</td><td>{{.Description}}</td><td><code>{{.Source}}</code></td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="hostdev-detach"><input type="hidden" name="snapshot" value="{{.Source}}"><input type="hidden" name="confirm" value="yes"><button class="btn danger" data-confirm="确定从虚拟机移除这个主机设备吗？">移除</button></form></td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有分配主机设备</strong><span>选择下方空闲的 USB 设备或块设备后即可分配。</span></div>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="hostdev-attach">
@@ -1057,6 +1058,9 @@
 {{end}}
 {{define "iommudmatranslation"}}  <h3>IOMMU 没有打开地址翻译 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 dma_translation 写成 on 时，直通设备仍可能不做地址翻译。这和「没有 IOMMU」「IOMMU 没有打开缓存模式」不是同一项。这里只标出已有 intel IOMMU 但没有把 dma_translation 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUDMATranslationOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 dma_translation 写成 on。没写、空白、off 或其它值时，直通设备仍可能不做地址翻译。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 dma_translation=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">地址翻译已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "iommupassthrough"}}  <h3>IOMMU 没有打开直通模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 passthrough 写成 on 时，设备仍可能不走直通。这和「没有 IOMMU」「IOMMU 没有打开地址翻译」不是同一项。这里只标出已有 intel IOMMU 但没有把 passthrough 写成 on 的虚拟机，不改设备。">?</button></h3>
+  {{if .Data.IOMMUPassthroughOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 passthrough 写成 on。没写、空白、off 或其它值时，设备仍可能不走直通。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 passthrough=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">直通模式已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
