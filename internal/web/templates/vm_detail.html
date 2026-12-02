@@ -140,6 +140,7 @@
 {{template "blankcdromcache" .}}
 {{template "blankdiskio" .}}
 {{template "missingdiskioweight" .}}
+{{template "missingdisktotalbytes" .}}
 {{template "missingcpushares" .}}
 {{template "missingcpuperiodquota" .}}
 {{template "missingcpuglobalperiod" .}}
@@ -1066,6 +1067,9 @@
 
 {{define "missingdiskioweight"}}  <h3>没有写明磁盘 IO 权重 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 blkiotune 的 weight 时，磁盘仍按默认权重争用。这和「磁盘 IO 模式留空」「磁盘没有写明队列深度」不是同一项。这里只标出没有填写 weight 的虚拟机，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskIOWeight}}<p class="hint">这台虚拟机没有填写 blkiotune weight。磁盘仍按默认权重争用。这里只对照，不改磁盘，也不改 IO 模式或队列深度。</p>{{else}}<p class="hint">已写明磁盘 IO 权重，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdisktotalbytes"}}  <h3>没有写明磁盘总吞吐上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 iotune 的 total_bytes_sec 时，磁盘合计流量仍不受上限。读写字节和 IOPS 限速都不能代替它。这和「没有写明磁盘 IO 权重」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskTotalBytes}}<p class="hint">这台虚拟机已有磁盘，但没有填写 iotune total_bytes_sec。磁盘合计流量仍不受上限。只写读写字节或 IOPS 限速，都不算写明总吞吐上限。这里只对照，不改磁盘，也不改权重。</p>{{else}}<p class="hint">已写明磁盘总吞吐上限，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
 {{end}}
 {{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
   {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
