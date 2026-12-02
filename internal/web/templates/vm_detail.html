@@ -502,6 +502,7 @@
 {{template "missingmemoryhardlimit" .}}
 {{template "missingmemorysoftlimit" .}}
 {{template "missingmemoryswaphardlimit" .}}
+{{template "missingmemoryminguarantee" .}}
 {{template "defaultcpu" .}}
 {{template "blankcputopology" .}}
 {{template "opencpucheck" .}}
@@ -821,6 +822,9 @@
 {{end}}
 {{define "missingmemoryswaphardlimit"}}  <h3>没有写明交换硬上限 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 memtune 的 swap_hard_limit 时，客户机仍可能把内存换出到宿主机交换区。这和「没有写明内存硬上限」「没有锁住客户机内存」不是同一项。这里只标出没有 swap_hard_limit 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingMemorySwapHardLimit}}<p class="hint">这台虚拟机没有填写 memtune swap_hard_limit。客户机仍可能把内存换出到宿主机交换区。只写明硬上限，或只锁住客户机内存，都不算交换硬上限。这里只对照，不改内存，也不改硬上限。</p>{{else}}<p class="hint">已写明交换硬上限，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemoryminguarantee"}}  <h3>没有写明内存最低保障 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 memtune 的 min_guarantee 时，客户机仍可能被挤到没有最低内存。这和「没有写明内存硬上限」「没有写明内存软上限」不是同一项。这里只标出没有 min_guarantee 的虚拟机，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryMinGuarantee}}<p class="hint">这台虚拟机没有填写 memtune min_guarantee。客户机仍可能被挤到没有最低内存。只写明硬上限或软上限，都不算最低保障。这里只对照，不改内存，也不改硬上限或软上限。</p>{{else}}<p class="hint">已写明内存最低保障，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingacpi"}}  <h3>没有打开 ACPI <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 ACPI 时，面板上的关机按钮和电源事件到不了客户机。这里只标出 features 里没有打开 ACPI 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingACPI}}<p class="hint">这台虚拟机的 features 里没有打开 ACPI。关机按钮和电源事件可能到不了客户机。这里只对照，不改特性。</p>{{else}}<p class="hint">ACPI 已打开，或这台虚拟机的定义读不到。</p>{{end}}
