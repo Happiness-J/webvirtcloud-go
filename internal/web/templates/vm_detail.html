@@ -139,6 +139,7 @@
 {{template "idecdrom" .}}
 {{template "blankcdromcache" .}}
 {{template "blankdiskio" .}}
+{{template "missingdiskioweight" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
@@ -1021,6 +1022,9 @@
 {{end}}
 {{define "userbackendnics"}}  <h3>网卡仍走模拟后端 <button type="button" class="help-tip" aria-label="说明" data-tip="后端平时要展开单台网卡才看得到。virtio 网卡的 driver 没有写成 vhost 时，收发仍可能走用户态后端。这里只列出，不改后端。">?</button></h3>
   {{if .Data.UserBackendNICs}}<ul class="plain-list">{{range .Data.UserBackendNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{if .Driver}}{{.Driver}}{{else}}未写明{{end}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡的 driver 不是 vhost。留空或写成 qemu 时，收发仍走用户态后端。这里只标出，不改后端。</p>{{else}}<p class="hint">virtio 网卡的 driver 都已写成 vhost，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "missingdiskioweight"}}  <h3>没有写明磁盘 IO 权重 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 blkiotune 的 weight 时，磁盘仍按默认权重争用。这和「磁盘 IO 模式留空」「磁盘没有写明队列深度」不是同一项。这里只标出没有填写 weight 的虚拟机，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskIOWeight}}<p class="hint">这台虚拟机没有填写 blkiotune weight。磁盘仍按默认权重争用。这里只对照，不改磁盘，也不改 IO 模式或队列深度。</p>{{else}}<p class="hint">已写明磁盘 IO 权重，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankdiskio"}}  <h3>磁盘 IO 模式留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写 IO 模式。异步读写因此跟 QEMU 默认走，是原生还是线程要展开磁盘才知道。这里只标出，不改 IO 模式。">?</button></h3>
   {{if .Data.BlankDiskIO}}<ul class="plain-list">{{range .Data.BlankDiskIO}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 IO 模式。常用 native、threads 或 io_uring。这里只标出，不改 IO 模式。</p>{{else}}<p class="hint">数据盘都已写明 IO 模式，或这台虚拟机没有数据盘。</p>{{end}}
