@@ -333,6 +333,7 @@
 {{template "blankvideoaccel3d" .}}
 {{template "blankvideoedid" .}}
 {{template "blankvideoaccel2d" .}}
+{{template "blankvideorendernode" .}}
 {{template "emulatedsound" .}}
 {{template "soundmultichannel" .}}
 {{template "soundcodec" .}}
@@ -683,6 +684,10 @@
 {{define "blankvideoheads"}}  <h3>显卡没有写明显示头 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 heads 没有填写时，显示头数仍是默认值，多屏客户机看不出接了几路。这和「显卡没有写明显存」「显卡仍是模拟型号」不是同一项。这里只标出 video model 里没有填写 heads 的虚拟机，不改显示头，也不改型号。">?</button></h3>
   {{if .Data.BlankVideoHeads}}<p class="hint">这台虚拟机的 video model 没有填写 heads。留空时显示头数仍是默认值。这里只对照，不改显示头，也不改型号。</p>{{else}}<p class="hint">显示头已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
 {{end}}
+{{define "blankvideorendernode"}}  <h3>显卡没有写明渲染节点 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 rendernode 没有填写时，渲染仍落到默认节点。这和「显卡没有打开三维加速」「显卡没有打开二维加速」不是同一项。这里只标出已有显卡但没有填写 rendernode 的虚拟机，不改显卡。">?</button></h3>
+  {{if .Data.BlankVideoRenderNode}}<p class="hint">这台虚拟机已有显卡，但 video model 没有填写 rendernode。没写或空白时，渲染仍落到默认节点。三维加速和二维加速已经对照过，也不会自动填写这项。建议在这块显卡上写明 rendernode。这里只对照，不改显卡。</p>{{else}}<p class="hint">渲染节点已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
+{{end}}
+
 {{define "blankvideoaccel2d"}}  <h3>显卡没有打开二维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 accel2d 写成 yes 时，平面绘制仍走软件路径。这和「显卡没有打开三维加速」「显卡没有写明显存」不是同一项。这里只标出已有显卡但没有把 accel2d 写成 yes 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoAccel2D}}<p class="hint">这台虚拟机已有显卡，但没有把 accel2d 写成 yes。没写、空白或其它值时，平面绘制仍走软件路径。型号、显存、三维加速和显示器标识已经对照过，也不会自动打开二维加速。建议在这块显卡上写明 accel2d=&quot;yes&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">二维加速已写成 yes，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
 {{end}}
