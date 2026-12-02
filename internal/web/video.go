@@ -258,3 +258,38 @@ func blankVideoPrimary(xmlText string) bool {
 	}
 	return false
 }
+
+// blankVideoAccel3D reports a graphics adapter whose model does not set
+// accel3d to yes. Without that, drawing stays on the software path. Any
+// video device that has a model, but whose accel3d attribute is missing,
+// blank, or anything other than yes, is marked. A definition that cannot be
+// parsed, or one with no video device, is not marked. A video element without
+// a model is ignored. The result never changes the adapter and is independent
+// of the model, vram, heads, vgamem, vgaconf, and primary notices.
+func blankVideoAccel3D(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type    string `xml:"type,attr"`
+					Accel3D string `xml:"accel3d,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	for _, video := range parsed.Devices.Videos {
+		if strings.TrimSpace(video.Model.Type) == "" {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(video.Model.Accel3D), "yes") {
+			return true
+		}
+	}
+	return false
+}
