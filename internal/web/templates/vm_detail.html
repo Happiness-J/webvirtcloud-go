@@ -161,6 +161,7 @@
 {{template "defaultlogicalsectordisks" .}}
 {{template "emulatednics" .}}
 {{template "unsetmtu" .}}
+{{template "blankhostmtu" .}}
   <h2>磁盘容量</h2>
   {{if .Data.Detail.BlockList}}<table><thead><tr><th>类型</th><th>用途</th><th>目标</th><th>容量</th><th>源</th></tr></thead><tbody>{{range .Data.Detail.BlockList}}<tr><td>{{.Type}}</td><td>{{.Device}}</td><td><code>{{.Target}}</code></td><td>{{if .CapacityBytes}}{{bytes .CapacityBytes}}{{else}}<span class="muted">未知</span>{{end}}</td><td><code>{{.Source}}</code></td></tr>{{end}}</tbody></table>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/disk-resize" class="inline-form">
@@ -881,6 +882,10 @@
 {{define "unsetmtu"}}  <h3>没有设置 MTU <button type="button" class="help-tip" aria-label="说明" data-tip="MTU 平时要进单台网卡设置才看得到。没填写时，和宿主机或虚拟网络不一致，大包会被丢掉。这里只列出，不改 MTU。">?</button></h3>
   {{if .Data.UnsetMTUNICs}}<ul class="plain-list">{{range .Data.UnsetMTUNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 MTU。和宿主机或虚拟网络不一致时，大包会被丢掉。这里只列出，不改 MTU。</p>{{else}}<p class="hint">网卡都已填写 MTU，或这台虚拟机没有网卡。</p>{{end}}
 {{end}}
+{{define "blankhostmtu"}}  <h3>网卡没有写明主机侧 MTU <button type="button" class="help-tip" aria-label="说明" data-tip="已经有网卡，但驱动没有填写 host_mtu 时，宿主机侧帧长仍用默认值。这和「网卡没有设置 MTU」「网卡没有写明队列深度」「网卡没有打开接收扩展」不是同一项。这里只标出已有网卡但没有填写 host_mtu 的虚拟机，不改网卡。">?</button></h3>
+  {{if .Data.BlankHostMTUNICs}}<ul class="plain-list">{{range .Data.BlankHostMTUNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 host_mtu。没写或空白时，宿主机侧帧长仍用默认值。客户机侧 MTU、队列深度和接收扩展已经对照过，也不会自动填写这项。建议在驱动上写明 host_mtu。这里只对照，不改网卡。</p>{{else}}<p class="hint">主机侧 MTU 已填写，或这台虚拟机没有网卡，或定义读不到。</p>{{end}}
+{{end}}
+
 {{define "emulatednics"}}  <h3>模拟网卡 <button type="button" class="help-tip" aria-label="说明" data-tip="创建时通用、Linux 和 BSD 推荐 virtio 网卡。这里只标出仍使用 e1000、rtl8139 等模拟型号的网卡，不改型号。">?</button></h3>
   {{if .Data.EmulatedNICs}}<ul class="plain-list">{{range .Data.EmulatedNICs}}<li><code>{{.Model}}</code>{{if .MAC}} <span class="muted">{{.MAC}}</span>{{end}} <span class="muted">推荐 virtio</span></li>{{end}}</ul><p class="hint">这些网卡仍是模拟型号。这里只对照，不改型号。</p>{{else}}<p class="hint">网卡型号与推荐的 virtio 一致，或这台虚拟机没有模拟网卡。</p>{{end}}
 {{end}}
