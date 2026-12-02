@@ -44,6 +44,50 @@ func parseGuestDeviceState(xmlText string) (guestDeviceState, bool) {
 	return state, true
 }
 
+// blankRNGBackend is an RNG device whose backend model was left empty.
+// A guest with no RNG is a different notice and is not listed here. A
+// definition that cannot be parsed is not marked. The result never changes
+// the RNG device.
+type blankRNGBackend struct {
+	Model string
+}
+
+// rngsWithoutBackendModel lists RNG devices that already exist but do not
+// fill the backend model. A missing backend, a backend without a model, and
+// a blank model are marked. Any non-blank model is treated as filled in and
+// is not marked. A guest with no RNG, and a definition that cannot be parsed,
+// are not marked. The result never changes an RNG device.
+func rngsWithoutBackendModel(xmlText string) []blankRNGBackend {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			RNGs []struct {
+				Model   string `xml:"model,attr"`
+				Backend *struct {
+					Model string `xml:"model,attr"`
+				} `xml:"backend"`
+			} `xml:"rng"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	var out []blankRNGBackend
+	for _, item := range parsed.Devices.RNGs {
+		model := ""
+		if item.Backend != nil {
+			model = strings.TrimSpace(item.Backend.Model)
+		}
+		if model != "" {
+			continue
+		}
+		out = append(out, blankRNGBackend{Model: strings.ToLower(strings.TrimSpace(item.Model))})
+	}
+	return out
+}
+
 func rngArgs(vm string, add bool) ([]string, error) {
 	if err := command.ValidateActionOperandPublic(vm); err != nil {
 		return nil, fmt.Errorf("虚拟机名称无效")

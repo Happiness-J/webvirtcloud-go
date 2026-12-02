@@ -322,6 +322,7 @@
     </form>
   </div>
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再添加或移除随机数设备和看门狗。</span></div>{{end}}
+{{template "blankrngbackend" .}}
 {{template "blankwatchdogaction" .}}
 </section>
 <section class="panel">
@@ -766,6 +767,9 @@
 {{end}}
 {{define "balloonfreepage"}}  <h3>内存气泡没有空闲页上报 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 气球的 freePageReporting 不是 on 时，客户机空闲页不会主动报给宿主机回收。这和自动收缩不是同一项。这里只标出 model 是 virtio 但没有打开空闲页上报的气球，不改气球。">?</button></h3>
   {{if .Data.BalloonFreePage}}<p class="hint">virtio 内存气球没有打开空闲页上报{{if .Data.BalloonFreePage.Value}}，freePageReporting 是 <code>{{.Data.BalloonFreePage.Value}}</code>{{else}}，freePageReporting 留空{{end}}。客户机空闲页不会主动报给宿主机回收。这里只提示，不改气球。</p>{{else}}<p class="hint">virtio 气球已打开空闲页上报，或这台虚拟机没有 virtio 气球，或定义读不到。</p>{{end}}
+{{end}}
+{{define "blankrngbackend"}}  <h3>随机数设备没有写明后端 <button type="button" class="help-tip" aria-label="说明" data-tip="随机数设备的 backend model 留空时，熵源仍靠默认后端。这和有没有随机数设备不是同一项。这里只标出已有 rng 但没有填写 backend model 的虚拟机，不改随机数设备。">?</button></h3>
+  {{if .Data.BlankRNGBackend}}<p class="hint">已有随机数设备没有写明后端{{range .Data.BlankRNGBackend}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。熵源仍靠默认后端。这里只提示，不改随机数设备。</p>{{else}}<p class="hint">随机数设备已写明后端，或这台虚拟机没有随机数设备，或定义读不到。</p>{{end}}
 {{end}}
 {{define "blankwatchdogaction"}}  <h3>看门狗没有写明超时动作 <button type="button" class="help-tip" aria-label="说明" data-tip="看门狗的 action 留空时，客户机停止响应后仍按默认动作处理。这和有没有看门狗不是同一项。这里只标出已有看门狗但没有把 action 写成 reset、shutdown、poweroff、pause、dump 或 none 的虚拟机，不改看门狗。">?</button></h3>
   {{if .Data.BlankWatchdogAction}}<p class="hint">已有看门狗没有写明超时动作{{range .Data.BlankWatchdogAction}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。客户机停止响应后仍按默认动作处理。这里只提示，不改看门狗。</p>{{else}}<p class="hint">看门狗已写明超时动作，或这台虚拟机没有看门狗，或定义读不到。</p>{{end}}
