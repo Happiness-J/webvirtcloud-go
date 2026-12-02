@@ -268,3 +268,81 @@ func TestVMDetailRendersBalloonWithoutStatsPeriod(t *testing.T) {
 		t.Fatalf("empty state missing: %s", rendered.String())
 	}
 }
+
+func TestBalloonWithoutDeflateOnOOM(t *testing.T) {
+	off := balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"><driver deflate-on-oom="off"/></memballoon></devices></domain>`)
+	if off == nil || off.Value != "off" {
+		t.Fatalf("deflate-on-oom off = %#v", off)
+	}
+	blank := balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"/></devices></domain>`)
+	if blank == nil || blank.Value != "" {
+		t.Fatalf("missing deflate-on-oom = %#v", blank)
+	}
+	padded := balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"><driver deflate-on-oom=" OFF "/></memballoon></devices></domain>`)
+	if padded == nil || padded.Value != "off" {
+		t.Fatalf("padded deflate-on-oom = %#v", padded)
+	}
+	other := balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model=" VIRTIO "><driver deflate-on-oom="default"/></memballoon></devices></domain>`)
+	if other == nil || other.Value != "default" {
+		t.Fatalf("non-on deflate-on-oom = %#v", other)
+	}
+	emptyDriver := balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"><driver/></memballoon></devices></domain>`)
+	if emptyDriver == nil || emptyDriver.Value != "" {
+		t.Fatalf("empty driver = %#v", emptyDriver)
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio" autodeflate="on"><driver deflate-on-oom="off"/></memballoon></devices></domain>`) == nil {
+		t.Fatal("autodeflate on did not still mark a missing deflate-on-oom")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"><driver deflate-on-oom="on"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("deflate-on-oom on was marked")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="virtio"><driver deflate-on-oom="ON"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("uppercase deflate-on-oom on was marked")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon/></devices></domain>`) == nil {
+		t.Fatal("default virtio model was not marked")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="none"><driver deflate-on-oom="off"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("model none was marked")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices><memballoon model="xen"><driver deflate-on-oom="off"/></memballoon></devices></domain>`) != nil {
+		t.Fatal("non-virtio balloon was marked")
+	}
+	if balloonWithoutDeflateOnOOM(`<domain><devices></devices></domain>`) != nil {
+		t.Fatal("missing balloon was marked")
+	}
+	if balloonWithoutDeflateOnOOM("<not") != nil {
+		t.Fatal("unreadable XML was marked")
+	}
+	if balloonWithoutDeflateOnOOM("  ") != nil {
+		t.Fatal("blank XML was marked")
+	}
+}
+
+func TestVMDetailRendersBalloonWithoutDeflateOnOOM(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"BalloonDeflateOnOOM": &balloonDeflateOnOOM{Value: "off"},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloondeflateonoom", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"内存气泡没有在内存不足时收缩", "deflate-on-oom", "交还", "不改气泡", "data-tip", "<code>off</code>"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	empty := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "balloondeflateonoom", empty); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "已在内存不足时收缩") {
+		t.Fatalf("empty state missing: %s", rendered.String())
+	}
+}

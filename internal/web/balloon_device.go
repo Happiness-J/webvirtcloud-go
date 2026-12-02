@@ -158,3 +158,47 @@ func balloonWithoutStatsPeriod(xmlText string) *balloonStatsPeriod {
 	}
 	return &balloonStatsPeriod{Value: value}
 }
+
+// balloonWithoutDeflateOnOOM reports a virtio balloon whose deflate-on-oom
+// driver setting is not on. Only a readable virtio balloon is marked; model
+// none, a non-virtio model, a missing balloon, and a definition that cannot
+// be parsed are not. A missing deflate-on-oom attribute, or any value other
+// than on, is marked. The result never changes the balloon and is independent
+// of whether autodeflate or free-page reporting is on.
+type balloonDeflateOnOOM struct {
+	Value string
+}
+
+func balloonWithoutDeflateOnOOM(xmlText string) *balloonDeflateOnOOM {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			Balloon *struct {
+				Model  string `xml:"model,attr"`
+				Driver *struct {
+					DeflateOnOOM string `xml:"deflate-on-oom,attr"`
+				} `xml:"driver"`
+			} `xml:"memballoon"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	if parsed.Devices.Balloon == nil {
+		return nil
+	}
+	model := strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Model))
+	if model != "" && model != "virtio" {
+		return nil
+	}
+	value := ""
+	if parsed.Devices.Balloon.Driver != nil {
+		value = strings.ToLower(strings.TrimSpace(parsed.Devices.Balloon.Driver.DeflateOnOOM))
+	}
+	if value == "on" {
+		return nil
+	}
+	return &balloonDeflateOnOOM{Value: value}
+}
