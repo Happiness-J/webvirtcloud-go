@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/xml"
 	"fmt"
+	"strings"
 
 	"webvirtcloud-go/internal/command"
 )
@@ -78,4 +79,48 @@ func watchdogLabel(action string) string {
 	default:
 		return "未配置"
 	}
+}
+
+// watchdogActionNames are the timeout actions libvirt documents for a
+// watchdog. Anything else, including a blank action, is treated as unset.
+var watchdogActionNames = map[string]struct{}{
+	"reset": {}, "shutdown": {}, "poweroff": {}, "pause": {}, "dump": {}, "none": {},
+}
+
+// blankWatchdogAction is a watchdog whose timeout action was left empty.
+// A missing watchdog is a different notice and is not listed here. A
+// definition that cannot be parsed is not marked. The result never changes
+// the watchdog.
+type blankWatchdogAction struct {
+	Model string
+}
+
+// watchdogsWithoutAction lists watchdogs that already exist but do not name
+// a timeout action. A missing action, a blank action, and an action outside
+// the documented set are marked. A guest with no watchdog, and a definition
+// that cannot be parsed, are not marked. The result never changes a watchdog.
+func watchdogsWithoutAction(xmlText string) []blankWatchdogAction {
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var parsed struct {
+		Devices struct {
+			Watchdogs []struct {
+				Model  string `xml:"model,attr"`
+				Action string `xml:"action,attr"`
+			} `xml:"watchdog"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil {
+		return nil
+	}
+	var out []blankWatchdogAction
+	for _, item := range parsed.Devices.Watchdogs {
+		action := strings.ToLower(strings.TrimSpace(item.Action))
+		if _, ok := watchdogActionNames[action]; ok {
+			continue
+		}
+		out = append(out, blankWatchdogAction{Model: strings.ToLower(strings.TrimSpace(item.Model))})
+	}
+	return out
 }
