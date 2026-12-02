@@ -403,3 +403,38 @@ func blankVideoVRAM64(xmlText string) bool {
 	}
 	return false
 }
+
+// blankVideoRenderNode reports a graphics adapter whose model does not name
+// a rendernode. Left unset, rendering falls back to the default node. Any
+// video device that has a model, but whose rendernode attribute is missing
+// or blank, is marked. A definition that cannot be parsed, or one with no
+// video device, is not marked. A video element without a model is ignored.
+// The result never changes the adapter and is independent of the accel3d
+// and accel2d notices.
+func blankVideoRenderNode(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type       string `xml:"type,attr"`
+					RenderNode string `xml:"rendernode,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	for _, video := range parsed.Devices.Videos {
+		if strings.TrimSpace(video.Model.Type) == "" {
+			continue
+		}
+		if strings.TrimSpace(video.Model.RenderNode) == "" {
+			return true
+		}
+	}
+	return false
+}
