@@ -493,6 +493,7 @@
 {{template "balloondeflateonoom" .}}
 {{template "flatmemory" .}}
 {{template "missinghugepages" .}}
+{{template "sharedguestpages" .}}
 {{template "defaultcpu" .}}
 {{template "blankcputopology" .}}
 {{template "opencpucheck" .}}
@@ -797,6 +798,9 @@
 {{end}}
 {{define "missinghugepages"}}  <h3>没有打开大页内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 hugepages 时，客户机内存仍走普通页。这和内存上限、内存气泡不是同一项。这里只标出没有 hugepages 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingHugepages}}<p class="hint">这台虚拟机没有 memoryBacking hugepages。客户机内存仍走普通页。这里只对照，不改内存，也不改内存上限或内存气泡。</p>{{else}}<p class="hint">已打开大页内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "sharedguestpages"}}  <h3>内存仍允许共享页面 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 nosharepages 时，客户机页面仍可能被合并共享。这和大页内存不是同一项。这里只标出没有 nosharepages 的虚拟机，不改内存。">?</button></h3>
+  {{if .Data.SharedGuestPages}}<p class="hint">这台虚拟机没有 memoryBacking nosharepages。客户机页面仍可能被合并共享。这里只对照，不改内存，也不改大页内存。</p>{{else}}<p class="hint">已禁止共享页面，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingacpi"}}  <h3>没有打开 ACPI <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 ACPI 时，面板上的关机按钮和电源事件到不了客户机。这里只标出 features 里没有打开 ACPI 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingACPI}}<p class="hint">这台虚拟机的 features 里没有打开 ACPI。关机按钮和电源事件可能到不了客户机。这里只对照，不改特性。</p>{{else}}<p class="hint">ACPI 已打开，或这台虚拟机的定义读不到。</p>{{end}}
