@@ -495,6 +495,7 @@
 {{template "missinghugepages" .}}
 {{template "sharedguestpages" .}}
 {{template "unlockedguestmemory" .}}
+{{template "missingmemoryhardlimit" .}}
 {{template "defaultcpu" .}}
 {{template "blankcputopology" .}}
 {{template "opencpucheck" .}}
@@ -805,6 +806,9 @@
 {{end}}
 {{define "unlockedguestmemory"}}  <h3>没有锁住客户机内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 locked 时，客户机内存仍可能被换出。这和大页内存、禁止共享页面不是同一项。这里只标出没有 locked 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.UnlockedGuestMemory}}<p class="hint">这台虚拟机没有 memoryBacking locked。客户机内存仍可能被换出。这里只对照，不改内存，也不改大页内存或共享页面。</p>{{else}}<p class="hint">已锁住客户机内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemoryhardlimit"}}  <h3>没有写明内存硬上限 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 memtune 的 hard_limit 时，客户机仍可能顶满宿主机内存。这和「内存没有设置上限」不是同一项。这里只标出没有 hard_limit 的虚拟机，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryHardLimit}}<p class="hint">这台虚拟机没有填写 memtune hard_limit。客户机仍可能顶满宿主机内存。这里只对照，不改内存，也不改内存上限。</p>{{else}}<p class="hint">已写明内存硬上限，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingacpi"}}  <h3>没有打开 ACPI <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有打开 ACPI 时，面板上的关机按钮和电源事件到不了客户机。这里只标出 features 里没有打开 ACPI 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingACPI}}<p class="hint">这台虚拟机的 features 里没有打开 ACPI。关机按钮和电源事件可能到不了客户机。这里只对照，不改特性。</p>{{else}}<p class="hint">ACPI 已打开，或这台虚拟机的定义读不到。</p>{{end}}
