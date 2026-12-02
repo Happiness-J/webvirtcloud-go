@@ -363,3 +363,43 @@ func blankVideoEDID(xmlText string) bool {
 	}
 	return false
 }
+
+// blankVideoVRAM64 reports a graphics adapter whose model does not state
+// vram64. Left unset, the 64-bit video-memory window stays at the hypervisor
+// default. Any video device that has a model, but whose vram64 attribute is
+// missing, blank, or not a positive number, is marked. A definition that
+// cannot be parsed, or one with no video device, is not marked. A video
+// element without a model is ignored. The result never changes the adapter
+// and is independent of the vram and vgamem notices.
+func blankVideoVRAM64(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type   string `xml:"type,attr"`
+					VRAM64 string `xml:"vram64,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	for _, video := range parsed.Devices.Videos {
+		if strings.TrimSpace(video.Model.Type) == "" {
+			continue
+		}
+		value := strings.TrimSpace(video.Model.VRAM64)
+		if value == "" {
+			return true
+		}
+		number, err := strconv.Atoi(value)
+		if err != nil || number <= 0 {
+			return true
+		}
+	}
+	return false
+}
