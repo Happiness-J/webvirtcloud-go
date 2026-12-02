@@ -293,3 +293,38 @@ func blankVideoAccel3D(xmlText string) bool {
 	}
 	return false
 }
+
+// blankVideoEDID reports a graphics adapter whose model does not set edid
+// to on. Without that, the guest may not read a display identifier. Any
+// video device that has a model, but whose edid attribute is missing, blank,
+// or anything other than on, is marked. A definition that cannot be parsed,
+// or one with no video device, is not marked. A video element without a
+// model is ignored. The result never changes the adapter and is independent
+// of the model, heads, primary, and accel3d notices.
+func blankVideoEDID(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type string `xml:"type,attr"`
+					EDID string `xml:"edid,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	for _, video := range parsed.Devices.Videos {
+		if strings.TrimSpace(video.Model.Type) == "" {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(video.Model.EDID), "on") {
+			return true
+		}
+	}
+	return false
+}
