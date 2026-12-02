@@ -324,6 +324,7 @@
 {{template "blankvideovgaconf" .}}
 {{template "blankvideoprimary" .}}
 {{template "blankvideoaccel3d" .}}
+{{template "blankvideoedid" .}}
 {{template "emulatedsound" .}}
 {{template "soundmultichannel" .}}
 {{template "soundcodec" .}}
@@ -665,6 +666,9 @@
 {{end}}
 {{define "blankvideoheads"}}  <h3>显卡没有写明显示头 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 heads 没有填写时，显示头数仍是默认值，多屏客户机看不出接了几路。这和「显卡没有写明显存」「显卡仍是模拟型号」不是同一项。这里只标出 video model 里没有填写 heads 的虚拟机，不改显示头，也不改型号。">?</button></h3>
   {{if .Data.BlankVideoHeads}}<p class="hint">这台虚拟机的 video model 没有填写 heads。留空时显示头数仍是默认值。这里只对照，不改显示头，也不改型号。</p>{{else}}<p class="hint">显示头已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "blankvideoedid"}}  <h3>显卡没有打开显示器标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 edid 写成 on 时，客户机仍可能读不到显示器标识。这和「显卡没有写明显示头」「显卡没有写明主显卡」不是同一项。这里只标出已有显卡但没有把 edid 写成 on 的虚拟机，不改显卡。">?</button></h3>
+  {{if .Data.BlankVideoEDID}}<p class="hint">这台虚拟机已有显卡，但没有把 edid 写成 on。没写、空白或其它值时，客户机仍可能读不到显示器标识。型号、显示头和主显卡已经对照过，也不会自动打开显示器标识。建议在这块显卡上写明 edid=&quot;on&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">显示器标识已写成 on，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
 {{end}}
 {{define "blankvideoaccel3d"}}  <h3>显卡没有打开三维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 accel3d 写成 yes 时，画面仍走软件绘制。这和「显卡没有写明显存」「显卡没有写明主显卡」不是同一项。这里只标出已有显卡但没有把 accel3d 写成 yes 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoAccel3D}}<p class="hint">这台虚拟机已有显卡，但没有把 accel3d 写成 yes。没写、空白或其它值时，画面仍走软件绘制。型号、显存、显示头、文本模式和主显卡已经对照过，也不会自动打开三维加速。建议在这块显卡上写明 accel3d=&quot;yes&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">三维加速已写成 yes，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
