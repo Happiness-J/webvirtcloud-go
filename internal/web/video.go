@@ -438,3 +438,38 @@ func blankVideoRenderNode(xmlText string) bool {
 	}
 	return false
 }
+
+// blankVideoBlob reports a virtio graphics adapter whose model does not set
+// blob to on. Without that, display resources stay with the hypervisor
+// instead of the guest driver. Only a virtio model is considered. A missing
+// blob attribute, a blank value, and any value other than on are marked. A
+// definition that cannot be parsed, a guest with no video device, and a
+// non-virtio adapter are not marked. The result never changes the adapter
+// and is independent of the accel3d, edid, and rendernode notices.
+func blankVideoBlob(xmlText string) bool {
+	if strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var parsed struct {
+		Devices struct {
+			Videos []struct {
+				Model struct {
+					Type string `xml:"type,attr"`
+					Blob string `xml:"blob,attr"`
+				} `xml:"model"`
+			} `xml:"video"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &parsed); err != nil || len(parsed.Devices.Videos) == 0 {
+		return false
+	}
+	for _, video := range parsed.Devices.Videos {
+		if !strings.EqualFold(strings.TrimSpace(video.Model.Type), "virtio") {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(video.Model.Blob), "on") {
+			return true
+		}
+	}
+	return false
+}
