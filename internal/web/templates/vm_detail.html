@@ -157,6 +157,7 @@
 {{template "defaultphysicalblockdisks" .}}
 {{template "defaultdiscardgranularitydisks" .}}
 {{template "discardnounref" .}}
+{{template "blankrotationrate" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
 {{template "defaultlogicalsectordisks" .}}
@@ -1001,6 +1002,10 @@
 {{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
 {{end}}
+{{define "blankrotationrate"}}  <h3>磁盘没有写明转速 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有磁盘，但没有填写 rotation_rate 时，客户机仍按默认转速看这块盘。这和「磁盘没有写明队列深度」「磁盘没有写明异步模式」不是同一项。这里只标出已有磁盘但没有填写 rotation_rate 的虚拟机，不改磁盘。">?</button></h3>
+  {{if .Data.BlankRotationRateDisks}}<ul class="plain-list">{{range .Data.BlankRotationRateDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 rotation_rate。没写或空白时，客户机仍按默认转速看这块盘。块大小、队列深度和异步模式已经对照过，也不会自动补上转速。建议在目标上写明 rotation_rate。这里只对照，不改磁盘。</p>{{else}}<p class="hint">转速已填写，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
+{{end}}
+
 {{define "discardnounref"}}  <h3>磁盘丢弃没有跳过无引用块 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有磁盘，但没有把 discard_no_unref 写成 on 时，丢弃仍可能去改没有引用的块。这和「磁盘没有写明丢弃粒度」「没有零块检测」不是同一项。这里只标出已有磁盘但没有把 discard_no_unref 写成 on 的虚拟机，不改磁盘。">?</button></h3>
   {{if .Data.DiscardNoUnrefDisks}}<ul class="plain-list">{{range .Data.DiscardNoUnrefDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有把 discard_no_unref 写成 on。没写、空白或其它值时，丢弃仍可能去改没有引用的块。丢弃粒度、缓存和零块检测已经对照过，也不会自动打开这项。建议在驱动上写明 discard_no_unref=&quot;on&quot;。这里只对照，不改磁盘。</p>{{else}}<p class="hint">跳过无引用块已写成 on，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
 {{end}}
