@@ -165,6 +165,7 @@
 {{template "missingvcpupin" .}}
 {{template "missingemulatorperiod" .}}
 {{template "missingemulatorsched" .}}
+{{template "missingemulatorschedshares" .}}
 {{template "missingiothreadperiod" .}}
 {{template "missingiothreadsched" .}}
 {{template "missingiothreadschedshares" .}}
@@ -1109,6 +1110,9 @@
 {{end}}
 {{define "missingiothreadperiod"}}  <h3>没有写明 IO 线程调度周期 <button type="button" class="help-tip" aria-label="说明" data-tip="没有同时填写 cputune 的 iothread_period 与 iothread_quota 时，IO 线程仍按默认周期争用。只填其中一项不算写明。IO 线程绑定和整机 global_period 都不能代替它。这和「没有绑定 IO 线程」「CPU 没有写明全局调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingIOThreadPeriod}}<p class="hint">这台虚拟机没有同时填写 cputune 的 iothread_period 与 iothread_quota。IO 线程仍按默认周期争用。只填写其中一项，或只绑定 IO 线程、只写明整机 global_period 与 global_quota，都不算 IO 线程调度周期。这里只对照，不改 CPU，也不改线程绑定或全局周期。</p>{{else}}<p class="hint">已同时写明 IO 线程调度周期，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingemulatorschedshares"}}  <h3>没有写明仿真线程调度份额 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 emulatorsched shares 时，仿真线程仍按默认份额排队。整机 shares 和仿真线程调度策略都不能代替它。这和「CPU 没有写明调度份额」「没有写明仿真线程调度策略」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingEmulatorSchedShares}}<p class="hint">这台虚拟机没有填写 cputune emulatorsched 的 shares。仿真线程仍按默认份额排队。只写明整机 shares，或只写明调度策略，都不算写明仿真线程调度份额。这里只对照，不改 CPU，也不改整机份额或调度策略。</p>{{else}}<p class="hint">已写明仿真线程调度份额，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingemulatorsched"}}  <h3>没有写明仿真线程调度策略 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 emulatorsched 时，仿真线程仍按默认策略排队。vCPU 的 vcpusched 和仿真线程的 emulator_period、emulator_quota 都不能代替它。这和「没有写明 vCPU 调度策略」「没有写明仿真线程调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingEmulatorSched}}<p class="hint">这台虚拟机没有填写 cputune emulatorsched。仿真线程仍按默认策略排队。只写明 vCPU 调度策略，或只写明仿真线程调度周期，都不算写明仿真线程调度策略。这里只对照，不改 CPU，也不改 vCPU 策略或仿真线程周期。</p>{{else}}<p class="hint">已写明仿真线程调度策略，或这台虚拟机的定义读不到。</p>{{end}}
