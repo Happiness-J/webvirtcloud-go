@@ -2606,13 +2606,12 @@ func (s *Server) imageLibraryDelete(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) imageLibraryChecksum(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.Form.Get("name"))
-	sum, err := libraryChecksum(s.cfg.ImageDir, name)
-	if err != nil {
+	if _, err := libraryChecksum(s.cfg.ImageDir, name); err != nil {
 		s.redirectError(w, r, "/images", err.Error())
 		return
 	}
-	// 校验结果用闪现消息带回镜像库：结果页地址是 POST 专用的，刷新会 404。
-	http.Redirect(w, r, flashURL("/images", "SHA256（"+name+"）："+sum, "ok"), http.StatusSeeOther)
+	// 校验完成后回到镜像库。目标只使用固定路径，镜像名和校验值不进入重定向地址。
+	http.Redirect(w, r, flashURL("/images", "SHA256 已计算", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) imageLibraryFetch(w http.ResponseWriter, r *http.Request) {
