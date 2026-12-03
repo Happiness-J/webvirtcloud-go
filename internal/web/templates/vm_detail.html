@@ -167,6 +167,7 @@
 {{template "missingemulatorsched" .}}
 {{template "missingiothreadperiod" .}}
 {{template "missingiothreadsched" .}}
+{{template "missingiothreadschedshares" .}}
 {{template "missingcpucachetune" .}}
 {{template "missingenergytune" .}}
 {{template "blankdiskwerror" .}}
@@ -1099,6 +1100,9 @@
 {{end}}
 {{define "missingcpucachetune"}}  <h3>没有写明 CPU 缓存分配 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 cachetune 时，缓存仍按默认方式共用。vCPU 的 period、quota 和 vcpupin 都不能代替它。这和「CPU 没有写明调度周期」「没有绑定 vCPU」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingCPUCacheTune}}<p class="hint">这台虚拟机没有填写 cputune cachetune。缓存仍按默认方式共用。只写明调度周期，或只绑定 vCPU，都不算写明 CPU 缓存分配。这里只对照，不改 CPU，也不改周期或绑核。</p>{{else}}<p class="hint">已写明 CPU 缓存分配，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingiothreadschedshares"}}  <h3>没有写明 IO 线程调度份额 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 iothreadsched shares 时，单个 IO 线程仍按默认份额排队。整机 shares 和 IO 线程调度策略都不能代替它。这和「CPU 没有写明调度份额」「没有写明 IO 线程调度策略」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingIOThreadSchedShares}}<p class="hint">这台虚拟机没有填写 cputune iothreadsched 的 shares。单个 IO 线程仍按默认份额排队。只写明整机 shares，或只写明调度策略，都不算写明 IO 线程调度份额。这里只对照，不改 CPU，也不改整机份额或调度策略。</p>{{else}}<p class="hint">已写明 IO 线程调度份额，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingiothreadsched"}}  <h3>没有写明 IO 线程调度策略 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 iothreadsched 时，IO 线程仍按默认策略排队。vCPU 的 vcpusched、仿真线程的 emulatorsched，以及 IO 线程的 iothread_period 与 iothread_quota 都不能代替它。只填线程编号或只填调度器都不算写明。这和「没有写明 vCPU 调度策略」「没有写明仿真线程调度策略」「没有写明 IO 线程调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingIOThreadSched}}<p class="hint">这台虚拟机没有填写同时带有 iothreads 与 scheduler 的 cputune iothreadsched。IO 线程仍按默认策略排队。只写明 vCPU 调度策略、仿真线程调度策略，或只写明 IO 线程调度周期，都不算写明 IO 线程调度策略。这里只对照，不改 CPU，也不改其他调度策略或 IO 线程周期。</p>{{else}}<p class="hint">已写明 IO 线程调度策略，或这台虚拟机的定义读不到。</p>{{end}}
