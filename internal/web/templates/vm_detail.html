@@ -148,6 +148,7 @@
 {{template "missingdiskreadbytes" .}}
 {{template "missingdiskwritebytes" .}}
 {{template "missingdiskreadiops" .}}
+{{template "missingdiskdevicereadiops" .}}
 {{template "missingdiskwriteiops" .}}
 {{template "missingdiskreadburstbytes" .}}
 {{template "missingdiskwriteburstbytes" .}}
@@ -1148,6 +1149,9 @@
 
 {{define "missingdiskwritebytes"}}  <h3>没有写明磁盘写吞吐上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 iotune 的 write_bytes_sec 时，写方向仍不受字节上限。合计的 total_bytes_sec、读方向和 IOPS 限速都不能代替它。这和「没有写明磁盘总吞吐上限」「没有写明磁盘读吞吐上限」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskWriteBytes}}<p class="hint">这台虚拟机已有磁盘，但没有填写 iotune write_bytes_sec。写方向仍不受字节上限。只写合计吞吐、读吞吐或 IOPS 限速，都不算写明写吞吐上限。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已写明磁盘写吞吐上限，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskdevicereadiops"}}  <h3>没有写明每块磁盘的读 IOPS 上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 blkiotune 的 device read_iops_sec 时，单块磁盘的 cgroup 读次数仍不受上限。磁盘 iotune 的 read_iops_sec 和每块磁盘的权重都不能代替它。这和「没有写明磁盘读 IOPS 上限」「没有写明每块磁盘的 IO 权重」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskDeviceReadIOPS}}<p class="hint">这台虚拟机已有磁盘，但没有为每块磁盘填写 blkiotune device read_iops_sec。单块磁盘的 cgroup 读次数仍不受上限。只写明 iotune 读 IOPS，或只写明每块磁盘的权重，都不算这项上限。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已为每块磁盘写明读 IOPS 上限，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskreadiops"}}  <h3>没有写明磁盘读 IOPS 上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 iotune 的 read_iops_sec 时，读方向仍不受次数上限。合计的 total_iops_sec 和读方向字节上限都不能代替它。这和「没有写明磁盘总 IOPS 上限」「没有写明磁盘读吞吐上限」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskReadIOPS}}<p class="hint">这台虚拟机已有磁盘，但没有填写 iotune read_iops_sec。读方向仍不受次数上限。只写合计 IOPS 或读吞吐上限，都不算写明读 IOPS 上限。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已写明磁盘读 IOPS 上限，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
