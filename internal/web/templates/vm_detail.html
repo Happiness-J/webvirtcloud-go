@@ -370,6 +370,7 @@
 {{template "missingrngrate" .}}
 {{template "missingtpmmodel" .}}
 {{template "blankwatchdogaction" .}}
+{{template "missingwatchdogmodel" .}}
 </section>
 <section class="panel">
   <div class="panel-head"><h2>图形控制台与显卡</h2></div>
@@ -853,6 +854,9 @@
 {{end}}
 {{define "blankrngbackend"}}  <h3>随机数设备没有写明后端 <button type="button" class="help-tip" aria-label="说明" data-tip="随机数设备的 backend model 留空时，熵源仍靠默认后端。这和有没有随机数设备不是同一项。这里只标出已有 rng 但没有填写 backend model 的虚拟机，不改随机数设备。">?</button></h3>
   {{if .Data.BlankRNGBackend}}<p class="hint">已有随机数设备没有写明后端{{range .Data.BlankRNGBackend}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。熵源仍靠默认后端。这里只提示，不改随机数设备。</p>{{else}}<p class="hint">随机数设备已写明后端，或这台虚拟机没有随机数设备，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingwatchdogmodel"}}  <h3>没有写明看门狗型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有看门狗但没有填写 model 时，超时后仍按默认型号处理。超时动作不能代替型号。这和「看门狗没有写明超时动作」不是同一项。这里只标出，不改看门狗。">?</button></h3>
+  {{if .Data.MissingWatchdogModel}}<p class="hint">这台虚拟机已有看门狗，但没有把 model 写成 i6300esb、ib700、diag288 或 itco。没写或其它值时，超时后仍按默认型号处理。这里只对照，不改看门狗。</p>{{else}}<p class="hint">看门狗型号已写明，没有看门狗，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankwatchdogaction"}}  <h3>看门狗没有写明超时动作 <button type="button" class="help-tip" aria-label="说明" data-tip="看门狗的 action 留空时，客户机停止响应后仍按默认动作处理。这和有没有看门狗不是同一项。这里只标出已有看门狗但没有把 action 写成 reset、shutdown、poweroff、pause、dump 或 none 的虚拟机，不改看门狗。">?</button></h3>
   {{if .Data.BlankWatchdogAction}}<p class="hint">已有看门狗没有写明超时动作{{range .Data.BlankWatchdogAction}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。客户机停止响应后仍按默认动作处理。这里只提示，不改看门狗。</p>{{else}}<p class="hint">看门狗已写明超时动作，或这台虚拟机没有看门狗，或定义读不到。</p>{{end}}
