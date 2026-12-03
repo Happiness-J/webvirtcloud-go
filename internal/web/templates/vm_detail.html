@@ -166,6 +166,7 @@
 {{template "missingiothreadperiod" .}}
 {{template "missingiothreadsched" .}}
 {{template "missingcpucachetune" .}}
+{{template "missingenergytune" .}}
 {{template "blankdiskwerror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
@@ -1088,6 +1089,9 @@
   {{if .Data.MissingVCPUPin}}<p class="hint">这台虚拟机没有填写 cputune vcpupin。vCPU 仍可能落到任意核。只绑定仿真线程，或只绑定 IO 线程，都不算绑定 vCPU。这里只对照，不改 CPU，也不改线程绑定或调度策略。</p>{{else}}<p class="hint">已绑定 vCPU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingenergytune"}}  <h3>没有写明 CPU 能耗监测 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 energytune 时，能耗仍没有监测分组。CPU 缓存分配和内存带宽分配都不能代替它。这和「没有写明 CPU 缓存分配」「没有写明内存带宽分配」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingEnergyTune}}<p class="hint">这台虚拟机没有填写 cputune energytune。能耗仍没有监测分组。只写明 CPU 缓存分配，或只写明内存带宽分配，都不算写明 CPU 能耗监测。这里只对照，不改 CPU，也不改缓存分配或内存带宽。</p>{{else}}<p class="hint">已写明 CPU 能耗监测，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingcpucachetune"}}  <h3>没有写明 CPU 缓存分配 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 cachetune 时，缓存仍按默认方式共用。vCPU 的 period、quota 和 vcpupin 都不能代替它。这和「CPU 没有写明调度周期」「没有绑定 vCPU」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingCPUCacheTune}}<p class="hint">这台虚拟机没有填写 cputune cachetune。缓存仍按默认方式共用。只写明调度周期，或只绑定 vCPU，都不算写明 CPU 缓存分配。这里只对照，不改 CPU，也不改周期或绑核。</p>{{else}}<p class="hint">已写明 CPU 缓存分配，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
