@@ -148,6 +148,7 @@
 {{template "missingdiskwritebytes" .}}
 {{template "missingdiskreadiops" .}}
 {{template "missingdiskwriteiops" .}}
+{{template "missingdiskreadburstbytes" .}}
 {{template "missingcpushares" .}}
 {{template "missingcpuperiodquota" .}}
 {{template "missingcpuglobalperiod" .}}
@@ -1114,6 +1115,10 @@
 {{define "missingdiskreadiops"}}  <h3>没有写明磁盘读 IOPS 上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 iotune 的 read_iops_sec 时，读方向仍不受次数上限。合计的 total_iops_sec 和读方向字节上限都不能代替它。这和「没有写明磁盘总 IOPS 上限」「没有写明磁盘读吞吐上限」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskReadIOPS}}<p class="hint">这台虚拟机已有磁盘，但没有填写 iotune read_iops_sec。读方向仍不受次数上限。只写合计 IOPS 或读吞吐上限，都不算写明读 IOPS 上限。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已写明磁盘读 IOPS 上限，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
 {{end}}
+{{define "missingdiskreadburstbytes"}}  <h3>没有写明磁盘读突发吞吐 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有同时填写 iotune 的 read_bytes_sec_max 与 read_bytes_sec_max_length 时，短时读突发仍不受额外字节上限。只填其中一项不算写明。合计突发吞吐和持续的读吞吐上限都不能代替它。这和「没有写明磁盘突发吞吐」「没有写明磁盘读吞吐上限」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskReadBurstBytes}}<p class="hint">这台虚拟机已有磁盘，但没有同时填写 iotune 的 read_bytes_sec_max 与 read_bytes_sec_max_length。短时读突发仍不受额外字节上限。只填写其中一项，或只写明合计突发吞吐、持续读吞吐，都不算写明磁盘读突发吞吐。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已同时写明磁盘读突发吞吐，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
+{{end}}
+
 {{define "missingdiskwriteiops"}}  <h3>没有写明磁盘写 IOPS 上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 iotune 的 write_iops_sec 时，写方向仍不受次数上限。合计的 total_iops_sec 和写方向字节上限都不能代替它。这和「没有写明磁盘总 IOPS 上限」「没有写明磁盘写吞吐上限」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskWriteIOPS}}<p class="hint">这台虚拟机已有磁盘，但没有填写 iotune write_iops_sec。写方向仍不受次数上限。只写合计 IOPS 或写吞吐上限，都不算写明写 IOPS 上限。这里只对照，不改磁盘。</p>{{else}}<p class="hint">已写明磁盘写 IOPS 上限，或这台虚拟机没有磁盘，或定义读不到。</p>{{end}}
 {{end}}
