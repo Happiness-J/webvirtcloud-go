@@ -165,6 +165,7 @@
 {{template "missingemulatorpin" .}}
 {{template "missingiothreadpin" .}}
 {{template "missingvcpusched" .}}
+{{template "missingvcpuschedpriority" .}}
 {{template "missingvcpuschedshares" .}}
 {{template "missingvcpupin" .}}
 {{template "missingemulatorperiod" .}}
@@ -1107,6 +1108,9 @@
 
 {{define "missingvcpuschedshares"}}  <h3>没有写明 vCPU 调度份额 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 vcpusched shares 时，单个 vCPU 仍按默认份额排队。整机 shares 和 vcpusched 的调度策略都不能代替它。这和「CPU 没有写明调度份额」「没有写明 vCPU 调度策略」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingVCPUSchedShares}}<p class="hint">这台虚拟机没有填写 cputune vcpusched 的 shares。单个 vCPU 仍按默认份额排队。只写明整机 shares，或只写明调度策略，都不算写明 vCPU 调度份额。这里只对照，不改 CPU，也不改整机份额或调度策略。</p>{{else}}<p class="hint">已写明 vCPU 调度份额，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvcpuschedpriority"}}  <h3>没有写明 vCPU 调度优先级 <button type="button" class="help-tip" aria-label="说明" data-tip="vcpusched 的 scheduler 已写成 fifo 或 rr，但没有填写 priority 时，实时策略仍没有优先级。调度策略和调度份额都不能代替它。这和「没有写明 vCPU 调度策略」「没有写明 vCPU 调度份额」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingVCPUSchedPriority}}<p class="hint">这台虚拟机的 cputune vcpusched 已使用 fifo 或 rr，但没有填写 priority。实时策略仍没有优先级。batch 和 idle 不需要优先级。只写明调度策略，或只写明调度份额，都不算写明优先级。这里只对照，不改 CPU。</p>{{else}}<p class="hint">已写明 vCPU 调度优先级，没有使用 fifo 或 rr，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvcpusched"}}  <h3>没有写明 vCPU 调度策略 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 vcpusched 时，vCPU 仍按默认策略排队。调度份额和调度周期都不能代替它。这和「CPU 没有写明调度份额」「CPU 没有写明调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingVCPUSched}}<p class="hint">这台虚拟机没有填写 cputune vcpusched。vCPU 仍按默认策略排队。只写明调度份额，或只写明 period 与 quota，都不算写明调度策略。这里只对照，不改 CPU，也不改份额或周期。</p>{{else}}<p class="hint">已写明 vCPU 调度策略，或这台虚拟机的定义读不到。</p>{{end}}
