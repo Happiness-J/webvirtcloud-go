@@ -437,6 +437,7 @@
 {{template "missingpvspinlock" .}}
 {{template "missinghap" .}}
 {{template "missingvmcoreinfo" .}}
+{{template "missingpanicmodel" .}}
 {{template "missingioapicdriver" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
@@ -1014,6 +1015,9 @@
 {{end}}
 {{define "missinghap"}}  <h3>没有打开硬件辅助分页 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 hap 写成 on 时，嵌套页表仍可能关着。这和「没有 IOMMU」不是同一项。这里只标出 features 里没有把 hap 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingHAP}}<p class="hint">这台虚拟机的 features 里没有把 hap 写成 on。没有打开硬件辅助分页时，嵌套页表仍可能关着。这里只对照，不改特性，也不添加 IOMMU。</p>{{else}}<p class="hint">硬件辅助分页已写成 on，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingpanicmodel"}}  <h3>没有写明崩溃通知型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 panic 但没有填写 model 时，崩溃通知仍按默认型号呈现。是否打开崩溃信息不能代替型号。这和「没有打开崩溃信息」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingPanicModel}}<p class="hint">这台虚拟机已有 panic，但没有把 model 写成 isa、pseries、hyperv、s390 或 pvpanic。没写或其它值时，崩溃通知仍按默认型号呈现。这里只对照，不改设备。</p>{{else}}<p class="hint">崩溃通知型号已写明，没有 panic，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvmcoreinfo"}}  <h3>没有打开崩溃信息 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机没有把 vmcoreinfo 写成 on 时，崩溃转储拿不到客户机内存布局。这和「没有 panic 设备」不是同一项。这里只标出 features 里没有把 vmcoreinfo 写成 on 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingVMCoreInfo}}<p class="hint">这台虚拟机的 features 里没有把 vmcoreinfo 写成 on。没有打开崩溃信息时，崩溃转储拿不到客户机内存布局。这里只对照，不改特性，也不添加 panic 设备。</p>{{else}}<p class="hint">崩溃信息已打开，或这台虚拟机的定义读不到。</p>{{end}}
