@@ -200,6 +200,7 @@
 {{template "blankrotationrate" .}}
 {{template "missingdiskserial" .}}
 {{template "missingdiskwwn" .}}
+{{template "missingdiskvendor" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
 {{template "defaultlogicalsectordisks" .}}
@@ -1288,6 +1289,9 @@
 {{end}}
 {{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskvendor"}}  <h3>没有写明磁盘厂商标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 vendor 时，客户机仍看到默认厂商。序列号不能代替它。这和「没有写明磁盘序列号」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskVendors}}<ul class="plain-list">{{range .Data.MissingDiskVendors}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 vendor。没写或空白时，客户机仍看到默认厂商。序列号已经对照过，也不会自动补上厂商标识。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘厂商标识已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskwwn"}}  <h3>没有写明磁盘全球唯一名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 wwn 时，磁盘仍没有全球唯一名。序列号不能代替它。这和「没有写明磁盘序列号」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskWWNs}}<ul class="plain-list">{{range .Data.MissingDiskWWNs}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 wwn。没写或空白时，磁盘仍没有全球唯一名。序列号已经对照过，也不会自动补上全球唯一名。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘全球唯一名已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
