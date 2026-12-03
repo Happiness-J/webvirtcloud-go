@@ -668,6 +668,7 @@
 <p class="hint">用来确认客户机真实身份和地址，或在备份前暂停写入。客户机必须已安装并运行 qemu-guest-agent。冻结后请及时解冻；这里不提供任意命令执行。</p>
 <p class="hint">{{if .Data.Detail.AgentOnline}}这次打开页面时，客户机代理已响应。{{else}}这次打开页面时，客户机代理没有响应。Windows 安装 QEMU Guest Agent，Linux 安装并启动 qemu-guest-agent。{{end}}</p>
 {{template "missingserial" .}}
+{{template "missingchannelname" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -793,6 +794,9 @@
   {{if .Data.EmulatedVideo}}<p class="hint">当前显卡是 <code>{{.Data.EmulatedVideo.Model}}</code>{{if gt .Data.EmulatedVideo.VRAM 0}}，显存 {{.Data.EmulatedVideo.VRAM}} MiB{{end}}，不是 virtio。这里只对照，不改显卡。</p>{{else}}<p class="hint">当前显卡是 virtio，或这台虚拟机没有显卡。</p>{{end}}
 {{end}}
 
+{{define "missingchannelname"}}  <h3>没有写明 virtio 通道名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 virtio 通道但没有填写 target name 时，通道仍没有可识别的名称。有没有通道不能代替名称。这和「没有 virtio 串口通道」不是同一项。这里只标出，不改通道。">?</button></h3>
+  {{if .Data.MissingChannelNames}}<p class="hint">这台虚拟机已有 virtio 通道，但没有填写 target name。通道仍没有可识别的名称。只添加通道，不算写明 org.qemu.guest_agent.0 这类名称。这里只对照，不改通道。</p>{{else}}<p class="hint">virtio 通道名称已填写，没有 virtio 通道，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingserial"}}  <h3>没有 virtio 串口通道 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机代理依赖 virtio-serial 通道。没有通道时，列表上的“没有代理”分不清是没装代理还是没通道。这里只对照，不添加通道。">?</button></h3>
   {{if .Data.MissingSerial}}<p class="hint">当前没有 virtio 串口通道。客户机代理即使已安装也无法连上宿主机，列表上的“没有代理”这时看不出是没装还是没通道。这里只对照，不添加通道。</p>{{else}}<p class="hint">已有 virtio 串口通道，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
