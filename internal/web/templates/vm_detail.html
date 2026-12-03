@@ -170,6 +170,7 @@
 {{template "missingvcpupin" .}}
 {{template "missingemulatorperiod" .}}
 {{template "missingemulatorsched" .}}
+{{template "missingemulatorschedpriority" .}}
 {{template "missingemulatorschedshares" .}}
 {{template "missingiothreadperiod" .}}
 {{template "missingiothreadsched" .}}
@@ -1141,6 +1142,9 @@
 {{end}}
 {{define "missingemulatorschedshares"}}  <h3>没有写明仿真线程调度份额 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 emulatorsched shares 时，仿真线程仍按默认份额排队。整机 shares 和仿真线程调度策略都不能代替它。这和「CPU 没有写明调度份额」「没有写明仿真线程调度策略」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingEmulatorSchedShares}}<p class="hint">这台虚拟机没有填写 cputune emulatorsched 的 shares。仿真线程仍按默认份额排队。只写明整机 shares，或只写明调度策略，都不算写明仿真线程调度份额。这里只对照，不改 CPU，也不改整机份额或调度策略。</p>{{else}}<p class="hint">已写明仿真线程调度份额，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingemulatorschedpriority"}}  <h3>没有写明仿真线程调度优先级 <button type="button" class="help-tip" aria-label="说明" data-tip="emulatorsched 的 scheduler 已写成 fifo 或 rr，但没有填写 priority 时，实时策略仍没有优先级。调度策略和调度份额都不能代替它。这和「没有写明仿真线程调度策略」「没有写明仿真线程调度份额」不是同一项。这里只标出，不改 CPU。">?</button></h3>
+  {{if .Data.MissingEmulatorSchedPriority}}<p class="hint">这台虚拟机的 cputune emulatorsched 已使用 fifo 或 rr，但没有填写 priority。实时策略仍没有优先级。batch 和 idle 不需要优先级。只写明调度策略，或只写明调度份额，都不算写明优先级。这里只对照，不改 CPU。</p>{{else}}<p class="hint">已写明仿真线程调度优先级，没有使用 fifo 或 rr，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingemulatorsched"}}  <h3>没有写明仿真线程调度策略 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 cputune 的 emulatorsched 时，仿真线程仍按默认策略排队。vCPU 的 vcpusched 和仿真线程的 emulator_period、emulator_quota 都不能代替它。这和「没有写明 vCPU 调度策略」「没有写明仿真线程调度周期」不是同一项。这里只标出，不改 CPU。">?</button></h3>
   {{if .Data.MissingEmulatorSched}}<p class="hint">这台虚拟机没有填写 cputune emulatorsched。仿真线程仍按默认策略排队。只写明 vCPU 调度策略，或只写明仿真线程调度周期，都不算写明仿真线程调度策略。这里只对照，不改 CPU，也不改 vCPU 策略或仿真线程周期。</p>{{else}}<p class="hint">已写明仿真线程调度策略，或这台虚拟机的定义读不到。</p>{{end}}
