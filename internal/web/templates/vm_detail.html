@@ -672,6 +672,7 @@
 {{template "missingserial" .}}
 {{template "missingchannelname" .}}
 {{template "missingvsockcid" .}}
+{{template "missingredirdevtype" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -797,6 +798,9 @@
   {{if .Data.EmulatedVideo}}<p class="hint">当前显卡是 <code>{{.Data.EmulatedVideo.Model}}</code>{{if gt .Data.EmulatedVideo.VRAM 0}}，显存 {{.Data.EmulatedVideo.VRAM}} MiB{{end}}，不是 virtio。这里只对照，不改显卡。</p>{{else}}<p class="hint">当前显卡是 virtio，或这台虚拟机没有显卡。</p>{{end}}
 {{end}}
 
+{{define "missingredirdevtype"}}  <h3>没有写明 USB 重定向类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 type 时，USB 重定向仍没有连接类型。USB 控制器型号不能代替它。这和「USB 控制器仍是老式分控」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevType}}<p class="hint">这台虚拟机已有 USB 重定向设备，但没有把 type 写成 spicevmc、tcp、unix 或其它允许的连接类型。没写或其它值时，重定向仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向类型已写明，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingvsockcid"}}  <h3>没有写明客户机套接字标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 但没有填写 cid address 或 cid auto 时，客户机套接字仍没有可识别的标识。virtio 通道名称不能代替它。这和「没有 virtio 串口通道」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingVsockCID}}<p class="hint">这台虚拟机已有 vsock，但没有填写 cid address，也没有把 cid auto 写成 yes 或 no。客户机套接字仍没有可识别的标识。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字标识已写明，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
