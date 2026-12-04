@@ -239,6 +239,7 @@
   {{if eq .User.Role "admin"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/mdev" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><label>物理设备<input name="parent" required placeholder="pci_0000_00_02_0"></label><label>切分类型<input name="mdev_type" required placeholder="nvidia-300"></label><button class="btn">切分 vGPU</button></form><p class="hint">切分后刷新本页，把新的介导设备分配给虚拟机。SR-IOV 虚拟功能会标成 SR-IOV，和普通 PCI 一起分配。</p>{{end}}
 {{template "legacyusb" .}}
 {{template "noiommu" .}}
+{{template "missingiommumodel" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -1388,6 +1389,9 @@
 {{end}}
 {{define "iommuxstup"}}  <h3>IOMMU 没有打开扩展页表 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 xtsup 写成 on 时，仍可能不用扩展页表。这和「IOMMU 没有写明地址宽度」「IOMMU 没有打开设备 IOTLB」不是同一项。这里只标出已有 intel IOMMU 但没有把 xtsup 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUXTSUPOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 xtsup 写成 on。没写、空白、off 或其它值时，仍可能不用扩展页表。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 xtsup=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">扩展页表已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingiommumodel"}}  <h3>没有写明 IOMMU 型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 但没有填写 model 时，地址隔离仍按默认型号处理。有没有 IOMMU 不能代替型号。这和「没有 IOMMU」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingIOMMUModel}}<p class="hint">这台虚拟机已有 IOMMU，但没有把 model 写成 intel、smmuv3、virtio 或 amd。没写或其它值时，地址隔离仍按默认型号处理。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 型号已写明，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
