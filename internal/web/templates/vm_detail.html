@@ -240,6 +240,7 @@
 {{template "legacyusb" .}}
 {{template "noiommu" .}}
 {{template "missingiommumodel" .}}
+{{template "missingscsicontrollermodel" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -1389,6 +1390,9 @@
 {{end}}
 {{define "iommuxstup"}}  <h3>IOMMU 没有打开扩展页表 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 xtsup 写成 on 时，仍可能不用扩展页表。这和「IOMMU 没有写明地址宽度」「IOMMU 没有打开设备 IOTLB」不是同一项。这里只标出已有 intel IOMMU 但没有把 xtsup 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUXTSUPOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 xtsup 写成 on。没写、空白、off 或其它值时，仍可能不用扩展页表。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 xtsup=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">扩展页表已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingscsicontrollermodel"}}  <h3>没有写明 SCSI 控制器型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 scsi 的控制器但没有填写 model 时，SCSI 控制器仍按默认型号处理。磁盘总线不能代替控制器型号。这和「磁盘总线不是 virtio」不是同一项。这里只标出，不改控制器。">?</button></h3>
+  {{if .Data.MissingSCSIControllerModel}}<p class="hint">这台虚拟机已有 SCSI 控制器，但没有把 model 写成 virtio-scsi、lsilogic 或其它允许的型号。没写或其它值时，控制器仍按默认型号处理。这里只对照，不改控制器。</p>{{else}}<p class="hint">SCSI 控制器型号已写明，没有 SCSI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingiommumodel"}}  <h3>没有写明 IOMMU 型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 但没有填写 model 时，地址隔离仍按默认型号处理。有没有 IOMMU 不能代替型号。这和「没有 IOMMU」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingIOMMUModel}}<p class="hint">这台虚拟机已有 IOMMU，但没有把 model 写成 intel、smmuv3、virtio 或 amd。没写或其它值时，地址隔离仍按默认型号处理。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 型号已写明，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
