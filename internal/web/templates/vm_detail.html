@@ -242,6 +242,7 @@
 {{template "missingiommumodel" .}}
 {{template "missingscsicontrollermodel" .}}
 {{template "missingfilesystemtype" .}}
+{{template "missinggraphicstype" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -1391,6 +1392,9 @@
 {{end}}
 {{define "iommuxstup"}}  <h3>IOMMU 没有打开扩展页表 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 xtsup 写成 on 时，仍可能不用扩展页表。这和「IOMMU 没有写明地址宽度」「IOMMU 没有打开设备 IOTLB」不是同一项。这里只标出已有 intel IOMMU 但没有把 xtsup 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUXTSUPOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 xtsup 写成 on。没写、空白、off 或其它值时，仍可能不用扩展页表。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 xtsup=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">扩展页表已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicstype"}}  <h3>没有写明图形控制台类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 type 时，图形控制台仍没有协议类型。监听地址和密码不能代替它。这和「控制台暴露」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsType}}<p class="hint">这台虚拟机已有图形控制台，但没有把 type 写成 vnc、spice、rdp、sdl、desktop、dbus 或 egl-headless。没写或其它值时，控制台仍没有协议类型。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台类型已写明，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemtype"}}  <h3>没有写明文件系统类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 type 时，共享目录仍没有连接类型。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemType}}<p class="hint">这台虚拟机已有文件系统，但没有把 type 写成 file、block、mount、bind、template 或 ram。没写或其它值时，共享目录仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统类型已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
