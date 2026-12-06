@@ -401,6 +401,7 @@
 {{template "soundstreams" .}}
 {{template "soundaudio" .}}
 {{template "missingtablet" .}}
+{{template "missinginputbus" .}}
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
 {{template "missingapiceoi" .}}
@@ -1073,6 +1074,9 @@
 {{end}}
 {{define "missingsmmtseg"}}  <h3>没有写明 SMM 内存段 <button type="button" class="help-tip" aria-label="说明" data-tip="SMM 已经打开但没有填写 tseg 时，固件仍用默认的系统管理模式内存段。这和「没有打开 SMM」不是同一项。这里只标出 SMM 已打开但没有填写 tseg 的虚拟机，不改特性。">?</button></h3>
   {{if .Data.MissingSMMTSEG}}<p class="hint">这台虚拟机的 SMM 已打开，但没有填写 tseg。没有写明内存段时，固件仍用默认的系统管理模式内存段。这里只对照，不改特性，也不改 SMM 开关。</p>{{else}}<p class="hint">内存段已写明，或 SMM 没有打开，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinginputbus"}}  <h3>没有写明输入设备总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 但没有填写 bus 时，键盘和指针仍按默认总线连接。有没有指针平板不能代替总线。这和「没有指针平板」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingInputBus}}<p class="hint">这台虚拟机已有输入设备，但没有把 bus 写成 ps2、usb、xen 或 virtio。没写或其它值时，键盘和指针仍按默认总线连接。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备总线已写明，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingtablet"}}  <h3>没有指针平板 <button type="button" class="help-tip" aria-label="说明" data-tip="只有 PS/2 鼠标时，网页控制台里的指针和点击容易对不齐。USB 平板会把指针位置直接交给客户机。这里只对照，不添加设备。">?</button></h3>
   {{if .Data.MissingTablet}}<p class="hint">当前没有 USB 平板指针{{if .Data.MissingTablet.Bus}}，可见的是 <code>{{.Data.MissingTablet.Type}}</code> / <code>{{.Data.MissingTablet.Bus}}</code>{{end}}。网页控制台里指针和点击容易对不齐。这里只对照，不添加设备。</p>{{else}}<p class="hint">已有 USB 平板指针，或这台虚拟机的定义读不到。</p>{{end}}
