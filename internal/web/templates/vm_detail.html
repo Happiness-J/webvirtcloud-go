@@ -385,6 +385,7 @@
   <p class="hint">当前显卡：{{if .Data.Video.Model}}{{.Data.Video.Model}}{{else}}未设置{{end}}{{if gt .Data.Video.VRAM 0}}，显存 {{.Data.Video.VRAM}} MiB{{end}}。无头显卡不能和 VNC 或 SPICE 同时使用。</p>
 {{template "emulatedvideo" .}}
 {{template "blankvideovram" .}}
+{{template "missingvideomodel" .}}
 {{template "blankvideoheads" .}}
 {{template "blankvideovgamem" .}}
 {{template "blankvideovram64" .}}
@@ -768,6 +769,9 @@
 {{end}}
 {{define "soundaudio"}}  <h3>声卡没有写明音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 audio id 时，播放仍落到默认后端。这和「声卡没有写明音频流数量」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 audio id 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundAudioBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 audio id。没写或空白时，播放仍落到默认后端。音频流数量和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 audio id。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvideomodel"}}  <h3>没有写明显卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 但没有填写 model type 时，显卡仍按默认型号呈现。显存和显示头不能代替型号。这和「显卡仍是模拟型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
+  {{if .Data.MissingVideoModel}}<p class="hint">这台虚拟机已有显卡，但没有把 model type 写成 virtio、qxl、vga、bochs、ramfb、cirrus、vmvga、xen、vbox、gop 或 none。没写或其它值时，显卡仍按默认型号呈现。这里只对照，不改显卡。</p>{{else}}<p class="hint">显卡型号已写明，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankvideovram"}}  <h3>显卡没有写明显存 <button type="button" class="help-tip" aria-label="说明" data-tip="显卡型号的 vram 没有写明时，显存仍是默认值。这和「显卡仍是模拟型号」不是同一项。这里只标出 video model 里没有写明 vram 的虚拟机，不改显存，也不改型号。">?</button></h3>
   {{if .Data.BlankVideoVRAM}}<p class="hint">这台虚拟机的 video model 没有写明 vram。留空时显存仍是默认值。这里只对照，不改显存，也不改型号。</p>{{else}}<p class="hint">显存已写明，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
