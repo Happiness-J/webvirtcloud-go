@@ -374,6 +374,7 @@
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再添加或移除随机数设备和看门狗。</span></div>{{end}}
 {{template "blankrngbackend" .}}
 {{template "missingrngmodel" .}}
+{{template "missingsmartcardmode" .}}
 {{template "missingrngrate" .}}
 {{template "missingtpmmodel" .}}
 {{template "blankwatchdogaction" .}}
@@ -896,6 +897,9 @@
 {{end}}
 {{define "missingrngrate"}}  <h3>没有写明随机数速率 <button type="button" class="help-tip" aria-label="说明" data-tip="已有随机数设备但没有同时填写 rate 的 period 与 bytes 时，熵源仍按默认速率提供。只填其中一项不算写明。随机数后端不能代替它。这和「随机数设备没有写明后端」「没有随机数设备」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRNGRate}}<p class="hint">这台虚拟机已有随机数设备，但没有同时填写 rate period 与 bytes。熵源仍按默认速率提供。只填写其中一项，或只写明后端，都不算写明随机数速率。这里只对照，不改设备。</p>{{else}}<p class="hint">已同时写明随机数速率，没有随机数设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsmartcardmode"}}  <h3>没有写明智能卡模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 smartcard 但没有填写 mode 时，智能卡仍按默认模式连接。随机数设备型号不能代替它。这和「没有写明随机数设备型号」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingSmartcardMode}}<p class="hint">这台虚拟机已有智能卡，但没有把 mode 写成 host、host-certificates 或 passthrough。没写或其它值时，智能卡仍按默认模式连接。这里只对照，不改设备。</p>{{else}}<p class="hint">智能卡模式已写明，没有智能卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingrngmodel"}}  <h3>没有写明随机数设备型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 rng 但没有填写 model 时，随机数设备仍按默认型号呈现。后端和速率不能代替型号。这和「随机数设备没有写明后端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRNGModel}}<p class="hint">这台虚拟机已有随机数设备，但没有把 model 写成 virtio、virtio-transitional 或 virtio-non-transitional。没写或其它值时，设备仍按默认型号呈现。这里只对照，不改设备。</p>{{else}}<p class="hint">随机数设备型号已写明，没有随机数设备，或这台虚拟机的定义读不到。</p>{{end}}
