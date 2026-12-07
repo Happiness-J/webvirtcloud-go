@@ -204,6 +204,7 @@
 {{template "missingdiskproduct" .}}
 {{template "missingdiskbus" .}}
 {{template "missingdiskdrivername" .}}
+{{template "missingdiskprotocol" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
 {{template "defaultlogicalsectordisks" .}}
@@ -1363,6 +1364,9 @@
 {{end}}
 {{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskprotocol"}}  <h3>没有写明网络磁盘协议 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的磁盘但没有填写 protocol 时，网络磁盘仍没有协议。磁盘总线不能代替协议。这和「没有写明磁盘总线」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskProtocols}}<ul class="plain-list">{{range .Data.MissingDiskProtocols}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘没有填写 protocol。没写或其它值时，网络磁盘仍没有协议。磁盘总线已经对照过，也不会自动补上 nbd、rbd、iscsi 等协议。这里只对照，不改磁盘。</p>{{else}}<p class="hint">网络磁盘协议已填写，没有网络磁盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskdrivername"}}  <h3>没有写明磁盘驱动名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 driver name 时，磁盘仍按默认驱动访问。异步模式不能代替驱动名称。这和「磁盘没有写明异步模式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskDriverNames}}<ul class="plain-list">{{range .Data.MissingDiskDriverNames}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 driver name。没写或空白时，磁盘仍按默认驱动访问。异步模式已经对照过，也不会自动补上驱动名称。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘驱动名称已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
