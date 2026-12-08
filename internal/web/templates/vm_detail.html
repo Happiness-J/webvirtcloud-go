@@ -257,6 +257,7 @@
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missingnictype" .}}
+{{template "missingnicmodel" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -1492,6 +1493,9 @@
 {{end}}
 {{define "iommuxstup"}}  <h3>IOMMU 没有打开扩展页表 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有 intel IOMMU，但没有把 xtsup 写成 on 时，仍可能不用扩展页表。这和「IOMMU 没有写明地址宽度」「IOMMU 没有打开设备 IOTLB」不是同一项。这里只标出已有 intel IOMMU 但没有把 xtsup 写成 on 的虚拟机，不改设备。">?</button></h3>
   {{if .Data.IOMMUXTSUPOff}}<p class="hint">这台虚拟机已有 intel IOMMU，但没有把 xtsup 写成 on。没写、空白、off 或其它值时，仍可能不用扩展页表。virtio 或 smmuv3 不在这项里。建议在这颗 IOMMU 上写明 xtsup=&quot;on&quot;。这里只对照，不改设备，也不直通。</p>{{else}}<p class="hint">扩展页表已写成 on，或这台虚拟机没有 intel IOMMU，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingnicmodel"}}  <h3>没有写明网卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 model type 时，网卡仍按默认型号呈现。连接类型和带宽上限都不能代替型号。这和「没有写明网卡连接类型」不是同一项。这里只标出，不改网卡。">?</button></h3>
+  {{if .Data.MissingNICModel}}<ul class="plain-list">{{range .Data.MissingNICModel}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 model type 写成 virtio、e1000e、rtl8139 或其它允许的型号。没写、空白或其它值时，网卡仍按默认型号呈现。只写明连接类型，不算写明这块网卡的型号。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡型号已写明，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingnictype"}}  <h3>没有写明网卡连接类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 type 时，网卡仍没有连接方式。模拟后端和带宽上限不能代替它。这和「网卡仍走模拟后端」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICType}}<ul class="plain-list">{{range .Data.MissingNICType}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 type 写成 bridge、network、direct、user 或其它允许的连接类型。没写或其它值时，网卡仍没有连接方式。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡连接类型已写明，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
