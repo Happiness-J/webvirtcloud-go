@@ -639,6 +639,7 @@ make test-integration
 - **没有写明 IOMMU 型号**：虚拟机详情的设备区。已有 IOMMU，但 `model` 不是 intel、smmuv3、virtio 或 amd 时才标。已写明型号、没有 IOMMU，或定义读不到的不标。有没有 IOMMU 不能代替型号，和「没有 IOMMU」不是同一项。这里只对照，不改设备。
 - **没有写明 SCSI 控制器型号**：虚拟机详情的设备区。已有 `type` 为 scsi 的控制器，但 `model` 不是 virtio-scsi、lsilogic、auto 等允许型号时才标。已写明型号、没有 SCSI 控制器，或定义读不到的不标。磁盘总线不能代替控制器型号，和「磁盘总线不是 virtio」不是同一项。这里只对照，不改控制器。
 - **没有写明文件系统类型**：虚拟机详情的设备区。已有 `filesystem`，但 `type` 不是 file、block、mount、bind、template 或 ram 时才标。已写明类型、没有文件系统，或定义读不到的不标。内存来源不能代替它，和「没有写明内存来源」不是同一项。这里只对照，不改设备。
+- **没有写明文件系统目标**：虚拟机详情的设备区。已有 `filesystem`，但没有填写 `target dir` 时才标。已填写目标、没有文件系统，或定义读不到的不标。文件系统类型不能代替目标，和「没有写明文件系统类型」不是同一项。这里只对照，不改设备。
 - **没有写明图形控制台类型**：虚拟机详情的设备区。已有 `graphics`，但 `type` 不是 vnc、spice、rdp、sdl、desktop、dbus 或 egl-headless 时才标。已写明类型、没有图形控制台，或定义读不到的不标。监听地址和密码不能代替协议类型，和「控制台暴露」不是同一项。这里只对照，不改控制台。
 - **没有写明网卡连接类型**：虚拟机详情的设备区。已有网卡，但 `type` 不是 bridge、network、direct、user、vhostuser 等允许连接类型时，列出 MAC。已写明类型、没有网卡，或定义读不到的不列出。模拟后端和带宽上限不能代替连接类型，和「网卡仍走模拟后端」不是同一项。这里只对照，不改网卡。
 - **没有写明串口目标类型**：虚拟机详情的设备区。已有 `serial`，但 `target type` 不是 isa-serial、usb-serial、pci-serial、system-serial、sclp-serial、spapr-vio-serial 或 isa-debug 时才标。已写明目标类型、没有串口，或定义读不到的不标。有没有 virtio 串口通道不能代替目标类型，和「没有 virtio 串口通道」不是同一项。这里只对照，不改串口。
