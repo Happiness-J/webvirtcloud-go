@@ -421,6 +421,7 @@
 {{template "emulatedsound" .}}
 {{template "soundmultichannel" .}}
 {{template "missingsoundmodel" .}}
+{{template "missingsoundaddress" .}}
 {{template "soundcodec" .}}
 {{template "soundstreams" .}}
 {{template "soundaudio" .}}
@@ -796,6 +797,9 @@
 {{end}}
 {{define "missingsoundmodel"}}  <h3>没有写明声卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 但没有填写 model 时，声卡仍按默认型号呈现。多通道和编解码器不能代替型号。这和「声卡仍是模拟型号」不是同一项。这里只标出，不改声卡。">?</button></h3>
   {{if .Data.MissingSoundModel}}<p class="hint">这台虚拟机已有声卡，但没有把 model 写成 virtio、ich9、ich6、ac97、usb、es1370、sb16、pcspk 或 ich7。没写或其它值时，声卡仍按默认型号呈现。这里只对照，不改声卡。</p>{{else}}<p class="hint">声卡型号已写明，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundaddress"}}  <h3>没有写明声卡地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 但没有填写 address type 时，声卡仍没有可识别的地址。声卡型号不能代替地址。这和「没有写明声卡型号」不是同一项。这里只标出，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundAddresses}}<ul class="plain-list">{{range .Data.MissingSoundAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡没有填写 address type。没写或空白时，声卡仍没有可识别的地址。只写明型号，不算写明这块声卡的地址。这里只对照，不改声卡。</p>{{else}}<p class="hint">声卡地址已填写，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundmultichannel"}}  <h3>声卡没有打开多通道 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有把 multichannel 写成 yes 时，输出仍可能只有单声道。这和「声卡仍是模拟型号」不是同一项。这里只标出已有声卡但没有把 multichannel 写成 yes 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundMultichannelOff}}<p class="hint">这台虚拟机已有声卡，但没有把 multichannel 写成 yes。没写、空白、no 或其它值时，输出仍可能只有单声道。模拟型号已经对照过，也不会自动打开这项。建议在声卡上写明 multichannel=&quot;yes&quot;。这里只对照，不改声卡。</p>{{else}}<p class="hint">多通道已写成 yes，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
