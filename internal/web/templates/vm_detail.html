@@ -703,6 +703,7 @@
 {{template "missingvsockcid" .}}
 {{template "missingredirdevtype" .}}
 {{template "missingshmemname" .}}
+{{template "missingshmemmodel" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -839,6 +840,9 @@
 
 {{define "missingshmemname"}}  <h3>没有写明共享内存名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 name 时，共享内存仍没有可识别的名称。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemName}}<p class="hint">这台虚拟机已有共享内存，但没有填写 shmem name。共享内存仍没有可识别的名称。只写明内存来源，不算写明这块共享内存的名称。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存名称已填写，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingshmemmodel"}}  <h3>没有写明共享内存型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 model type 时，共享内存仍按默认型号呈现。共享内存名称不能代替型号。这和「没有写明共享内存名称」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingShmemModel}}<p class="hint">这台虚拟机已有共享内存，但没有把 model type 写成 ivshmem、ivshmem-plain 或 ivshmem-doorbell。没写、空白或其它值时，共享内存仍按默认型号呈现。只写明名称，不算写明这块共享内存的型号。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存型号已写明，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevtype"}}  <h3>没有写明 USB 重定向类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 type 时，USB 重定向仍没有连接类型。USB 控制器型号不能代替它。这和「USB 控制器仍是老式分控」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevType}}<p class="hint">这台虚拟机已有 USB 重定向设备，但没有把 type 写成 spicevmc、tcp、unix 或其它允许的连接类型。没写或其它值时，重定向仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向类型已写明，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
