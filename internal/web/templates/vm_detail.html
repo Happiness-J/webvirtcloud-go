@@ -719,6 +719,7 @@
 {{template "missingparalleltype" .}}
 {{template "missingparalleltarget" .}}
 {{template "missingconsoletargettype" .}}
+{{template "missingconsoletargetport" .}}
 {{template "missingchannelname" .}}
 {{template "missingchanneltargettype" .}}
 {{template "missingchannelsource" .}}
@@ -901,6 +902,9 @@
 {{end}}
 {{define "missingconsoletargettype"}}  <h3>没有写明文本控制台目标类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 console 但没有填写 target type 时，文本控制台仍按默认目标连接。图形控制台类型不能代替它。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingConsoleTargetType}}<p class="hint">这台虚拟机已有文本控制台，但没有把 target type 写成 serial、virtio、xen、lxc、openvz、sclp 或 sclplm。没写或其它值时，文本控制台仍按默认目标连接。这里只对照，不改控制台。</p>{{else}}<p class="hint">文本控制台目标类型已写明，没有文本控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingconsoletargetport"}}  <h3>没有写明文本控制台目标端口 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 console 但 target port 为空或不是数字时，文本控制台仍没有可用端口号。省略端口时按 0 处理，不算没写。文本控制台目标类型不能代替端口号。这和「没有写明文本控制台目标类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingConsoleTargetPort}}<p class="hint">这台虚拟机已有文本控制台，但 target port 为空或不是非负整数。空白、负数或其它值时，文本控制台仍没有可用端口号。省略端口时按 0 处理，不算没写。只写明目标类型，不算写明这块控制台的端口号。这里只对照，不改控制台。</p>{{else}}<p class="hint">文本控制台目标端口已写明或已省略，没有文本控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingparalleltarget"}}  <h3>没有写明并口目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 parallel 但 target port 为空或不是数字时，并口仍没有可用端口号。省略端口时按 0 处理，不算没写。并口类型不能代替端口号。这和「没有写明并口类型」不是同一项。这里只标出，不改并口。">?</button></h3>
   {{if .Data.MissingParallelTarget}}<p class="hint">这台虚拟机已有并口，但 target port 为空或不是非负整数。空白、负数或其它值时，并口仍没有可用端口号。省略端口时按 0 处理，不算没写。只写明并口类型，不算写明这块并口的端口号。这里只对照，不改并口。</p>{{else}}<p class="hint">并口目标已写明或已省略，没有并口，或这台虚拟机的定义读不到。</p>{{end}}
