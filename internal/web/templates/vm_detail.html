@@ -698,6 +698,7 @@
 {{template "missingparalleltype" .}}
 {{template "missingconsoletargettype" .}}
 {{template "missingchannelname" .}}
+{{template "missingchanneltargettype" .}}
 {{template "missingvsockcid" .}}
 {{template "missingredirdevtype" .}}
 {{template "missingshmemname" .}}
@@ -846,6 +847,9 @@
 {{end}}
 {{define "missingchannelname"}}  <h3>没有写明 virtio 通道名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 virtio 通道但没有填写 target name 时，通道仍没有可识别的名称。有没有通道不能代替名称。这和「没有 virtio 串口通道」不是同一项。这里只标出，不改通道。">?</button></h3>
   {{if .Data.MissingChannelNames}}<p class="hint">这台虚拟机已有 virtio 通道，但没有填写 target name。通道仍没有可识别的名称。只添加通道，不算写明 org.qemu.guest_agent.0 这类名称。这里只对照，不改通道。</p>{{else}}<p class="hint">virtio 通道名称已填写，没有 virtio 通道，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingchanneltargettype"}}  <h3>没有写明 virtio 通道目标类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 channel 但没有填写 target type 时，通道仍按默认目标连接。通道名称不能代替目标类型。这和「没有写明 virtio 通道名称」不是同一项。这里只标出，不改通道。">?</button></h3>
+  {{if .Data.MissingChannelTargetType}}<p class="hint">这台虚拟机已有通道，但没有把 target type 写成 virtio、guestfwd 或 xen。没写、空白或其它值时，通道仍按默认目标连接。只写明通道名称，不算写明目标类型。这里只对照，不改通道。</p>{{else}}<p class="hint">通道目标类型已写明，没有通道，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingconsoletargettype"}}  <h3>没有写明文本控制台目标类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 console 但没有填写 target type 时，文本控制台仍按默认目标连接。图形控制台类型不能代替它。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingConsoleTargetType}}<p class="hint">这台虚拟机已有文本控制台，但没有把 target type 写成 serial、virtio、xen、lxc、openvz、sclp 或 sclplm。没写或其它值时，文本控制台仍按默认目标连接。这里只对照，不改控制台。</p>{{else}}<p class="hint">文本控制台目标类型已写明，没有文本控制台，或这台虚拟机的定义读不到。</p>{{end}}
