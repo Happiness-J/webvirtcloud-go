@@ -401,6 +401,7 @@
 {{template "missingtpmbackend" .}}
 {{template "missingtpmversion" .}}
 {{template "blankwatchdogaction" .}}
+{{template "missingwatchdogactiondelay" .}}
 {{template "missingwatchdogmodel" .}}
 {{template "missingwatchdogbus" .}}
 </section>
@@ -999,6 +1000,9 @@
 {{end}}
 {{define "blankrngbackend"}}  <h3>随机数设备没有写明后端 <button type="button" class="help-tip" aria-label="说明" data-tip="随机数设备的 backend model 留空时，熵源仍靠默认后端。这和有没有随机数设备不是同一项。这里只标出已有 rng 但没有填写 backend model 的虚拟机，不改随机数设备。">?</button></h3>
   {{if .Data.BlankRNGBackend}}<p class="hint">已有随机数设备没有写明后端{{range .Data.BlankRNGBackend}}{{if .Model}}，型号 <code>{{.Model}}</code>{{end}}{{end}}。熵源仍靠默认后端。这里只提示，不改随机数设备。</p>{{else}}<p class="hint">随机数设备已写明后端，或这台虚拟机没有随机数设备，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingwatchdogactiondelay"}}  <h3>没有写明看门狗动作延迟 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 watchdog 但 actiondelay 为空或不是数字时，超时后仍按默认延迟处理。省略延迟不算没写。型号、总线和超时动作都不能代替动作延迟。这和「看门狗没有写明超时动作」不是同一项。这里只标出，不改看门狗。">?</button></h3>
+  {{if .Data.MissingWatchdogActionDelay}}<p class="hint">这台虚拟机已有看门狗，但 actiondelay 为空或不是数字。空白或其它值时，超时后仍按默认延迟处理。省略延迟不算没写。只写明型号、总线或超时动作，都不算写明这块看门狗的动作延迟。这里只对照，不改看门狗。</p>{{else}}<p class="hint">看门狗动作延迟已写明或已省略，没有看门狗，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingwatchdogbus"}}  <h3>没有写明看门狗总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有看门狗但没有填写 bus 时，看门狗仍按默认总线接入。型号和超时动作都不能代替总线。这和「没有写明看门狗型号」「看门狗没有写明超时动作」不是同一项。这里只标出，不改看门狗。">?</button></h3>
   {{if .Data.MissingWatchdogBus}}<p class="hint">这台虚拟机已有看门狗，但没有把 bus 写成 isa、pci 或 usb。没写、空白或其它值时，看门狗仍按默认总线接入。只写明型号或超时动作，都不算写明这块看门狗的总线。这里只对照，不改看门狗。</p>{{else}}<p class="hint">看门狗总线已写明，没有看门狗，或这台虚拟机的定义读不到。</p>{{end}}
