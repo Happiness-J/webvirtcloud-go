@@ -562,6 +562,7 @@
 {{template "flatmemory" .}}
 {{template "missinghugepages" .}}
 {{template "missingmemorysource" .}}
+{{template "missingmemorydevicemodel" .}}
 {{template "sharedguestpages" .}}
 {{template "missingmemoryaccess" .}}
 {{template "unlockedguestmemory" .}}
@@ -936,6 +937,9 @@
 {{end}}
 {{define "missingmemorysource"}}  <h3>没有写明内存来源 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 memoryBacking 的 source type 时，内存仍按默认来源分配。大页和内存锁定都不能代替它。这和「没有打开大页内存」「没有锁住客户机内存」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemorySource}}<p class="hint">这台虚拟机没有填写 memoryBacking source type。内存仍按默认来源分配。只打开大页，或只锁住内存，都不算写明 file、anonymous 或 memfd。这里只对照，不改内存，也不改大页或锁定。</p>{{else}}<p class="hint">已写明内存来源，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicemodel"}}  <h3>没有写明内存设备型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 但没有填写 model 时，热插拔内存仍按默认型号呈现。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceModel}}<p class="hint">这台虚拟机已有内存设备，但没有把 model 写成 dimm、nvdimm、virtio-pmem、virtio-mem 或 sgx-epc。没写、空白或其它值时，热插拔内存仍按默认型号呈现。只写明内存来源，不算写明这块内存设备的型号。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备型号已写明，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghugepages"}}  <h3>没有打开大页内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 hugepages 时，客户机内存仍走普通页。这和内存上限、内存气泡不是同一项。这里只标出没有 hugepages 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingHugepages}}<p class="hint">这台虚拟机没有 memoryBacking hugepages。客户机内存仍走普通页。这里只对照，不改内存，也不改内存上限或内存气泡。</p>{{else}}<p class="hint">已打开大页内存，或这台虚拟机的定义读不到。</p>{{end}}
