@@ -644,6 +644,7 @@ make test-integration
 - **没有写明串口目标类型**：虚拟机详情的设备区。已有 `serial`，但 `target type` 不是 isa-serial、usb-serial、pci-serial、system-serial、sclp-serial、spapr-vio-serial 或 isa-debug 时才标。已写明目标类型、没有串口，或定义读不到的不标。有没有 virtio 串口通道不能代替目标类型，和「没有 virtio 串口通道」不是同一项。这里只对照，不改串口。
 - **没有写明文本控制台目标类型**：虚拟机详情的设备区。已有 `console`，但 `target type` 不是 serial、virtio、xen、lxc、openvz、sclp 或 sclplm 时才标。已写明目标类型、没有文本控制台，或定义读不到的不标。图形控制台类型不能代替它，和「没有写明图形控制台类型」不是同一项。这里只对照，不改控制台。
 - **没有写明随机数设备型号**：虚拟机详情的设备区。已有 `rng`，但 `model` 不是 virtio、virtio-transitional 或 virtio-non-transitional 时才标。已写明型号、没有随机数设备，或定义读不到的不标。后端和速率不能代替型号，和「随机数设备没有写明后端」不是同一项。这里只对照，不改设备。
+- **没有写明加密设备型号**：虚拟机详情的设备区。已有 `crypto`，但 `model` 不是 virtio 时才标。已写明型号、没有加密设备，或定义读不到的不标。随机数设备型号不能代替它，和「没有写明随机数设备型号」不是同一项。这里只对照，不改设备。
 - **没有写明磁盘总线**：虚拟机详情的设备区。已有数据盘，但 `target bus` 不是 virtio、scsi、sata、nvme 等允许总线时，列出目标和来源。光驱不参与。已填写总线、没有数据盘，或定义读不到的不列出。序列号和产品名不能代替总线，和「磁盘总线不是 virtio」不是同一项。这里只对照，不改磁盘。
 - **没有写明输入设备总线**：虚拟机详情的设备区。已有 `input`，但 `bus` 不是 ps2、usb、xen 或 virtio 时才标。已写明总线、没有输入设备，或定义读不到的不标。有没有指针平板不能代替总线，和「没有指针平板」不是同一项。这里只对照，不改设备。
 - **没有写明显卡型号**：虚拟机详情的设备区。已有 `video`，但 `model type` 不是 virtio、qxl、vga、bochs、ramfb、cirrus、vmvga、xen、vbox、gop 或 none 时才标。已写明型号、没有显卡，或定义读不到的不标。显存和显示头不能代替型号，和「显卡仍是模拟型号」不是同一项。这里只对照，不改显卡。
