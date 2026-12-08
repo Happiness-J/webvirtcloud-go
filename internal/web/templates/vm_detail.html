@@ -701,6 +701,7 @@
 <p class="hint">{{if .Data.Detail.AgentOnline}}这次打开页面时，客户机代理已响应。{{else}}这次打开页面时，客户机代理没有响应。Windows 安装 QEMU Guest Agent，Linux 安装并启动 qemu-guest-agent。{{end}}</p>
 {{template "missingserial" .}}
 {{template "missingserialtargettype" .}}
+{{template "missingserialtype" .}}
 {{template "missingparalleltype" .}}
 {{template "missingconsoletargettype" .}}
 {{template "missingchannelname" .}}
@@ -870,6 +871,9 @@
 {{end}}
 {{define "missingparalleltype"}}  <h3>没有写明并口类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 parallel 但没有填写 type 时，并口仍没有连接类型。串口目标类型不能代替它。这和「没有写明串口目标类型」不是同一项。这里只标出，不改并口。">?</button></h3>
   {{if .Data.MissingParallelType}}<p class="hint">这台虚拟机已有并口，但没有把 type 写成 pty、file、tcp、unix、dev 或其它允许的连接类型。没写或其它值时，并口仍没有连接类型。这里只对照，不改并口。</p>{{else}}<p class="hint">并口类型已写明，没有并口，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingserialtype"}}  <h3>没有写明串口类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 serial 但没有填写 type 时，串口仍按默认来源连接。串口目标类型不能代替它。这和「没有写明串口目标类型」不是同一项。这里只标出，不改串口。">?</button></h3>
+  {{if .Data.MissingSerialType}}<p class="hint">这台虚拟机已有串口，但没有把 type 写成 pty、file、tcp、unix、dev 或其它允许的来源。没写、空白或其它值时，串口仍按默认来源连接。只写明目标类型，不算写明这块串口的来源。这里只对照，不改串口。</p>{{else}}<p class="hint">串口类型已写明，没有串口，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingserialtargettype"}}  <h3>没有写明串口目标类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 serial 但没有填写 target type 时，串口仍按默认目标连接。有没有 virtio 串口通道不能代替目标类型。这和「没有 virtio 串口通道」不是同一项。这里只标出，不改串口。">?</button></h3>
   {{if .Data.MissingSerialTargetType}}<p class="hint">这台虚拟机已有串口，但没有把 target type 写成 isa-serial、usb-serial、pci-serial、system-serial、sclp-serial、spapr-vio-serial 或 isa-debug。没写或其它值时，串口仍按默认目标连接。这里只对照，不改串口。</p>{{else}}<p class="hint">串口目标类型已写明，没有串口，或这台虚拟机的定义读不到。</p>{{end}}
