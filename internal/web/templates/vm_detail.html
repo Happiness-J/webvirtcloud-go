@@ -204,6 +204,7 @@
 {{template "missingdiskvendor" .}}
 {{template "missingdiskproduct" .}}
 {{template "missingdiskbus" .}}
+{{template "missingdiskkind" .}}
 {{template "missingdiskdrivername" .}}
 {{template "missingdiskformat" .}}
 {{template "missingdiskprotocol" .}}
@@ -1440,6 +1441,9 @@
 {{end}}
 {{define "missingdiskformat"}}  <h3>没有写明磁盘格式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 driver type 时，磁盘仍按默认格式访问。驱动名称不能代替格式。这和「没有写明磁盘驱动名称」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskFormats}}<ul class="plain-list">{{range .Data.MissingDiskFormats}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 driver type 写成 raw、qcow2、qcow、vmdk 或其它允许格式。没写、空白或其它值时，磁盘仍按默认格式访问。只写明驱动名称，不算写明磁盘格式。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘格式已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskkind"}}  <h3>没有写明磁盘设备种类 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 device 时，磁盘仍按默认种类呈现。磁盘总线和格式都不能代替种类。这和「没有写明磁盘总线」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskKinds}}<ul class="plain-list">{{range .Data.MissingDiskKinds}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有把 device 写成 disk、cdrom、floppy 或 lun。没写、空白或其它值时，磁盘仍按默认种类呈现。只写明总线或格式，都不算写明这块磁盘的种类。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘设备种类已写明，没有磁盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskbus"}}  <h3>没有写明磁盘总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 target bus 时，磁盘仍按默认总线连接。序列号和产品名不能代替总线。这和「磁盘总线不是 virtio」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskBuses}}<ul class="plain-list">{{range .Data.MissingDiskBuses}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 target bus。没写或其它值时，磁盘仍按默认总线连接。序列号和产品名已经对照过，也不会自动补上总线。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘总线已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
