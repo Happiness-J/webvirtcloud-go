@@ -257,6 +257,7 @@
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
+{{template "missingfilesystemsource" .}}
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
@@ -1571,6 +1572,9 @@
 {{end}}
 {{define "missingfilesystemaccess"}}  <h3>没有写明文件系统访问方式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 accessmode 时，共享目录仍按默认方式访问。文件系统类型和目标都不能代替它。这和「没有写明文件系统类型」「没有写明文件系统目标」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemAccess}}<p class="hint">这台虚拟机已有文件系统，但没有把 accessmode 写成 passthrough、mapped 或 squash。没写、空白或其它值时，共享目录仍按默认方式访问。只写明类型或目标，都不算写明访问方式。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统访问方式已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemsource"}}  <h3>没有写明文件系统来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 source dir 或 name 时，共享目录仍没有来源。文件系统类型、目标和访问方式都不能代替它。这和「没有写明文件系统目标」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingFilesystemSources}}<ul class="plain-list">{{range .Data.MissingFilesystemSources}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Kind}} <span class="muted">{{.Kind}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些文件系统没有填写 source dir 或 name。没写或空白时，共享目录仍没有来源。只写明类型、目标或访问方式，都不算写明来源。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统来源已填写，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghostdevdriver"}}  <h3>没有写明直通设备驱动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 但没有填写 driver name 时，直通设备仍按默认驱动接入。直通设备类型不能代替驱动。这和「没有写明直通设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevDriver}}<p class="hint">这台虚拟机已有直通设备，但没有把 driver name 写成 vfio 或 kvm。没写、空白或其它值时，直通设备仍按默认驱动接入。只写明直通设备类型，不算写明这块设备的驱动。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备驱动已写明，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
