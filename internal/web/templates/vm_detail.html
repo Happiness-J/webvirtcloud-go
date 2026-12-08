@@ -179,6 +179,7 @@
 {{template "missingcpucachetune" .}}
 {{template "missingenergytune" .}}
 {{template "blankdiskwerror" .}}
+{{template "missingdiskreaderror" .}}
 {{template "blankdiskzeroes" .}}
 {{template "blankdiskstartup" .}}
 {{template "blankdiskbootorder" .}}
@@ -1335,6 +1336,9 @@
 {{end}}
 {{define "blankdiskwerror"}}  <h3>磁盘写错误策略留空 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写写错误策略。写入失败时是停住虚拟机、只在磁盘写满时停住，还是把错误交回客户机，要展开磁盘才知道。这里只标出，不改策略。">?</button></h3>
   {{if .Data.BlankDiskWriteError}}<ul class="plain-list">{{range .Data.BlankDiskWriteError}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写写错误策略。建议写明 enospace：磁盘写满时暂停，其它写入错误仍报告给客户机。也可以用 stop 或 report。这里只标出，不改策略。</p>{{else}}<p class="hint">数据盘都已写明写错误策略，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskreaderror"}}  <h3>没有写明磁盘读错误策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 rerror_policy 时，读错误仍按默认策略处理。写错误策略不能代替它。这和「磁盘写错误策略留空」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskReadError}}<ul class="plain-list">{{range .Data.MissingDiskReadError}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 rerror_policy 写成 stop、report 或 ignore。没写、空白或其它值时，读错误仍按默认策略处理。只写明写错误策略，不算写明读错误策略。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘读错误策略已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankdiskzeroes"}}  <h3>没有零块检测 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写零块检测。留空时客户机写入的整块零不会被收成稀疏洞，磁盘文件会按实际写入变大。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.BlankDiskZeroes}}<ul class="plain-list">{{range .Data.BlankDiskZeroes}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写零块检测。建议写明 unmap：识别到的零块按洞处理，并配合丢弃。也可以用 on 或 off。这里只标出，不改磁盘。</p>{{else}}<p class="hint">数据盘都已写明零块检测，或这台虚拟机没有数据盘。</p>{{end}}
