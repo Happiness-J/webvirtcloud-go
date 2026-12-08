@@ -707,6 +707,7 @@
 {{template "missingredirdevtype" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
+{{template "missingshmemrole" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -843,6 +844,9 @@
 
 {{define "missingshmemname"}}  <h3>没有写明共享内存名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 name 时，共享内存仍没有可识别的名称。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemName}}<p class="hint">这台虚拟机已有共享内存，但没有填写 shmem name。共享内存仍没有可识别的名称。只写明内存来源，不算写明这块共享内存的名称。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存名称已填写，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingshmemrole"}}  <h3>没有写明共享内存角色 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 role 时，共享内存仍按默认角色连接。共享内存名称和型号都不能代替角色。这和「没有写明共享内存名称」「没有写明共享内存型号」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingShmemRole}}<p class="hint">这台虚拟机已有共享内存，但没有把 role 写成 master 或 peer。没写、空白或其它值时，共享内存仍按默认角色连接。只写明名称或型号，都不算写明这块共享内存的角色。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存角色已写明，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingshmemmodel"}}  <h3>没有写明共享内存型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 model type 时，共享内存仍按默认型号呈现。共享内存名称不能代替型号。这和「没有写明共享内存名称」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemModel}}<p class="hint">这台虚拟机已有共享内存，但没有把 model type 写成 ivshmem、ivshmem-plain 或 ivshmem-doorbell。没写、空白或其它值时，共享内存仍按默认型号呈现。只写明名称，不算写明这块共享内存的型号。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存型号已写明，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
