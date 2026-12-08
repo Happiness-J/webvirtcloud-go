@@ -669,6 +669,7 @@ make test-integration
 - **没有写明输入设备总线**：虚拟机详情的设备区。已有 `input`，但 `bus` 不是 ps2、usb、xen 或 virtio 时才标。已写明总线、没有输入设备，或定义读不到的不标。有没有指针平板不能代替总线，和「没有指针平板」不是同一项。这里只对照，不改设备。
 - **没有写明输入设备类型**：虚拟机详情的设备区。已有 `input`，但 `type` 不是 tablet、mouse、keyboard、passthrough 或 evdev 时才标。已写明类型、没有输入设备，或定义读不到的不标。设备总线不能代替类型，和「没有写明输入设备总线」不是同一项。这里只对照，不改设备。
 - **没有写明显卡型号**：虚拟机详情的设备区。已有 `video`，但 `model type` 不是 virtio、qxl、vga、bochs、ramfb、cirrus、vmvga、xen、vbox、gop 或 none 时才标。已写明型号、没有显卡，或定义读不到的不标。显存和显示头不能代替型号，和「显卡仍是模拟型号」不是同一项。这里只对照，不改显卡。
+- **没有写明显卡总线**：虚拟机详情的设备区。已有 `video`，但 `model bus` 不是 virtio、pci 或 usb 时才标。已写明总线、没有显卡，或定义读不到的不标。显卡型号不能代替总线，和「没有写明显卡型号」不是同一项。这里只对照，不改显卡。
 - **没有写明声卡型号**：虚拟机详情的设备区。已有 `sound`，但 `model` 不是 virtio、ich9、ich6、ac97、usb、es1370、sb16、pcspk 或 ich7 时才标。已写明型号、没有声卡，或定义读不到的不标。多通道和编解码器不能代替型号，和「声卡仍是模拟型号」不是同一项。这里只对照，不改声卡。
 - **没有写明音频设备类型**：虚拟机详情的设备区。已有 `audio`，但 `type` 不是 none、dbus、alsa、coreaudio、jack、oss、pipewire、pulseaudio、sdl、spice 或 file 时才标。已写明类型、没有音频设备，或定义读不到的不标。声卡上的 audio id 不能代替类型，和「声卡没有写明音频后端」不是同一项。这里只对照，不改设备。
 - **没有写明内存气球型号**：虚拟机详情的设备区。已有 `memballoon`，但 `model` 不是 virtio、virtio-transitional、virtio-non-transitional、xen 或 none 时才标。已写明型号、没有内存气球元素，或定义读不到的不标。有没有开启气球不能代替型号，和「内存气球没有开启」不是同一项。这里只对照，不改气球。
