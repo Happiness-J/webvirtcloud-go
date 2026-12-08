@@ -259,6 +259,7 @@
 {{template "missingfilesystemaccess" .}}
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicslistentype" .}}
+{{template "missinggraphicsport" .}}
 {{template "missingnictype" .}}
 {{template "missingnicmodel" .}}
 {{template "missingnicaddress" .}}
@@ -1547,6 +1548,9 @@
 {{end}}
 {{define "missinggraphicslistentype"}}  <h3>没有写明图形控制台监听类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 listen type 时，控制台仍按默认方式监听。图形控制台类型不能代替它。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsListenType}}<p class="hint">这台虚拟机已有图形控制台，但没有把 listen type 写成 address、network、socket 或 none。没写、空白或其它值时，控制台仍按默认方式监听。只写明图形控制台类型，不算写明监听类型。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台监听类型已写明，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicsport"}}  <h3>没有写明图形控制台端口 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但 port 为空或不是数字时，控制台仍没有固定端口。省略 port 时启动后再分配，不算没写。图形控制台类型和监听类型都不能代替端口。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsPort}}<p class="hint">这台虚拟机已有图形控制台，但 port 为空或不是非负整数。空白、负数或其它值时，控制台仍没有固定端口。省略 port 时启动后再分配，不算没写。只写明类型或监听类型，都不算写明这块控制台的端口。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台端口已写明或已省略，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicstype"}}  <h3>没有写明图形控制台类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 type 时，图形控制台仍没有协议类型。监听地址和密码不能代替它。这和「控制台暴露」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsType}}<p class="hint">这台虚拟机已有图形控制台，但没有把 type 写成 vnc、spice、rdp、sdl、desktop、dbus 或 egl-headless。没写或其它值时，控制台仍没有协议类型。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台类型已写明，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
