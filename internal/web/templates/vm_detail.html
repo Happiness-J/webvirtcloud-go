@@ -403,6 +403,7 @@
 {{template "missingtpmmodel" .}}
 {{template "missingtpmbackend" .}}
 {{template "missingtpmversion" .}}
+{{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
 {{template "missingwatchdogactiondelay" .}}
 {{template "missingwatchdogmodel" .}}
@@ -1000,6 +1001,9 @@
 {{end}}
 {{define "missingtpmbackend"}}  <h3>没有写明可信平台模块后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已有可信平台模块但没有填写 backend type 时，模块仍按默认后端提供。模块型号不能代替它。这和「没有写明可信平台模块型号」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMBackend}}<p class="hint">这台虚拟机已有可信平台模块，但没有把 backend type 写成 passthrough、emulator 或 external。没写、空白或其它值时，模块仍按默认后端提供。只写明模块型号，不算写明这块模块的后端。这里只对照，不改设备。</p>{{else}}<p class="hint">可信平台模块后端已写明，没有可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingtpmaddress"}}  <h3>没有写明可信平台模块地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 但没有填写 address type 时，模块仍没有可识别的地址。模块型号、后端和版本都不能代替地址。这和「没有写明可信平台模块型号」不是同一项。这里只标出，不改模块。">?</button></h3>
+  {{if .Data.MissingTPMAddresses}}<ul class="plain-list">{{range .Data.MissingTPMAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些可信平台模块没有填写 address type。没写或空白时，模块仍没有可识别的地址。只写明型号、后端或版本，都不算写明这块模块的地址。这里只对照，不改模块。</p>{{else}}<p class="hint">可信平台模块地址已填写，没有可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingtpmversion"}}  <h3>没有写明可信平台模块版本 <button type="button" class="help-tip" aria-label="说明" data-tip="已有可信平台模块但 backend version 不是 1.2 或 2.0 时，模块仍没有版本。模块型号和后端都不能代替它。这和「没有写明可信平台模块型号」「没有写明可信平台模块后端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMVersion}}<p class="hint">这台虚拟机已有可信平台模块，但没有把 backend version 写成 1.2 或 2.0。没写、空白或其它值时，模块仍没有版本。只写明型号或后端，都不算写明这块模块的版本。这里只对照，不改设备。</p>{{else}}<p class="hint">可信平台模块版本已写明，没有可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
