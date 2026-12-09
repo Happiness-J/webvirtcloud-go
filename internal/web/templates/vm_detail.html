@@ -468,6 +468,7 @@
 {{template "missingvideoaccel2d" .}}
 {{template "blankvideorendernode" .}}
 {{template "blankvideoblob" .}}
+{{template "missingvideoblob" .}}
 {{template "emulatedsound" .}}
 {{template "soundmultichannel" .}}
 {{template "missingsoundmultichannel" .}}
@@ -930,6 +931,9 @@
   {{if .Data.BlankVideoRenderNode}}<p class="hint">这台虚拟机已有显卡，但 video model 没有填写 rendernode。没写或空白时，渲染仍落到默认节点。三维加速和二维加速已经对照过，也不会自动填写这项。建议在这块显卡上写明 rendernode。这里只对照，不改显卡。</p>{{else}}<p class="hint">渲染节点已填写，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingvideoblob"}}  <h3>没有写明显卡显示缓冲 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 virtio video 且填写了 model blob，但值不是 on 或 off 时，显卡仍没有写明是否打开显示缓冲。没有 blob 属性不标。不是 virtio 不标。显卡型号不能代替显示缓冲。这和「显卡没有打开显示缓冲」不是同一项。这里只标出，不改显卡。">?</button></h3>
+  {{if .Data.MissingVideoBlob}}<p class="hint">这台虚拟机已有 virtio 显卡并填写了 model blob，但值不是 on 或 off。空白或其它值时，显卡仍没有写明是否打开显示缓冲。不是 virtio 的显卡不在这项里。这里只对照，不改显卡。</p>{{else}}<p class="hint">显示缓冲已写成 on 或 off，没有填写 blob，不是 virtio，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "blankvideoblob"}}  <h3>显卡没有打开显示缓冲 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 显卡的 blob 不是 on 时，显示资源仍不能交给客户机驱动。这和三维加速、显示器识别、渲染节点不是同一项。这里只标出已有 virtio 显卡但没有把 blob 写成 on 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoBlob}}<p class="hint">已有 virtio 显卡没有把 blob 写成 on。显示资源仍不能交给客户机驱动。这里只对照，不改显卡，也不改三维加速或渲染节点。</p>{{else}}<p class="hint">virtio 显卡已打开显示缓冲，或这台虚拟机没有 virtio 显卡，或定义读不到。</p>{{end}}
 {{end}}
