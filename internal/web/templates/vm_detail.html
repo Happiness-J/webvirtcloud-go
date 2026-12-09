@@ -205,6 +205,7 @@
 {{template "missingdiskproduct" .}}
 {{template "missingdiskbus" .}}
 {{template "missingdiskkind" .}}
+{{template "missingdiskremovable" .}}
 {{template "missingdisktarget" .}}
 {{template "missingdiskgeometry" .}}
 {{template "missingdisksnapshotpolicy" .}}
@@ -1552,6 +1553,9 @@
 {{end}}
 {{define "missingdisktarget"}}  <h3>没有写明磁盘目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 target dev 时，磁盘仍没有客户机设备名。磁盘总线和设备种类都不能代替它。这和「没有写明磁盘总线」「没有写明磁盘设备种类」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskTargets}}<ul class="plain-list">{{range .Data.MissingDiskTargets}}<li>{{if .Source}}<code>{{.Source}}</code>{{else}}<span class="muted">未写来源</span>{{end}}{{if .Kind}} <span class="muted">{{.Kind}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 target dev。没写或空白时，磁盘仍没有客户机设备名。只写明总线或设备种类，都不算写明这块磁盘的目标。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘目标已填写，没有磁盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskremovable"}}  <h3>磁盘没有写明可移动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但 target removable 不是 on 或 off 时，客户机仍按默认方式判断能不能弹出介质。磁盘设备种类和目标都不能代替它。这和「没有写明磁盘设备种类」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskRemovables}}<ul class="plain-list">{{range .Data.MissingDiskRemovables}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 removable 写成 on 或 off。没写、空白或其它值时，客户机仍按默认方式判断能不能弹出介质。只写明设备种类或目标，都不算写明这块磁盘能不能移动。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘可移动已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskkind"}}  <h3>没有写明磁盘设备种类 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 device 时，磁盘仍按默认种类呈现。磁盘总线和格式都不能代替种类。这和「没有写明磁盘总线」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskKinds}}<ul class="plain-list">{{range .Data.MissingDiskKinds}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有把 device 写成 disk、cdrom、floppy 或 lun。没写、空白或其它值时，磁盘仍按默认种类呈现。只写明总线或格式，都不算写明这块磁盘的种类。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘设备种类已写明，没有磁盘，或这台虚拟机的定义读不到。</p>{{end}}
