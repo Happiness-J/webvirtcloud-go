@@ -302,6 +302,7 @@
 {{template "missingfilesystemcache" .}}
 {{template "missingfilesystemlock" .}}
 {{template "missingfilesystemthreadpool" .}}
+{{template "missingfilesystemopenfiles" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1985,6 +1986,9 @@
 {{end}}
 {{define "missingfilesystemthreadpool"}}  <h3>没有写明文件系统线程池 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary thread_pool，但 size 为空或不是非负整数时，共享目录仍没有可用线程池。没有 thread_pool 元素不标。文件系统扩展属性不能代替线程池。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemThreadPool}}<p class="hint">这台虚拟机已有文件系统并填写了 binary thread_pool，但 size 为空或不是非负整数。这时共享目录仍没有可用线程池。只写明扩展属性，不算写明线程池。这里只对照，不改文件系统。</p>{{else}}<p class="hint">线程池 size 已写成非负整数，没有填写 thread_pool，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemopenfiles"}}  <h3>没有写明文件系统打开文件上限 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary openfiles，但 max 为空或不是正整数时，共享目录仍没有可用打开文件上限。没有 openfiles 元素不标。文件系统扩展属性不能代替打开文件上限。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemOpenFiles}}<p class="hint">这台虚拟机已有文件系统并填写了 binary openfiles，但 max 为空或不是正整数。这时共享目录仍没有可用打开文件上限。只写明扩展属性，不算写明打开文件上限。这里只对照，不改文件系统。</p>{{else}}<p class="hint">打开文件上限 max 已写成正整数，没有填写 openfiles，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemcache"}}  <h3>没有写明文件系统缓存 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary cache，但 mode 为空或不是 none 或 always 时，共享目录仍没有可用缓存。没有 cache 元素不标。文件系统扩展属性不能代替缓存。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemCache}}<p class="hint">这台虚拟机已有文件系统并填写了 binary cache，但 mode 为空或不是 none 或 always。这时共享目录仍没有可用缓存。只写明扩展属性，不算写明缓存。这里只对照，不改文件系统。</p>{{else}}<p class="hint">缓存模式已写成 none 或 always，没有填写 cache，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
