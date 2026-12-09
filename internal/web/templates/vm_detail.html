@@ -222,7 +222,7 @@
 {{template "missingdiskreservation" .}}
 {{template "diskbackingchain" .}}
 {{template "missingdisksourceindex" .}}
-{{template "missingdiskprotocol" .}}\n{{template "missingdiskauth" .}}\n{{template "missingdiskhost" .}}
+{{template "missingdiskprotocol" .}}\n{{template "missingdiskauth" .}}\n{{template "missingdiskauthtype" .}}\n{{template "missingdiskhost" .}}
 {{template "missingdisklease" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
@@ -1555,6 +1555,9 @@
 {{end}}
 {{define "missingdiskhost"}}  <h3>没有写明磁盘主机 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的数据盘但没有填写 host name 时，网络磁盘仍没有主机。网络磁盘协议不能代替主机。这和「没有写明网络磁盘协议」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskHosts}}<ul class="plain-list">{{range .Data.MissingDiskHosts}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘没有填写 host name。没写或空白时，网络磁盘仍没有主机。只写明协议，不算写明这块磁盘的主机。其它来源和光驱不在这里列出。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘主机已填写，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskauthtype"}}  <h3>没有写明磁盘认证类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的数据盘但没有填写 auth type 时，网络磁盘仍没有认证方式。认证用户不能代替认证类型。这和「没有写明磁盘认证」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskAuthTypes}}<ul class="plain-list">{{range .Data.MissingDiskAuthTypes}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘没有填写 auth type。没写或空白时，网络磁盘仍没有认证方式。只写明认证用户，不算写明这块磁盘的认证类型。其它来源和光驱不在这里列出。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘认证类型已填写，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskauth"}}  <h3>没有写明磁盘认证 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的数据盘但没有填写 auth username 时，网络磁盘仍没有认证用户。网络磁盘协议不能代替认证用户。这和「没有写明网络磁盘协议」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskAuth}}<ul class="plain-list">{{range .Data.MissingDiskAuth}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘没有填写 auth username。没写或空白时，网络磁盘仍没有认证用户。只写明协议，不算写明这块磁盘的认证用户。其它来源和光驱不在这里列出。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘认证已填写，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
