@@ -785,6 +785,7 @@
 {{template "missingserialsourcemode" .}}
 {{template "missingserialtargetport" .}}
 {{template "missingparalleltype" .}}
+{{template "missingparallelsourcemode" .}}
 {{template "missingparalleltarget" .}}
 {{template "missingconsoletargettype" .}}
 {{template "missingconsoletargetport" .}}
@@ -1062,6 +1063,9 @@
 {{end}}
 {{define "missingparalleltarget"}}  <h3>没有写明并口目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 parallel 但 target port 为空或不是数字时，并口仍没有可用端口号。省略端口时按 0 处理，不算没写。并口类型不能代替端口号。这和「没有写明并口类型」不是同一项。这里只标出，不改并口。">?</button></h3>
   {{if .Data.MissingParallelTarget}}<p class="hint">这台虚拟机已有并口，但 target port 为空或不是非负整数。空白、负数或其它值时，并口仍没有可用端口号。省略端口时按 0 处理，不算没写。只写明并口类型，不算写明这块并口的端口号。这里只对照，不改并口。</p>{{else}}<p class="hint">并口目标已写明或已省略，没有并口，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingparallelsourcemode"}}  <h3>没有写明并口来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 parallel 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，并口仍没有可用来源模式。没有 source 元素不标。并口类型不能代替来源模式。这和「没有写明并口类型」不是同一项。这里只标出，不改并口。">?</button></h3>
+  {{if .Data.MissingParallelSourceMode}}<p class="hint">这台虚拟机已有并口并填写了 source，但 mode 为空或不是 bind、connect 或 server。这时并口仍没有可用来源模式。只写明并口类型，不算写明来源模式。这里只对照，不改并口。</p>{{else}}<p class="hint">来源模式已写明，没有填写 source，没有并口，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingparalleltype"}}  <h3>没有写明并口类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 parallel 但没有填写 type 时，并口仍没有连接类型。串口目标类型不能代替它。这和「没有写明串口目标类型」不是同一项。这里只标出，不改并口。">?</button></h3>
   {{if .Data.MissingParallelType}}<p class="hint">这台虚拟机已有并口，但没有把 type 写成 pty、file、tcp、unix、dev 或其它允许的连接类型。没写或其它值时，并口仍没有连接类型。这里只对照，不改并口。</p>{{else}}<p class="hint">并口类型已写明，没有并口，或这台虚拟机的定义读不到。</p>{{end}}
