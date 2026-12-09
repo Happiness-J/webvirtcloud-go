@@ -255,6 +255,7 @@
 {{template "missingusbcontrollermodel" .}}
 {{template "missingcontrollertype" .}}
 {{template "missingcontrollerindex" .}}
+{{template "missingcontrolleraddress" .}}
 {{template "missinghostdevtype" .}}
 {{template "missinghostdevdriver" .}}
 {{template "missinghostdevmanaged" .}}
@@ -1668,6 +1669,9 @@
 {{end}}
 {{define "missingusbcontrollermodel"}}  <h3>没有写明 USB 控制器型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 usb 的控制器但没有填写 model 时，USB 控制器仍按默认型号呈现。控制器类型和 SCSI 型号都不能代替它。这和「没有写明控制器类型」「没有写明 SCSI 控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingUSBControllerModel}}<p class="hint">这台虚拟机已有 USB 控制器，但没有把 model 写成 qemu-xhci、nec-xhci、ich9-ehci1 或其它允许的型号。没写、空白或其它值时，USB 控制器仍按默认型号呈现。只写明控制器类型，或只写明 SCSI 型号，都不算写明这块 USB 控制器的型号。这里只对照，不改控制器。</p>{{else}}<p class="hint">USB 控制器型号已写明，没有 USB 控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrolleraddress"}}  <h3>没有写明控制器地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 但没有填写 address type 时，控制器仍没有可识别的地址。控制器类型和索引都不能代替地址。这和「没有写明控制器类型」不是同一项。这里只标出，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerAddresses}}<ul class="plain-list">{{range .Data.MissingControllerAddresses}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器没有填写 address type。没写或空白时，控制器仍没有可识别的地址。只写明类型或索引，都不算写明这块控制器的地址。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器地址已填写，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrollerindex"}}  <h3>没有写明控制器索引 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 但 index 为空或不是数字时，控制器仍没有可用序号。省略 index 时按 0 处理，不算没写。控制器类型不能代替序号。这和「没有写明控制器类型」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerIndex}}<p class="hint">这台虚拟机已有控制器，但 index 为空或不是非负整数。空白、负数或其它值时，控制器仍没有可用序号。省略 index 时按 0 处理，不算没写。只写明控制器类型，不算写明这块控制器的序号。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器索引已写明或已省略，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
