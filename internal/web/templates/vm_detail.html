@@ -286,6 +286,7 @@
 {{template "missinggraphicspassword" .}}
 {{template "missinggraphicskeymap" .}}
 {{template "missinggraphicswebsocket" .}}
+{{template "missinggraphicstlsport" .}}
 {{template "missinggraphicsaddress" .}}
 {{template "missingnictype" .}}
 {{template "missingnictarget" .}}\n{{template "missingnicdriver" .}}\n{{template "missingnicbackend" .}}\n{{template "missingnicvirtualport" .}}
@@ -1761,6 +1762,9 @@
 {{end}}
 {{define "missinggraphicsaddress"}}  <h3>没有写明图形控制台地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 address type 时，控制台仍没有可识别的地址。图形控制台类型、监听类型和端口都不能代替地址。这和「没有写明图形控制台端口」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsAddresses}}<ul class="plain-list">{{range .Data.MissingGraphicsAddresses}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些图形控制台没有填写 address type。没写或空白时，控制台仍没有可识别的地址。只写明类型、监听类型或端口，都不算写明这块控制台的地址。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台地址已填写，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicstlsport"}}  <h3>没有写明图形控制台安全通道 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 tlsPort，但值为空或不是非负整数时，控制台仍没有安全通道端口。没有 tlsPort 属性不在这里列出。图形控制台监听类型不能代替它。这和「没有写明图形控制台监听类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsTLSPort}}<p class="hint">这台虚拟机已有图形控制台，但 tlsPort 为空或不是非负整数。没写、空白或其它值时，控制台仍没有安全通道端口。没有 tlsPort 属性不在这里列出。只写明监听类型，不算写明安全通道。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台安全通道已写明，没有填写 tlsPort，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicswebsocket"}}  <h3>没有写明图形控制台网页套接字 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 websocket，但值为空或不是 -1 或非负整数时，控制台仍没有网页套接字端口。没有 websocket 属性不在这里列出。图形控制台端口不能代替它。这和「没有写明图形控制台端口」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsWebsocket}}<p class="hint">这台虚拟机已有图形控制台，但 websocket 为空或不是 -1 或非负整数。没写、空白或其它值时，控制台仍没有网页套接字端口。没有 websocket 属性不在这里列出。只写明图形控制台端口，不算写明网页套接字。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台网页套接字已写明，没有填写 websocket，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
