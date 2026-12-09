@@ -320,6 +320,7 @@
 {{template "missingfilesystemsource" .}}
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicscompression" .}}
+{{template "missinggraphicspowercontrol" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
 {{template "missinggraphicsautoport" .}}
@@ -1963,6 +1964,9 @@
 {{end}}
 {{define "missinggraphicsport"}}  <h3>没有写明图形控制台端口 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但 port 为空或不是数字时，控制台仍没有固定端口。省略 port 时启动后再分配，不算没写。图形控制台类型和监听类型都不能代替端口。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsPort}}<p class="hint">这台虚拟机已有图形控制台，但 port 为空或不是非负整数。空白、负数或其它值时，控制台仍没有固定端口。省略 port 时启动后再分配，不算没写。只写明类型或监听类型，都不算写明这块控制台的端口。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台端口已写明或已省略，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicspowercontrol"}}  <h3>没有写明图形控制台电源控制 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 powerControl，但值为空或不是 yes 或 no 时，控制台仍没有可用电源控制开关。没有 powerControl 属性不标。图形控制台压缩不能代替电源控制。这和「没有写明图形控制台压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsPowerControl}}<p class="hint">这台虚拟机已有图形控制台并填写了 powerControl，但值为空或不是 yes 或 no。这时控制台仍没有可用电源控制开关。只写明压缩方式，不算写明电源控制。这里只对照，不改控制台。</p>{{else}}<p class="hint">电源控制已写成 yes 或 no，没有填写 powerControl，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicscompression"}}  <h3>没有写明图形控制台压缩 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 compression，但值为空或不是 auto、never、always 或 off 时，控制台仍没有可用压缩方式。没有 compression 属性不标。图形控制台类型不能代替压缩方式。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsCompression}}<p class="hint">这台虚拟机已有图形控制台并填写了 compression，但值为空或不是 auto、never、always 或 off。这时控制台仍没有可用压缩方式。只写明控制台类型，不算写明压缩。这里只对照，不改控制台。</p>{{else}}<p class="hint">压缩方式已写明，没有填写 compression，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
