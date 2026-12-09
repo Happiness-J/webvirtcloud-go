@@ -299,6 +299,7 @@
 {{template "missingnictype" .}}
 {{template "missingnictarget" .}}\n{{template "missingnicdriver" .}}\n{{template "missingnicbackend" .}}\n{{template "missingnicvirtualport" .}}
 {{template "missingnicmodel" .}}
+{{template "missingnicmtu" .}}
 {{template "missingnicalias" .}}
 {{template "missingnicfilter" .}}
 {{template "missingnicscript" .}}
@@ -1870,6 +1871,9 @@
   {{if .Data.MissingNICScript}}<ul class="plain-list">{{range .Data.MissingNICScript}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些以太网网卡没有填写 script path。没写或空白时，以太网网卡仍没有接入脚本。只写明连接类型，不算写明这块网卡的脚本。其它连接类型不参与。这里只对照，不改网卡。</p>{{else}}<p class="hint">以太网网卡的脚本已填写，没有以太网网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingnicmtu"}}  <h3>没有写明网卡 MTU <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 且填写了 mtu，但 size 为空或不是正整数时，网卡仍没有可用 MTU。没有 mtu 元素不标。网卡型号不能代替 MTU。这和「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
+  {{if .Data.MissingNICMTU}}<ul class="plain-list">{{range .Data.MissingNICMTU}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡填写了 mtu，但 size 为空或不是正整数。这时网卡仍没有可用 MTU。只写明网卡型号，不算写明这块网卡的 MTU。这里只对照，不改网卡。</p>{{else}}<p class="hint">MTU 已写明，没有填写 mtu，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingnicmodel"}}  <h3>没有写明网卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 model type 时，网卡仍按默认型号呈现。连接类型和带宽上限都不能代替型号。这和「没有写明网卡连接类型」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICModel}}<ul class="plain-list">{{range .Data.MissingNICModel}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 model type 写成 virtio、e1000e、rtl8139 或其它允许的型号。没写、空白或其它值时，网卡仍按默认型号呈现。只写明连接类型，不算写明这块网卡的型号。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡型号已写明，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
