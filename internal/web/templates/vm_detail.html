@@ -804,6 +804,7 @@
 {{template "missingvsockcid" .}}
 {{template "missingvsockaddress" .}}
 {{template "missingredirdevtype" .}}
+{{template "missingredirdevstartup" .}}
 {{template "missingredirdevbus" .}}
 {{template "missingredirdevaddress" .}}
 {{template "missingshmemname" .}}
@@ -1033,6 +1034,9 @@
 {{end}}
 {{define "missingredirdevbus"}}  <h3>没有写明 USB 重定向总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但 bus 不是 usb 时，重定向仍没有写明 USB 总线。省略 bus 时按 usb 处理，不算没写。重定向类型不能代替总线。这和「没有写明 USB 重定向类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevBus}}<p class="hint">这台虚拟机已有 USB 重定向设备，但 bus 为空或不是 usb。空白或其它值时，重定向仍没有写明 USB 总线。省略 bus 时按 usb 处理，不算没写。只写明重定向类型，不算写明这块设备的总线。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向总线已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirdevstartup"}}  <h3>没有写明重定向启动策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 startupPolicy，但值为空或不是 mandatory、requisite 或 optional 时，重定向设备仍没有可用启动策略。没有 startupPolicy 属性不标。重定向类型不能代替启动策略。这和「没有写明 USB 重定向类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevStartup}}<p class="hint">这台虚拟机已有重定向设备并填写了 startupPolicy，但值为空或不是 mandatory、requisite 或 optional。这时重定向设备仍没有可用启动策略。只写明重定向类型，不算写明启动策略。这里只对照，不改设备。</p>{{else}}<p class="hint">启动策略已写明，没有填写 startupPolicy，没有重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevtype"}}  <h3>没有写明 USB 重定向类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 type 时，USB 重定向仍没有连接类型。USB 控制器型号不能代替它。这和「USB 控制器仍是老式分控」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevType}}<p class="hint">这台虚拟机已有 USB 重定向设备，但没有把 type 写成 spicevmc、tcp、unix 或其它允许的连接类型。没写或其它值时，重定向仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向类型已写明，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
