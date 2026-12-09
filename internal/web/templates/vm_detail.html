@@ -309,6 +309,7 @@
 {{template "missingfilesystemdevsource" .}}
 {{template "missingfilesystemsocketsource" .}}
 {{template "missingfilesystemusageunit" .}}
+{{template "missingfilesystembinarypath" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1998,6 +1999,9 @@
 {{end}}
 {{define "missingfilesystemdevsource"}}  <h3>没有写明文件系统块设备来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 source dev，但值为空或不是以 / 开头的绝对路径时，块设备型共享目录仍没有可用来源设备。没有 dev 属性不标。source file、dir 或 name 不能代替块设备来源。这和「没有写明文件系统来源」「没有写明文件系统文件来源」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemDevSource}}<p class="hint">这台虚拟机已有文件系统并填写了 source dev，但值为空或不是以 / 开头的绝对路径。这时块设备型共享目录仍没有可用来源设备。只写明目录、卷名或文件，不算写明块设备来源。这里只对照，不改文件系统。</p>{{else}}<p class="hint">块设备来源已写成以 / 开头的绝对路径，没有填写 dev，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystembinarypath"}}  <h3>没有写明文件系统二进制路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary path，但值为空或不是以 / 开头的绝对路径时，共享目录仍没有可用辅助程序。没有 path 属性不标。文件系统沙箱不能代替二进制路径。这和「没有写明文件系统沙箱」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemBinaryPath}}<p class="hint">这台虚拟机已有文件系统并填写了 binary path，但值为空或不是以 / 开头的绝对路径。这时共享目录仍没有可用辅助程序。只写明沙箱，不算写明二进制路径。这里只对照，不改文件系统。</p>{{else}}<p class="hint">二进制路径已写成以 / 开头的绝对路径，没有填写 path，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemusageunit"}}  <h3>没有写明文件系统内存用量单位 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 source usage，但 unit 为空或不是 b、bytes、k、kb、kib、m、mb、mib、g、gb、gib、t、tb、tib、p、pb、pib、e、eb 或 eib 时，内存型共享目录仍没有可用用量单位。没有 usage 属性不标。文件系统来源不能代替用量单位。这和「没有写明文件系统来源」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemUsageUnit}}<p class="hint">这台虚拟机已有文件系统并填写了 source usage，但 unit 为空或不是已知容量单位。这时内存型共享目录仍没有可用用量单位。只写明来源，不算写明用量单位。这里只对照，不改文件系统。</p>{{else}}<p class="hint">内存用量单位已写成已知容量单位，没有填写 usage，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
