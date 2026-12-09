@@ -279,6 +279,7 @@
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
+{{template "missingfilesystemreadonly" .}}
 {{template "missingfilesystemsource" .}}
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicscompression" .}}
@@ -1886,6 +1887,9 @@
 {{end}}
 {{define "missingfilesystemtarget"}}  <h3>没有写明文件系统目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 target dir 时，共享目录仍没有客户机侧目标。文件系统类型不能代替它。这和「没有写明文件系统类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemTarget}}<p class="hint">这台虚拟机已有文件系统，但没有填写 target dir。共享目录仍没有客户机侧目标。只写明文件系统类型，不算写明这块共享目录的目标。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统目标已填写，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemreadonly"}}  <h3>没有写明文件系统只读 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 readonly，但值不是 yes 或 no 时，共享目录仍没有写明是否只读。没有 readonly 属性不标。文件系统访问方式不能代替只读。这和「没有写明文件系统访问方式」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemReadonly}}<p class="hint">这台虚拟机已有文件系统并填写了 readonly，但值不是 yes 或 no。空白或其它值时，共享目录仍没有写明是否只读。只写明访问方式，不算写明只读。这里只对照，不改文件系统。</p>{{else}}<p class="hint">只读已写成 yes 或 no，没有填写 readonly，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemaccess"}}  <h3>没有写明文件系统访问方式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 accessmode 时，共享目录仍按默认方式访问。文件系统类型和目标都不能代替它。这和「没有写明文件系统类型」「没有写明文件系统目标」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemAccess}}<p class="hint">这台虚拟机已有文件系统，但没有把 accessmode 写成 passthrough、mapped 或 squash。没写、空白或其它值时，共享目录仍按默认方式访问。只写明类型或目标，都不算写明访问方式。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统访问方式已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
