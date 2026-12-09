@@ -460,6 +460,7 @@
 {{template "blankvideoprimary" .}}
 {{template "missingvideoprimary" .}}
 {{template "blankvideoaccel3d" .}}
+{{template "missingvideoaccel3d" .}}
 {{template "blankvideoedid" .}}
 {{template "blankvideoaccel2d" .}}
 {{template "blankvideorendernode" .}}
@@ -931,6 +932,9 @@
 
 {{define "blankvideoedid"}}  <h3>显卡没有打开显示器标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 edid 写成 on 时，客户机仍可能读不到显示器标识。这和「显卡没有写明显示头」「显卡没有写明主显卡」不是同一项。这里只标出已有显卡但没有把 edid 写成 on 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoEDID}}<p class="hint">这台虚拟机已有显卡，但没有把 edid 写成 on。没写、空白或其它值时，客户机仍可能读不到显示器标识。型号、显示头和主显卡已经对照过，也不会自动打开显示器标识。建议在这块显卡上写明 edid=&quot;on&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">显示器标识已写成 on，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvideoaccel3d"}}  <h3>没有写明显卡三维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 且填写了 model accel3d，但值不是 yes 或 no 时，显卡仍没有写明是否打开三维加速。没有 accel3d 属性不标。显卡型号不能代替三维加速。这和「显卡没有打开三维加速」「没有写明显卡型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
+  {{if .Data.MissingVideoAccel3D}}<p class="hint">这台虚拟机已有显卡并填写了 model accel3d，但值不是 yes 或 no。空白或其它值时，显卡仍没有写明是否打开三维加速。只写明显卡型号，不算写明三维加速。这里只对照，不改显卡。</p>{{else}}<p class="hint">三维加速已写成 yes 或 no，没有填写 accel3d，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankvideoaccel3d"}}  <h3>显卡没有打开三维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 accel3d 写成 yes 时，画面仍走软件绘制。这和「显卡没有写明显存」「显卡没有写明主显卡」不是同一项。这里只标出已有显卡但没有把 accel3d 写成 yes 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoAccel3D}}<p class="hint">这台虚拟机已有显卡，但没有把 accel3d 写成 yes。没写、空白或其它值时，画面仍走软件绘制。型号、显存、显示头、文本模式和主显卡已经对照过，也不会自动打开三维加速。建议在这块显卡上写明 accel3d=&quot;yes&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">三维加速已写成 yes，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
