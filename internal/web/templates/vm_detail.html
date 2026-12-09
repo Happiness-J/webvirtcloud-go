@@ -780,6 +780,7 @@
 {{template "openoffloadnics" .}}
 {{template "blanklinknics" .}}
 {{template "linkdownnics" .}}
+{{template "missingniclinkstate" .}}
 {{template "userbackendnics" .}}
 {{template "openeventidxnics" .}}
 {{template "defaulthostnotifynics" .}}
@@ -1327,6 +1328,9 @@
 {{end}}
 {{define "openoffloadnics"}}  <h3>没有关闭卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="卸载平时要展开单台网卡才看得到。virtio 网卡的 host 或 guest 没有写成 off 时，校验和与分段仍由宿主机或客户机代做。这里只列出，不改卸载。">?</button></h3>
   {{if .Data.OpenOffloadNICs}}<ul class="plain-list">{{range .Data.OpenOffloadNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}} <span class="muted">{{.Label}}</span></li>{{end}}</ul><p class="hint">这些 virtio 网卡没有关闭 host 或 guest 卸载。留空时按仍开启处理。这里只标出，不改卸载。</p>{{else}}<p class="hint">virtio 网卡都已关闭 host 和 guest 卸载，或这台虚拟机没有 virtio 网卡。</p>{{end}}
+{{end}}
+{{define "missingniclinkstate"}}  <h3>没有写明网卡链路 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 且填写了 link，但 state 为空或不是 up 或 down 时，网卡仍没有链路状态。没有 link 元素不在这里列出。这和「没有写明网卡链路状态」不是同一项。这里只标出，不改网卡。">?</button></h3>
+  {{if .Data.MissingNICLinkState}}<ul class="plain-list">{{range .Data.MissingNICLinkState}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡填写了 link，但 state 为空或不是 up 或 down。没写、空白或其它值时，网卡仍没有链路状态。没有 link 元素不在这里列出。只写明链路关闭，不算写明这块网卡的链路状态。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡链路状态已写明，没有填写 link，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "linkdownnics"}}  <h3>没有写明网卡链路状态 <button type="button" class="help-tip" aria-label="说明" data-tip="已有网卡且 link state 写成 down 时，链路是关闭的。没写或写成 up 都不在这里列出。这和「网卡链路没有写明开启」不是同一项。这里只标出，不改链路。">?</button></h3>
   {{if .Data.LinkDownNICs}}<ul class="plain-list">{{range .Data.LinkDownNICs}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}{{if .Model}} <span class="muted">{{.Model}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡把 link state 写成了 down。链路是关闭的。没写、空白或写成 up 都不在这里列出。这里只对照，不改链路。</p>{{else}}<p class="hint">网卡链路没有写成 down，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
