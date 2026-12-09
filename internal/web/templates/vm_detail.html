@@ -275,6 +275,7 @@
 {{template "missinghostdevmode" .}}
 {{template "missinghostdevdriver" .}}
 {{template "missinghostdevmanaged" .}}
+{{template "missinghostdevstartup" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
@@ -1894,6 +1895,9 @@
 {{end}}
 {{define "missinghostdevdriver"}}  <h3>没有写明直通设备驱动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 但没有填写 driver name 时，直通设备仍按默认驱动接入。直通设备类型不能代替驱动。这和「没有写明直通设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevDriver}}<p class="hint">这台虚拟机已有直通设备，但没有把 driver name 写成 vfio 或 kvm。没写、空白或其它值时，直通设备仍按默认驱动接入。只写明直通设备类型，不算写明这块设备的驱动。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备驱动已写明，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevstartup"}}  <h3>没有写明直通设备启动策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 且填写了 startupPolicy，但值为空或不是 mandatory、requisite 或 optional 时，直通设备仍没有可用启动策略。没有 startupPolicy 属性不标。直通设备托管不能代替启动策略。这和「没有写明直通设备托管」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevStartup}}<p class="hint">这台虚拟机已有直通设备并填写了 startupPolicy，但值为空或不是 mandatory、requisite 或 optional。这时直通设备仍没有可用启动策略。只写明托管，不算写明启动策略。这里只对照，不改设备。</p>{{else}}<p class="hint">启动策略已写明，没有填写 startupPolicy，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghostdevmanaged"}}  <h3>没有写明直通设备托管 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 但 managed 不是 yes 或 no 时，直通设备仍没有写明是否由虚拟化层托管。直通设备类型和驱动都不能代替它。这和「没有写明直通设备类型」「没有写明直通设备驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevManaged}}<p class="hint">这台虚拟机已有直通设备，但没有把 managed 写成 yes 或 no。没写、空白或其它值时，直通设备仍没有写明是否由虚拟化层解绑并重新挂接。只写明类型或驱动，都不算写明托管。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备托管已写明，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
