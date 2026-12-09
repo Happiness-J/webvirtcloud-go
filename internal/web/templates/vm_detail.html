@@ -215,6 +215,7 @@
 {{template "missingdisksnapshotpolicy" .}}
 {{template "transientdisks" .}}
 {{template "missingdiskdrivername" .}}
+{{template "missingdiskiothread" .}}
 {{template "missingdiskrawio" .}}
 {{template "missingdisksgio" .}}
 {{template "missingdiskseclabel" .}}
@@ -1727,6 +1728,9 @@
   {{if .Data.MissingDiskSecLabel}}<ul class="plain-list">{{range .Data.MissingDiskSecLabel}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 seclabel 的 model、label 或 relabel。没写或空白时，磁盘仍没有访问安全标签。只写明来源，不算写明这块磁盘的安全标签。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘的安全标签已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingdiskiothread"}}  <h3>没有写明磁盘 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 disk 且填写了 driver iothread，但值为空或不是正整数时，磁盘仍没有可用 IO 线程。没有 iothread 属性不标。磁盘驱动名称不能代替 IO 线程。这和「没有写明磁盘驱动名称」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskIOThreads}}<ul class="plain-list">{{range .Data.MissingDiskIOThreads}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} · <code>{{.Source}}</code>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘填写了 driver iothread，但值为空或不是正整数。这时磁盘仍没有可用 IO 线程。只写明驱动名称，不算写明 IO 线程。这里只对照，不改磁盘。</p>{{else}}<p class="hint">IO 线程已写明，没有填写 iothread，没有磁盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingdiskdrivername"}}  <h3>没有写明磁盘驱动名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 driver name 时，磁盘仍按默认驱动访问。异步模式不能代替驱动名称。这和「磁盘没有写明异步模式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskDriverNames}}<ul class="plain-list">{{range .Data.MissingDiskDriverNames}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 driver name。没写或空白时，磁盘仍按默认驱动访问。异步模式已经对照过，也不会自动补上驱动名称。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘驱动名称已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
 {{end}}
