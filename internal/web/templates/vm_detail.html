@@ -463,6 +463,7 @@
 {{template "missingvideoaccel3d" .}}
 {{template "blankvideoedid" .}}
 {{template "blankvideoaccel2d" .}}
+{{template "missingvideoaccel2d" .}}
 {{template "blankvideorendernode" .}}
 {{template "blankvideoblob" .}}
 {{template "emulatedsound" .}}
@@ -925,6 +926,9 @@
 
 {{define "blankvideoblob"}}  <h3>显卡没有打开显示缓冲 <button type="button" class="help-tip" aria-label="说明" data-tip="virtio 显卡的 blob 不是 on 时，显示资源仍不能交给客户机驱动。这和三维加速、显示器识别、渲染节点不是同一项。这里只标出已有 virtio 显卡但没有把 blob 写成 on 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoBlob}}<p class="hint">已有 virtio 显卡没有把 blob 写成 on。显示资源仍不能交给客户机驱动。这里只对照，不改显卡，也不改三维加速或渲染节点。</p>{{else}}<p class="hint">virtio 显卡已打开显示缓冲，或这台虚拟机没有 virtio 显卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvideoaccel2d"}}  <h3>没有写明显卡二维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 且填写了 model accel2d，但值不是 yes 或 no 时，显卡仍没有写明是否打开二维加速。没有 accel2d 属性不标。显卡型号不能代替二维加速。这和「显卡没有打开二维加速」「没有写明显卡型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
+  {{if .Data.MissingVideoAccel2D}}<p class="hint">这台虚拟机已有显卡并填写了 model accel2d，但值不是 yes 或 no。空白或其它值时，显卡仍没有写明是否打开二维加速。只写明显卡型号，不算写明二维加速。这里只对照，不改显卡。</p>{{else}}<p class="hint">二维加速已写成 yes 或 no，没有填写 accel2d，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "blankvideoaccel2d"}}  <h3>显卡没有打开二维加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有显卡，但没有把 accel2d 写成 yes 时，平面绘制仍走软件路径。这和「显卡没有打开三维加速」「显卡没有写明显存」不是同一项。这里只标出已有显卡但没有把 accel2d 写成 yes 的虚拟机，不改显卡。">?</button></h3>
   {{if .Data.BlankVideoAccel2D}}<p class="hint">这台虚拟机已有显卡，但没有把 accel2d 写成 yes。没写、空白或其它值时，平面绘制仍走软件路径。型号、显存、三维加速和显示器标识已经对照过，也不会自动打开二维加速。建议在这块显卡上写明 accel2d=&quot;yes&quot;。这里只对照，不改显卡。</p>{{else}}<p class="hint">二维加速已写成 yes，或这台虚拟机没有显卡，或定义读不到。</p>{{end}}
