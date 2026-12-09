@@ -214,6 +214,7 @@
 {{template "missingdiskdrivername" .}}
 {{template "missingdiskrawio" .}}
 {{template "missingdisksgio" .}}
+{{template "missingdiskseclabel" .}}
 {{template "missingdiskformat" .}}
 {{template "missingdiskencryptionformat" .}}
 {{template "diskbackingchain" .}}
@@ -1555,6 +1556,9 @@
 {{end}}
 {{define "missingdisksgio"}}  <h3>磁盘没有写明 SCSI 通用 IO <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI 数据盘但 source sgio 不是 filtered、unfiltered 或 virtio-scsilun 时，SCSI 直通仍没有通用 IO 策略。控制器型号不能代替它。非 SCSI 和光驱不参与。这和「没有写明 SCSI 控制器型号」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskSGIO}}<ul class="plain-list">{{range .Data.MissingDiskSGIO}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 SCSI 数据盘没有把 sgio 写成 filtered、unfiltered 或 virtio-scsilun。没写、空白或其它值时，SCSI 直通仍没有通用 IO 策略。只写明 SCSI 控制器型号，不算写明这块磁盘的通用 IO。非 SCSI 和光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">SCSI 数据盘的通用 IO 已写明，没有 SCSI 数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskseclabel"}}  <h3>磁盘没有写明安全标签 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 seclabel 的 model、label 或 relabel 时，磁盘仍没有访问安全标签。磁盘来源不能代替安全标签。光驱不参与。这和「没有写明磁盘来源索引」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskSecLabel}}<ul class="plain-list">{{range .Data.MissingDiskSecLabel}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 seclabel 的 model、label 或 relabel。没写或空白时，磁盘仍没有访问安全标签。只写明来源，不算写明这块磁盘的安全标签。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘的安全标签已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingdiskdrivername"}}  <h3>没有写明磁盘驱动名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 driver name 时，磁盘仍按默认驱动访问。异步模式不能代替驱动名称。这和「磁盘没有写明异步模式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
