@@ -466,6 +466,7 @@
 {{template "missingsoundmodel" .}}
 {{template "missingsoundaddress" .}}
 {{template "soundcodec" .}}
+{{template "missingsoundcodectype" .}}
 {{template "soundstreams" .}}
 {{template "soundaudio" .}}
 {{template "missingaudiotype" .}}
@@ -872,6 +873,9 @@
 {{end}}
 {{define "soundmultichannel"}}  <h3>声卡没有打开多通道 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有把 multichannel 写成 yes 时，输出仍可能只有单声道。这和「声卡仍是模拟型号」不是同一项。这里只标出已有声卡但没有把 multichannel 写成 yes 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundMultichannelOff}}<p class="hint">这台虚拟机已有声卡，但没有把 multichannel 写成 yes。没写、空白、no 或其它值时，输出仍可能只有单声道。模拟型号已经对照过，也不会自动打开这项。建议在声卡上写明 multichannel=&quot;yes&quot;。这里只对照，不改声卡。</p>{{else}}<p class="hint">多通道已写成 yes，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundcodectype"}}  <h3>没有写明声卡编解码器类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 codec，但 type 为空或不是 duplex、micro 或 output 时，声卡仍没有可用编解码器。没有 codec 元素不标。声卡型号不能代替编解码器类型。这和「没有写明声卡型号」「声卡没有写明编解码器」不是同一项。这里只标出，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundCodecType}}<p class="hint">这台虚拟机已有声卡并填写了 codec，但 type 为空或不是 duplex、micro 或 output。这时声卡仍没有可用编解码器。只写明声卡型号，不算写明编解码器类型。这里只对照，不改声卡。</p>{{else}}<p class="hint">编解码器类型已是 duplex、micro 或 output，没有填写 codec，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundcodec"}}  <h3>声卡没有写明编解码器 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 codec 的 type 时，客户机仍用默认音频编解码。这和「声卡仍是模拟型号」「声卡没有打开多通道」不是同一项。这里只标出已有声卡但没有填写 codec type 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundCodecBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 codec 的 type。没写或空白时，客户机仍用默认音频编解码。模拟型号和多通道已经对照过，也不会自动填写这项。建议在声卡上写明 codec type。这里只对照，不改声卡。</p>{{else}}<p class="hint">编解码器类型已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
