@@ -277,6 +277,7 @@
 {{template "missinggraphicsaddress" .}}
 {{template "missingnictype" .}}
 {{template "missingnicmodel" .}}
+{{template "missingnicalias" .}}
 {{template "missingnicaddress" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
@@ -1667,6 +1668,10 @@
 {{define "missingnicaddress"}}  <h3>没有写明网卡地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 mac address 时，网卡仍没有可识别的地址。连接类型和型号都不能代替地址。这和「没有写明网卡连接类型」「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICAddress}}<ul class="plain-list">{{range .Data.MissingNICAddress}}<li>{{.Label}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 mac address。没写或空白时，网卡仍没有可识别的地址。只写明连接类型或型号，都不算写明这块网卡的地址。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡地址已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+{{define "missingnicalias"}}  <h3>没有写明网卡别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 alias name 时，网卡仍没有可识别的别名。型号和地址都不能代替别名。这和「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
+  {{if .Data.MissingNICAlias}}<ul class="plain-list">{{range .Data.MissingNICAlias}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 alias name。没写或空白时，网卡仍没有可识别的别名。只写明型号或地址，都不算写明这块网卡的别名。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡别名已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 {{define "missingnicmodel"}}  <h3>没有写明网卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 model type 时，网卡仍按默认型号呈现。连接类型和带宽上限都不能代替型号。这和「没有写明网卡连接类型」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICModel}}<ul class="plain-list">{{range .Data.MissingNICModel}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 model type 写成 virtio、e1000e、rtl8139 或其它允许的型号。没写、空白或其它值时，网卡仍按默认型号呈现。只写明连接类型，不算写明这块网卡的型号。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡型号已写明，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
