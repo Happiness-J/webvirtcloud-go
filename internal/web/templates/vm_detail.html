@@ -284,6 +284,7 @@
 {{template "missinggraphicsport" .}}
 {{template "missinggraphicsautoport" .}}
 {{template "missinggraphicspassword" .}}
+{{template "missinggraphicskeymap" .}}
 {{template "missinggraphicsaddress" .}}
 {{template "missingnictype" .}}
 {{template "missingnictarget" .}}\n{{template "missingnicdriver" .}}\n{{template "missingnicbackend" .}}\n{{template "missingnicvirtualport" .}}
@@ -1759,6 +1760,9 @@
 {{end}}
 {{define "missinggraphicsaddress"}}  <h3>没有写明图形控制台地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 address type 时，控制台仍没有可识别的地址。图形控制台类型、监听类型和端口都不能代替地址。这和「没有写明图形控制台端口」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsAddresses}}<ul class="plain-list">{{range .Data.MissingGraphicsAddresses}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些图形控制台没有填写 address type。没写或空白时，控制台仍没有可识别的地址。只写明类型、监听类型或端口，都不算写明这块控制台的地址。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台地址已填写，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicskeymap"}}  <h3>没有写明图形控制台键位 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 keymap 时，控制台仍没有键盘映射。图形控制台类型不能代替键位。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsKeymap}}<p class="hint">这台虚拟机已有图形控制台，但没有填写 keymap。没写或空白时，控制台仍没有键盘映射。只写明图形控制台类型，不算写明键位。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台键位已填写，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicspassword"}}  <h3>没有写明图形控制台密码 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 passwd 时，控制台仍没有访问口令。这里只说明有没有填写，不显示口令内容。图形控制台类型不能代替口令。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsPassword}}<p class="hint">这台虚拟机已有图形控制台，但没有填写 passwd。没写或空白时，控制台仍没有访问口令。这里只说明有没有填写，不显示口令内容。只写明图形控制台类型，不算写明口令。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台口令已填写，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
