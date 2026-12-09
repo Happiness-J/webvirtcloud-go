@@ -436,6 +436,7 @@
 {{template "missingsmartcardmode" .}}
 {{template "missingsmartcardaddress" .}}
 {{template "missingrngrate" .}}
+{{template "missingrngratebytes" .}}
 {{template "missingtpmmodel" .}}
 {{template "missingtpmbackend" .}}
 {{template "missingtpmversion" .}}
@@ -1152,6 +1153,9 @@
 {{end}}
 {{define "missingtpmversion"}}  <h3>没有写明可信平台模块版本 <button type="button" class="help-tip" aria-label="说明" data-tip="已有可信平台模块但 backend version 不是 1.2 或 2.0 时，模块仍没有版本。模块型号和后端都不能代替它。这和「没有写明可信平台模块型号」「没有写明可信平台模块后端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMVersion}}<p class="hint">这台虚拟机已有可信平台模块，但没有把 backend version 写成 1.2 或 2.0。没写、空白或其它值时，模块仍没有版本。只写明型号或后端，都不算写明这块模块的版本。这里只对照，不改设备。</p>{{else}}<p class="hint">可信平台模块版本已写明，没有可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingrngratebytes"}}  <h3>没有写明随机数速率字节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 rng 且填写了 rate，但 bytes 为空或不是正整数时，随机数设备仍没有可用速率字节。没有 rate 元素不标。速率本身不能代替字节数。这和「没有写明随机数速率」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRNGRateBytes}}<p class="hint">这台虚拟机已有随机数设备并填写了 rate，但 bytes 为空或不是正整数。这时随机数设备仍没有可用速率字节。只写明速率，不算写明字节数。这里只对照，不改设备。</p>{{else}}<p class="hint">速率字节已写明，没有填写 rate，没有随机数设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingrngrate"}}  <h3>没有写明随机数速率 <button type="button" class="help-tip" aria-label="说明" data-tip="已有随机数设备但没有同时填写 rate 的 period 与 bytes 时，熵源仍按默认速率提供。只填其中一项不算写明。随机数后端不能代替它。这和「随机数设备没有写明后端」「没有随机数设备」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRNGRate}}<p class="hint">这台虚拟机已有随机数设备，但没有同时填写 rate period 与 bytes。熵源仍按默认速率提供。只填写其中一项，或只写明后端，都不算写明随机数速率。这里只对照，不改设备。</p>{{else}}<p class="hint">已同时写明随机数速率，没有随机数设备，或这台虚拟机的定义读不到。</p>{{end}}
