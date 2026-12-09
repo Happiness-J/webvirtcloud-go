@@ -280,6 +280,7 @@
 {{template "missingcontrollernode" .}}
 {{template "missingcontrollermemreserve" .}}
 {{template "missingcontrollertargetindex" .}}
+{{template "missingcontrollerspeed" .}}
 {{template "missingcontrollerdriver" .}}\n{{template "missingcontrolleralias" .}}
 {{template "missinghostdevtype" .}}\n{{template "missinghostdevalias" .}}
 {{template "missinghostdevmode" .}}
@@ -2017,6 +2018,9 @@
 {{end}}
 {{define "missingcontrollernode"}}  <h3>没有写明控制器节点 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 pci 的控制器且填写了 target node，但值为空或不是非负整数时，PCI 控制器仍没有可用节点。没有 node 元素不标。控制器索引不能代替节点。这和「没有写明控制器索引」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerNode}}<ul class="plain-list">{{range .Data.MissingControllerNode}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PCI 控制器填写了 node，但值为空或不是非负整数。这时控制器仍没有可用节点。只写明控制器索引，不算写明这块控制器的节点。这里只对照，不改控制器。</p>{{else}}<p class="hint">节点已写明，没有填写 node，没有 PCI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrollerspeed"}}  <h3>没有写明控制器链路速率 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 pci 的控制器且填写了 target speed，但值为空或不是 2.5、5、8、16、32 或 64 时，PCI 控制器仍没有可用链路速率。没有 speed 属性不标。控制器热插拔不能代替链路速率。这和「没有写明控制器热插拔」不是同一项。这里只标出，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerSpeed}}<ul class="plain-list">{{range .Data.MissingControllerSpeed}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PCI 控制器填写了 target speed，但值为空或不是 2.5、5、8、16、32 或 64。这时控制器仍没有可用链路速率。只写明控制器热插拔，不算写明这块控制器的链路速率。这里只对照，不改控制器。</p>{{else}}<p class="hint">链路速率已写明，没有填写 speed，没有 PCI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrollertargetindex"}}  <h3>没有写明控制器目标索引 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 pci 的控制器且填写了 target index，但值为空、不是整数或不在 0 到 255 时，PCI 控制器仍没有可用目标索引。没有 target index 属性不标。控制器索引不能代替目标索引。这和「没有写明控制器索引」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerTargetIndex}}<ul class="plain-list">{{range .Data.MissingControllerTargetIndex}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PCI 控制器填写了 target index，但值为空、不是整数或不在 0 到 255。这时控制器仍没有可用目标索引。只写明控制器索引，不算写明这块控制器的目标索引。这里只对照，不改控制器。</p>{{else}}<p class="hint">目标索引已写明，没有填写 target index，没有 PCI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
