@@ -464,6 +464,7 @@
 {{template "blankvideovram" .}}
 {{template "missingvideovram" .}}
 {{template "missingvideomodel" .}}
+{{template "missingvideoresolution" .}}
 {{template "missingvideobus" .}}
 {{template "missingvideoaddress" .}}
 {{template "blankvideoheads" .}}
@@ -943,6 +944,9 @@
 {{end}}
 {{define "missingvideobus"}}  <h3>没有写明显卡总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 但没有填写 model bus 时，显卡仍按默认总线接入。显卡型号不能代替总线。这和「没有写明显卡型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
   {{if .Data.MissingVideoBus}}<p class="hint">这台虚拟机已有显卡，但没有把 model bus 写成 virtio、pci 或 usb。没写、空白或其它值时，显卡仍按默认总线接入。只写明显卡型号，不算写明这块显卡的总线。这里只对照，不改显卡。</p>{{else}}<p class="hint">显卡总线已写明，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvideoresolution"}}  <h3>没有写明显卡分辨率 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 且填写了 resolution，但 x 或 y 为空或不是正整数时，显卡仍没有可用分辨率。没有 resolution 元素不标。显卡型号不能代替分辨率。这和「没有写明显卡型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
+  {{if .Data.MissingVideoResolution}}<p class="hint">这台虚拟机已有显卡并填写了 resolution，但 x 或 y 为空或不是正整数。这时显卡仍没有可用分辨率。只写明显卡型号，不算写明分辨率。这里只对照，不改显卡。</p>{{else}}<p class="hint">分辨率的宽和高都已是正整数，没有填写 resolution，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvideomodel"}}  <h3>没有写明显卡型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 video 但没有填写 model type 时，显卡仍按默认型号呈现。显存和显示头不能代替型号。这和「显卡仍是模拟型号」不是同一项。这里只标出，不改显卡。">?</button></h3>
   {{if .Data.MissingVideoModel}}<p class="hint">这台虚拟机已有显卡，但没有把 model type 写成 virtio、qxl、vga、bochs、ramfb、cirrus、vmvga、xen、vbox、gop 或 none。没写或其它值时，显卡仍按默认型号呈现。这里只对照，不改显卡。</p>{{else}}<p class="hint">显卡型号已写明，没有显卡，或这台虚拟机的定义读不到。</p>{{end}}
