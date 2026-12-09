@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks guests whose filesystem driver queue is blank or not a positive integer. The notice is read-only and is separate from the filesystem driver type.
 - VM detail device area marks guests whose video resolution x or y is blank or not a positive integer. The notice is read-only and is separate from the video model.
 - VM detail device area marks guests whose intel IOMMU does not set xtsup to on. The notice is read-only and is separate from whether an address width is stated and whether the device IOTLB is on.
 - VM detail device area marks guests whose intel IOMMU does not set passthrough to on. The notice is read-only and is separate from whether an IOMMU exists and whether address translation is on.
