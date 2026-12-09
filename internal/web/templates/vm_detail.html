@@ -791,6 +791,7 @@
 {{template "missingchanneltargettype" .}}
 {{template "missingchanneltargetport" .}}
 {{template "missingchannelsource" .}}
+{{template "missingchannelsourcemode" .}}
 {{template "missingvsockcid" .}}
 {{template "missingvsockaddress" .}}
 {{template "missingredirdevtype" .}}
@@ -1038,6 +1039,9 @@
 {{end}}
 {{define "missingchannelname"}}  <h3>没有写明 virtio 通道名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 virtio 通道但没有填写 target name 时，通道仍没有可识别的名称。有没有通道不能代替名称。这和「没有 virtio 串口通道」不是同一项。这里只标出，不改通道。">?</button></h3>
   {{if .Data.MissingChannelNames}}<p class="hint">这台虚拟机已有 virtio 通道，但没有填写 target name。通道仍没有可识别的名称。只添加通道，不算写明 org.qemu.guest_agent.0 这类名称。这里只对照，不改通道。</p>{{else}}<p class="hint">virtio 通道名称已填写，没有 virtio 通道，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingchannelsourcemode"}}  <h3>没有写明通道来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 channel 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，通道仍没有可用来源模式。没有 source 元素不标。通道来源类型不能代替来源模式。这和「没有写明 virtio 通道来源」不是同一项。这里只标出，不改通道。">?</button></h3>
+  {{if .Data.MissingChannelSourceMode}}<p class="hint">这台虚拟机已有通道并填写了 source，但 mode 为空或不是 bind、connect 或 server。这时通道仍没有可用来源模式。只写明通道来源类型，不算写明来源模式。这里只对照，不改通道。</p>{{else}}<p class="hint">来源模式已写明，没有填写 source，没有通道，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingchannelsource"}}  <h3>没有写明 virtio 通道来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 channel 但没有填写 type 时，通道仍按默认来源连接。通道名称和目标类型都不能代替来源。这和「没有写明 virtio 通道名称」「没有写明 virtio 通道目标类型」不是同一项。这里只标出，不改通道。">?</button></h3>
   {{if .Data.MissingChannelSource}}<p class="hint">这台虚拟机已有通道，但没有把 type 写成 pty、unix、spicevmc、spiceport 或 qemu-vdagent。没写、空白或其它值时，通道仍按默认来源连接。只写明名称或目标类型，都不算写明这块通道的来源。这里只对照，不改通道。</p>{{else}}<p class="hint">通道来源已写明，没有通道，或这台虚拟机的定义读不到。</p>{{end}}
