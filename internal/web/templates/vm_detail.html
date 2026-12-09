@@ -307,6 +307,7 @@
 {{template "missingfilesystemdriverformat" .}}
 {{template "missingfilesystemfilesource" .}}
 {{template "missingfilesystemdevsource" .}}
+{{template "missingfilesystemsocketsource" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1996,6 +1997,9 @@
 {{end}}
 {{define "missingfilesystemdevsource"}}  <h3>没有写明文件系统块设备来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 source dev，但值为空或不是以 / 开头的绝对路径时，块设备型共享目录仍没有可用来源设备。没有 dev 属性不标。source file、dir 或 name 不能代替块设备来源。这和「没有写明文件系统来源」「没有写明文件系统文件来源」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemDevSource}}<p class="hint">这台虚拟机已有文件系统并填写了 source dev，但值为空或不是以 / 开头的绝对路径。这时块设备型共享目录仍没有可用来源设备。只写明目录、卷名或文件，不算写明块设备来源。这里只对照，不改文件系统。</p>{{else}}<p class="hint">块设备来源已写成以 / 开头的绝对路径，没有填写 dev，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemsocketsource"}}  <h3>没有写明文件系统套接字来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 source socket，但值为空或不是以 / 开头的绝对路径时，挂载型共享目录仍没有可用来源套接字。没有 socket 属性不标。source file、dir、name 或 dev 不能代替套接字来源。这和「没有写明文件系统来源」「没有写明文件系统文件来源」「没有写明文件系统块设备来源」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemSocketSource}}<p class="hint">这台虚拟机已有文件系统并填写了 source socket，但值为空或不是以 / 开头的绝对路径。这时挂载型共享目录仍没有可用来源套接字。只写明目录、卷名、文件或块设备，不算写明套接字来源。这里只对照，不改文件系统。</p>{{else}}<p class="hint">套接字来源已写成以 / 开头的绝对路径，没有填写 socket，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemdriverformat"}}  <h3>没有写明文件系统驱动格式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 driver format，但值为空或不是 raw、dir、bochs、cloop、cow、dmg、iso、qcow、qcow2、qed、vmdk、vpc、vdi、fat、vhd、ploop 或 luks 时，共享目录仍没有可用驱动格式。没有 format 属性不标。文件系统驱动队列不能代替驱动格式。这和「没有写明文件系统驱动队列」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemDriverFormat}}<p class="hint">这台虚拟机已有文件系统并填写了 driver format，但值为空或不是已知存储格式。这时共享目录仍没有可用驱动格式。只写明驱动队列，不算写明驱动格式。这里只对照，不改文件系统。</p>{{else}}<p class="hint">驱动格式已写成已知存储格式，没有填写 format，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
