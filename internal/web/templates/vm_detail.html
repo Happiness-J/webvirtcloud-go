@@ -482,6 +482,7 @@
 {{template "soundstreams" .}}
 {{template "missingsoundstreamcount" .}}
 {{template "soundaudio" .}}
+{{template "missingsoundaudio" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
 {{template "missingtablet" .}}
@@ -908,6 +909,9 @@
 {{end}}
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioType}}<p class="hint">这台虚拟机已有音频设备，但没有把 type 写成 none、dbus、alsa、coreaudio、jack、oss、pipewire、pulseaudio、sdl、spice 或 file。没写或其它值时，音频仍按默认类型输出。这里只对照，不改设备。</p>{{else}}<p class="hint">音频设备类型已写明，没有音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundaudio"}}  <h3>没有写明声卡音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 audio，但 id 为空时，声卡仍没有可用音频后端。没有 audio 元素不标。声卡型号不能代替音频后端。这和「声卡没有写明音频后端」「没有写明声卡型号」不是同一项。这里只标出，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundAudio}}<p class="hint">这台虚拟机已有声卡并填写了 audio，但 id 为空。这时声卡仍没有可用音频后端。只写明声卡型号，不算写明音频后端。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端标识已填写，没有填写 audio，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundaudio"}}  <h3>声卡没有写明音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 audio id 时，播放仍落到默认后端。这和「声卡没有写明音频流数量」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 audio id 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundAudioBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 audio id。没写或空白时，播放仍落到默认后端。音频流数量和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 audio id。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
