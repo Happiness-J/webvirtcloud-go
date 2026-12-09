@@ -130,6 +130,7 @@
   {{if .Data.DuplicateDisks}}<ul class="plain-list">{{range .Data.DuplicateDisks}}<li><code>{{.Name}}</code>：{{range $i, $target := .Targets}}{{if $i}}、{{end}}{{$target}}{{end}}</li>{{end}}</ul>{{else}}<p class="hint">没有同一路径被挂载两次。</p>{{end}}
 {{template "writethrough" .}}
 {{template "defaultcache" .}}
+{{template "missingdiskcache" .}}
 {{template "untuneddisks" .}}
 {{template "discardoff" .}}
 {{template "shareabledisks" .}}
@@ -823,6 +824,9 @@
 {{end}}
 {{define "untuneddisks"}}  <h3>没有限速 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有读写字节上限，也没有读写 IOPS 上限。一块盘的大量读写可能影响同一台主机上的其他虚拟机。这里只列出，不设置限速。">?</button></h3>
   {{if .Data.UntunedDisks}}<ul class="plain-list">{{range .Data.UntunedDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都有读写字节或 IOPS 上限，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskcache"}}  <h3>没有写明磁盘缓存 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 cache，但值为空或不是 none、writethrough、writeback、directsync、unsafe 时，磁盘仍没有缓存模式。省略 cache 时按默认缓存处理，不算没写。驱动名称不能代替缓存。这和「没有写明磁盘驱动名称」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskCaches}}<ul class="plain-list">{{range .Data.MissingDiskCaches}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 cache，但值为空或不是 none、writethrough、writeback、directsync、unsafe。省略 cache 时按默认缓存处理，不算没写。只写明驱动名称，不算写明这块磁盘的缓存。光驱不在这里列出。已有的「缓存仍是默认」会标出没有填写 cache 的数据盘，和这一项不是同一项。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘缓存已填写或已省略，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "defaultcache"}}  <h3>缓存仍是默认 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有填写缓存模式，读写策略跟推荐的 none 或 writeback 对不上。这里只列出，不改缓存。">?</button></h3>
   {{if .Data.DefaultCache}}<ul class="plain-list">{{range .Data.DefaultCache}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘的缓存模式留空。常用 none 或 writeback。这里只列出，不改缓存。</p>{{else}}<p class="hint">数据盘都已写明缓存模式，或这台虚拟机没有数据盘。</p>{{end}}
