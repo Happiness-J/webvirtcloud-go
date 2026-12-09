@@ -213,6 +213,7 @@
 {{template "missingdiskdrivername" .}}
 {{template "missingdiskformat" .}}
 {{template "diskbackingchain" .}}
+{{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdisklease" .}}
 {{template "defaultmaxsectorsdisks" .}}
@@ -1544,6 +1545,9 @@
 {{end}}
 {{define "missingdiskdrivername"}}  <h3>没有写明磁盘驱动名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但没有填写 driver name 时，磁盘仍按默认驱动访问。异步模式不能代替驱动名称。这和「磁盘没有写明异步模式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskDriverNames}}<ul class="plain-list">{{range .Data.MissingDiskDriverNames}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有填写 driver name。没写或空白时，磁盘仍按默认驱动访问。异步模式已经对照过，也不会自动补上驱动名称。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘驱动名称已填写，或这台虚拟机没有数据盘，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdisksourceindex"}}  <h3>没有写明磁盘来源索引 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但 source index 为空或不是非负整数时，多来源磁盘仍没有来源序号。省略 index 不算没写。磁盘来源和目标都不能代替序号。这和「没有写明磁盘目标」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskSourceIndexes}}<ul class="plain-list">{{range .Data.MissingDiskSourceIndexes}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘的 source index 为空或不是非负整数。空白、负数或其它值时，多来源磁盘仍没有来源序号。省略 index 不算没写。只写明来源或目标，都不算写明这块磁盘的来源序号。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘来源索引已写明或已省略，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "diskbackingchain"}}  <h3>没有写明磁盘镜像链 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 backingStore 时，增量镜像仍有下层。磁盘来源和格式都不能代替这条链。这和「没有写明磁盘格式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.DiskBackingChains}}<ul class="plain-list">{{range .Data.DiskBackingChains}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}{{if .Backing}} <span class="muted">{{.Backing}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘填写了 backingStore。增量镜像仍有下层。只写明来源或格式，都不算标出这块磁盘的下层。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘没有填写镜像链，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
