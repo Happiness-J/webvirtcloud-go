@@ -272,6 +272,7 @@
 {{template "missingcontrolleraddress" .}}
 {{template "missingcontrollermodel" .}}
 {{template "missingcontrollerpcihole" .}}
+{{template "missingcontrollerchassisnr" .}}
 {{template "missingcontrollerdriver" .}}\n{{template "missingcontrolleralias" .}}
 {{template "missinghostdevtype" .}}\n{{template "missinghostdevalias" .}}
 {{template "missinghostdevmode" .}}
@@ -1979,6 +1980,9 @@
 {{end}}
 {{define "missingcontrollerpcihole"}}  <h3>没有写明控制器 PCI 孔 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 pci 的控制器且填写了 pcihole64，但 size 为空或不是正整数时，PCI 控制器仍没有可用 64 位孔。没有 pcihole64 元素不标。控制器型号不能代替 PCI 孔。这和「没有写明控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerPCIHoles}}<ul class="plain-list">{{range .Data.MissingControllerPCIHoles}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PCI 控制器填写了 pcihole64，但 size 为空或不是正整数。这时控制器仍没有可用 64 位孔。只写明控制器型号，不算写明这块控制器的 PCI 孔。这里只对照，不改控制器。</p>{{else}}<p class="hint">PCI 孔已写明，没有填写 pcihole64，没有 PCI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrollerchassisnr"}}  <h3>没有写明控制器机箱号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 pci 的控制器且填写了 target chassisNr，但值为空、不是整数或不在 0 到 255 时，PCI 控制器仍没有可用机箱号。没有 chassisNr 属性不标。控制器型号不能代替机箱号。这和「没有写明控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerChassisNr}}<ul class="plain-list">{{range .Data.MissingControllerChassisNr}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PCI 控制器填写了 chassisNr，但值为空、不是整数或不在 0 到 255。这时控制器仍没有可用机箱号。只写明控制器型号，不算写明这块控制器的机箱号。这里只对照，不改控制器。</p>{{else}}<p class="hint">机箱号已写明，没有填写 chassisNr，没有 PCI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrollermodel"}}  <h3>没有写明控制器型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且类型不是 scsi 或 usb，但没有填写 model 时，控制器仍按默认型号呈现。这和「没有写明 SCSI 控制器型号」「没有写明 USB 控制器型号」不是同一项。控制器类型、索引和地址都不能代替型号。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerModels}}<ul class="plain-list">{{range .Data.MissingControllerModels}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器的类型不是 scsi 或 usb，但没有填写 model。没写或空白时，控制器仍按默认型号呈现。只写明类型、索引或地址，都不算写明这块控制器的型号。SCSI 和 USB 控制器不在这里列出，和「没有写明 SCSI 控制器型号」「没有写明 USB 控制器型号」不是同一项。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器型号已填写，没有这类控制器，或这台虚拟机的定义读不到。</p>{{end}}
