@@ -281,7 +281,7 @@
 {{template "missinggraphicsport" .}}
 {{template "missinggraphicsaddress" .}}
 {{template "missingnictype" .}}
-{{template "missingnictarget" .}}
+{{template "missingnictarget" .}}\n{{template "missingnicdriver" .}}
 {{template "missingnicmodel" .}}
 {{template "missingnicalias" .}}
 {{template "missingnicfilter" .}}
@@ -1711,6 +1711,9 @@
 {{end}}
 {{define "missingnictype"}}  <h3>没有写明网卡连接类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 type 时，网卡仍没有连接方式。模拟后端和带宽上限不能代替它。这和「网卡仍走模拟后端」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICType}}<ul class="plain-list">{{range .Data.MissingNICType}}<li>{{if .MAC}}<code>{{.MAC}}</code>{{else}}<span class="muted">未写 MAC</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有把 type 写成 bridge、network、direct、user 或其它允许的连接类型。没写或其它值时，网卡仍没有连接方式。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡连接类型已写明，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingnicdriver"}}  <h3>没有写明网卡驱动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 driver name 时，网卡仍没有驱动名称。网卡型号和目标都不能代替驱动。这和「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
+  {{if .Data.MissingNICDriver}}<ul class="plain-list">{{range .Data.MissingNICDriver}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 driver name。没写或空白时，网卡仍没有驱动名称。只写明型号或目标，都不算写明这块网卡的驱动。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡驱动已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingnictarget"}}  <h3>没有写明网卡目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 target dev 时，网卡仍没有客户机侧名称。连接类型和型号都不能代替目标。这和「没有写明网卡连接类型」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICTarget}}<ul class="plain-list">{{range .Data.MissingNICTarget}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 target dev。没写或空白时，网卡仍没有客户机侧名称。只写明连接类型或型号，都不算写明这块网卡的目标。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡目标已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
