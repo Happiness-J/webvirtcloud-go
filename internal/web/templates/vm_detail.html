@@ -301,6 +301,7 @@
 {{template "missingfilesystemxattr" .}}
 {{template "missingfilesystemcache" .}}
 {{template "missingfilesystemlock" .}}
+{{template "missingfilesystemthreadpool" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1981,6 +1982,9 @@
 
 {{define "missingfilesystemlock"}}  <h3>没有写明文件系统锁 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary lock，但 posix 或 flock 为空或不是 on 或 off 时，共享目录仍没有可用文件锁。没有 lock 元素不标。文件系统扩展属性不能代替文件锁。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemLock}}<p class="hint">这台虚拟机已有文件系统并填写了 binary lock，但 posix 或 flock 为空或不是 on 或 off。这时共享目录仍没有可用文件锁。只写明扩展属性，不算写明文件锁。这里只对照，不改文件系统。</p>{{else}}<p class="hint">文件锁的 posix 与 flock 已写成 on 或 off，没有填写 lock，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemthreadpool"}}  <h3>没有写明文件系统线程池 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary thread_pool，但 size 为空或不是非负整数时，共享目录仍没有可用线程池。没有 thread_pool 元素不标。文件系统扩展属性不能代替线程池。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemThreadPool}}<p class="hint">这台虚拟机已有文件系统并填写了 binary thread_pool，但 size 为空或不是非负整数。这时共享目录仍没有可用线程池。只写明扩展属性，不算写明线程池。这里只对照，不改文件系统。</p>{{else}}<p class="hint">线程池 size 已写成非负整数，没有填写 thread_pool，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemcache"}}  <h3>没有写明文件系统缓存 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary cache，但 mode 为空或不是 none 或 always 时，共享目录仍没有可用缓存。没有 cache 元素不标。文件系统扩展属性不能代替缓存。这和「没有写明文件系统扩展属性」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemCache}}<p class="hint">这台虚拟机已有文件系统并填写了 binary cache，但 mode 为空或不是 none 或 always。这时共享目录仍没有可用缓存。只写明扩展属性，不算写明缓存。这里只对照，不改文件系统。</p>{{else}}<p class="hint">缓存模式已写成 none 或 always，没有填写 cache，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
