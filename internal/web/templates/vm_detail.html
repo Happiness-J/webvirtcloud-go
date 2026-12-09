@@ -262,7 +262,7 @@
 {{template "legacyusb" .}}
 {{template "noiommu" .}}
 {{template "missingiommumodel" .}}
-{{template "missingscsicontrollermodel" .}}
+{{template "missingscsicontrollermodel" .}}\n{{template "missingcontrollerqueues" .}}
 {{template "missingusbcontrollermodel" .}}
 {{template "missingcontrollertype" .}}
 {{template "missingcontrollerindex" .}}
@@ -1789,6 +1789,9 @@
 {{end}}
 {{define "missingcontrollertype"}}  <h3>没有写明控制器类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 但没有填写 type 时，控制器仍没有类型。SCSI 型号不能代替类型。这和「没有写明 SCSI 控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerType}}<p class="hint">这台虚拟机已有控制器，但没有把 type 写成 usb、pci、scsi、sata、ide、virtio-serial、fdc、ccid、isa 或 xenbus。没写或其它值时，控制器仍没有类型。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器类型已写明，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrollerqueues"}}  <h3>没有写明控制器队列 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 scsi 或 virtio-serial 的控制器且填写了 driver，但 queues 为空或不是正整数时，控制器仍没有队列数。省略 queues 时按默认队列处理，不算没写。没有 driver 元素不在这里列出。SCSI 控制器型号不能代替队列。这和「没有写明 SCSI 控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerQueues}}<ul class="plain-list">{{range .Data.MissingControllerQueues}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已有 driver，但 queues 为空或不是正整数。省略 queues 时按默认队列处理，不算没写。没有 driver 元素的控制器不在这里列出。只写明 SCSI 控制器型号，不算写明这块控制器的队列。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器队列已填写或已省略，没有带驱动的 SCSI 或 virtio-serial 控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingscsicontrollermodel"}}  <h3>没有写明 SCSI 控制器型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 scsi 的控制器但没有填写 model 时，SCSI 控制器仍按默认型号处理。磁盘总线不能代替控制器型号。这和「磁盘总线不是 virtio」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingSCSIControllerModel}}<p class="hint">这台虚拟机已有 SCSI 控制器，但没有把 model 写成 virtio-scsi、lsilogic 或其它允许的型号。没写或其它值时，控制器仍按默认型号处理。这里只对照，不改控制器。</p>{{else}}<p class="hint">SCSI 控制器型号已写明，没有 SCSI 控制器，或这台虚拟机的定义读不到。</p>{{end}}
