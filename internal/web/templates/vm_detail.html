@@ -298,6 +298,7 @@
 {{template "missingfilesystemhardlimit" .}}
 {{template "missingfilesystemsoftlimit" .}}
 {{template "missingfilesystemsandbox" .}}
+{{template "missingfilesystemxattr" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1971,6 +1972,9 @@
 {{end}}
 {{define "missingfilesystemsandbox"}}  <h3>没有写明文件系统沙箱 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary sandbox，但 mode 为空或不是 namespace 或 chroot 时，共享目录仍没有可用沙箱。没有 sandbox 元素不标。文件系统目录权限不能代替沙箱。这和「没有写明文件系统目录权限」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemSandbox}}<p class="hint">这台虚拟机已有文件系统并填写了 binary sandbox，但 mode 为空或不是 namespace 或 chroot。这时共享目录仍没有可用沙箱。只写明目录权限，不算写明沙箱。这里只对照，不改文件系统。</p>{{else}}<p class="hint">沙箱模式已写成 namespace 或 chroot，没有填写 sandbox，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemxattr"}}  <h3>没有写明文件系统扩展属性 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 binary xattr，但值为空或不是 on 或 off 时，共享目录仍没有写明是否启用扩展属性。没有 xattr 属性不标。文件系统目录权限不能代替扩展属性。这和「没有写明文件系统目录权限」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemXattr}}<p class="hint">这台虚拟机已有文件系统并填写了 binary xattr，但值为空或不是 on 或 off。这时共享目录仍没有写明是否启用扩展属性。只写明目录权限，不算写明扩展属性。这里只对照，不改文件系统。</p>{{else}}<p class="hint">扩展属性已写成 on 或 off，没有填写 xattr，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingfilesystemsoftlimit"}}  <h3>没有写明文件系统软限额 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 space_soft_limit，但值为空或不是非负整数时，共享目录仍没有可用空间软限额。没有 space_soft_limit 元素不标。文件系统硬限额不能代替软限额。这和「没有写明文件系统硬限额」不是同一项。这里只标出，不改文件系统。">?</button></h3>
