@@ -288,6 +288,7 @@
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
+{{template "missingfilesystemmultidevs" .}}
 {{template "missingfilesystemtarget" .}}
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
@@ -1949,6 +1950,9 @@
 {{end}}
 {{define "missingfilesystemwritepolicy"}}  <h3>没有写明文件系统写策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 driver wrpolicy，但值为空或不是 immediate 时，共享目录仍没有可用写策略。没有 wrpolicy 属性不标。文件系统驱动不能代替写策略。这和「没有写明文件系统驱动」不是同一项。这里只标出，不改文件系统。">?</button></h3>
   {{if .Data.MissingFilesystemWritePolicy}}<p class="hint">这台虚拟机已有文件系统并填写了 driver wrpolicy，但值为空或不是 immediate。这时共享目录仍没有可用写策略。只写明驱动类型，不算写明写策略。这里只对照，不改文件系统。</p>{{else}}<p class="hint">写策略已写成 immediate，没有填写 wrpolicy，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystemmultidevs"}}  <h3>没有写明文件系统多设备策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 target multidevs，但值为空或不是 default、remap、forbid 或 warn 时，共享目录仍没有可用多设备策略。没有 multidevs 属性不标。文件系统写策略不能代替多设备策略。这和「没有写明文件系统写策略」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemMultidevs}}<p class="hint">这台虚拟机已有文件系统并填写了 target multidevs，但值为空或不是 default、remap、forbid 或 warn。这时共享目录仍没有可用多设备策略。只写明写策略，不算写明多设备策略。这里只对照，不改文件系统。</p>{{else}}<p class="hint">多设备策略已写成 default、remap、forbid 或 warn，没有填写 multidevs，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemtype"}}  <h3>没有写明文件系统类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 type 时，共享目录仍没有连接类型。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemType}}<p class="hint">这台虚拟机已有文件系统，但没有把 type 写成 file、block、mount、bind、template 或 ram。没写或其它值时，共享目录仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统类型已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
