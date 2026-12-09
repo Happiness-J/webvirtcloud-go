@@ -222,7 +222,7 @@
 {{template "missingdiskreservation" .}}
 {{template "diskbackingchain" .}}
 {{template "missingdisksourceindex" .}}
-{{template "missingdiskprotocol" .}}\n{{template "missingdiskauth" .}}\n{{template "missingdiskauthtype" .}}\n{{template "missingdiskauthsecret" .}}\n{{template "missingdiskhost" .}}
+{{template "missingdiskprotocol" .}}\n{{template "missingdiskauth" .}}\n{{template "missingdiskauthtype" .}}\n{{template "missingdiskauthsecret" .}}\n{{template "missingdiskhost" .}}\n{{template "missingdiskhostport" .}}
 {{template "missingdisklease" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
@@ -1552,6 +1552,9 @@
 {{end}}
 {{define "missingdisklease"}}  <h3>没有写明磁盘租约 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 lease 但没有同时填写 lockspace 与 key 时，共享磁盘仍没有可识别的租约。序列号不能代替租约。这和「没有写明磁盘序列号」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskLease}}<p class="hint">这台虚拟机已有磁盘租约，但没有同时填写 lockspace 与 key。没写或空白时，共享磁盘仍没有可识别的租约。序列号已经对照过，也不会自动补上租约。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘租约已写明，没有磁盘租约，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskhostport"}}  <h3>没有写明磁盘主机端口 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的数据盘且填写了 host name，但 port 为空或不是数字时，网络磁盘仍没有主机端口。省略 port 时按协议默认端口处理，不算没写。主机名不能代替端口。这和「没有写明磁盘主机」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskHostPorts}}<ul class="plain-list">{{range .Data.MissingDiskHostPorts}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘已有 host name，但 port 为空或不是数字。省略 port 时按协议默认端口处理，不算没写。只写明主机名，不算写明这块磁盘的主机端口。其它来源和光驱不在这里列出。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘主机端口已填写或已省略，没有带主机名的网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskhost"}}  <h3>没有写明磁盘主机 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 network 的数据盘但没有填写 host name 时，网络磁盘仍没有主机。网络磁盘协议不能代替主机。这和「没有写明网络磁盘协议」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskHosts}}<ul class="plain-list">{{range .Data.MissingDiskHosts}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络磁盘没有填写 host name。没写或空白时，网络磁盘仍没有主机。只写明协议，不算写明这块磁盘的主机。其它来源和光驱不在这里列出。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘主机已填写，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
