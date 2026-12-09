@@ -133,7 +133,7 @@
 {{template "untuneddisks" .}}
 {{template "discardoff" .}}
 {{template "shareabledisks" .}}
-{{template "readonlydisks" .}}
+{{template "readonlydisks" .}}\n{{template "missingdiskreadonly" .}}
 {{template "noiothread" .}}
 {{template "diskbus" .}}
 {{template "idecdrom" .}}
@@ -811,6 +811,9 @@
 {{end}}
 {{define "shareabledisks"}}  <h3>数据盘仍可共享 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘带 shareable。同一镜像可能被多台虚拟机同时写，互相覆盖。这里只列出带共享标记的数据盘，不改磁盘。">?</button></h3>
   {{if .Data.ShareableDisks}}<ul class="plain-list">{{range .Data.ShareableDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘带共享标记。同一镜像可能被多台虚拟机同时写。这里只对照，不改磁盘。</p>{{else}}<p class="hint">没有带共享标记的数据盘，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskreadonly"}}  <h3>没有写明磁盘只读 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有 readonly 元素时，磁盘仍没有写明是否只读。设备种类不能代替它。这和「没有写明磁盘设备种类」「数据盘仍是只读」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskReadonly}}<ul class="plain-list">{{range .Data.MissingDiskReadonly}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有 readonly 元素。没写时，磁盘仍没有写明是否只读。只写明设备种类，不算写明这块磁盘是否只读。光驱不在这里列出。已有的「数据盘仍是只读」只看已经带了 readonly 的数据盘，和这一项不是同一项。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘只读已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "readonlydisks"}}  <h3>数据盘仍是只读 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘带 readonly。客户机写入会被拒绝。这里只列出带只读标记的数据盘，不改磁盘。">?</button></h3>
   {{if .Data.ReadonlyDisks}}<ul class="plain-list">{{range .Data.ReadonlyDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘带只读标记。客户机写入会被拒绝。这里只对照，不改磁盘。</p>{{else}}<p class="hint">没有带只读标记的数据盘，或这台虚拟机没有数据盘。</p>{{end}}
