@@ -468,6 +468,7 @@
 {{template "soundcodec" .}}
 {{template "missingsoundcodectype" .}}
 {{template "soundstreams" .}}
+{{template "missingsoundstreamcount" .}}
 {{template "soundaudio" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
@@ -879,6 +880,9 @@
 {{end}}
 {{define "soundcodec"}}  <h3>声卡没有写明编解码器 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 codec 的 type 时，客户机仍用默认音频编解码。这和「声卡仍是模拟型号」「声卡没有打开多通道」不是同一项。这里只标出已有声卡但没有填写 codec type 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundCodecBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 codec 的 type。没写或空白时，客户机仍用默认音频编解码。模拟型号和多通道已经对照过，也不会自动填写这项。建议在声卡上写明 codec type。这里只对照，不改声卡。</p>{{else}}<p class="hint">编解码器类型已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundstreamcount"}}  <h3>没有写明声卡音频流数量 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 streams，但值为空或不是正整数时，声卡仍没有音频流数量。没有 streams 属性不标。多通道不能代替音频流数量。这和「声卡没有打开多通道」「声卡没有写明音频流数量」不是同一项。这里只标出，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundStreamCount}}<p class="hint">这台虚拟机已有声卡并填写了 streams，但值为空或不是正整数。这时声卡仍没有音频流数量。只打开多通道，不算写明音频流数量。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频流数量已是正整数，没有填写 streams，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundstreams"}}  <h3>声卡没有写明音频流数量 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 streams 时，多路音频仍用默认流数。这和「声卡仍是模拟型号」「声卡没有打开多通道」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 streams 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundStreamsBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 streams。没写或空白时，多路音频仍用默认流数。模拟型号、多通道和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 streams。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频流数量已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
