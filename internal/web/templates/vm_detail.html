@@ -218,6 +218,7 @@
 {{template "missingdiskformat" .}}
 {{template "missingdiskencryptionformat" .}}
 {{template "missingdiskencryptionsecret" .}}
+{{template "missingdiskreservation" .}}
 {{template "diskbackingchain" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
@@ -1576,6 +1577,9 @@
 {{end}}
 {{define "missingdiskencryptionsecret"}}  <h3>磁盘没有写明镜像密钥 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 encryption，但没有填写 secret 时，加密磁盘仍没有解开镜像的密钥。没有 encryption 元素不算这项。加密格式不能代替密钥。这和「磁盘没有写明加密格式」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskEncryptionSecrets}}<ul class="plain-list">{{range .Data.MissingDiskEncryptionSecrets}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘填写了 encryption，但没有填写 secret 的 type 或 uuid。没写或空白时，加密磁盘仍没有解开镜像的密钥。没有 encryption 元素的不在这里列出。只写明加密格式，不算写明这块磁盘的镜像密钥。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">加密磁盘的镜像密钥已写明，没有加密磁盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskreservation"}}  <h3>磁盘没有写明预留 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但 source reservations 没有填写 managed 或来源时，共享磁盘仍没有预留。磁盘来源和租约都不能代替预留。空的 reservations 不算填写。光驱不参与。这和「没有写明磁盘租约」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskReservations}}<ul class="plain-list">{{range .Data.MissingDiskReservations}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 reservations 的 managed，也没有填写预留来源。没写、空白或空元素时，共享磁盘仍没有预留。只写明磁盘来源或租约，都不算写明这块磁盘的预留。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘的预留已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskformat"}}  <h3>没有写明磁盘格式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 driver type 时，磁盘仍按默认格式访问。驱动名称不能代替格式。这和「没有写明磁盘驱动名称」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskFormats}}<ul class="plain-list">{{range .Data.MissingDiskFormats}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 driver type 写成 raw、qcow2、qcow、vmdk 或其它允许格式。没写、空白或其它值时，磁盘仍按默认格式访问。只写明驱动名称，不算写明磁盘格式。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘格式已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
