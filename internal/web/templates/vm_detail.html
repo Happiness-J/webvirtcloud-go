@@ -288,6 +288,7 @@
 {{template "missinggraphicswebsocket" .}}
 {{template "missinggraphicstlsport" .}}
 {{template "missinggraphicspasswordexpiry" .}}
+{{template "missinggraphicsconnected" .}}
 {{template "missinggraphicsaddress" .}}
 {{template "missingnictype" .}}
 {{template "missingnictarget" .}}\n{{template "missingnicdriver" .}}\n{{template "missingnicbackend" .}}\n{{template "missingnicvirtualport" .}}
@@ -1763,6 +1764,9 @@
 {{end}}
 {{define "missinggraphicsaddress"}}  <h3>没有写明图形控制台地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 但没有填写 address type 时，控制台仍没有可识别的地址。图形控制台类型、监听类型和端口都不能代替地址。这和「没有写明图形控制台端口」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsAddresses}}<ul class="plain-list">{{range .Data.MissingGraphicsAddresses}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些图形控制台没有填写 address type。没写或空白时，控制台仍没有可识别的地址。只写明类型、监听类型或端口，都不算写明这块控制台的地址。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台地址已填写，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicsconnected"}}  <h3>没有写明图形控制台连接状态 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 connected，但值不是 connect、disconnect 或 keep 时，控制台仍没有写明是否保持连接。没有 connected 属性不在这里列出。图形控制台类型不能代替它。这和「没有写明图形控制台类型」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsConnected}}<p class="hint">这台虚拟机已有图形控制台，但 connected 为空或不是 connect、disconnect 或 keep。没写、空白或其它值时，控制台仍没有写明是否保持连接。没有 connected 属性不在这里列出。只写明图形控制台类型，不算写明连接状态。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台连接状态已写明，没有填写 connected，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicspasswordexpiry"}}  <h3>没有写明图形控制台口令有效期 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 passwd，但没有填写 passwdValidTo 时，控制台仍没有口令有效期。没有 passwd 不在这里列出。这里只说明有没有填写，不显示口令或有效期内容。图形控制台口令不能代替有效期。这和「没有写明图形控制台密码」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsPasswordExpiry}}<p class="hint">这台虚拟机已有图形控制台，且填写了 passwd，但没有填写 passwdValidTo。没写或空白时，控制台仍没有口令有效期。没有 passwd 不在这里列出。这里只说明有没有填写，不显示口令或有效期内容。只写明口令，不算写明有效期。这里只对照，不改控制台。</p>{{else}}<p class="hint">图形控制台口令有效期已填写，没有填写口令，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
