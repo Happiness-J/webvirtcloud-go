@@ -208,6 +208,7 @@
 {{template "missingdisktarget" .}}
 {{template "missingdiskgeometry" .}}
 {{template "missingdisksnapshotpolicy" .}}
+{{template "transientdisks" .}}
 {{template "missingdiskdrivername" .}}
 {{template "missingdiskformat" .}}
 {{template "missingdiskprotocol" .}}
@@ -1537,6 +1538,9 @@
 {{end}}
 {{define "missingdiskformat"}}  <h3>没有写明磁盘格式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 driver type 时，磁盘仍按默认格式访问。驱动名称不能代替格式。这和「没有写明磁盘驱动名称」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskFormats}}<ul class="plain-list">{{range .Data.MissingDiskFormats}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 driver type 写成 raw、qcow2、qcow、vmdk 或其它允许格式。没写、空白或其它值时，磁盘仍按默认格式访问。只写明驱动名称，不算写明磁盘格式。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘格式已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "transientdisks"}}  <h3>磁盘仍是瞬时盘 <button type="button" class="help-tip" aria-label="说明" data-tip="数据盘的 transient 写成 yes 时，关闭虚拟机后这块盘的改动不会留下。没写或写成其它值都不算瞬时盘。这和「没有写明磁盘快照策略」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.TransientDisks}}<ul class="plain-list">{{range .Data.TransientDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘把 transient 写成了 yes。关闭虚拟机后这块盘的改动不会留下。没写、空白或其它值都不算瞬时盘。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘不是瞬时盘，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdisksnapshotpolicy"}}  <h3>没有写明磁盘快照策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但 snapshot 不是 internal、external 或 no 时，快照仍按默认策略处理。磁盘来源和格式都不能代替它。这和「没有进入备份链」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskSnapshotPolicies}}<ul class="plain-list">{{range .Data.MissingDiskSnapshotPolicies}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有把 snapshot 写成 internal、external 或 no。没写、空白或其它值时，快照仍按默认策略处理。只写明来源或格式，都不算写明这块磁盘的快照策略。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘快照策略已写明，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
