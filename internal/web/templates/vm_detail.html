@@ -133,6 +133,7 @@
 {{template "missingdiskcache" .}}
 {{template "untuneddisks" .}}
 {{template "discardoff" .}}
+{{template "missingdiskdiscard" .}}
 {{template "shareabledisks" .}}
 {{template "readonlydisks" .}}\n{{template "missingdiskreadonly" .}}
 {{template "noiothread" .}}
@@ -818,6 +819,9 @@
 {{end}}
 {{define "readonlydisks"}}  <h3>数据盘仍是只读 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘带 readonly。客户机写入会被拒绝。这里只列出带只读标记的数据盘，不改磁盘。">?</button></h3>
   {{if .Data.ReadonlyDisks}}<ul class="plain-list">{{range .Data.ReadonlyDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘带只读标记。客户机写入会被拒绝。这里只对照，不改磁盘。</p>{{else}}<p class="hint">没有带只读标记的数据盘，或这台虚拟机没有数据盘。</p>{{end}}
+{{end}}
+{{define "missingdiskdiscard"}}  <h3>没有写明磁盘丢弃 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 discard，但值为空或不是 unmap、ignore 时，磁盘仍没有丢弃策略。省略 discard 时按默认策略处理，不算没写。驱动名称不能代替丢弃。这和「没有写明磁盘驱动名称」「没有开启空间回收」不是同一项。这里只标出，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskDiscards}}<ul class="plain-list">{{range .Data.MissingDiskDiscards}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 discard，但值为空或不是 unmap、ignore。省略 discard 时按默认策略处理，不算没写。只写明驱动名称，不算写明这块磁盘的丢弃。光驱不在这里列出。已有的「没有开启空间回收」会标出没有写成 unmap 的数据盘，和这一项不是同一项。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘丢弃已填写或已省略，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "discardoff"}}  <h3>没有开启空间回收 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有把 discard 设为 unmap，客户机释放的空间不会还给宿主机。这里只列出，不改配置。">?</button></h3>
   {{if .Data.DiscardOff}}<ul class="plain-list">{{range .Data.DiscardOff}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都已开启空间回收，或这台虚拟机没有数据盘。</p>{{end}}
