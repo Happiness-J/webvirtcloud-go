@@ -586,6 +586,7 @@
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/resource" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="kind" value="memory-max"><label>最大内存<input name="memory_amount" value="{{memoryAmount (index .Data.Detail.Info "Max memory")}}" required pattern="[1-9][0-9]*[KkMmGgTtPpEe]"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}></label><button class="btn" data-confirm="最大内存决定运行中可热加的上限，虚拟机需要关机后修改。确定继续吗？"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}>更新内存上限</button></form>
 {{template "missingballoon" .}}
 {{template "missingballoonmodel" .}}
+{{template "missingballoonaddress" .}}
 {{template "balloonautodeflate" .}}
 {{template "balloonfreepage" .}}
 {{template "balloonstatsperiod" .}}
@@ -986,6 +987,9 @@
 {{end}}
 {{define "opencpupmu"}}  <h3>CPU 没有关闭性能计数 <button type="button" class="help-tip" aria-label="说明" data-tip="cpu 的 pmu 留空时，客户机仍能读宿主机性能计数器。这和 CPU 模式是不是 host-passthrough、有没有把 check 写成 none、有没有把 migratable 写成 off，都不是同一项。这里只标出没有把 pmu 写成 off 的虚拟机，不改 CPU。">?</button></h3>
   {{if .Data.OpenCPUPMU}}<p class="hint">当前 CPU 的 pmu 是 <code>{{.Data.OpenCPUPMU.PMU}}</code>，不是 off。客户机仍可能读到宿主机性能计数器。这里只对照，不改 CPU，也不改 CPU 模式、特性检查或迁移检查。</p>{{else}}<p class="hint">已把 pmu 写成 off，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingballoonaddress"}}  <h3>没有写明内存气球地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memballoon 但没有填写 address type 时，气球仍没有可识别的地址。内存气球型号不能代替地址。这和「没有写明内存气球型号」不是同一项。这里只标出，不改气球。">?</button></h3>
+  {{if .Data.MissingBalloonAddresses}}<ul class="plain-list">{{range .Data.MissingBalloonAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存气球没有填写 address type。没写或空白时，气球仍没有可识别的地址。只写明型号，不算写明这块气球的地址。这里只对照，不改气球。</p>{{else}}<p class="hint">内存气球地址已填写，没有内存气球元素，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingballoonmodel"}}  <h3>没有写明内存气球型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memballoon 但没有填写 model 时，气球仍按默认型号呈现。有没有开启气球不能代替型号。这和「内存气球没有开启」不是同一项。这里只标出，不改气球。">?</button></h3>
   {{if .Data.MissingBalloonModel}}<p class="hint">这台虚拟机已有内存气球，但没有把 model 写成 virtio、virtio-transitional、virtio-non-transitional、xen 或 none。没写或其它值时，气球仍按默认型号呈现。这里只对照，不改气球。</p>{{else}}<p class="hint">内存气球型号已写明，没有内存气球，或这台虚拟机的定义读不到。</p>{{end}}
