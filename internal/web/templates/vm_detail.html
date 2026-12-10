@@ -334,6 +334,7 @@
 {{template "missinggraphicsaudioid" .}}
 {{template "missinggraphicsdbusaddress" .}}
 {{template "missinggraphicsp2p" .}}
+{{template "missinggraphicsdisplay" .}}
 {{template "missinggraphicsfiletransfer" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
@@ -2012,6 +2013,9 @@
 {{end}}
 {{define "missinggraphicsp2p"}}  <h3>没有写明图形控制台点对点 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 p2p，但值为空或不是 yes 或 no 时，控制台仍没有可用点对点开关。没有 p2p 属性不标。图形控制台总线地址不能代替点对点。这和「没有写明图形控制台总线地址」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsP2P}}<p class="hint">这台虚拟机已有图形控制台并填写了 p2p，但值为空或不是 yes 或 no。这时控制台仍没有可用点对点开关。只写明总线地址，不算写明点对点。这里只对照，不改控制台。</p>{{else}}<p class="hint">点对点已写成 yes 或 no，没有 p2p 属性，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicsdisplay"}}  <h3>没有写明图形控制台显示 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 display，但值为空时，控制台仍没有可用显示。没有 display 属性不标。图形控制台点对点不能代替显示。这和「没有写明图形控制台点对点」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsDisplay}}<p class="hint">这台虚拟机已有图形控制台并填写了 display，但值为空。这时控制台仍没有可用显示。只写明点对点，不算写明显示。这里只对照，不改控制台。</p>{{else}}<p class="hint">显示已填写，没有 display 属性，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsfiletransfer"}}  <h3>没有写明图形控制台文件传输 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 filetransfer enable，但值为空或不是 yes 或 no 时，控制台仍没有可用文件传输开关。没有 filetransfer 元素不标。图形控制台鼠标模式不能代替文件传输。这和「没有写明图形控制台鼠标模式」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsFileTransfer}}<p class="hint">这台虚拟机已有图形控制台并填写了 filetransfer enable，但值为空或不是 yes 或 no。这时控制台仍没有可用文件传输开关。只写明鼠标模式，不算写明文件传输。这里只对照，不改控制台。</p>{{else}}<p class="hint">文件传输已写成 yes 或 no，没有 filetransfer 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
