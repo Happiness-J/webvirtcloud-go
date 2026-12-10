@@ -326,6 +326,7 @@
 {{template "missinggraphicsstreaming" .}}
 {{template "missinggraphicsclipboard" .}}
 {{template "missinggraphicsmousemode" .}}
+{{template "missinggraphicsjpegcompression" .}}
 {{template "missinggraphicsfiletransfer" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
@@ -1980,6 +1981,9 @@
 
 {{define "missinggraphicsmousemode"}}  <h3>没有写明图形控制台鼠标模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 mouse mode，但值为空或不是 server 或 client 时，控制台仍没有可用鼠标模式。没有 mouse 元素不标。图形控制台剪贴板不能代替鼠标模式。这和「没有写明图形控制台剪贴板」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsMouseMode}}<p class="hint">这台虚拟机已有图形控制台并填写了 mouse mode，但值为空或不是 server 或 client。这时控制台仍没有可用鼠标模式。只写明剪贴板开关，不算写明鼠标模式。这里只对照，不改控制台。</p>{{else}}<p class="hint">鼠标模式已写成 server 或 client，没有 mouse 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicsjpegcompression"}}  <h3>没有写明图形控制台 JPEG 压缩 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 jpeg compression，但值为空或不是 auto、never 或 always 时，控制台仍没有可用广域网图像压缩。没有 jpeg 元素不标。图形控制台图像压缩不能代替 JPEG 压缩。这和「没有写明图形控制台图像压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsJPEGCompression}}<p class="hint">这台虚拟机已有图形控制台并填写了 jpeg compression，但值为空或不是 auto、never 或 always。这时控制台仍没有可用广域网图像压缩。只写明图像压缩，不算写明 JPEG 压缩。这里只对照，不改控制台。</p>{{else}}<p class="hint">JPEG 压缩已写成 auto、never 或 always，没有 jpeg 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsfiletransfer"}}  <h3>没有写明图形控制台文件传输 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 filetransfer enable，但值为空或不是 yes 或 no 时，控制台仍没有可用文件传输开关。没有 filetransfer 元素不标。图形控制台鼠标模式不能代替文件传输。这和「没有写明图形控制台鼠标模式」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsFileTransfer}}<p class="hint">这台虚拟机已有图形控制台并填写了 filetransfer enable，但值为空或不是 yes 或 no。这时控制台仍没有可用文件传输开关。只写明鼠标模式，不算写明文件传输。这里只对照，不改控制台。</p>{{else}}<p class="hint">文件传输已写成 yes 或 no，没有 filetransfer 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
