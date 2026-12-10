@@ -569,6 +569,7 @@
 {{template "missingaudiosamplefrequency" .}}
 {{template "missingaudiosamplechannels" .}}
 {{template "missingaudiosampleformat" .}}
+{{template "missingaudiobuffercount" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1026,6 +1027,10 @@
 
 {{define "missingaudiosampleformat"}}  <h3>没有写明音频设备采样格式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 settings format，但值为空或不是 s8、u8、s16、u16、s32、u32 或 f32 时，音频设备仍没有可用采样格式。没有 settings 元素或没有 format 属性不算没写。音频设备类型不能代替采样格式。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioSampleFormats}}<ul class="plain-list">{{range .Data.MissingAudioSampleFormats}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 settings format，但值为空或不是 s8、u8、s16、u16、s32、u32 或 f32。没有 settings 元素或没有 format 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的采样格式。这里只对照，不改设备。</p>{{else}}<p class="hint">采样格式已是 s8、u8、s16、u16、s32、u32 或 f32，没有填写 settings format 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingaudiobuffercount"}}  <h3>没有写明音频设备缓冲个数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 bufferCount，但值为空或不是非负整数时，音频设备仍没有可用缓冲个数。没有 bufferCount 属性不算没写。缓冲长度不能代替缓冲个数。这和「没有写明音频设备缓冲长度」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioBufferCounts}}<ul class="plain-list">{{range .Data.MissingAudioBufferCounts}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 bufferCount，但值为空或不是非负整数。没有 bufferCount 属性时不在这里列出。只写明缓冲长度，不算写明这块设备的缓冲个数。这里只对照，不改设备。</p>{{else}}<p class="hint">缓冲个数已写成非负整数，没有填写 bufferCount 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>

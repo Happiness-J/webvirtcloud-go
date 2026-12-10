@@ -21,3 +21,17 @@ func TestConfirmScriptChecksFormBeforeDialog(t *testing.T) {
 		t.Fatal("preview does not hide connection or secret text")
 	}
 }
+
+func TestCreateFormExplainsPatternWithoutNativeValidation(t *testing.T) {
+	data, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	if !strings.Contains(script, "function fieldValueValid") || !strings.Contains(script, "请填写符合格式的数字") {
+		t.Fatal("create form still relies on native validity for patterned numbers")
+	}
+	if !strings.Contains(script, "setCustomValidity") {
+		t.Fatal("invalid create fields do not explain the problem")
+	}
+}

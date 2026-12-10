@@ -357,6 +357,15 @@ document.addEventListener('change', (event) => {
 document.querySelectorAll('.help-tip').forEach((tip) => {
   tip.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); tip.focus(); });
 });
+
+function fieldValueValid(field) {
+  const value = field.value.trim();
+  if (field.hasAttribute('required') && value === '') return false;
+  const pattern = field.getAttribute('pattern');
+  if (pattern && value !== '' && !new RegExp('^(?:' + pattern + ')$').test(value)) return false;
+  return true;
+}
+
 const createForm = document.querySelector('#vm-create-form');
 if (createForm) {
   const applyPreset = () => {
@@ -395,7 +404,12 @@ if (createForm) {
     let first = null;
     for (const field of createForm.querySelectorAll('[required], [pattern]')) {
       field.classList.remove('field-error');
-      if (!field.checkValidity()) {
+      field.setCustomValidity('');
+      if (!fieldValueValid(field)) {
+        const label = field.dataset.label || '这一项';
+        field.setCustomValidity(field.hasAttribute('required') && field.value.trim() === ''
+          ? `请填写${label}。`
+          : `${label}请填写符合格式的数字。`);
         field.classList.add('field-error');
         const group = field.closest('details');
         if (group) group.open = true;
