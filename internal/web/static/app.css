@@ -306,6 +306,9 @@ details summary { cursor: pointer; color: var(--brand); }
 .failure-card li{display:grid;gap:2px}
 .failure-card li span{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 
+.detail-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.detail-nav a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-weight:650;text-decoration:none}
+.detail-nav a:hover,.detail-nav a:focus{border-color:var(--brand);color:var(--brand)}
 .fold-group{margin-top:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff}
 .fold-group>summary{cursor:pointer;padding:12px 14px;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px}
 .fold-group>summary::-webkit-details-marker{display:none}

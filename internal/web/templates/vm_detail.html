@@ -8,6 +8,12 @@
   <div><p class="page-kicker">虚拟机详情</p><h1>{{.Data.VM}}<button type="button" class="help-tip" aria-label="说明" data-tip="集中查看状态、设备和配置。多数配置需要先关机再修改。">?</button></h1><p class="muted">{{.Data.Host.Name}} · 状态 <span class="pill {{statusClass .Data.Detail.Domain.State}}">{{statusName .Data.Detail.Domain.State}}</span></p></div>
   <div class="actions"><a class="btn" href="/hosts/{{.Data.Host.ID}}/vms">返回列表</a>{{if and (or (eq .User.Role "admin") (eq .User.Role "operator") .Data.ConsoleAllowed) (consoleAvailable .Data.Detail.Domain.State)}}<a class="btn primary" href="/console/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">VNC 控制台</a><a class="btn" href="/serial/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">串口终端</a>{{end}}</div>
 </div>
+<nav class="detail-nav" aria-label="本页区块">
+  <a href="#vm-power">电源</a>
+  <a href="#vm-snapshots">快照</a>
+  <a href="#vm-devices">设备</a>
+  <a href="#vm-network">网络</a>
+</nav>
 {{range .Data.ConsoleWarnings}}<div class="flash error"><strong>控制台安全：</strong>{{.}}</div>{{end}}
 {{if .Data.Detail.PowerRequest}}<div class="flash warn"><strong>电源请求：</strong>{{.Data.Detail.PowerRequest}}。如果长时间没有关机，请检查 guest 内的 ACPI 响应，或由运维人员确认后强制断电。</div>{{end}}
 {{if .Data.ScreenshotAllowed}}<section class="panel">
@@ -16,7 +22,7 @@
   <img id="vm-preview" class="screenshot" src="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/screenshot" alt="{{.Data.VM}} 当前画面">
   <div class="preview-meta"><span id="preview-size">正在读取画面尺寸</span><button id="preview-refresh" class="btn small" type="button">刷新画面</button></div>
 </section>{{end}}
-{{if .Data.Actions}}<section class="panel">
+{{if .Data.Actions}}<section class="panel" id="vm-power">
   <h2>电源与生命周期<button type="button" class="help-tip" aria-label="说明" data-tip="优先使用正常关机。强制关闭和删除可能造成数据丢失，删除默认仍保留磁盘。">?</button></h2>
   <div class="action-row">
   {{range .Data.Actions}}
@@ -255,7 +261,7 @@
   <p class="hint bad-text">在线扩容会扩展虚拟磁盘；如果客户机代理在线，会同时通知客户机刷新块设备。分区和文件系统仍需在客户机内扩展。容量填的是增加量：填 10G 表示在当前容量上再加 10G，而不是改成 10G。缩容必须先关机，并在 guest 内先缩小文件系统/分区；错误缩容可能破坏磁盘数据。</p>
   {{else}}<p class="empty">没有可调整的数据磁盘。</p>{{end}}
 </section>
-<section class="panel">
+<section class="panel" id="vm-devices">
   <h2>更多设置 <button type="button" class="help-tip" aria-label="说明" data-tip="这里收起不常用的硬件、固件、性能、调试和备份设置。展开后功能和原来一样，没有删除入口。">?</button></h2>
   <p class="hint">日常开关机、磁盘、快照和诊断留在上面。下面按场景收起，需要时展开，入口都还在。</p>
   <details class="fold-group">
@@ -470,7 +476,7 @@
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改磁盘控制器。</span></div>{{end}}
 </section>
 <section class="panel"><div class="panel-head"><h2>网卡高级配置<button type="button" class="help-tip" aria-label="说明" data-tip="配置 VLAN、MTU、MAC 和链路状态。留空的项目保持不变；断开链路会中断这张网卡的通信。">?</button></h2></div><p class="hint">这些设置在关机后保存，并作用于所选虚拟网络网卡。</p>{{if eq .Data.Detail.Domain.State "shut off"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="nic-advanced"><div class="grid two compact"><label>网卡<select name="snapshot" required><option value="" disabled selected>选择网卡</option>{{range .Data.NICChoices}}<option value="{{.MAC}}">{{.Label}}</option>{{end}}</select></label><label>VLAN 模式<select name="vlan_mode"><option value="access">access</option><option value="trunk">trunk</option></select></label><label>VLAN<input name="vlan" placeholder="1-4094，可留空"></label><label>MTU<input name="mtu" placeholder="576-9000，可留空"></label><label>新 MAC<input name="new_mac" placeholder="可留空"></label><label>链路<select name="link"><option value="">保持不变</option><option value="up">接通</option><option value="down">断开</option></select></label></div><button class="btn">保存网卡配置</button></form>{{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改 VLAN、MTU、MAC 或链路状态。</span></div>{{end}}</section>
-<section class="panel"><div class="panel-head"><h2>网卡防火墙<button type="button" class="help-tip" aria-label="说明" data-tip="为单块网卡限制进入或离开虚拟机的流量。防欺骗会拒绝与网卡地址不符的 IP 和 MAC。">?</button></h2></div><p class="hint">规则在关机后保存。选择方向、协议和端口；ICMP 不使用端口。</p>{{if eq .Data.Detail.Domain.State "shut off"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="firewall-apply"><select name="snapshot" required><option value="" disabled selected>选择网卡</option>{{range .Data.NICChoices}}<option value="{{.MAC}}">{{.Label}}</option>{{end}}</select><select name="direction"><option value="in">入站</option><option value="out">出站</option></select><select name="protocol"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">ICMP</option></select><input name="port" placeholder="端口，例如 22"><label class="confirm"><input type="checkbox" name="antispoof" value="yes" checked>防 IP/MAC 欺骗</label><button class="btn">保存规则</button></form>{{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改网卡防火墙。</span></div>{{end}}</section>
+<section class="panel" id="vm-network"><div class="panel-head"><h2>网卡防火墙<button type="button" class="help-tip" aria-label="说明" data-tip="为单块网卡限制进入或离开虚拟机的流量。防欺骗会拒绝与网卡地址不符的 IP 和 MAC。">?</button></h2></div><p class="hint">规则在关机后保存。选择方向、协议和端口；ICMP 不使用端口。</p>{{if eq .Data.Detail.Domain.State "shut off"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="firewall-apply"><select name="snapshot" required><option value="" disabled selected>选择网卡</option>{{range .Data.NICChoices}}<option value="{{.MAC}}">{{.Label}}</option>{{end}}</select><select name="direction"><option value="in">入站</option><option value="out">出站</option></select><select name="protocol"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">ICMP</option></select><input name="port" placeholder="端口，例如 22"><label class="confirm"><input type="checkbox" name="antispoof" value="yes" checked>防 IP/MAC 欺骗</label><button class="btn">保存规则</button></form>{{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改网卡防火墙。</span></div>{{end}}</section>
     </div>
   </details>
   <details class="fold-group">
@@ -572,6 +578,7 @@
 {{template "missingaudiobuffercount" .}}
 {{template "missingaudiotrypoll" .}}
 {{template "missingaudiotrymmap" .}}
+{{template "missingaudioexclusive" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -825,7 +832,7 @@
   </details>
 </section>
 <section class="panel">
-  <h2>快照树<button type="button" class="help-tip" aria-label="说明" data-tip="快照是虚拟机某个时刻的恢复点。内部快照保存在原磁盘中，外部快照会生成独立磁盘文件。运行中恢复会丢弃当前未保存的内存和磁盘变化，请先确认客户机可以接受回滚。">?</button></h2>
+  <h2 id="vm-snapshots">快照树<button type="button" class="help-tip" aria-label="说明" data-tip="快照是虚拟机某个时刻的恢复点。内部快照保存在原磁盘中，外部快照会生成独立磁盘文件。运行中恢复会丢弃当前未保存的内存和磁盘变化，请先确认客户机可以接受回滚。">?</button></h2>
   <h3>快照摘要 <button type="button" class="help-tip" aria-label="说明" data-tip="先看一共有多少份、当前用的是哪一份、哪些快照下面还挂着子快照。删掉有子快照的父快照会让下面的恢复点一起受影响。这里只汇总，不会删除或恢复。">?</button></h3>
   {{if .Data.Snapshots.Count}}<p class="hint">共 {{.Data.Snapshots.Count}} 份{{if .Data.Snapshots.Current}}，当前是 {{.Data.Snapshots.Current}}{{end}}{{if .Data.Snapshots.Depth}}，最深 {{.Data.Snapshots.Depth}} 层{{end}}。</p>{{if .Data.Snapshots.Parents}}<ul class="plain-list">{{range .Data.Snapshots.Parents}}<li>{{.Name}} 下面有 {{.Children}} 份子快照</li>{{end}}</ul>{{else}}<p class="hint">这些快照都没有子快照，删除一份不会带着别的快照。</p>{{end}}{{else}}<p class="hint">还没有快照可以汇总。</p>{{end}}
   <p class="hint">用来在变更前保存恢复点，并在误操作后回到所选快照。内部快照适合单磁盘快速回退；外部快照会留下独立磁盘文件，删除前要确认没有被其他磁盘引用。虚拟机正在运行时，恢复会中断客户机并回滚到快照时刻，未写入磁盘的数据会丢失。</p>
@@ -1060,6 +1067,9 @@
 
 {{define "missingaudiotrymmap"}}  <h3>没有写明音频设备内存映射 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 oss 并填写了 tryMMap，但值为空或不是 yes 或 no 时，音频设备仍没有可用内存映射开关。没有 tryMMap 属性不算没写。轮询开关不能代替内存映射。这和「没有写明音频设备轮询开关」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioTryMMaps}}<ul class="plain-list">{{range .Data.MissingAudioTryMMaps}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 OSS 音频设备已填写 tryMMap，但值为空或不是 yes 或 no。没有 tryMMap 属性时不在这里列出。只写明轮询开关，不算写明这块设备的内存映射。这里只对照，不改设备。</p>{{else}}<p class="hint">内存映射已写成 yes 或 no，没有填写 tryMMap 的 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudioexclusive"}}  <h3>没有写明音频设备独占访问 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 oss 并填写了 exclusive，但值为空或不是 yes 或 no 时，音频设备仍没有可用独占访问开关。没有 exclusive 属性不算没写。轮询开关不能代替独占访问。这和「没有写明音频设备轮询开关」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioExclusives}}<ul class="plain-list">{{range .Data.MissingAudioExclusives}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 OSS 音频设备已填写 exclusive，但值为空或不是 yes 或 no。没有 exclusive 属性时不在这里列出。只写明轮询开关，不算写明这块设备的独占访问。这里只对照，不改设备。</p>{{else}}<p class="hint">独占访问已写成 yes 或 no，没有填写 exclusive 的 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
