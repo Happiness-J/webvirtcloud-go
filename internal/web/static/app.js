@@ -489,7 +489,18 @@ document.addEventListener('change', (event) => {
 })();
 
 document.querySelectorAll('.help-tip').forEach((tip) => {
+  if (!tip.hasAttribute('tabindex')) tip.tabIndex = 0;
   tip.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); tip.focus(); });
+  tip.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || document.activeElement !== tip) return;
+    event.preventDefault();
+    tip.blur();
+  });
+});
+document.addEventListener('pointerdown', (event) => {
+  const tip = document.activeElement;
+  if (!tip || !tip.classList || !tip.classList.contains('help-tip') || tip.contains(event.target)) return;
+  tip.blur();
 });
 
 function fieldValueValid(field) {
