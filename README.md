@@ -813,6 +813,7 @@ make test-integration
 - **没有写明音频设备连接端口**：虚拟机详情的设备区。已有 `audio` 且 `type` 为 jack 并填写了 input 或 output 的 `connectPorts`，但值为空时才标。没有 `connectPorts` 属性、端口表达式已填写、不是 JACK、没有音频设备，或定义读不到的不标。SDL 驱动不能代替连接端口，和「没有写明音频设备 SDL 驱动」不是同一项。这里只对照，不改设备。
 - **没有写明音频设备名称**：虚拟机详情的设备区。已有 `audio` 且 `type` 为 pipewire 或 pulseaudio 并填写了 input 或 output 的 `name`，但值为空时才标。没有 `name` 属性、名称已填写、不是 PipeWire 或 PulseAudio、没有音频设备，或定义读不到的不标。连接端口不能代替设备名称，和「没有写明音频设备连接端口」不是同一项。这里只对照，不改设备。
 - **没有写明音频设备流名称**：虚拟机详情的设备区。已有 `audio` 且 `type` 为 pipewire 或 pulseaudio 并填写了 input 或 output 的 `streamName`，但值为空时才标。没有 `streamName` 属性、流名称已填写、不是 PipeWire 或 PulseAudio、没有音频设备，或定义读不到的不标。连接端口不能代替流名称，和「没有写明音频设备连接端口」不是同一项。这里只对照，不改设备。
+- **没有写明音频设备延迟**：虚拟机详情的设备区。已有 `audio` 且 `type` 为 pipewire 或 pulseaudio 并填写了 input 或 output 的 `latency`，但值为空或不是非负整数时才标。没有 `latency` 属性、延迟已是非负整数、不是 PipeWire 或 PulseAudio、没有音频设备，或定义读不到的不标。连接端口不能代替延迟，和「没有写明音频设备连接端口」不是同一项。这里只对照，不改设备。
 - **没有写明内存气球型号**：虚拟机详情的设备区。已有 `memballoon`，但 `model` 不是 virtio、virtio-transitional、virtio-non-transitional、xen 或 none 时才标。已写明型号、没有内存气球元素，或定义读不到的不标。有没有开启气球不能代替型号，和「内存气球没有开启」不是同一项。这里只对照，不改气球。
 - **没有写明内存气球地址**：虚拟机详情的设备区。已有 `memballoon`，但没有填写 `address type` 时，列出型号。已填写地址、没有内存气球元素，或定义读不到的不列出。内存气球型号不能代替地址，和「没有写明内存气球型号」不是同一项。这里只对照，不改气球。
 - **没有写明内存设备大小单位**：虚拟机详情的设备区。已有 `memory` 且填写了 `target size`，但 `unit` 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T 或 TiB 时才标。没有 `size` 元素、单位已是这些值、没有内存设备，或定义读不到的不标。内存设备大小不能代替单位，和「没有写明内存设备大小」不是同一项。这里只对照，不改内存。
