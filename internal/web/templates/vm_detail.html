@@ -580,6 +580,7 @@
 {{template "missingaudiodevicenode" .}}
 {{template "missingaudiorecordpath" .}}
 {{template "missingaudioservername" .}}
+{{template "missingaudioclientname" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1089,6 +1090,10 @@
 {{end}}
 {{define "missingaudiorecordpath"}}  <h3>没有写明音频设备记录路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 file 并填写了 path，但值为空或不是绝对路径时，音频设备仍没有可用记录路径。没有 path 属性不算没写。SDL 驱动不能代替记录路径。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioRecordPaths}}<ul class="plain-list">{{range .Data.MissingAudioRecordPaths}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些文件音频设备已填写 path，但值为空或不是绝对路径。没有 path 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的记录路径。这里只对照，不改设备。</p>{{else}}<p class="hint">记录路径已写成绝对路径，没有填写 path 的文件音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingaudioclientname"}}  <h3>没有写明音频设备客户端名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 jack 并填写了 input 或 output 的 clientName，但值为空时，音频设备仍没有可用客户端名。没有 clientName 属性不算没写。SDL 驱动不能代替客户端名。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioClientNames}}<ul class="plain-list">{{range .Data.MissingAudioClientNames}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 JACK 音频设备已填写 clientName，但值为空。没有 clientName 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的客户端名。这里只对照，不改设备。</p>{{else}}<p class="hint">客户端名已填写，没有填写 clientName 的 JACK 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "vmcloneform"}}
