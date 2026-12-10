@@ -249,17 +249,65 @@ document.addEventListener('change', (event) => {
     });
     ctx.stroke();
   };
+  const stateLabels = {running:'运行中','shut off':'已关机',paused:'已挂起',crashed:'崩溃',active:'运行',inactive:'停止'};
+  const fillCard = (card, host, vm, values, cpuText, diskText) => {
+    const name = card.querySelector('strong a');
+    const label = vm.Name || '';
+    if (name.textContent !== label) name.textContent = label;
+    const href = host.Host && host.Host.ID && vm.Name ? '/hosts/' + encodeURIComponent(host.Host.ID) + '/vms/' + encodeURIComponent(vm.Name) : '';
+    if ((name.getAttribute('href') || '') !== href) {
+      if (href) name.href = href; else name.removeAttribute('href');
+    }
+    const pill = card.querySelector('.pill');
+    const state = stateLabels[vm.State] || vm.State || '-';
+    if (pill.textContent !== state) pill.textContent = state;
+    pill.classList.toggle('ok', vm.State === 'running');
+    pill.classList.toggle('muted', vm.State !== 'running');
+    const memory = vm.Memory || '-';
+    const memoryNode = card.querySelector('.memory');
+    if (memoryNode.textContent !== memory) memoryNode.textContent = memory;
+    const diskNode = card.querySelector('.disk');
+    if (diskNode.textContent !== diskText) diskNode.textContent = diskText;
+    const cpuNode = card.querySelector('.cpu');
+    if (cpuNode.textContent !== cpuText) cpuNode.textContent = cpuText;
+    card.querySelector('.meter span').style.width = (vm.Usage || 0) + '%';
+    draw(card, values);
+  };
   const render = (payload) => {
     const root = board.querySelector('.resource-groups') || board.appendChild(Object.assign(document.createElement('div'), {className:'resource-groups'}));
-    root.innerHTML = '';
+    const seenHosts = new Set();
     (payload.hosts || []).forEach((host) => {
-      const section = document.createElement('section'); section.className='resource-group';
-      const title = document.createElement('h3'); title.textContent = host.Host && host.Host.Name ? host.Host.Name : '主机';
-      section.appendChild(title);
-      if (host.Warning) { const warn = document.createElement('p'); warn.className='flash warn'; warn.textContent = host.Warning; section.appendChild(warn); }
-      const grid = document.createElement('div'); grid.className='resource-grid';
+      const hostKey = host.Host && host.Host.ID ? host.Host.ID : (host.Host && host.Host.Name ? host.Host.Name : 'host');
+      seenHosts.add(hostKey);
+      let section = root.querySelector('section[data-host="' + CSS.escape(hostKey) + '"]');
+      if (!section) {
+        section = document.createElement('section');
+        section.className = 'resource-group';
+        section.dataset.host = hostKey;
+        const title = document.createElement('h3');
+        section.appendChild(title);
+        section.appendChild(Object.assign(document.createElement('div'), {className:'resource-grid'}));
+        root.appendChild(section);
+      }
+      const title = section.querySelector('h3');
+      const hostName = host.Host && host.Host.Name ? host.Host.Name : '主机';
+      if (title.textContent !== hostName) title.textContent = hostName;
+      let warn = section.querySelector(':scope > .flash.warn');
+      if (host.Warning) {
+        if (!warn) {
+          warn = document.createElement('p');
+          warn.className = 'flash warn';
+          title.insertAdjacentElement('afterend', warn);
+        }
+        if (warn.textContent !== host.Warning) warn.textContent = host.Warning;
+      } else if (warn) {
+        warn.remove();
+      }
+      const grid = section.querySelector('.resource-grid');
+      const seen = new Set();
       (host.Domains || []).forEach((vm) => {
-        const key = host.Host.ID + ':' + vm.Name;
+        const key = hostKey + ':' + vm.Name;
+        seen.add(key);
         const values = (history.get(key) || []).concat(vm.Usage || 0).slice(-30);
         history.set(key, values);
         const now = Date.now();
@@ -274,13 +322,6 @@ document.addEventListener('change', (event) => {
           const percent = Math.max(0, Math.min(100 * vcpus, ((vm.CPUTimeNanos - previous.cpu) / elapsed) * 100));
           cpuText = '当前 ' + percent.toFixed(1) + '% · ' + (vm.CPU || '');
         }
-        const card = document.createElement('article'); card.className='resource-card';
-        card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
-        const name = card.querySelector('strong a');
-        name.textContent = vm.Name || '';
-        if (host.Host && host.Host.ID && vm.Name) name.href = '/hosts/' + encodeURIComponent(host.Host.ID) + '/vms/' + encodeURIComponent(vm.Name);
-        const pill = card.querySelector('.pill'); const stateLabels = {running:'运行中','shut off':'已关机',paused:'已挂起',crashed:'崩溃',active:'运行',inactive:'停止'}; pill.textContent = stateLabels[vm.State] || vm.State || '-'; pill.classList.add(vm.State === 'running' ? 'ok' : 'muted');
-        card.querySelector('.memory').textContent = vm.Memory || '-';
         let diskText = vm.Disk || '-';
         if (previousDisk && now > previousDisk.time && vm.BlockReadBytes >= previousDisk.read && vm.BlockWriteBytes >= previousDisk.write) {
           const elapsed = now - previousDisk.time;
@@ -288,13 +329,33 @@ document.addEventListener('change', (event) => {
           const write = rateText(vm.BlockWriteBytes - previousDisk.write, elapsed);
           if (read && write) diskText += ' · 读 ' + read + ' / 写 ' + write;
         }
-        card.querySelector('.disk').textContent = diskText;
-        card.querySelector('.cpu').textContent = cpuText;
-        card.querySelector('.meter span').style.width = (vm.Usage || 0) + '%';
-        grid.appendChild(card); draw(card, values);
+        let card = grid.querySelector('article[data-vm="' + CSS.escape(key) + '"]');
+        if (!card) {
+          card = document.createElement('article');
+          card.className = 'resource-card';
+          card.dataset.vm = key;
+          card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
+          grid.appendChild(card);
+        }
+        fillCard(card, host, vm, values, cpuText, diskText);
       });
-      if (!host.Domains || host.Domains.length === 0) grid.innerHTML = '<p class="empty">没有正在运行的虚拟机。</p>';
-      section.appendChild(grid); root.appendChild(section);
+      [...grid.querySelectorAll('article.resource-card')].forEach((card) => {
+        if (!seen.has(card.dataset.vm)) card.remove();
+      });
+      let empty = grid.querySelector(':scope > .empty');
+      if (!host.Domains || host.Domains.length === 0) {
+        if (!empty) {
+          empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = '没有正在运行的虚拟机。';
+          grid.appendChild(empty);
+        }
+      } else if (empty) {
+        empty.remove();
+      }
+    });
+    [...root.querySelectorAll(':scope > section.resource-group')].forEach((section) => {
+      if (!seenHosts.has(section.dataset.host)) section.remove();
     });
   };
   const poll = async () => {
