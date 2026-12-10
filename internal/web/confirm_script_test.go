@@ -34,4 +34,7 @@ func TestCreateFormExplainsPatternWithoutNativeValidation(t *testing.T) {
 	if !strings.Contains(script, "setCustomValidity") {
 		t.Fatal("invalid create fields do not explain the problem")
 	}
+	if !strings.Contains(script, "error.textContent = ''") {
+		t.Fatal("a later valid create submit leaves the previous error visible")
+	}
 }
