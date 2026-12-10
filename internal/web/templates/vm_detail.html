@@ -267,6 +267,7 @@
 {{template "missingiommumodel" .}}
 {{template "missingscsicontrollermodel" .}}\n{{template "missingcontrollerqueues" .}}
 {{template "missingusbcontrollermodel" .}}
+{{template "missinghubtype" .}}
 {{template "missingcontrollertype" .}}
 {{template "missingcontrollerindex" .}}
 {{template "missingcontrolleraddress" .}}
@@ -2181,6 +2182,9 @@
 {{end}}
 {{define "missinghostdevtype"}}  <h3>没有写明直通设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 但没有填写 type 时，直通设备仍没有总线类型。有没有 IOMMU 不能代替类型。这和「没有 IOMMU」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevType}}<p class="hint">这台虚拟机已有直通设备，但没有把 type 写成 pci、usb、scsi、scsi_host、mdev、storage、misc 或 net。没写或其它值时，直通设备仍没有总线类型。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备类型已写明，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghubtype"}}  <h3>没有写明集线器类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hub 但 type 为空或不是 usb 时，集线器仍没有可用类型。USB 控制器型号不能代替集线器类型。这和「没有写明 USB 控制器型号」不是同一项。这里只标出，不改集线器。">?</button></h3>
+  {{if .Data.MissingHubType}}<p class="hint">这台虚拟机已有集线器，但 type 为空或不是 usb。这时集线器仍没有可用类型。只写明 USB 控制器型号，不算写明集线器类型。这里只对照，不改集线器。</p>{{else}}<p class="hint">类型已写成 usb，没有集线器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingusbcontrollermodel"}}  <h3>没有写明 USB 控制器型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 usb 的控制器但没有填写 model 时，USB 控制器仍按默认型号呈现。控制器类型和 SCSI 型号都不能代替它。这和「没有写明控制器类型」「没有写明 SCSI 控制器型号」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingUSBControllerModel}}<p class="hint">这台虚拟机已有 USB 控制器，但没有把 model 写成 qemu-xhci、nec-xhci、ich9-ehci1 或其它允许的型号。没写、空白或其它值时，USB 控制器仍按默认型号呈现。只写明控制器类型，或只写明 SCSI 型号，都不算写明这块 USB 控制器的型号。这里只对照，不改控制器。</p>{{else}}<p class="hint">USB 控制器型号已写明，没有 USB 控制器，或这台虚拟机的定义读不到。</p>{{end}}
