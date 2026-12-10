@@ -516,6 +516,7 @@
 {{template "missingtpmprofilesource" .}}
 {{template "missingtpmprofilename" .}}
 {{template "missingtpmprofileremovedisabled" .}}
+{{template "missingtpmpcrbanks" .}}
 {{template "missingtpmencryptionsecret" .}}
 {{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
@@ -1382,6 +1383,10 @@
 {{define "missingtpmprofileremovedisabled"}}  <h3>没有写明可信平台模块禁用算法 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile removeDisabled，但值为空或不是 check 或 fips-host 时，模块仍没有可用禁用算法处理。没有 removeDisabled 属性不算没写，其他后端也不算。模块版本不能代替禁用算法处理。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMProfileRemoveDisabled}}<ul class="plain-list">{{range .Data.MissingTPMProfileRemoveDisabled}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile removeDisabled，但值为空或不是 check 或 fips-host。没有 removeDisabled 属性时不在这里列出。只写明模块版本，不算写明这块模块的禁用算法处理。这里只对照，不改设备。</p>{{else}}<p class="hint">禁用算法已写成 check 或 fips-host，没有填写 removeDisabled 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+{{define "missingtpmpcrbanks"}}  <h3>没有写明可信平台模块 PCR 库 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 active_pcr_banks，但没有 sha1、sha256、sha384 或 sha512 时，模块仍没有可用 PCR 库。没有 active_pcr_banks 元素不算没写，其他后端也不算。模块版本不能代替 PCR 库。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingTPMPCRBanks}}<ul class="plain-list">{{range .Data.MissingTPMPCRBanks}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 active_pcr_banks，但没有 sha1、sha256、sha384 或 sha512。没有 active_pcr_banks 元素时不在这里列出。只写明模块版本，不算写明这块模块的 PCR 库。这里只对照，不改设备。</p>{{else}}<p class="hint">PCR 库已包含 sha1、sha256、sha384 或 sha512，没有填写 active_pcr_banks 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 {{define "missingtpmencryptionsecret"}}  <h3>没有写明可信平台模块加密密钥 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 encryption secret，但值为空或不是 32 位十六进制或带连字符的 UUID 时，模块仍没有可用加密密钥。没有 secret 属性不算没写，其他后端也不算。模块版本不能代替加密密钥。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不显示密钥内容，不改设备。">?</button></h3>
   {{if .Data.MissingTPMEncryptionSecrets}}<ul class="plain-list">{{range .Data.MissingTPMEncryptionSecrets}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 encryption secret，但值为空或不是 32 位十六进制或带连字符的 UUID。没有 secret 属性时不在这里列出。只写明模块版本，不算写明这块模块的加密密钥。这里只对照，不显示密钥内容，不改设备。</p>{{else}}<p class="hint">加密密钥已写成 UUID，没有填写 secret 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
