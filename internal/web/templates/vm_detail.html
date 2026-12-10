@@ -562,6 +562,7 @@
 {{template "missingaudioid" .}}
 {{template "missingaudiotimerperiod" .}}
 {{template "missingaudiomixingengine" .}}
+{{template "missingaudiofixedsettings" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -997,6 +998,9 @@
 {{end}}
 {{define "missingaudiomixingengine"}}  <h3>没有写明音频设备混音引擎 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 mixingEngine，但值为空或不是 yes 或 no 时，音频设备仍没有可用混音开关。没有 mixingEngine 属性不算没写。音频设备类型不能代替混音引擎。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioMixingEngines}}<ul class="plain-list">{{range .Data.MissingAudioMixingEngines}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 mixingEngine，但值为空或不是 yes 或 no。没有 mixingEngine 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的混音引擎。这里只对照，不改设备。</p>{{else}}<p class="hint">混音引擎已写成 yes 或 no，没有填写 mixingEngine 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiofixedsettings"}}  <h3>没有写明音频设备固定设置 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 fixedSettings，但值为空或不是 yes 或 no 时，音频设备仍没有可用固定设置开关。没有 fixedSettings 属性不算没写。音频设备类型不能代替固定设置。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioFixedSettings}}<ul class="plain-list">{{range .Data.MissingAudioFixedSettings}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 fixedSettings，但值为空或不是 yes 或 no。没有 fixedSettings 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的固定设置。这里只对照，不改设备。</p>{{else}}<p class="hint">固定设置已写成 yes 或 no，没有填写 fixedSettings 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
