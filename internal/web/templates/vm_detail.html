@@ -571,6 +571,7 @@
 {{template "missingaudiosampleformat" .}}
 {{template "missingaudiobuffercount" .}}
 {{template "missingaudiotrypoll" .}}
+{{template "missingaudiotrymmap" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1055,6 +1056,10 @@
 
 {{define "missingaudiotrypoll"}}  <h3>没有写明音频设备轮询开关 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 tryPoll，但值为空或不是 yes 或 no 时，音频设备仍没有可用轮询开关。没有 tryPoll 属性不算没写。音频设备类型不能代替轮询开关。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioTryPolls}}<ul class="plain-list">{{range .Data.MissingAudioTryPolls}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 tryPoll，但值为空或不是 yes 或 no。没有 tryPoll 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的轮询开关。这里只对照，不改设备。</p>{{else}}<p class="hint">轮询开关已写成 yes 或 no，没有填写 tryPoll 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingaudiotrymmap"}}  <h3>没有写明音频设备内存映射 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 oss 并填写了 tryMMap，但值为空或不是 yes 或 no 时，音频设备仍没有可用内存映射开关。没有 tryMMap 属性不算没写。轮询开关不能代替内存映射。这和「没有写明音频设备轮询开关」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioTryMMaps}}<ul class="plain-list">{{range .Data.MissingAudioTryMMaps}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 OSS 音频设备已填写 tryMMap，但值为空或不是 yes 或 no。没有 tryMMap 属性时不在这里列出。只写明轮询开关，不算写明这块设备的内存映射。这里只对照，不改设备。</p>{{else}}<p class="hint">内存映射已写成 yes 或 no，没有填写 tryMMap 的 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
