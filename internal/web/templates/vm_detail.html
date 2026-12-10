@@ -339,6 +339,7 @@
 {{template "missinggraphicsfullscreen" .}}
 {{template "missinggraphicssocket" .}}
 {{template "missinggraphicsmultiuser" .}}
+{{template "missinggraphicswait" .}}
 {{template "missinggraphicsfiletransfer" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
@@ -2032,6 +2033,9 @@
 {{end}}
 {{define "missinggraphicsmultiuser"}}  <h3>没有写明图形控制台多用户 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 multiUser，但值为空或不是 yes 或 no 时，控制台仍没有可用多用户开关。没有 multiUser 属性不标。图形控制台点对点不能代替多用户。这和「没有写明图形控制台点对点」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsMultiUser}}<p class="hint">这台虚拟机已有图形控制台并填写了 multiUser，但值为空或不是 yes 或 no。这时控制台仍没有可用多用户开关。只写明点对点，不算写明多用户。这里只对照，不改控制台。</p>{{else}}<p class="hint">多用户已写成 yes 或 no，没有 multiUser 属性，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicswait"}}  <h3>没有写明图形控制台连接等待 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 wait，但值为空或不是 yes 或 no 时，控制台仍没有可用连接等待开关。没有 wait 属性不标。图形控制台多用户不能代替连接等待。这和「没有写明图形控制台多用户」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsWait}}<p class="hint">这台虚拟机已有图形控制台并填写了 wait，但值为空或不是 yes 或 no。这时控制台仍没有可用连接等待开关。只写明多用户，不算写明连接等待。这里只对照，不改控制台。</p>{{else}}<p class="hint">连接等待已写成 yes 或 no，没有 wait 属性，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsfiletransfer"}}  <h3>没有写明图形控制台文件传输 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 filetransfer enable，但值为空或不是 yes 或 no 时，控制台仍没有可用文件传输开关。没有 filetransfer 元素不标。图形控制台鼠标模式不能代替文件传输。这和「没有写明图形控制台鼠标模式」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsFileTransfer}}<p class="hint">这台虚拟机已有图形控制台并填写了 filetransfer enable，但值为空或不是 yes 或 no。这时控制台仍没有可用文件传输开关。只写明鼠标模式，不算写明文件传输。这里只对照，不改控制台。</p>{{else}}<p class="hint">文件传输已写成 yes 或 no，没有 filetransfer 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
