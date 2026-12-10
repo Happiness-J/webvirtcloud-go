@@ -564,6 +564,7 @@
 {{template "missingaudiomixingengine" .}}
 {{template "missingaudiofixedsettings" .}}
 {{template "missingaudiovoices" .}}
+{{template "missingaudiobufferlength" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1005,6 +1006,10 @@
 {{end}}
 {{define "missingaudiovoices"}}  <h3>没有写明音频设备声道数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 voices，但值为空或不是非负整数时，音频设备仍没有可用声道数。没有 voices 属性不算没写。音频设备类型不能代替声道数。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioVoices}}<ul class="plain-list">{{range .Data.MissingAudioVoices}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 voices，但值为空或不是非负整数。没有 voices 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的声道数。这里只对照，不改设备。</p>{{else}}<p class="hint">声道数已写成非负整数，没有填写 voices 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingaudiobufferlength"}}  <h3>没有写明音频设备缓冲长度 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 bufferLength，但值为空或不是非负整数时，音频设备仍没有可用缓冲长度。没有 bufferLength 属性不算没写。音频设备类型不能代替缓冲长度。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioBufferLengths}}<ul class="plain-list">{{range .Data.MissingAudioBufferLengths}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 bufferLength，但值为空或不是非负整数。没有 bufferLength 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的缓冲长度。这里只对照，不改设备。</p>{{else}}<p class="hint">缓冲长度已写成非负整数，没有填写 bufferLength 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
