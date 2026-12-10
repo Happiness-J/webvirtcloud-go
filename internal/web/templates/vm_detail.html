@@ -560,6 +560,7 @@
 {{template "missingsoundaudio" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
+{{template "missingaudiotimerperiod" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -989,6 +990,9 @@
 {{end}}
 {{define "missingaudioid"}}  <h3>没有写明音频设备标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 id 时，音频设备仍没有可引用的标识。音频设备类型不能代替标识。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioID}}<p class="hint">这台虚拟机已有音频设备，但没有填写 id。没写或空白时，音频设备仍没有可引用的标识。只写明音频设备类型，不算写明标识。这里只对照，不改设备。</p>{{else}}<p class="hint">音频设备标识已填写，没有音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiotimerperiod"}}  <h3>没有写明音频设备定时周期 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 timerPeriod，但值为空或不是非负整数时，音频设备仍没有可用定时周期。没有 timerPeriod 属性不算没写。音频设备标识不能代替定时周期。这和「没有写明音频设备标识」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioTimerPeriods}}<ul class="plain-list">{{range .Data.MissingAudioTimerPeriods}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 timerPeriod，但值为空或不是非负整数。没有 timerPeriod 属性时不在这里列出。只写明音频设备标识，不算写明这块设备的定时周期。这里只对照，不改设备。</p>{{else}}<p class="hint">定时周期已写成非负整数，没有填写 timerPeriod 的音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioType}}<p class="hint">这台虚拟机已有音频设备，但没有把 type 写成 none、dbus、alsa、coreaudio、jack、oss、pipewire、pulseaudio、sdl、spice 或 file。没写或其它值时，音频仍按默认类型输出。这里只对照，不改设备。</p>{{else}}<p class="hint">音频设备类型已写明，没有音频设备，或这台虚拟机的定义读不到。</p>{{end}}
