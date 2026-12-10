@@ -323,6 +323,7 @@
 {{template "missinggraphicspowercontrol" .}}
 {{template "missinggraphicsdefaultmode" .}}
 {{template "missinggraphicsimagecompression" .}}
+{{template "missinggraphicsstreaming" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
 {{template "missinggraphicsautoport" .}}
@@ -1969,6 +1970,9 @@
 {{end}}
 {{define "missinggraphicspowercontrol"}}  <h3>没有写明图形控制台电源控制 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 powerControl，但值为空或不是 yes 或 no 时，控制台仍没有可用电源控制开关。没有 powerControl 属性不标。图形控制台压缩不能代替电源控制。这和「没有写明图形控制台压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsPowerControl}}<p class="hint">这台虚拟机已有图形控制台并填写了 powerControl，但值为空或不是 yes 或 no。这时控制台仍没有可用电源控制开关。只写明压缩方式，不算写明电源控制。这里只对照，不改控制台。</p>{{else}}<p class="hint">电源控制已写成 yes 或 no，没有填写 powerControl，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicsstreaming"}}  <h3>没有写明图形控制台视频流 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 streaming mode，但值为空或不是 filter、all 或 off 时，控制台仍没有可用视频流模式。没有 streaming 元素不标。图形控制台图像压缩不能代替视频流模式。这和「没有写明图形控制台图像压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsStreamingMode}}<p class="hint">这台虚拟机已有图形控制台并填写了 streaming mode，但值为空或不是 filter、all 或 off。这时控制台仍没有可用视频流模式。只写明图像压缩，不算写明视频流模式。这里只对照，不改控制台。</p>{{else}}<p class="hint">视频流模式已写成 filter、all 或 off，没有 streaming 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsimagecompression"}}  <h3>没有写明图形控制台图像压缩 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 image compression，但值为空或不是 auto_glz、auto_lz、quic、glz、lz 或 off 时，控制台仍没有可用图像压缩。没有 image 元素不标。图形控制台压缩不能代替图像压缩。这和「没有写明图形控制台压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsImageCompression}}<p class="hint">这台虚拟机已有图形控制台并填写了 image compression，但值为空或不是 auto_glz、auto_lz、quic、glz、lz 或 off。这时控制台仍没有可用图像压缩。只写明图形控制台压缩，不算写明图像压缩。这里只对照，不改控制台。</p>{{else}}<p class="hint">图像压缩已写成 auto_glz、auto_lz、quic、glz、lz 或 off，没有 image 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
