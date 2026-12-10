@@ -585,6 +585,7 @@
 {{template "missingaudioexactname" .}}
 {{template "missingaudiodevicename" .}}
 {{template "missingaudiostreamname" .}}
+{{template "missingaudiolatency" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1112,6 +1113,9 @@
   {{if .Data.MissingAudioStreamNames}}<ul class="plain-list">{{range .Data.MissingAudioStreamNames}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 PipeWire 或 PulseAudio 音频设备已填写 streamName，但值为空。没有 streamName 属性时不在这里列出。只写明连接端口，不算写明这块设备的流名称。这里只对照，不改设备。</p>{{else}}<p class="hint">流名称已填写，没有填写 streamName 的 PipeWire 或 PulseAudio 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingaudiolatency"}}  <h3>没有写明音频设备延迟 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 pipewire 或 pulseaudio 并填写了 input 或 output 的 latency，但值为空或不是非负整数时，音频设备仍没有可用延迟。没有 latency 属性不算没写。连接端口不能代替延迟。这和「没有写明音频设备连接端口」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioLatencies}}<ul class="plain-list">{{range .Data.MissingAudioLatencies}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 PipeWire 或 PulseAudio 音频设备已填写 latency，但值为空或不是非负整数。没有 latency 属性时不在这里列出。只写明连接端口，不算写明这块设备的延迟。这里只对照，不改设备。</p>{{else}}<p class="hint">延迟已写成非负整数，没有填写 latency 的 PipeWire 或 PulseAudio 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "vmcloneform"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="clone">
