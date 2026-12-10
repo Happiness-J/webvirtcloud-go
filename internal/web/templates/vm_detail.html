@@ -325,6 +325,7 @@
 {{template "missinggraphicsimagecompression" .}}
 {{template "missinggraphicsstreaming" .}}
 {{template "missinggraphicsclipboard" .}}
+{{template "missinggraphicsmousemode" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
 {{template "missinggraphicsautoport" .}}
@@ -1976,6 +1977,9 @@
   {{if .Data.MissingGraphicsStreamingMode}}<p class="hint">这台虚拟机已有图形控制台并填写了 streaming mode，但值为空或不是 filter、all 或 off。这时控制台仍没有可用视频流模式。只写明图像压缩，不算写明视频流模式。这里只对照，不改控制台。</p>{{else}}<p class="hint">视频流模式已写成 filter、all 或 off，没有 streaming 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missinggraphicsmousemode"}}  <h3>没有写明图形控制台鼠标模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 mouse mode，但值为空或不是 server 或 client 时，控制台仍没有可用鼠标模式。没有 mouse 元素不标。图形控制台剪贴板不能代替鼠标模式。这和「没有写明图形控制台剪贴板」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsMouseMode}}<p class="hint">这台虚拟机已有图形控制台并填写了 mouse mode，但值为空或不是 server 或 client。这时控制台仍没有可用鼠标模式。只写明剪贴板开关，不算写明鼠标模式。这里只对照，不改控制台。</p>{{else}}<p class="hint">鼠标模式已写成 server 或 client，没有 mouse 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missinggraphicsclipboard"}}  <h3>没有写明图形控制台剪贴板 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 clipboard copypaste，但值为空或不是 yes 或 no 时，控制台仍没有可用剪贴板开关。没有 clipboard 元素不标。图形控制台视频流不能代替剪贴板开关。这和「没有写明图形控制台视频流」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsClipboard}}<p class="hint">这台虚拟机已有图形控制台并填写了 clipboard copypaste，但值为空或不是 yes 或 no。这时控制台仍没有可用剪贴板开关。只写明视频流模式，不算写明剪贴板开关。这里只对照，不改控制台。</p>{{else}}<p class="hint">剪贴板开关已写成 yes 或 no，没有 clipboard 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
