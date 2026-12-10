@@ -512,6 +512,7 @@
 {{template "missingtpmbackend" .}}
 {{template "missingtpmversion" .}}
 {{template "missingtpmpersistentstate" .}}
+{{template "missingtpmdebuglevel" .}}
 {{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
 {{template "missingwatchdogaction" .}}
@@ -1367,6 +1368,9 @@
 {{end}}
 {{define "missingtpmaddress"}}  <h3>没有写明可信平台模块地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 但没有填写 address type 时，模块仍没有可识别的地址。模块型号、后端和版本都不能代替地址。这和「没有写明可信平台模块型号」不是同一项。这里只标出，不改模块。">?</button></h3>
   {{if .Data.MissingTPMAddresses}}<ul class="plain-list">{{range .Data.MissingTPMAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些可信平台模块没有填写 address type。没写或空白时，模块仍没有可识别的地址。只写明型号、后端或版本，都不算写明这块模块的地址。这里只对照，不改模块。</p>{{else}}<p class="hint">可信平台模块地址已填写，没有可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingtpmdebuglevel"}}  <h3>没有写明可信平台模块调试级别 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 debug，但值为空或不是 0 到 255 的整数时，模块仍没有可用调试级别。没有 debug 属性不算没写，其他后端也不算。模块版本不能代替调试级别。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingTPMDebugLevels}}<ul class="plain-list">{{range .Data.MissingTPMDebugLevels}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 debug，但值为空或不是 0 到 255 的整数。没有 debug 属性时不在这里列出。只写明模块版本，不算写明这块模块的调试级别。这里只对照，不改设备。</p>{{else}}<p class="hint">调试级别已写成 0 到 255 的整数，没有填写 debug 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingtpmpersistentstate"}}  <h3>没有写明可信平台模块持久状态 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 persistent_state，但值为空或不是 yes 或 no 时，模块仍没有可用持久状态。没有 persistent_state 属性不算没写，其他后端也不算。模块版本不能代替持久状态。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMPersistentStates}}<ul class="plain-list">{{range .Data.MissingTPMPersistentStates}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 persistent_state，但值为空或不是 yes 或 no。没有 persistent_state 属性时不在这里列出。只写明模块版本，不算写明这块模块的持久状态。这里只对照，不改设备。</p>{{else}}<p class="hint">持久状态已写成 yes 或 no，没有填写 persistent_state 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
