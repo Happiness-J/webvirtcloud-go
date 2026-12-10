@@ -227,6 +227,7 @@
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}\n{{template "missingdiskauth" .}}\n{{template "missingdiskauthtype" .}}\n{{template "missingdiskauthsecret" .}}\n{{template "missingdiskhost" .}}\n{{template "missingdiskhostport" .}}
 {{template "missingdisklease" .}}
+{{template "missingleaselockspace" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
 {{template "defaultlogicalsectordisks" .}}
@@ -1768,6 +1769,9 @@
 {{end}}
 {{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "missingleaselockspace"}}  <h3>没有写明设备租约锁空间 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 lease 但 lockspace 为空时，设备租约仍没有可识别的锁空间。租约键不能代替锁空间。这和「没有写明磁盘租约」不是同一项。这里只标出，不改租约。">?</button></h3>
+  {{if .Data.MissingLeaseLockspaces}}<ul class="plain-list">{{range .Data.MissingLeaseLockspaces}}<li>{{if .Key}}<code>{{.Key}}</code>{{else}}<span class="muted">未写键</span>{{end}}</li>{{end}}</ul><p class="hint">这些设备租约没有填写 lockspace。没写或空白时，设备租约仍没有可识别的锁空间。只写明租约键，不算写明这块租约的锁空间。这里只对照，不改租约。</p>{{else}}<p class="hint">锁空间已填写，没有设备租约，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdisklease"}}  <h3>没有写明磁盘租约 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 lease 但没有同时填写 lockspace 与 key 时，共享磁盘仍没有可识别的租约。序列号不能代替租约。这和「没有写明磁盘序列号」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskLease}}<p class="hint">这台虚拟机已有磁盘租约，但没有同时填写 lockspace 与 key。没写或空白时，共享磁盘仍没有可识别的租约。序列号已经对照过，也不会自动补上租约。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘租约已写明，没有磁盘租约，或这台虚拟机的定义读不到。</p>{{end}}
