@@ -515,6 +515,7 @@
 {{template "missingtpmdebuglevel" .}}
 {{template "missingtpmprofilesource" .}}
 {{template "missingtpmprofilename" .}}
+{{template "missingtpmprofileremovedisabled" .}}
 {{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
 {{template "missingwatchdogaction" .}}
@@ -1376,6 +1377,9 @@
 {{end}}
 {{define "missingtpmprofilesource"}}  <h3>没有写明可信平台模块配置来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile source，但值为空时，模块仍没有可用配置来源。没有 source 属性不算没写，其他后端也不算。模块版本不能代替配置来源。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMProfileSources}}<ul class="plain-list">{{range .Data.MissingTPMProfileSources}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile source，但值为空。没有 source 属性时不在这里列出。只写明模块版本，不算写明这块模块的配置来源。这里只对照，不改设备。</p>{{else}}<p class="hint">配置来源已写成非空配置名，没有填写 source 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingtpmprofileremovedisabled"}}  <h3>没有写明可信平台模块禁用算法 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile removeDisabled，但值为空或不是 check 或 fips-host 时，模块仍没有可用禁用算法处理。没有 removeDisabled 属性不算没写，其他后端也不算。模块版本不能代替禁用算法处理。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingTPMProfileRemoveDisabled}}<ul class="plain-list">{{range .Data.MissingTPMProfileRemoveDisabled}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile removeDisabled，但值为空或不是 check 或 fips-host。没有 removeDisabled 属性时不在这里列出。只写明模块版本，不算写明这块模块的禁用算法处理。这里只对照，不改设备。</p>{{else}}<p class="hint">禁用算法已写成 check 或 fips-host，没有填写 removeDisabled 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingtpmprofilename"}}  <h3>没有写明可信平台模块配置名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile name，但值为空时，模块仍没有可用配置名称。没有 name 属性不算没写，其他后端也不算。模块版本不能代替配置名称。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMProfileNames}}<ul class="plain-list">{{range .Data.MissingTPMProfileNames}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile name，但值为空。没有 name 属性时不在这里列出。只写明模块版本，不算写明这块模块的配置名称。这里只对照，不改设备。</p>{{else}}<p class="hint">配置名称已写成非空配置名，没有填写 name 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
