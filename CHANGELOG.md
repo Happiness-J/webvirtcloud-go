@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Overview resource cards update in place, so a live refresh keeps a text selection on a virtual machine name.
+- Audit date filters use the server local day, matching the timestamps shown in the log.
 - VM detail device area marks PipeWire audio devices whose runtimeDir is blank or not an absolute path. The notice is read-only and is separate from the audio device type.
 - VM detail device area marks OSS audio devices whose dspPolicy is blank or not an integer. The notice is read-only and is separate from the audio polling switch.
 - VM detail device area marks OSS audio devices whose exclusive is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.

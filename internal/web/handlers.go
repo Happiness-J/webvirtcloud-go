@@ -1646,7 +1646,11 @@ func auditDate(value string) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
-	return time.Parse("2006-01-02", value)
+	parsed, err := time.ParseInLocation("2006-01-02", value, time.Local)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return parsed, nil
 }
 
 func auditURL(path string, filter store.AuditFilter, page int) string {
