@@ -579,6 +579,7 @@
 {{template "missingaudiosdldriver" .}}
 {{template "missingaudiodevicenode" .}}
 {{template "missingaudiorecordpath" .}}
+{{template "missingaudioservername" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1082,6 +1083,9 @@
 {{end}}
 {{define "missingaudiodevicenode"}}  <h3>没有写明音频设备节点 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 alsa 或 oss 并填写了 input 或 output 的 dev，但值为空或不是绝对路径时，音频设备仍没有可用设备节点。没有 dev 属性不算没写。SDL 驱动不能代替设备节点。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioDeviceNodes}}<ul class="plain-list">{{range .Data.MissingAudioDeviceNodes}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 ALSA 或 OSS 音频设备已填写 dev，但值为空或不是绝对路径。没有 dev 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的设备节点。这里只对照，不改设备。</p>{{else}}<p class="hint">设备节点已写成绝对路径，没有填写 dev 的 ALSA 或 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudioservername"}}  <h3>没有写明音频设备服务名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 jack 并填写了 input 或 output 的 serverName，或 type 为 pulseaudio 并填写了 audio 的 serverName，但值为空时，音频设备仍没有可用服务名。没有 serverName 属性不算没写。SDL 驱动不能代替服务名。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioServerNames}}<ul class="plain-list">{{range .Data.MissingAudioServerNames}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 JACK 或 PulseAudio 音频设备已填写 serverName，但值为空。没有 serverName 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的服务名。这里只对照，不改设备。</p>{{else}}<p class="hint">服务名已填写，没有填写 serverName 的 JACK 或 PulseAudio 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingaudiorecordpath"}}  <h3>没有写明音频设备记录路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 file 并填写了 path，但值为空或不是绝对路径时，音频设备仍没有可用记录路径。没有 path 属性不算没写。SDL 驱动不能代替记录路径。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioRecordPaths}}<ul class="plain-list">{{range .Data.MissingAudioRecordPaths}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些文件音频设备已填写 path，但值为空或不是绝对路径。没有 path 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的记录路径。这里只对照，不改设备。</p>{{else}}<p class="hint">记录路径已写成绝对路径，没有填写 path 的文件音频设备，或这台虚拟机的定义读不到。</p>{{end}}
