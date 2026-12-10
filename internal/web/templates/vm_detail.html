@@ -229,6 +229,7 @@
 {{template "missingdisklease" .}}
 {{template "missingleaselockspace" .}}
 {{template "missingleasekey" .}}
+{{template "missingleaseoffset" .}}
 {{template "defaultmaxsectorsdisks" .}}
 {{template "defaultmaxtransferdisks" .}}
 {{template "defaultlogicalsectordisks" .}}
@@ -1770,6 +1771,9 @@
 {{end}}
 {{define "defaultphysicalblockdisks"}}  <h3>磁盘没有写明物理块大小 <button type="button" class="help-tip" aria-label="说明" data-tip="这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。和「磁盘没有写明逻辑块大小」不是同一项。这里只标出，不改块大小。">?</button></h3>
   {{if .Data.DefaultPhysicalBlockDisks}}<ul class="plain-list">{{range .Data.DefaultPhysicalBlockDisks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 数据盘没有填写 physical_block_size。留空时物理块仍是默认值。逻辑块大小已经填写也不会补上这项。建议在 blockio 上写明 physical_block_size。这里只标出，不改块大小。</p>{{else}}<p class="hint">virtio 数据盘都已填写 physical_block_size，或这台虚拟机没有 virtio 数据盘。</p>{{end}}
+{{end}}
+{{define "missingleaseoffset"}}  <h3>没有写明设备租约偏移 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 lease 且填写了 target offset，但值为空或不是非负整数时，设备租约仍没有可用偏移。没有 offset 属性不算没写。这和「没有写明磁盘租约」不是同一项。这里只标出，不改租约。">?</button></h3>
+  {{if .Data.MissingLeaseOffsets}}<ul class="plain-list">{{range .Data.MissingLeaseOffsets}}<li>{{if .Key}}<code>{{.Key}}</code>{{else}}<span class="muted">未写键</span>{{end}}</li>{{end}}</ul><p class="hint">这些设备租约已填写 target offset，但值为空或不是非负整数。没有 offset 属性时不在这里列出。只写明锁空间或租约键，不算写明这块租约的偏移。这里只对照，不改租约。</p>{{else}}<p class="hint">租约偏移已填写，没有填写 offset 的设备租约，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingleasekey"}}  <h3>没有写明设备租约键 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 lease 但 key 为空时，设备租约仍没有可识别的键。锁空间不能代替租约键。这和「没有写明磁盘租约」不是同一项。这里只标出，不改租约，也不显示键的内容。">?</button></h3>
   {{if .Data.MissingLeaseKey}}<p class="hint">这台虚拟机已有设备租约，但租约键未写明。没写或空白时，设备租约仍没有可识别的键。只写明锁空间，不算写明这块租约的键。这里只对照，不改租约。</p>{{else}}<p class="hint">租约键已填写，没有设备租约，或这台虚拟机的定义读不到。</p>{{end}}
