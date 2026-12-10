@@ -582,6 +582,7 @@
 {{template "missingaudiodsppolicy" .}}
 {{template "missingaudioruntimedir" .}}
 {{template "missingaudiosdldriver" .}}
+{{template "missingaudiodevicenode" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1082,6 +1083,9 @@
 {{end}}
 {{define "missingaudiosdldriver"}}  <h3>没有写明音频设备 SDL 驱动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 sdl 并填写了 driver，但值为空或不是 esd、alsa、arts 或 pulseaudio 时，音频设备仍没有可用 SDL 驱动。没有 driver 属性不算没写。音频设备类型不能代替 SDL 驱动。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioSDLDrivers}}<ul class="plain-list">{{range .Data.MissingAudioSDLDrivers}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 SDL 音频设备已填写 driver，但值为空或不是 esd、alsa、arts 或 pulseaudio。没有 driver 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的 SDL 驱动。这里只对照，不改设备。</p>{{else}}<p class="hint">SDL 驱动已写成 esd、alsa、arts 或 pulseaudio，没有填写 driver 的 SDL 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiodevicenode"}}  <h3>没有写明音频设备节点 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 alsa 或 oss 并填写了 input 或 output 的 dev，但值为空或不是绝对路径时，音频设备仍没有可用设备节点。没有 dev 属性不算没写。SDL 驱动不能代替设备节点。这和「没有写明音频设备 SDL 驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioDeviceNodes}}<ul class="plain-list">{{range .Data.MissingAudioDeviceNodes}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 ALSA 或 OSS 音频设备已填写 dev，但值为空或不是绝对路径。没有 dev 属性时不在这里列出。只写明 SDL 驱动，不算写明这块设备的设备节点。这里只对照，不改设备。</p>{{else}}<p class="hint">设备节点已写成绝对路径，没有填写 dev 的 ALSA 或 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
