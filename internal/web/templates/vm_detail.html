@@ -586,6 +586,7 @@
 {{template "missingaudiodevicename" .}}
 {{template "missingaudiostreamname" .}}
 {{template "missingaudiolatency" .}}
+{{template "missingaudiobuffercountbackend" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1115,6 +1116,9 @@
 
 {{define "missingaudiolatency"}}  <h3>没有写明音频设备延迟 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 pipewire 或 pulseaudio 并填写了 input 或 output 的 latency，但值为空或不是非负整数时，音频设备仍没有可用延迟。没有 latency 属性不算没写。连接端口不能代替延迟。这和「没有写明音频设备连接端口」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioLatencies}}<ul class="plain-list">{{range .Data.MissingAudioLatencies}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} · {{.Side}}</li>{{end}}</ul><p class="hint">这些 PipeWire 或 PulseAudio 音频设备已填写 latency，但值为空或不是非负整数。没有 latency 属性时不在这里列出。只写明连接端口，不算写明这块设备的延迟。这里只对照，不改设备。</p>{{else}}<p class="hint">延迟已写成非负整数，没有填写 latency 的 PipeWire 或 PulseAudio 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiobuffercountbackend"}}  <h3>没有写明音频设备缓冲个数后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 coreaudio、oss 或 sdl 并填写了 input 或 output 的 bufferCount，但值为空或不是非负整数时，音频设备仍没有可用缓冲个数。没有 bufferCount 属性不算没写，其他后端也不算。缓冲个数提示不能代替后端核对。这和「没有写明音频设备缓冲个数」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioBufferCountBackends}}<ul class="plain-list">{{range .Data.MissingAudioBufferCountBackends}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些 CoreAudio、OSS 或 SDL 音频设备已填写 input 或 output 的 bufferCount，但值为空或不是非负整数。没有 bufferCount 属性时不在这里列出，其他后端也不列出。只标出缓冲个数，不算核对这块设备的后端。这里只对照，不改设备。</p>{{else}}<p class="hint">缓冲个数已写成非负整数，没有填写 bufferCount 的 CoreAudio、OSS 或 SDL 输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "vmcloneform"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
