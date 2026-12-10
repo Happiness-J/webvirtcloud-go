@@ -65,6 +65,77 @@ if (batchForm) {
   toggleBatchFields();
 }
 
+document.querySelectorAll('[data-xml-find]').forEach((field) => {
+  const section = field.closest('section');
+  const source = section?.querySelector('pre.output.xml');
+  const status = section?.querySelector('[data-xml-find-status]');
+  if (!source) return;
+  let marks = [];
+  const clearMarks = () => {
+    marks.forEach((mark) => mark.replaceWith(document.createTextNode(mark.textContent)));
+    source.normalize();
+    marks = [];
+    if (status) status.textContent = '';
+  };
+  field.addEventListener('input', () => {
+    clearMarks();
+    const query = field.value.trim();
+    if (!query) return;
+    const text = source.textContent;
+    const lower = text.toLowerCase();
+    const needle = query.toLowerCase();
+    const hits = [];
+    let from = 0;
+    while (hits.length < 200) {
+      const at = lower.indexOf(needle, from);
+      if (at < 0) break;
+      hits.push(at);
+      from = at + needle.length;
+    }
+    if (hits.length === 0) {
+      if (status) status.textContent = '没有匹配';
+      return;
+    }
+    let offset = 0;
+    const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    let index = 0;
+    while (node && index < hits.length) {
+      const end = offset + node.textContent.length;
+      const pieces = [];
+      let cursor = 0;
+      while (index < hits.length && hits[index] < end) {
+        const start = hits[index] - offset;
+        pieces.push(node.textContent.slice(cursor, start));
+        pieces.push(node.textContent.slice(start, start + needle.length));
+        cursor = start + needle.length;
+        index += 1;
+      }
+      if (cursor > 0) {
+        pieces.push(node.textContent.slice(cursor));
+        const fragment = document.createDocumentFragment();
+        pieces.forEach((piece, pieceIndex) => {
+          if (piece === '') return;
+          if (pieceIndex % 2 === 1) {
+            const mark = document.createElement('mark');
+            mark.className = 'xml-hit';
+            mark.textContent = piece;
+            fragment.appendChild(mark);
+            marks.push(mark);
+          } else {
+            fragment.appendChild(document.createTextNode(piece));
+          }
+        });
+        node.parentNode.replaceChild(fragment, node);
+      }
+      offset = end;
+      node = walker.nextNode();
+    }
+    if (status) status.textContent = hits.length === 200 ? '已显示前 200 处' : '找到 ' + hits.length + ' 处';
+    marks[0]?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  });
+});
+
 document.addEventListener('click', async (event) => {
   const button = event.target.closest('button[data-copy]');
   if (!button) return;

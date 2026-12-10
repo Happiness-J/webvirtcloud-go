@@ -946,7 +946,7 @@
   <h2>网络接口</h2><pre class="output">{{.Data.Detail.Ifaces}}</pre></section>
 </div>
 {{if eq .User.Role "admin"}}
-{{if .Data.Detail.XML}}<section class="panel"><div class="panel-head"><h2>虚拟机 XML</h2><a href="/hosts/{{.Data.Host.ID}}/command">高级命令中心</a></div><details><summary>展开 XML</summary><pre class="output xml">{{.Data.Detail.XML}}</pre></details></section>{{end}}
+{{if .Data.Detail.XML}}<section class="panel" id="vm-xml"><div class="panel-head"><h2>虚拟机 XML <button type="button" class="help-tip" aria-label="说明" data-tip="这里只展示当前定义，不会修改虚拟机。长定义可以在区域内滚动，也可以按关键字定位。复制只把文本放到剪贴板。">?</button></h2><a href="/hosts/{{.Data.Host.ID}}/command">高级命令中心</a></div><details><summary>展开 XML</summary><div class="xml-tools"><label class="xml-find">查找 <input type="search" data-xml-find placeholder="关键字" aria-label="在虚拟机 XML 中查找"></label><button type="button" class="btn small" data-copy data-copy-target="vm-xml-source">复制</button><span class="muted" data-xml-find-status></span></div><pre id="vm-xml-source" class="output xml">{{.Data.Detail.XML}}</pre></details></section>{{end}}
 {{end}}
 {{end}}
 {{define "missingnumamemnode"}}  <h3>没有写明 NUMA 内存节点 <button type="button" class="help-tip" aria-label="说明" data-tip="没有填写 numatune 的 memnode 时，单节点内存放置策略仍是默认。整机 memory 的 nodeset 和 mode 都不能代替按客户机节点填写的 memnode。这和「没有写明 NUMA 节点模式」「没有 NUMA 绑定」不是同一项。这里只标出，不改内存。">?</button></h3>
