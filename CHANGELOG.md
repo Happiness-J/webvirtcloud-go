@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks OSS audio devices whose exclusive is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
+- VM detail page links power, devices, network, and snapshots from the top so those sections can be reached without scrolling the whole page.
 - VM detail device area marks OSS audio devices whose tryMMap is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
 - VM detail device area marks guests whose audio input or output settings frequency is blank or not a non-negative integer. The notice is read-only and is separate from the audio buffer length.
 - VM detail device area marks guests whose audio input or output settings channels is blank or not a non-negative integer. The notice is read-only and is separate from the audio voice count.
