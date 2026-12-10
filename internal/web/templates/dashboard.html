@@ -24,7 +24,7 @@
       {{if .Warning}}<p class="flash warn">{{.Warning}}</p>{{end}}
       {{if .Domains}}<div class="resource-grid">{{range .Domains}}
         <article class="resource-card">
-          <header><strong>{{.Name}}</strong><span class="pill {{statusClass .State}}">{{statusName .State}}</span></header>
+          <header><strong><a href="/hosts/{{.HostID}}/vms/{{pathEscape .Name}}">{{.Name}}</a></strong><span class="pill {{statusClass .State}}">{{statusName .State}}</span></header>
           <dl>
             <div><dt>CPU</dt><dd>{{.CPU}}</dd></div>
             <div><dt>内存</dt><dd>{{.Memory}}</dd></div>

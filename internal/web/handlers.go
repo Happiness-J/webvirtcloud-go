@@ -66,6 +66,7 @@ type dashboardHostLive struct {
 }
 
 type dashboardVMLive struct {
+	HostID          string
 	Name            string
 	State           string
 	CPU             string
@@ -151,7 +152,7 @@ func (s *Server) dashboardLive(ctx context.Context, hosts []store.Host) []dashbo
 		}
 		stats, err := s.libvirt.DomainStats(ctx, host.ID)
 		s.evaluateAlerts(ctx, host)
-		item := dashboardHostLive{Host: host, Domains: dashboardVMViews(stats)}
+		item := dashboardHostLive{Host: host, Domains: dashboardVMViews(host.ID, stats)}
 		if err != nil {
 			s.log.Warn("load dashboard domain stats", "host", host.Name, "error", err)
 			item.Warning = "实时资源读取失败"
@@ -2235,7 +2236,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-func dashboardVMViews(stats []libvirt.DomainResourceStats) []dashboardVMLive {
+func dashboardVMViews(hostID string, stats []libvirt.DomainResourceStats) []dashboardVMLive {
 	out := make([]dashboardVMLive, 0, len(stats))
 	for _, item := range stats {
 		usedKiB, ok := guestMemoryUsedKiB(item)
@@ -2255,7 +2256,7 @@ func dashboardVMViews(stats []libvirt.DomainResourceStats) []dashboardVMLive {
 				disk += fmt.Sprintf(" · 文件 %s", formatBytes(item.BlockPhysical))
 			}
 		}
-		out = append(out, dashboardVMLive{Name: item.Name, State: item.State, CPU: "累计 " + formatCPUTime(item.CPUTimeNanos), Memory: memory, Disk: disk, Usage: usage, CPUTimeNanos: item.CPUTimeNanos, VCPUs: item.VCPUs, BlockReadBytes: item.BlockReadBytes, BlockWriteBytes: item.BlockWriteBytes})
+		out = append(out, dashboardVMLive{HostID: hostID, Name: item.Name, State: item.State, CPU: "累计 " + formatCPUTime(item.CPUTimeNanos), Memory: memory, Disk: disk, Usage: usage, CPUTimeNanos: item.CPUTimeNanos, VCPUs: item.VCPUs, BlockReadBytes: item.BlockReadBytes, BlockWriteBytes: item.BlockWriteBytes})
 	}
 	return out
 }
