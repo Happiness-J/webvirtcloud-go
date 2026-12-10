@@ -570,6 +570,7 @@
 {{template "missingaudiosamplechannels" .}}
 {{template "missingaudiosampleformat" .}}
 {{template "missingaudiobuffercount" .}}
+{{template "missingaudiotrypoll" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -828,12 +829,31 @@
   {{if .Data.Snapshots.Count}}<p class="hint">共 {{.Data.Snapshots.Count}} 份{{if .Data.Snapshots.Current}}，当前是 {{.Data.Snapshots.Current}}{{end}}{{if .Data.Snapshots.Depth}}，最深 {{.Data.Snapshots.Depth}} 层{{end}}。</p>{{if .Data.Snapshots.Parents}}<ul class="plain-list">{{range .Data.Snapshots.Parents}}<li>{{.Name}} 下面有 {{.Children}} 份子快照</li>{{end}}</ul>{{else}}<p class="hint">这些快照都没有子快照，删除一份不会带着别的快照。</p>{{end}}{{else}}<p class="hint">还没有快照可以汇总。</p>{{end}}
   <p class="hint">用来在变更前保存恢复点，并在误操作后回到所选快照。内部快照适合单磁盘快速回退；外部快照会留下独立磁盘文件，删除前要确认没有被其他磁盘引用。虚拟机正在运行时，恢复会中断客户机并回滚到快照时刻，未写入磁盘的数据会丢失。</p>
   {{if eq .Data.Detail.Domain.State "running"}}<p class="hint">当前虚拟机正在运行。恢复快照会立即改变客户机磁盘和内存状态，建议先正常关机，或确认业务可以承受一致性回滚。</p>{{end}}
+  <h3>创建快照</h3>
+  <p class="hint">只创建一份新的恢复点，不会回滚或删除已有快照。运行中的客户机会先冻结文件系统。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <select name="action"><option value="snapshot-create">创建</option><option value="snapshot-revert">恢复</option><option value="snapshot-delete">删除</option></select>
-    <input name="snapshot" placeholder="快照名称" maxlength="128" required>
-    <label class="confirm"><input type="checkbox" name="confirm" value="yes">恢复/删除需确认</label>
-    <button class="btn" data-confirm="创建快照时会先通过客户机代理冻结文件系统，确定继续吗？">执行</button>
+    <input type="hidden" name="action" value="snapshot-create">
+    <input name="snapshot" placeholder="新快照名称" maxlength="128" required>
+    <button class="btn" data-confirm="创建快照时会先通过客户机代理冻结文件系统，确定继续吗？">创建快照</button>
+  </form>
+  <h3>恢复已有快照</h3>
+  <p class="hint">按名称回到所选快照。当前快照之后的磁盘改动会被丢弃；虚拟机正在运行时，内存状态也会回滚。</p>
+  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="snapshot-revert">
+    <input name="snapshot" placeholder="要恢复的快照名称" maxlength="128" required>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认恢复</label>
+    <button class="btn danger" data-confirm="恢复会回滚磁盘和内存，未保存的数据会丢失。确定恢复到所选快照吗？">恢复快照</button>
+  </form>
+  <h3>删除已有快照</h3>
+  <p class="hint">按名称删除一份快照。删除后不能从这个名称恢复；有子快照时，下面的恢复点也会受影响。</p>
+  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" value="snapshot-delete">
+    <input name="snapshot" placeholder="要删除的快照名称" maxlength="128" required>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认删除</label>
+    <button class="btn danger" data-confirm="确定删除所选快照吗？删除后无法从这个名称恢复。">删除快照</button>
   </form>
   {{if .Data.Detail.Snapshots}}<table><thead><tr><th>快照</th><th>类型</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead><tbody>{{range .Data.Detail.Snapshots}}<tr><td style="padding-left: {{add 12 (add .Depth (add .Depth .Depth))}}em">{{if .Parent}}└ {{end}}{{.Name}}{{if .Current}} <span class="muted">当前</span>{{end}}{{if .Parent}}<div class="muted">父快照 {{.Parent}}</div>{{end}}</td><td>{{if eq .Kind "external"}}外部{{else if eq .Kind "internal"}}内部{{else if eq .Kind "mixed"}}混合{{else}}未识别{{end}}</td><td>{{.CreatedAt}}</td><td>{{.State}}</td><td>
     <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="snapshot-revert"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="{{if eq $.Data.Detail.Domain.State "running"}}虚拟机正在运行。恢复会回滚磁盘和内存，未保存的数据会丢失。确定恢复到 {{.Name}} 吗？{{else}}确定恢复到快照 {{.Name}} 吗？当前快照之后的改动会被丢弃。{{end}}">恢复</button></form>
@@ -1031,6 +1051,10 @@
 
 {{define "missingaudiobuffercount"}}  <h3>没有写明音频设备缓冲个数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 bufferCount，但值为空或不是非负整数时，音频设备仍没有可用缓冲个数。没有 bufferCount 属性不算没写。缓冲长度不能代替缓冲个数。这和「没有写明音频设备缓冲长度」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioBufferCounts}}<ul class="plain-list">{{range .Data.MissingAudioBufferCounts}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 bufferCount，但值为空或不是非负整数。没有 bufferCount 属性时不在这里列出。只写明缓冲长度，不算写明这块设备的缓冲个数。这里只对照，不改设备。</p>{{else}}<p class="hint">缓冲个数已写成非负整数，没有填写 bufferCount 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingaudiotrypoll"}}  <h3>没有写明音频设备轮询开关 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且填写了 input 或 output 的 tryPoll，但值为空或不是 yes 或 no 时，音频设备仍没有可用轮询开关。没有 tryPoll 属性不算没写。音频设备类型不能代替轮询开关。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioTryPolls}}<ul class="plain-list">{{range .Data.MissingAudioTryPolls}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 tryPoll，但值为空或不是 yes 或 no。没有 tryPoll 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的轮询开关。这里只对照，不改设备。</p>{{else}}<p class="hint">轮询开关已写成 yes 或 no，没有填写 tryPoll 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
