@@ -327,6 +327,7 @@
 {{template "missinggraphicsclipboard" .}}
 {{template "missinggraphicsmousemode" .}}
 {{template "missinggraphicsjpegcompression" .}}
+{{template "missinggraphicszlibcompression" .}}
 {{template "missinggraphicsfiletransfer" .}}
 {{template "missinggraphicslistentype" .}}
 {{template "missinggraphicsport" .}}
@@ -1984,6 +1985,9 @@
 {{end}}
 {{define "missinggraphicsjpegcompression"}}  <h3>没有写明图形控制台 JPEG 压缩 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 jpeg compression，但值为空或不是 auto、never 或 always 时，控制台仍没有可用广域网图像压缩。没有 jpeg 元素不标。图形控制台图像压缩不能代替 JPEG 压缩。这和「没有写明图形控制台图像压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsJPEGCompression}}<p class="hint">这台虚拟机已有图形控制台并填写了 jpeg compression，但值为空或不是 auto、never 或 always。这时控制台仍没有可用广域网图像压缩。只写明图像压缩，不算写明 JPEG 压缩。这里只对照，不改控制台。</p>{{else}}<p class="hint">JPEG 压缩已写成 auto、never 或 always，没有 jpeg 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicszlibcompression"}}  <h3>没有写明图形控制台无损压缩 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 zlib compression，但值为空或不是 auto、never 或 always 时，控制台仍没有可用广域网无损压缩。没有 zlib 元素不标。图形控制台 JPEG 压缩不能代替无损压缩。这和「没有写明图形控制台 JPEG 压缩」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsZlibCompression}}<p class="hint">这台虚拟机已有图形控制台并填写了 zlib compression，但值为空或不是 auto、never 或 always。这时控制台仍没有可用广域网无损压缩。只写明 JPEG 压缩，不算写明无损压缩。这里只对照，不改控制台。</p>{{else}}<p class="hint">无损压缩已写成 auto、never 或 always，没有 zlib 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsfiletransfer"}}  <h3>没有写明图形控制台文件传输 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 filetransfer enable，但值为空或不是 yes 或 no 时，控制台仍没有可用文件传输开关。没有 filetransfer 元素不标。图形控制台鼠标模式不能代替文件传输。这和「没有写明图形控制台鼠标模式」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsFileTransfer}}<p class="hint">这台虚拟机已有图形控制台并填写了 filetransfer enable，但值为空或不是 yes 或 no。这时控制台仍没有可用文件传输开关。只写明鼠标模式，不算写明文件传输。这里只对照，不改控制台。</p>{{else}}<p class="hint">文件传输已写成 yes 或 no，没有 filetransfer 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
