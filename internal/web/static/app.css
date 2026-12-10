@@ -106,7 +106,11 @@ input[type=checkbox] { width: auto; }
 .tiles a { display: block; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfc; font-weight: 650; }
 .tiles a:hover { background: #f1f5fb; text-decoration: none; }
 .output { background: #101923; color: #d8e2ee; padding: 16px; border-radius: 10px; overflow: auto; max-height: 540px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; }
-.output.xml { max-height: 700px; }
+.output.xml { max-height: 700px; overflow: auto; }
+.xml-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.xml-find { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
+.xml-find input { width: min(280px, 70vw); }
+.xml-hit { background: #f6d36b; color: #172033; border-radius: 3px; padding: 0 1px; }
 details summary { cursor: pointer; color: var(--brand); }
 .action-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .action-form { background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 7px; }
