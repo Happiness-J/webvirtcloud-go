@@ -579,6 +579,7 @@
 {{template "missingaudiotrypoll" .}}
 {{template "missingaudiotrymmap" .}}
 {{template "missingaudioexclusive" .}}
+{{template "missingaudiodsppolicy" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1070,6 +1071,9 @@
 {{end}}
 {{define "missingaudioexclusive"}}  <h3>没有写明音频设备独占访问 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 oss 并填写了 exclusive，但值为空或不是 yes 或 no 时，音频设备仍没有可用独占访问开关。没有 exclusive 属性不算没写。轮询开关不能代替独占访问。这和「没有写明音频设备轮询开关」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioExclusives}}<ul class="plain-list">{{range .Data.MissingAudioExclusives}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 OSS 音频设备已填写 exclusive，但值为空或不是 yes 或 no。没有 exclusive 属性时不在这里列出。只写明轮询开关，不算写明这块设备的独占访问。这里只对照，不改设备。</p>{{else}}<p class="hint">独占访问已写成 yes 或 no，没有填写 exclusive 的 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiodsppolicy"}}  <h3>没有写明音频设备数字处理策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 oss 并填写了 dspPolicy，但值为空或不是整数时，音频设备仍没有可用数字处理策略。没有 dspPolicy 属性不算没写。轮询开关不能代替数字处理策略。这和「没有写明音频设备轮询开关」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioDSPPolicies}}<ul class="plain-list">{{range .Data.MissingAudioDSPPolicies}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 OSS 音频设备已填写 dspPolicy，但值为空或不是整数。没有 dspPolicy 属性时不在这里列出。只写明轮询开关，不算写明这块设备的数字处理策略。这里只对照，不改设备。</p>{{else}}<p class="hint">数字处理策略已写成整数，没有填写 dspPolicy 的 OSS 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
