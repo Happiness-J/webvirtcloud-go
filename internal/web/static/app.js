@@ -273,8 +273,10 @@ document.addEventListener('change', (event) => {
           cpuText = '当前 ' + percent.toFixed(1) + '% · ' + (vm.CPU || '');
         }
         const card = document.createElement('article'); card.className='resource-card';
-        card.innerHTML = '<header><strong></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
-        card.querySelector('strong').textContent = vm.Name;
+        card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
+        const name = card.querySelector('strong a');
+        name.textContent = vm.Name || '';
+        if (host.Host && host.Host.ID && vm.Name) name.href = '/hosts/' + encodeURIComponent(host.Host.ID) + '/vms/' + encodeURIComponent(vm.Name);
         const pill = card.querySelector('.pill'); const stateLabels = {running:'运行中','shut off':'已关机',paused:'已挂起',crashed:'崩溃',active:'运行',inactive:'停止'}; pill.textContent = stateLabels[vm.State] || vm.State || '-'; pill.classList.add(vm.State === 'running' ? 'ok' : 'muted');
         card.querySelector('.memory').textContent = vm.Memory || '-';
         let diskText = vm.Disk || '-';
