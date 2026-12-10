@@ -429,6 +429,9 @@ if (createForm) {
       error.textContent = `请检查${first.dataset.label || '字段'}。必填项在常用区，高级项已展开到对应分组。`;
       first.scrollIntoView({behavior:'smooth', block:'center'});
       first.focus();
+    } else if (error) {
+      error.hidden = true;
+      error.textContent = '';
     }
   });
 }
