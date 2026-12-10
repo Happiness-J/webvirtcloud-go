@@ -581,6 +581,7 @@
 {{template "missingaudioexclusive" .}}
 {{template "missingaudiodsppolicy" .}}
 {{template "missingaudioruntimedir" .}}
+{{template "missingaudiosdldriver" .}}
 {{template "missingtablet" .}}
 {{template "missinginputbus" .}}
 {{template "missinginputrepeat" .}}
@@ -1078,6 +1079,9 @@
 {{end}}
 {{define "missingaudioruntimedir"}}  <h3>没有写明音频设备运行目录 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 pipewire 并填写了 runtimeDir，但值为空或不是绝对路径时，音频设备仍没有可用运行目录。没有 runtimeDir 属性不算没写。音频设备类型不能代替运行目录。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingAudioRuntimeDirs}}<ul class="plain-list">{{range .Data.MissingAudioRuntimeDirs}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 PipeWire 音频设备已填写 runtimeDir，但值为空或不是绝对路径。没有 runtimeDir 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的运行目录。这里只对照，不改设备。</p>{{else}}<p class="hint">运行目录已写成绝对路径，没有填写 runtimeDir 的 PipeWire 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingaudiosdldriver"}}  <h3>没有写明音频设备 SDL 驱动 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 且 type 为 sdl 并填写了 driver，但值为空或不是 esd、alsa、arts 或 pulseaudio 时，音频设备仍没有可用 SDL 驱动。没有 driver 属性不算没写。音频设备类型不能代替 SDL 驱动。这和「没有写明音频设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingAudioSDLDrivers}}<ul class="plain-list">{{range .Data.MissingAudioSDLDrivers}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些 SDL 音频设备已填写 driver，但值为空或不是 esd、alsa、arts 或 pulseaudio。没有 driver 属性时不在这里列出。只写明音频设备类型，不算写明这块设备的 SDL 驱动。这里只对照，不改设备。</p>{{else}}<p class="hint">SDL 驱动已写成 esd、alsa、arts 或 pulseaudio，没有填写 driver 的 SDL 音频设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>
