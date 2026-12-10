@@ -13,6 +13,9 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 	}
 	script := string(data)
 	for _, want := range []string{
+		"function placeHelpTip",
+		"tip.classList.toggle('tip-left'",
+		"--tip-shift",
 		"tip.tabIndex = 0",
 		"event.key !== 'Escape'",
 		"tip.blur()",
@@ -33,7 +36,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"calc(100vw - 24px)",
 		"@media (max-width: 640px)",
 		"flex-wrap: wrap",
-		"translateX(0)",
+		".help-tip.tip-left",
+		"right:0",
 	} {
 		if !strings.Contains(style, want) {
 			t.Fatalf("help tip layout missing %s", want)

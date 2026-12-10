@@ -279,12 +279,11 @@ details summary { cursor: pointer; color: var(--brand); }
 
 .help-tip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--brand);font-size:12px;font-weight:750;vertical-align:middle;position:relative}
 .panel{overflow:visible}
-.help-tip[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;top:24px;z-index:30;width:min(260px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:450;line-height:1.45;white-space:normal;overflow-wrap:anywhere;box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateX(-50%) translateY(4px);transition:opacity .16s ease,transform .16s ease;display:none}
-.help-tip:hover::after,.help-tip:focus::after,.help-tip:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0);display:block}
+.help-tip[data-tip]::after{content:attr(data-tip);position:absolute;left:0;top:24px;z-index:30;width:min(260px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:450;line-height:1.45;white-space:normal;overflow-wrap:anywhere;box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateX(var(--tip-shift, 0px)) translateY(4px);transition:opacity .16s ease,transform .16s ease;display:none}
+.help-tip:hover::after,.help-tip:focus::after,.help-tip:focus-visible::after{opacity:1;transform:translateX(var(--tip-shift, 0px)) translateY(0);display:block}
+.help-tip.tip-left[data-tip]::after{left:auto;right:0}
 @media (max-width: 640px) {
   h1, h2, h3 { flex-wrap: wrap; }
-  .help-tip[data-tip]::after { left: 0; width: min(260px, calc(100vw - 24px)); transform: translateX(0) translateY(4px); }
-  .help-tip:hover::after,.help-tip:focus::after,.help-tip:focus-visible::after { transform: translateX(0) translateY(0); }
 }
 .req{color:var(--bad);font-weight:750}
 .opt{color:var(--muted);font-size:12px;font-weight:550}

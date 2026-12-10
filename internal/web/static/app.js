@@ -488,9 +488,25 @@ document.addEventListener('change', (event) => {
   });
 })();
 
+function placeHelpTip(tip) {
+  const width = Math.min(260, window.innerWidth - 24);
+  const rect = tip.getBoundingClientRect();
+  const margin = 12;
+  const overflowsRight = rect.left + width > window.innerWidth - margin;
+  const fitsLeft = rect.right - width >= margin;
+  tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
+  tip.style.setProperty('--tip-shift', '0px');
+  if (!overflowsRight) return;
+  if (fitsLeft) return;
+  const minLeft = margin;
+  const shift = Math.min(0, minLeft - rect.left);
+  tip.style.setProperty('--tip-shift', shift + 'px');
+}
 document.querySelectorAll('.help-tip').forEach((tip) => {
   if (!tip.hasAttribute('tabindex')) tip.tabIndex = 0;
-  tip.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); tip.focus(); });
+  tip.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); placeHelpTip(tip); tip.focus(); });
+  tip.addEventListener('mouseenter', () => placeHelpTip(tip));
+  tip.addEventListener('focus', () => placeHelpTip(tip));
   tip.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.activeElement !== tip) return;
     event.preventDefault();
