@@ -342,6 +342,7 @@
 {{template "missinggraphicswait" .}}
 {{template "missinggraphicsreplaceuser" .}}
 {{template "missinggraphicschannelname" .}}
+{{template "missinggraphicschannelmode" .}}
 {{template "missinggraphicsusername" .}}
 {{template "missinggraphicsfiletransfer" .}}
 {{template "missinggraphicslistentype" .}}
@@ -2045,6 +2046,9 @@
 {{end}}
 {{define "missinggraphicschannelname"}}  <h3>没有写明图形控制台通道名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 channel，但 name 为空或不是 main、display、inputs、cursor、playback、record、smartcard 或 usbredir 时，控制台仍没有可用通道名称。没有 channel 元素不标。图形控制台默认通道不能代替通道名称。这和「没有写明图形控制台默认通道」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsChannelName}}<p class="hint">这台虚拟机已有图形控制台并填写了 channel，但 name 为空或不是 main、display、inputs、cursor、playback、record、smartcard 或 usbredir。这时控制台仍没有可用通道名称。只写明默认通道，不算写明通道名称。这里只对照，不改控制台。</p>{{else}}<p class="hint">通道名称已写成 main、display、inputs、cursor、playback、record、smartcard 或 usbredir，没有 channel 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinggraphicschannelmode"}}  <h3>没有写明图形控制台通道模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 channel，但 mode 为空或不是 secure 或 insecure 时，控制台仍没有可用通道安全模式。没有 channel 元素不标。图形控制台默认通道不能代替通道模式。这和「没有写明图形控制台默认通道」不是同一项。这里只标出，不改控制台。">?</button></h3>
+  {{if .Data.MissingGraphicsChannelMode}}<p class="hint">这台虚拟机已有图形控制台并填写了 channel，但 mode 为空或不是 secure 或 insecure。这时控制台仍没有可用通道安全模式。只写明默认通道，不算写明通道模式。这里只对照，不改控制台。</p>{{else}}<p class="hint">通道模式已写成 secure 或 insecure，没有 channel 元素，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinggraphicsusername"}}  <h3>没有写明图形控制台用户名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 graphics 且填写了 username，但值为空时，控制台仍没有可用用户名。没有 username 属性不标。这里只说明用户名未写明，不显示用户名内容。图形控制台密码不能代替用户名。这和「没有写明图形控制台密码」不是同一项。这里只标出，不改控制台。">?</button></h3>
   {{if .Data.MissingGraphicsUsername}}<p class="hint">这台虚拟机已有图形控制台并填写了 username，但值为空。这时控制台仍没有可用用户名。只写明密码，不算写明用户名。这里只说明用户名未写明，不显示用户名内容，也不改控制台。</p>{{else}}<p class="hint">用户名已填写，没有 username 属性，没有图形控制台，或这台虚拟机的定义读不到。</p>{{end}}
