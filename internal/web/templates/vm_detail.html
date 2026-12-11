@@ -769,6 +769,7 @@
 {{template "missingmemorydevicecurrent" .}}
 {{template "missingmemorydevicedynamicslots" .}}
 {{template "missingmemorydeviceaccess" .}}
+{{template "missingmemorydeviceuuid" .}}
 {{template "sharedguestpages" .}}
 {{template "missingmemoryaccess" .}}
 {{template "unlockedguestmemory" .}}
@@ -1510,6 +1511,9 @@
 {{end}}
 {{define "missingmemorydeviceaccess"}}  <h3>没有写明内存设备访问模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 access，但值不是 shared 或 private 时，这块热插内存仍没有可用访问模式。没有 access 属性不标。整机内存访问方式不能代替它。这和「没有写明内存访问方式」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceAccesses}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceAccesses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 access，但值不是 shared 或 private。没有 access 属性时不在这里列出。只写明整机内存访问方式，不算写明这块内存设备的访问模式。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备访问模式已写成 shared 或 private，没有填写 access，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydeviceuuid"}}  <h3>没有写明内存设备标识 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 uuid，但值为空或不是 32 位十六进制或带连字符的 UUID 时，这块热插内存仍没有可用标识。没有 uuid 元素不标。内存设备型号不能代替它。这和「没有写明内存设备型号」不是同一项。这里只标出，不显示标识内容，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceUUIDs}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceUUIDs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 uuid，但值为空或不是 32 位十六进制或带连字符的 UUID。没有 uuid 元素时不在这里列出。只写明型号，不算写明这块内存设备的标识。这里只对照，不显示标识内容，不改内存。</p>{{else}}<p class="hint">内存设备标识已写成 UUID，没有填写 uuid，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghugepages"}}  <h3>没有打开大页内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 hugepages 时，客户机内存仍走普通页。这和内存上限、内存气泡不是同一项。这里只标出没有 hugepages 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingHugepages}}<p class="hint">这台虚拟机没有 memoryBacking hugepages。客户机内存仍走普通页。这里只对照，不改内存，也不改内存上限或内存气泡。</p>{{else}}<p class="hint">已打开大页内存，或这台虚拟机的定义读不到。</p>{{end}}
