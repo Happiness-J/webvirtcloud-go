@@ -519,6 +519,7 @@
 {{template "missingtpmpcrbanks" .}}
 {{template "missingtpmstatesource" .}}
 {{template "missingtpmdevpath" .}}
+{{template "missingtpmexternalsocket" .}}
 {{template "missingtpmencryptionsecret" .}}
 {{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
@@ -1384,6 +1385,9 @@
 {{end}}
 {{define "missingtpmprofileremovedisabled"}}  <h3>没有写明可信平台模块禁用算法 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile removeDisabled，但值为空或不是 check 或 fips-host 时，模块仍没有可用禁用算法处理。没有 removeDisabled 属性不算没写，其他后端也不算。模块版本不能代替禁用算法处理。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMProfileRemoveDisabled}}<ul class="plain-list">{{range .Data.MissingTPMProfileRemoveDisabled}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile removeDisabled，但值为空或不是 check 或 fips-host。没有 removeDisabled 属性时不在这里列出。只写明模块版本，不算写明这块模块的禁用算法处理。这里只对照，不改设备。</p>{{else}}<p class="hint">禁用算法已写成 check 或 fips-host，没有填写 removeDisabled 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingtpmexternalsocket"}}  <h3>没有写明可信平台模块外部套接字 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 external 并填写了 source，但 type 不是 unix、mode 不是 connect 或 path 为空时，模块仍没有可用外部套接字。没有 source 元素不算没写，其他后端也不算。模块后端不能代替外部套接字。这和「没有写明可信平台模块后端」不是同一项。这里只标出，不显示路径，不改设备。">?</button></h3>
+  {{if .Data.MissingTPMExternalSockets}}<ul class="plain-list">{{range .Data.MissingTPMExternalSockets}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些外部可信平台模块已填写 source，但 type 不是 unix、mode 不是 connect 或 path 为空。没有 source 元素时不在这里列出。只写明模块后端，不算写明这块模块的外部套接字。这里只对照，不显示路径，不改设备。</p>{{else}}<p class="hint">外部套接字已写成 unix、connect 和非空路径，没有填写 source 的外部可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingtpmdevpath"}}  <h3>没有写明可信平台模块直通设备 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 passthrough 并填写了 device path，但值为空时，模块仍没有可用直通设备。没有 path 属性不算没写，其他后端也不算。模块后端不能代替直通设备。这和「没有写明可信平台模块后端」不是同一项。这里只标出，不显示路径，不改设备。">?</button></h3>
   {{if .Data.MissingTPMPassthroughDevices}}<ul class="plain-list">{{range .Data.MissingTPMPassthroughDevices}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通可信平台模块已填写 device path，但值为空。没有 path 属性时不在这里列出。只写明模块后端，不算写明这块模块的直通设备。这里只对照，不显示路径，不改设备。</p>{{else}}<p class="hint">直通设备路径已写成非空路径，没有填写 path 的直通可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
