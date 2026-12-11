@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Snapshot and backup rows ask for confirmation before deleting a named snapshot or checkpoint.
+
 - VM detail device area marks memory devices whose source pagesize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device source page size.
 
 - VM detail device area marks memory devices whose source alignsize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device alignment size.
