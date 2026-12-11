@@ -61,9 +61,7 @@ func optionalLowerHexBase(value *string) bool {
 	if text == "" || text != *value {
 		return false
 	}
-	if strings.HasPrefix(text, "0x") {
-		text = text[2:]
-	}
+	text = strings.TrimPrefix(text, "0x")
 	if text == "" {
 		return false
 	}
