@@ -779,6 +779,7 @@
 {{template "missingmemorydevicealignsize" .}}
 {{template "missingmemorydevicesourcepath" .}}
 {{template "missingmemorydevicereadonly" .}}
+{{template "missingmemorydevicetargetaddress" .}}
 {{template "sharedguestpages" .}}
 {{template "missingmemoryaccess" .}}
 {{template "unlockedguestmemory" .}}
@@ -1547,6 +1548,9 @@
 {{end}}
 {{define "missingmemorydevicesourcepath"}}  <h3>没有写明内存设备源路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 source path，但值为空或不是绝对路径时，这块持久内存仍没有可用源路径。没有 path 元素不标。内存设备源节点不能代替它。这和「没有写明内存设备源节点」不是同一项。这里只标出，不显示路径，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceSourcePaths}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceSourcePaths}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 source path，但值为空或不是绝对路径。没有 path 元素时不在这里列出。只写明源节点，不算写明这块内存设备的源路径。这里只对照，不显示路径，不改内存。</p>{{else}}<p class="hint">内存设备源路径已写成绝对路径，没有填写 path，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicetargetaddress"}}  <h3>没有写明内存设备目标地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 target address base，但值为空或不是可选 0x 加小写十六进制时，这块热插内存仍没有可用目标地址。没有 base 属性不标。内存设备地址不能代替它。这和「没有写明内存设备地址」不是同一项。这里只标出，不显示基址，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceTargetAddresses}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceTargetAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 target address base，但值为空或不是可选 0x 加小写十六进制。没有 base 属性时不在这里列出。只写明地址类型，不算写明这块内存设备的目标地址。这里只对照，不显示基址，不改内存。</p>{{else}}<p class="hint">内存设备目标地址已写成可选 0x 加小写十六进制，没有填写 base，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingmemorydevicereadonly"}}  <h3>没有写明内存设备只读 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且 model 为 nvdimm 并填写了 target readonly，但元素带了子内容时，这块持久内存仍没有写明只读。没有 readonly 元素不标，其他型号不标。内存设备标签大小不能代替它。这和「没有写明内存设备标签大小」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceReadOnly}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceReadOnly}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 nvdimm 内存设备已填写 target readonly，但元素带了子内容，不是空元素。没有 readonly 元素时不在这里列出，其他型号也不列出。只写明标签大小，不算写明这块内存设备只读。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备只读已写成空元素，没有填写 readonly，不是 nvdimm，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
