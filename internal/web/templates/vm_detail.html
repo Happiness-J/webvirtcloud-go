@@ -763,6 +763,7 @@
 {{template "missingmemorydevicesizeunit" .}}
 {{template "missingmemorytargetnode" .}}
 {{template "missingmemorydeviceaddress" .}}
+{{template "missingmemorydevicediscard" .}}
 {{template "sharedguestpages" .}}
 {{template "missingmemoryaccess" .}}
 {{template "unlockedguestmemory" .}}
@@ -1486,6 +1487,9 @@
 {{end}}
 {{define "missingmemorydeviceaddress"}}  <h3>没有写明内存设备地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 但没有填写 address type 时，热插拔内存仍没有可识别的地址。内存设备型号、大小和目标节点都不能代替地址。这和「没有写明内存设备型号」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceAddresses}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备没有填写 address type。没写或空白时，热插拔内存仍没有可识别的地址。只写明型号、大小或目标节点，都不算写明这块内存设备的地址。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备地址已填写，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicediscard"}}  <h3>没有写明内存设备丢弃 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 discard，但值为空或不是 yes 或 no 时，热插内存仍没有可用丢弃开关。没有 discard 属性不标。内存设备大小不能代替丢弃。这和「没有写明内存设备大小」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceDiscards}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceDiscards}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 discard，但值为空或不是 yes 或 no。省略 discard 时按默认处理，不算没写。只写明大小，不算写明这块内存设备的丢弃。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备丢弃已写成 yes 或 no，没有填写 discard，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghugepages"}}  <h3>没有打开大页内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 hugepages 时，客户机内存仍走普通页。这和内存上限、内存气泡不是同一项。这里只标出没有 hugepages 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingHugepages}}<p class="hint">这台虚拟机没有 memoryBacking hugepages。客户机内存仍走普通页。这里只对照，不改内存，也不改内存上限或内存气泡。</p>{{else}}<p class="hint">已打开大页内存，或这台虚拟机的定义读不到。</p>{{end}}
