@@ -780,7 +780,7 @@
 {{template "missingmemorydevicedriverats" .}}
 {{template "missingmemorydevicepagepervq" .}}
 {{template "missingmemorydevicepmem" .}}
-{{template "missingmemorydevicealignsize" .}}
+{{template "missingmemorydevicealignsize" .}}\n{{template "missingmemorydevicealignunit" .}}
 {{template "missingmemorydevicesourcepath" .}}
 {{template "missingmemorydevicereadonly" .}}
 {{template "missingmemorydevicetargetaddress" .}}
@@ -1558,6 +1558,9 @@
 {{end}}
 {{define "missingmemorydevicepmem"}}  <h3>没有写明内存设备持久标志 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 source pmem，但元素带了子内容时，这块持久内存仍没有可用持久标志。没有 pmem 元素不标。内存设备源路径不能代替它。这和「没有写明内存设备源路径」不是同一项。这里只标出，不显示内容，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDevicePMEMs}}<ul class="plain-list">{{range .Data.MissingMemoryDevicePMEMs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 source pmem，但元素带了子内容。没有 pmem 元素时不在这里列出。只写明源路径，不算写明这块内存设备的持久标志。这里只对照，不显示内容，不改内存。</p>{{else}}<p class="hint">内存设备持久标志已是空元素，没有填写 pmem，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicealignunit"}}  <h3>没有写明内存设备对齐单位 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 source alignsize，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T、TiB、PB、P、PiB、EB、E 或 EiB 时，这块持久内存仍没有可用对齐单位。没有 unit 属性不标。内存设备对齐大小不能代替它。这和「没有写明内存设备对齐大小」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceAlignUnits}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceAlignUnits}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 source alignsize，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T、TiB、PB、P、PiB、EB、E 或 EiB。没有 unit 属性时不在这里列出。只写明对齐大小，不算写明这块内存设备的对齐单位。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备对齐单位已写成已知容量单位，没有填写 unit，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingmemorydevicealignsize"}}  <h3>没有写明内存设备对齐大小 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 source alignsize，但值为空或不是非负整数时，这块持久内存仍没有可用对齐大小。没有 alignsize 元素不标。内存设备源页大小不能代替它。这和「没有写明内存设备源页大小」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceAlignSizes}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceAlignSizes}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 source alignsize，但值为空或不是非负整数。没有 alignsize 元素时不在这里列出。只写明源页大小，不算写明这块内存设备的对齐大小。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备对齐大小已写成非负整数，没有填写 alignsize，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
