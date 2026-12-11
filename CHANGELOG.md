@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks memory devices whose source path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the memory device source node.
+
 - VM detail device area marks memory devices whose source alignsize is blank or not a non-negative integer. The notice is read-only and is separate from the memory device source page size.
 
 - VM detail device area marks external TPM devices whose source is not a unix socket in connect mode with a non-empty path. The notice is read-only, does not show the path, and is separate from the TPM backend.
