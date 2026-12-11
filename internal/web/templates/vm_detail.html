@@ -766,6 +766,7 @@
 {{template "missingmemorydevicediscard" .}}
 {{template "missingmemorydeviceblock" .}}
 {{template "missingmemorydevicerequested" .}}
+{{template "missingmemorydevicecurrent" .}}
 {{template "sharedguestpages" .}}
 {{template "missingmemoryaccess" .}}
 {{template "unlockedguestmemory" .}}
@@ -1498,6 +1499,9 @@
 {{end}}
 {{define "missingmemorydevicerequested"}}  <h3>没有写明内存设备请求量 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且 model 为 virtio-mem 并填写了 target requested，但值为空或不是非负整数时，热插内存仍没有可用请求量。没有 requested 元素不标，其他型号不标。内存设备大小不能代替请求量。这和「没有写明内存设备大小」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceRequests}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceRequests}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio-mem 内存设备已填写 target requested，但值为空或不是非负整数。没有 requested 元素时不在这里列出，其他型号也不列出。只写明大小，不算写明这块内存设备的请求量。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备请求量已写成非负整数，没有填写 target requested，不是 virtio-mem，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicecurrent"}}  <h3>没有写明内存设备当前量 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且 model 为 virtio-mem 并填写了 target current，但值为空或不是非负整数时，热插内存仍没有可用当前量。没有 current 元素不标，其他型号不标。内存设备大小不能代替当前量。这和「没有写明内存设备大小」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDeviceCurrents}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceCurrents}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio-mem 内存设备已填写 target current，但值为空或不是非负整数。没有 current 元素时不在这里列出，其他型号也不列出。只写明大小，不算写明这块内存设备的当前量。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备当前量已写成非负整数，没有填写 target current，不是 virtio-mem，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghugepages"}}  <h3>没有打开大页内存 <button type="button" class="help-tip" aria-label="说明" data-tip="没有 memoryBacking 里的 hugepages 时，客户机内存仍走普通页。这和内存上限、内存气泡不是同一项。这里只标出没有 hugepages 的虚拟机，不改内存。">?</button></h3>
   {{if .Data.MissingHugepages}}<p class="hint">这台虚拟机没有 memoryBacking hugepages。客户机内存仍走普通页。这里只对照，不改内存，也不改内存上限或内存气泡。</p>{{else}}<p class="hint">已打开大页内存，或这台虚拟机的定义读不到。</p>{{end}}
