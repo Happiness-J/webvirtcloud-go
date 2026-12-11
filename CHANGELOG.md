@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks external TPM devices whose source is not a unix socket in connect mode with a non-empty path. The notice is read-only, does not show the path, and is separate from the TPM backend.
+
 - VM detail device area marks emulator TPM devices whose source is not a file with an absolute path or a dir with an absolute directory. The notice is read-only, does not show the path, and is separate from the TPM version.
 - Host command center recounts the full catalog when the search box is cleared.
 
