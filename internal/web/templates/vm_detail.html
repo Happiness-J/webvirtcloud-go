@@ -517,6 +517,7 @@
 {{template "missingtpmprofilename" .}}
 {{template "missingtpmprofileremovedisabled" .}}
 {{template "missingtpmpcrbanks" .}}
+{{template "missingtpmstatesource" .}}
 {{template "missingtpmencryptionsecret" .}}
 {{template "missingtpmaddress" .}}
 {{template "blankwatchdogaction" .}}
@@ -1383,6 +1384,10 @@
 {{define "missingtpmprofileremovedisabled"}}  <h3>没有写明可信平台模块禁用算法 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 profile removeDisabled，但值为空或不是 check 或 fips-host 时，模块仍没有可用禁用算法处理。没有 removeDisabled 属性不算没写，其他后端也不算。模块版本不能代替禁用算法处理。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMProfileRemoveDisabled}}<ul class="plain-list">{{range .Data.MissingTPMProfileRemoveDisabled}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 profile removeDisabled，但值为空或不是 check 或 fips-host。没有 removeDisabled 属性时不在这里列出。只写明模块版本，不算写明这块模块的禁用算法处理。这里只对照，不改设备。</p>{{else}}<p class="hint">禁用算法已写成 check 或 fips-host，没有填写 removeDisabled 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+{{define "missingtpmstatesource"}}  <h3>没有写明可信平台模块状态来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 source，但 type 不是 file 或 dir，或 path 不是对应的绝对路径时，模块仍没有可用状态来源。没有 source 元素不算没写，其他后端也不算。模块版本不能代替状态来源。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不显示路径，不改设备。">?</button></h3>
+  {{if .Data.MissingTPMStateSources}}<ul class="plain-list">{{range .Data.MissingTPMStateSources}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 source，但 type 不是 file 或 dir，或 path 不是对应的绝对路径。没有 source 元素时不在这里列出。只写明模块版本，不算写明这块模块的状态来源。这里只对照，不显示路径，不改设备。</p>{{else}}<p class="hint">状态来源已写成 file 加绝对文件或 dir 加绝对目录，没有填写 source 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 {{define "missingtpmpcrbanks"}}  <h3>没有写明可信平台模块 PCR 库 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 tpm 且 backend type 为 emulator 并填写了 active_pcr_banks，但没有 sha1、sha256、sha384 或 sha512 时，模块仍没有可用 PCR 库。没有 active_pcr_banks 元素不算没写，其他后端也不算。模块版本不能代替 PCR 库。这和「没有写明可信平台模块版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingTPMPCRBanks}}<ul class="plain-list">{{range .Data.MissingTPMPCRBanks}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些模拟器可信平台模块已填写 active_pcr_banks，但没有 sha1、sha256、sha384 或 sha512。没有 active_pcr_banks 元素时不在这里列出。只写明模块版本，不算写明这块模块的 PCR 库。这里只对照，不改设备。</p>{{else}}<p class="hint">PCR 库已包含 sha1、sha256、sha384 或 sha512，没有填写 active_pcr_banks 的模拟器可信平台模块，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}

@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks emulator TPM devices whose source is not a file with an absolute path or a dir with an absolute directory. The notice is read-only, does not show the path, and is separate from the TPM version.
+- Host command center recounts the full catalog when the search box is cleared.
+
 - VM detail device area marks JACK audio devices whose input or output connectPorts is blank. The notice is read-only and is separate from the audio SDL driver.
 - Overview resource cards update in place, so a live refresh keeps a text selection on a virtual machine name.
 - Audit date filters use the server local day, matching the timestamps shown in the log.

@@ -495,6 +495,7 @@
   };
 
   elements.search.addEventListener('input', filterItems);
+  elements.search.addEventListener('search', filterItems);
   elements.toolFilter.addEventListener('change', filterItems);
   elements.categoryFilter.addEventListener('change', filterItems);
   elements.advancedToggle.addEventListener('change', () => {
