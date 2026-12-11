@@ -23,3 +23,16 @@ func TestActionTemplateSkipsEmptyConfirm(t *testing.T) {
 		t.Fatal("template renders confirmation attribute without text")
 	}
 }
+
+func TestSnapshotRowDeleteConfirms(t *testing.T) {
+	data, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `data-confirm="确定删除快照 {{.Name}} 吗？删除后无法从这个名称恢复。"`) {
+		t.Fatal("snapshot row delete has no confirmation")
+	}
+	if !strings.Contains(string(data), `data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。"`) {
+		t.Fatal("backup row delete has no confirmation")
+	}
+}
