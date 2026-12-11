@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks memory devices whose driver page_per_vq is blank or not on or off. The notice is read-only and is separate from the memory device driver packed switch.
+
 - VM detail device area marks nvdimm devices whose target readonly element has child content. The notice is read-only, does not show the content, and is separate from the memory device label size.
 
 - VM detail device area marks memory devices whose source path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the memory device source node.

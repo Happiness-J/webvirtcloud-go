@@ -778,6 +778,7 @@
 {{template "missingmemorydevicedriverpacked" .}}
 {{template "missingmemorydevicedriveriommu" .}}
 {{template "missingmemorydevicedriverats" .}}
+{{template "missingmemorydevicepagepervq" .}}
 {{template "missingmemorydevicealignsize" .}}
 {{template "missingmemorydevicesourcepath" .}}
 {{template "missingmemorydevicereadonly" .}}
@@ -1550,6 +1551,9 @@
 {{end}}
 {{define "missingmemorydevicedriverats"}}  <h3>没有写明内存设备地址类型服务 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 driver ats，但值为空或不是 on 或 off 时，这块热插内存仍没有可用地址类型服务开关。没有 ats 属性不标。内存设备驱动打包不能代替它。这和「没有写明内存设备驱动打包」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceDriverATSs}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceDriverATSs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 driver ats，但值为空或不是 on 或 off。没有 ats 属性时不在这里列出。只写明驱动打包，不算写明这块内存设备的地址类型服务。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备地址类型服务已写成 on 或 off，没有填写 ats，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingmemorydevicepagepervq"}}  <h3>没有写明内存设备按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，这块热插内存仍没有可用按队列分页开关。没有 page_per_vq 属性不标。内存设备驱动打包不能代替它。这和「没有写明内存设备驱动打包」不是同一项。这里只标出，不改内存。">?</button></h3>
+  {{if .Data.MissingMemoryDevicePagePerVQs}}<ul class="plain-list">{{range .Data.MissingMemoryDevicePagePerVQs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性时不在这里列出。只写明驱动打包，不算写明这块内存设备的按队列分页。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备按队列分页已写成 on 或 off，没有填写 page_per_vq，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingmemorydevicealignsize"}}  <h3>没有写明内存设备对齐大小 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memory 且填写了 source alignsize，但值为空或不是非负整数时，这块持久内存仍没有可用对齐大小。没有 alignsize 元素不标。内存设备源页大小不能代替它。这和「没有写明内存设备源页大小」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingMemoryDeviceAlignSizes}}<ul class="plain-list">{{range .Data.MissingMemoryDeviceAlignSizes}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存设备已填写 source alignsize，但值为空或不是非负整数。没有 alignsize 元素时不在这里列出。只写明源页大小，不算写明这块内存设备的对齐大小。这里只对照，不改内存。</p>{{else}}<p class="hint">内存设备对齐大小已写成非负整数，没有填写 alignsize，没有内存设备，或这台虚拟机的定义读不到。</p>{{end}}
