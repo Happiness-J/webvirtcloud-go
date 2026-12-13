@@ -960,6 +960,7 @@
 {{template "missingshmemrole" .}}
 {{template "missingshmemsize" .}}
 {{template "missingshmemsizeunit" .}}
+{{template "missingshmemmsiioeventfd" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -1266,6 +1267,9 @@
 {{end}}
 {{define "missingshmemsizeunit"}}  <h3>没有写明共享内存大小单位 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 且填写了 size，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T 或 TiB 时，共享内存仍没有可用大小单位。没有 size 元素不标。共享内存大小不能代替单位。这和「没有写明共享内存大小」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemSizeUnit}}<p class="hint">这台虚拟机已有共享内存并填写了 size，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T 或 TiB。这时共享内存仍没有可用大小单位。只写明大小，不算写明单位。这里只对照，不改内存。</p>{{else}}<p class="hint">大小单位已写明，没有填写 size，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingshmemmsiioeventfd"}}  <h3>没有写明共享内存 MSI 事件描述符 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 且填写了 msi ioeventfd，但值为空或不是 on 或 off 时，共享内存仍没有可用 MSI 事件描述符开关。没有 ioeventfd 属性不标。共享内存大小不能代替它。这和「没有写明共享内存大小」不是同一项。这里只标出，不改共享内存。">?</button></h3>
+  {{if .Data.MissingShmemMSIIOEventFDs}}<ul class="plain-list">{{range .Data.MissingShmemMSIIOEventFDs}}<li>{{if .Name}}<code>{{.Name}}</code>{{else}}<span class="muted">未写名称</span>{{end}}</li>{{end}}</ul><p class="hint">这些共享内存已填写 msi ioeventfd，但值为空或不是 on 或 off。没有 ioeventfd 属性时不在这里列出。只写明大小，不算写明这块共享内存的 MSI 事件描述符。这里只对照，不改共享内存。</p>{{else}}<p class="hint">共享内存 MSI 事件描述符已填写，没有填写 ioeventfd，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingshmemsize"}}  <h3>没有写明共享内存大小 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 size 时，共享内存仍没有大小。共享内存名称、型号和角色都不能代替它。这和「没有写明共享内存名称」「没有写明共享内存型号」「没有写明共享内存角色」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemSizes}}<ul class="plain-list">{{range .Data.MissingShmemSizes}}<li>{{if .Name}}<code>{{.Name}}</code>{{else}}<span class="muted">未写名称</span>{{end}}</li>{{end}}</ul><p class="hint">这些共享内存没有填写 size。没写或空白时，共享内存仍没有大小。只写明名称、型号或角色，都不算写明这块共享内存的大小。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存大小已填写，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
