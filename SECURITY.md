@@ -14,6 +14,7 @@ Use the repository's **Security → Advisories → Report a vulnerability** flow
 - deployment model and relevant configuration, with secrets removed
 - reproduction steps or a minimal proof of concept
 - security impact
+- whether it is reachable without authentication, and the lowest role that can trigger it
 - suggested mitigation, if known
 
 If private advisories are not yet enabled, contact the repository maintainers through a private channel listed in the repository profile. Do not publish exploit details before a fix and coordinated disclosure date are agreed.
