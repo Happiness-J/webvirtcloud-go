@@ -622,6 +622,7 @@
 {{template "missinginputtype" .}}
 {{template "missinginputgrab" .}}
 {{template "missinginputgrabtoggle" .}}
+{{template "missinginputdriveriommu" .}}
 {{template "missinginputaddress" .}}
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
@@ -1807,6 +1808,9 @@
 {{end}}
 {{define "missinginputgrabtoggle"}}  <h3>没有写明输入设备抓取策略 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 grabToggle，但值为空或不是 ctrl-ctrl、alt-alt、shift-shift、meta-meta 或 scrolllock 时，输入设备仍没有可用的抓取切换。没有 grabToggle 属性不标。输入设备抓取不能代替抓取策略。这和「没有写明输入设备抓取」「没有写明输入设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputGrabToggle}}<p class="hint">这台虚拟机已有输入设备并填写了 grabToggle，但值为空或不是 ctrl-ctrl、alt-alt、shift-shift、meta-meta 或 scrolllock。这时输入设备仍没有可用的抓取切换。只写明抓取，不算写明抓取策略。这里只对照，不改设备。</p>{{else}}<p class="hint">抓取策略已写明，没有填写 grabToggle，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinginputdriveriommu"}}  <h3>没有写明输入设备驱动 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 driver iommu，但值为空或不是 on 或 off 时，这个输入设备仍没有可用驱动 IOMMU 开关。没有 iommu 属性不标。输入设备抓取策略不能代替它。这和「没有写明输入设备抓取策略」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingInputDriverIOMMUs}}<ul class="plain-list">{{range .Data.MissingInputDriverIOMMUs}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已填写 driver iommu，但值为空或不是 on 或 off。没有 iommu 属性时不在这里列出。只写明抓取策略，不算写明这个输入设备的驱动 IOMMU。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备驱动 IOMMU 已写成 on 或 off，没有填写 iommu，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinginputgrab"}}  <h3>没有写明输入设备抓取 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 grab，但值不是 all 或 mouse 时，输入设备仍没有写明抓取方式。没有 grab 属性不在这里列出。输入设备类型不能代替抓取。这和「没有写明输入设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputGrab}}<p class="hint">这台虚拟机已有输入设备，但 grab 为空或不是 all 或 mouse。没写、空白或其它值时，输入设备仍没有写明抓取方式。没有 grab 属性不在这里列出。只写明输入设备类型，不算写明抓取。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备抓取已写明，没有填写 grab，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
