@@ -979,6 +979,7 @@
 {{template "missingredirdevstartup" .}}
 {{template "missingredirdevbus" .}}
 {{template "missingredirdevaddress" .}}
+{{template "missingredirfilterallow" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1312,6 +1313,9 @@
 {{end}}
 {{define "missingshmemmodel"}}  <h3>没有写明共享内存型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 model type 时，共享内存仍按默认型号呈现。共享内存名称不能代替型号。这和「没有写明共享内存名称」不是同一项。这里只标出，不改内存。">?</button></h3>
   {{if .Data.MissingShmemModel}}<p class="hint">这台虚拟机已有共享内存，但没有把 model type 写成 ivshmem、ivshmem-plain 或 ivshmem-doorbell。没写、空白或其它值时，共享内存仍按默认型号呈现。只写明名称，不算写明这块共享内存的型号。这里只对照，不改内存。</p>{{else}}<p class="hint">共享内存型号已写明，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirfilterallow"}}  <h3>没有写明 USB 重定向过滤动作 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirfilter 且填写了 usbdev，但 allow 为空或不是 yes 或 no 时，过滤规则仍没有可用放行或拒绝动作。没有 usbdev 元素不标。重定向启动策略不能代替过滤动作。这和「没有写明重定向启动策略」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirfilterAllow}}<p class="hint">这台虚拟机已有 USB 重定向过滤规则，但 allow 为空或不是 yes 或 no。没写、空白或其它值时，过滤规则仍没有可用放行或拒绝动作。只写明启动策略，不算写明过滤动作。这里只对照，不改设备。</p>{{else}}<p class="hint">过滤动作已写明，没有过滤规则，没有重定向过滤，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevaddress"}}  <h3>没有写明 USB 重定向地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 address type 时，重定向设备仍没有可识别的地址。重定向类型和总线都不能代替地址。这和「没有写明 USB 重定向类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevAddresses}}<ul class="plain-list">{{range .Data.MissingRedirdevAddresses}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备没有填写 address type。没写或空白时，重定向设备仍没有可识别的地址。只写明类型或总线，都不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向地址已填写，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
