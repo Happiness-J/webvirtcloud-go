@@ -625,6 +625,7 @@
 {{template "missinginputdriveriommu" .}}
 {{template "missinginputdriverats" .}}
 {{template "missinginputdriverpacked" .}}
+{{template "missinginputdriverpagepervq" .}}
 {{template "missinginputaddress" .}}
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
@@ -1819,6 +1820,9 @@
 {{end}}
 {{define "missinginputdriverpacked"}}  <h3>没有写明输入设备驱动打包 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 driver packed，但值为空或不是 on 或 off 时，键盘和指针仍没有可用驱动打包开关。没有 packed 属性不标。输入设备抓取策略不能代替它。这和「没有写明输入设备抓取策略」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputDriverPackeds}}<ul class="plain-list">{{range .Data.MissingInputDriverPackeds}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已填写 driver packed，但值为空或不是 on 或 off。没有 packed 属性时不在这里列出。只写明抓取策略，不算写明这个输入设备的驱动打包。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备驱动打包已写成 on 或 off，没有填写 packed，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinginputdriverpagepervq"}}  <h3>没有写明输入设备驱动按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，键盘和指针仍没有可用按队列分页开关。没有 page_per_vq 属性不标。输入设备抓取策略不能代替它。这和「没有写明输入设备抓取策略」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingInputDriverPagePerVQs}}<ul class="plain-list">{{range .Data.MissingInputDriverPagePerVQs}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性时不在这里列出。只写明抓取策略，不算写明这个输入设备的按队列分页。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备驱动按队列分页已写成 on 或 off，没有填写 page_per_vq，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinginputgrab"}}  <h3>没有写明输入设备抓取 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 grab，但值不是 all 或 mouse 时，输入设备仍没有写明抓取方式。没有 grab 属性不在这里列出。输入设备类型不能代替抓取。这和「没有写明输入设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputGrab}}<p class="hint">这台虚拟机已有输入设备，但 grab 为空或不是 all 或 mouse。没写、空白或其它值时，输入设备仍没有写明抓取方式。没有 grab 属性不在这里列出。只写明输入设备类型，不算写明抓取。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备抓取已写明，没有填写 grab，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
