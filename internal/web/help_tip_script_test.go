@@ -16,6 +16,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"function placeHelpTip",
 		"tip.classList.toggle('tip-left'",
 		"--tip-shift",
+		"tip-below",
 		"tip.tabIndex = 0",
 		"event.key !== 'Escape'",
 		"tip.blur()",
@@ -37,6 +38,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"@media (max-width: 640px)",
 		"flex-wrap: wrap",
 		".help-tip.tip-left",
+		".help-tip.tip-below",
+		"bottom:24px",
 		"right:0",
 	} {
 		if !strings.Contains(style, want) {

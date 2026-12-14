@@ -496,8 +496,9 @@ function placeHelpTip(tip) {
   const fitsLeft = rect.right - width >= margin;
   tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
   tip.style.setProperty('--tip-shift', '0px');
-  if (!overflowsRight) return;
-  if (fitsLeft) return;
+  const bubble = Math.min(220, Math.max(72, (tip.getAttribute('data-tip') || '').length));
+  tip.classList.toggle('tip-below', rect.top < bubble + 36);
+  if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
   tip.style.setProperty('--tip-shift', shift + 'px');
