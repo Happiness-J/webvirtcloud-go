@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks persistent stores whose size unit is blank or not a known capacity unit. The notice is read-only and is separate from the shared-memory size unit.
+
 - VM detail device area marks shared-memory devices whose server path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the shared-memory name.
 
 - VM detail device area marks shared-memory devices whose MSI ioeventfd is blank or not on or off. The notice is read-only and is separate from the shared-memory size.
