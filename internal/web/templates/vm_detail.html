@@ -280,6 +280,7 @@
 {{template "missingiommupcibus" .}}
 {{template "missingpstoresizeunit" .}}
 {{template "missingpstorebackend" .}}
+{{template "missingpstorepath" .}}
 {{template "missingscsicontrollermodel" .}}
 {{template "missingcontrollerqueues" .}}
 {{template "missingusbcontrollermodel" .}}
@@ -2588,6 +2589,9 @@
 {{end}}
 {{define "missingpstorebackend"}}  <h3>没有写明持久存储后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 pstore 但 backend 为空或不是 acpi-erst 时，崩溃记录仍没有可用后端。没有 backend 属性不标。持久存储大小单位不能代替它。这和「没有写明持久存储大小单位」不是同一项。这里只标出，不改持久存储。">?</button></h3>
   {{if .Data.MissingPstoreBackend}}<p class="hint">这台虚拟机已有 pstore，但没有把 backend 写成 acpi-erst。没写或其它值时，崩溃记录仍没有可用后端。没有 backend 属性时不在这里标出。只写明持久存储大小单位，不算写明这块持久存储的后端。这里只对照，不改持久存储。</p>{{else}}<p class="hint">持久存储后端已写成 acpi-erst，没有填写 backend，没有持久存储，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingpstorepath"}}  <h3>没有写明持久存储路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 pstore 但 path 为空、缺失或不是绝对路径时，崩溃记录仍没有可用宿主机路径。不显示路径。持久存储后端不能代替它。这和「没有写明持久存储后端」不是同一项。这里只标出，不改持久存储。">?</button></h3>
+  {{if .Data.MissingPstorePath}}<p class="hint">这台虚拟机已有 pstore，但没有把 path 写成绝对路径。没写、为空或不是绝对路径时，崩溃记录仍没有可用宿主机路径。这里不显示路径。只写明持久存储后端，不算写明这块持久存储的路径。这里只对照，不改持久存储。</p>{{else}}<p class="hint">持久存储路径已是绝对路径，没有持久存储，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
