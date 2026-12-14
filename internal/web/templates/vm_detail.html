@@ -981,6 +981,7 @@
 {{template "missingredirdevaddress" .}}
 {{template "missingredirfilterallow" .}}
 {{template "missingredirfilterclass" .}}
+{{template "missingredirfiltervendor" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1320,6 +1321,9 @@
 {{end}}
 {{define "missingredirfilterclass"}}  <h3>没有写明 USB 重定向过滤类别 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirfilter 且填写了 usbdev class，但值为空、不是 1 到 2 位十六进制（可带 0x）、也不是 -1 时，过滤规则仍没有可用 USB 类别。没有 class 属性不标。过滤动作不能代替过滤类别。这和「没有写明 USB 重定向过滤动作」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirfilterClass}}<p class="hint">这台虚拟机已有 USB 重定向过滤规则，但 class 为空、不是 1 到 2 位十六进制（可带 0x），也不是 -1。空白或其它值时，过滤规则仍没有可用 USB 类别。没有 class 属性不标。只写明过滤动作，不算写明过滤类别。这里只对照，不改设备。</p>{{else}}<p class="hint">过滤类别已写明或未填写，没有过滤规则，没有重定向过滤，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirfiltervendor"}}  <h3>没有写明 USB 重定向过滤厂商 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirfilter 且填写了 usbdev vendor，但值为空、不是 1 到 4 位十六进制（可带 0x）、也不是 -1 时，过滤规则仍没有可用 USB 厂商。没有 vendor 属性不标。过滤类别不能代替过滤厂商。这和「没有写明 USB 重定向过滤类别」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirfilterVendor}}<p class="hint">这台虚拟机已有 USB 重定向过滤规则，但 vendor 为空、不是 1 到 4 位十六进制（可带 0x），也不是 -1。空白或其它值时，过滤规则仍没有可用 USB 厂商。没有 vendor 属性不标。只写明过滤类别，不算写明过滤厂商。这里只对照，不改设备。</p>{{else}}<p class="hint">过滤厂商已写明或未填写，没有过滤规则，没有重定向过滤，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevaddress"}}  <h3>没有写明 USB 重定向地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 address type 时，重定向设备仍没有可识别的地址。重定向类型和总线都不能代替地址。这和「没有写明 USB 重定向类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevAddresses}}<ul class="plain-list">{{range .Data.MissingRedirdevAddresses}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备没有填写 address type。没写或空白时，重定向设备仍没有可识别的地址。只写明类型或总线，都不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向地址已填写，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
