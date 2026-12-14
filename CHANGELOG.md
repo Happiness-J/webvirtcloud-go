@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks crypto devices whose driver iommu is blank or not on or off. The notice is read-only and is separate from the crypto model.
+
 - VM detail device area marks input devices whose driver page_per_vq is blank or not on or off. The notice is read-only and is separate from the input grab policy.
 
 - VM detail device area marks input devices whose driver packed is blank or not on or off. The notice is read-only and is separate from the input grab policy.
