@@ -278,6 +278,7 @@
 {{template "noiommu" .}}
 {{template "missingiommumodel" .}}
 {{template "missingiommupcibus" .}}
+{{template "missingiommuaccel" .}}
 {{template "missingpstoresizeunit" .}}
 {{template "missingpstorebackend" .}}
 {{template "missingpstorepath" .}}
@@ -2583,6 +2584,9 @@
 {{end}}
 {{define "missingiommupcibus"}}  <h3>没有写明 IOMMU 总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 且填写了 driver pciBus，但值为空或不是非负整数时，地址隔离仍没有可用 PCI 总线号。没有 pciBus 属性不标。地址宽度不能代替它。这和「IOMMU 没有写明地址宽度」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingIOMMUPciBus}}<ul class="plain-list">{{range .Data.MissingIOMMUPciBus}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 IOMMU 已填写 driver pciBus，但值为空或不是非负整数。没有 pciBus 属性时不在这里列出。只写明地址宽度，不算写明这颗 IOMMU 的总线。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 总线已是非负整数，没有填写 pciBus，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingiommuaccel"}}  <h3>没有写明 IOMMU 硬件加速 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 且填写了 driver accel，但值为空或不是 on 或 off 时，地址隔离仍没有可用硬件加速开关。没有 accel 属性不标。PCI 总线号不能代替它。这和「没有写明 IOMMU 总线」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingIOMMUAccel}}<ul class="plain-list">{{range .Data.MissingIOMMUAccel}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 IOMMU 已填写 driver accel，但值为空或不是 on 或 off。没有 accel 属性时不在这里列出。只写明 PCI 总线号，不算写明这颗 IOMMU 的硬件加速。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 硬件加速已写成 on 或 off，没有填写 accel，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingpstoresizeunit"}}  <h3>没有写明持久存储大小单位 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 pstore 且填写了 size，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T、TiB、PB、P、PiB、EB、E 或 EiB 时，崩溃记录仍没有可用大小单位。没有 unit 属性不标。共享内存大小单位不能代替它。这和「没有写明共享内存大小单位」不是同一项。这里只标出，不改持久存储。">?</button></h3>
   {{if .Data.MissingPstoreSizeUnit}}<p class="hint">这台虚拟机已有 pstore，且填写了 size，但 unit 为空或不是 b、bytes、KB、K、KiB、MB、M、MiB、GB、G、GiB、TB、T、TiB、PB、P、PiB、EB、E 或 EiB。没有 unit 属性时不在这里标出。只写明共享内存大小单位，不算写明这块持久存储的大小单位。这里只对照，不改持久存储。</p>{{else}}<p class="hint">持久存储大小单位已写成已知容量单位，没有填写 unit，没有持久存储，或这台虚拟机的定义读不到。</p>{{end}}
