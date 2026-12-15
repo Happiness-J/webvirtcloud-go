@@ -991,6 +991,7 @@
 {{template "missingredirdevlog" .}}
 {{template "missingredirdevsourcepath" .}}
 {{template "missingredirdevsourcehost" .}}
+{{template "missingredirdevsourceservice" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1357,6 +1358,9 @@
 {{end}}
 {{define "missingredirdevsourcehost"}}  <h3>没有写明 USB 重定向来源主机 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source host，但值为空时，重定向设备仍没有可用来源主机。没有 host 属性不标。重定向来源路径不能代替来源主机。这和「没有写明 USB 重定向来源路径」不是同一项。这里只标出，不显示主机，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevSourceHosts}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceHosts}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source host，但值为空。没有 host 属性时不标。只写明来源路径，不算写明这块设备的来源主机。这里只对照，不显示主机，不改设备。</p>{{else}}<p class="hint">来源主机已填写或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirdevsourceservice"}}  <h3>没有写明 USB 重定向来源端口 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source service，但值为空或不是 1 到 65535 的端口时，重定向设备仍没有可用来源端口。没有 service 属性不标。重定向来源主机不能代替来源端口。这和「没有写明 USB 重定向来源主机」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevSourceServices}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceServices}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source service，但值为空或不是 1 到 65535 的端口。没有 service 属性时不标。只写明来源主机，不算写明这块设备的来源端口。这里只对照，不改设备。</p>{{else}}<p class="hint">来源端口已是 1 到 65535 或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingredirdevsourcemode"}}  <h3>没有写明 USB 重定向来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，重定向设备仍没有可用来源模式。没有 source 元素不标。重定向启动顺序不能代替来源模式。这和「没有写明 USB 重定向启动顺序」不是同一项。这里只标出，不改设备。">?</button></h3>
