@@ -1003,6 +1003,7 @@
 {{template "missingredirdevsourceseclabelrelabel" .}}
 {{template "missingredirdevsourceseclabelskip" .}}
 {{template "missingredirdevsourceseclabelmodel" .}}
+{{template "missingredirdevsourceseclabellabel" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1414,6 +1415,10 @@
 
 {{define "missingredirdevsourceseclabelmodel"}}  <h3>没有写明 USB 重定向来源安全标签型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source seclabel model，但值为空时，重定向设备仍没有可用来源安全标签型号。没有 model 属性不标。重定向来源安全标签跳过不能代替来源安全标签型号。这和「没有写明 USB 重定向来源安全标签跳过」不是同一项。这里只标出，不显示型号名，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevSourceSecLabelModels}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceSecLabelModels}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source seclabel model，但值为空。没有 model 属性时不标。只写明来源安全标签跳过，不算写明这块设备的来源安全标签型号。这里只对照，不显示型号名，不改设备。</p>{{else}}<p class="hint">来源安全标签型号已填写，或已省略 model，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingredirdevsourceseclabellabel"}}  <h3>没有写明 USB 重定向来源安全标签 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source seclabel label，但值为空时，重定向设备仍没有可用来源安全标签。没有 label 元素不标。重定向来源安全标签型号不能代替来源安全标签。这和「没有写明 USB 重定向来源安全标签型号」不是同一项。这里只标出，不显示标签文本，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevSourceSecLabelLabels}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceSecLabelLabels}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source seclabel label，但值为空。没有 label 元素时不标。只写明来源安全标签型号，不算写明这块设备的来源安全标签。这里只对照，不显示标签文本，不改设备。</p>{{else}}<p class="hint">来源安全标签已填写，或已省略 label，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingredirdevsourcemode"}}  <h3>没有写明 USB 重定向来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，重定向设备仍没有可用来源模式。没有 source 元素不标。重定向启动顺序不能代替来源模式。这和「没有写明 USB 重定向启动顺序」不是同一项。这里只标出，不改设备。">?</button></h3>
