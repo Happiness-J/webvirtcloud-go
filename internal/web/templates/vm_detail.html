@@ -985,6 +985,7 @@
 {{template "missingredirfilterproduct" .}}
 {{template "missingredirfilterversion" .}}
 {{template "missingredirdevalias" .}}
+{{template "missingredirdevbootorder" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1336,6 +1337,9 @@
 {{end}}
 {{define "missingredirdevalias"}}  <h3>没有写明 USB 重定向别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 alias name，或名称不是字母、数字、下划线、点或短横线时，重定向设备仍没有可用别名。已写成合法别名不标。过滤版本不能代替别名。这和「没有写明 USB 重定向过滤版本」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevAliases}}<ul class="plain-list">{{range .Data.MissingRedirdevAliases}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备没有填写合法的 alias name。没写、空白或含其它字符时，重定向设备仍没有可用别名。只写明过滤版本，不算写明这块设备的别名。这里只对照，不改设备。</p>{{else}}<p class="hint">别名已写明，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirdevbootorder"}}  <h3>没有写明 USB 重定向启动顺序 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 boot，但 order 为空或不是正整数时，重定向设备仍没有可用启动顺序。没有 boot 元素不标。重定向别名不能代替启动顺序。这和「没有写明 USB 重定向别名」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevBootOrders}}<ul class="plain-list">{{range .Data.MissingRedirdevBootOrders}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 boot，但 order 为空或不是正整数。没有 boot 元素时不标。只写明别名，不算写明这块设备的启动顺序。这里只对照，不改设备。</p>{{else}}<p class="hint">启动顺序已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevaddress"}}  <h3>没有写明 USB 重定向地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 address type 时，重定向设备仍没有可识别的地址。重定向类型和总线都不能代替地址。这和「没有写明 USB 重定向类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevAddresses}}<ul class="plain-list">{{range .Data.MissingRedirdevAddresses}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备没有填写 address type。没写或空白时，重定向设备仍没有可识别的地址。只写明类型或总线，都不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向地址已填写，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
