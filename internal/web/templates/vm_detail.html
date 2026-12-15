@@ -994,6 +994,7 @@
 {{template "missingredirdevsourceservice" .}}
 {{template "missingredirdevsourcechannel" .}}
 {{template "missingredirdevlogappend" .}}
+{{template "missingredirdevsourcetls" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1370,6 +1371,10 @@
 
 {{define "missingredirdevlogappend"}}  <h3>没有写明 USB 重定向日志追加 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 log append，但值为空或不是 on 或 off 时，重定向设备仍没有可用日志追加。没有 append 属性不标。重定向日志不能代替日志追加。这和「没有写明 USB 重定向日志」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevLogAppends}}<ul class="plain-list">{{range .Data.MissingRedirdevLogAppends}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 log append，但值为空或不是 on 或 off。没有 append 属性时不标。只写明日志路径，不算写明这块设备的日志追加。这里只对照，不改设备。</p>{{else}}<p class="hint">日志追加已写成 on 或 off，或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingredirdevsourcetls"}}  <h3>没有写明 USB 重定向来源 TLS <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source tls，但值为空或不是 yes 或 no 时，重定向设备仍没有可用来源 TLS。没有 tls 属性不标。重定向日志追加不能代替来源 TLS。这和「没有写明 USB 重定向日志追加」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevSourceTLSs}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceTLSs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source tls，但值为空或不是 yes 或 no。没有 tls 属性时不标。只写明日志追加，不算写明这块设备的来源 TLS。这里只对照，不改设备。</p>{{else}}<p class="hint">来源 TLS 已写成 yes 或 no，或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingredirdevsourcemode"}}  <h3>没有写明 USB 重定向来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，重定向设备仍没有可用来源模式。没有 source 元素不标。重定向启动顺序不能代替来源模式。这和「没有写明 USB 重定向启动顺序」不是同一项。这里只标出，不改设备。">?</button></h3>
