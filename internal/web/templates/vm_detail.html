@@ -990,6 +990,7 @@
 {{template "missingredirdevprotocol" .}}
 {{template "missingredirdevlog" .}}
 {{template "missingredirdevsourcepath" .}}
+{{template "missingredirdevsourcehost" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1354,6 +1355,10 @@
 {{define "missingredirdevsourcepath"}}  <h3>没有写明 USB 重定向来源路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source path，但值为空或不是绝对路径时，重定向设备仍没有可用来源路径。没有 path 属性不标。重定向日志不能代替来源路径。这和「没有写明 USB 重定向日志」不是同一项。这里只标出，不显示路径，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevSourcePaths}}<ul class="plain-list">{{range .Data.MissingRedirdevSourcePaths}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source path，但值为空或不是绝对路径。没有 path 属性时不标。只写明日志，不算写明这块设备的来源路径。这里只对照，不显示路径，不改设备。</p>{{else}}<p class="hint">来源路径已写成绝对路径或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+{{define "missingredirdevsourcehost"}}  <h3>没有写明 USB 重定向来源主机 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source host，但值为空时，重定向设备仍没有可用来源主机。没有 host 属性不标。重定向来源路径不能代替来源主机。这和「没有写明 USB 重定向来源路径」不是同一项。这里只标出，不显示主机，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevSourceHosts}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceHosts}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source host，但值为空。没有 host 属性时不标。只写明来源路径，不算写明这块设备的来源主机。这里只对照，不显示主机，不改设备。</p>{{else}}<p class="hint">来源主机已填写或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 {{define "missingredirdevsourcemode"}}  <h3>没有写明 USB 重定向来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，重定向设备仍没有可用来源模式。没有 source 元素不标。重定向启动顺序不能代替来源模式。这和「没有写明 USB 重定向启动顺序」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevSourceModes}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceModes}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source，但 mode 为空或不是 bind、connect 或 server。没有 source 元素时不标。只写明启动顺序，不算写明这块设备的来源模式。这里只对照，不改设备。</p>{{else}}<p class="hint">来源模式已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
