@@ -988,6 +988,7 @@
 {{template "missingredirdevbootorder" .}}
 {{template "missingredirdevbootloadparm" .}}
 {{template "missingredirdevacpiindex" .}}
+{{template "missingredirdevacpinodeset" .}}
 {{template "missingredirdevsourcemode" .}}
 {{template "missingredirdevprotocol" .}}
 {{template "missingredirdevlog" .}}
@@ -1366,6 +1367,9 @@
 {{end}}
 {{define "missingredirdevacpiindex"}}  <h3>没有写明 USB 重定向 ACPI 序号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 acpi index，但值为空或不是非负整数时，重定向设备仍没有可用 ACPI 序号。没有 index 属性不标。重定向启动参数不能代替 ACPI 序号。这和「没有写明 USB 重定向启动参数」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevACPIIndexes}}<ul class="plain-list">{{range .Data.MissingRedirdevACPIIndexes}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 acpi index，但值为空或不是非负整数。没有 index 属性时不标。只写明启动参数，不算写明这块设备的 ACPI 序号。这里只对照，不改设备。</p>{{else}}<p class="hint">ACPI 序号已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingredirdevacpinodeset"}}  <h3>没有写明 USB 重定向 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 acpi nodeset，但值为空或不是数字、范围、排除项或其逗号组合时，重定向设备仍没有可用 ACPI 节点集。没有 nodeset 属性不标。重定向 ACPI 序号不能代替节点集。这和「没有写明 USB 重定向 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevACPINodeSets}}<ul class="plain-list">{{range .Data.MissingRedirdevACPINodeSets}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 acpi nodeset，但值为空或不是数字、范围、排除项或其逗号组合。没有 nodeset 属性时不标。只写明 ACPI 序号，不算写明这块设备的 ACPI 节点集。这里只对照，不显示节点集，不改设备。</p>{{else}}<p class="hint">ACPI 节点集已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingredirdevprotocol"}}  <h3>没有写明 USB 重定向协议 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 protocol type，但值为空或不是 raw、telnet、telnets 或 tls 时，重定向设备仍没有可用协议。没有 type 属性不标。重定向来源模式不能代替协议。这和「没有写明 USB 重定向来源模式」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevProtocols}}<ul class="plain-list">{{range .Data.MissingRedirdevProtocols}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 protocol type，但值为空或不是 raw、telnet、telnets 或 tls。没有 type 属性时不标。只写明来源模式，不算写明这块设备的协议。这里只对照，不改设备。</p>{{else}}<p class="hint">协议已写明或已省略，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
