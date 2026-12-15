@@ -998,6 +998,7 @@
 {{template "missingredirdevsourcemaster" .}}
 {{template "missingredirdevsourceslave" .}}
 {{template "missingredirdevsourcereconnect" .}}
+{{template "missingredirdevsourcereconnecttimeout" .}}
 {{template "missingshmemname" .}}
 {{template "missingshmemmodel" .}}
 {{template "missingshmemrole" .}}
@@ -1390,6 +1391,10 @@
 
 {{define "missingredirdevsourcereconnect"}}  <h3>没有写明 USB 重定向来源重连 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source reconnect，但 enabled 为空或不是 yes 或 no 时，重定向设备仍没有可用来源重连。没有 reconnect 元素不标。重定向来源从端不能代替来源重连。这和「没有写明 USB 重定向来源从端」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevSourceReconnects}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceReconnects}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source reconnect，但 enabled 为空或不是 yes 或 no。没有 reconnect 元素时不标。只写明来源从端，不算写明这块设备的来源重连。这里只对照，不改设备。</p>{{else}}<p class="hint">来源重连的 enabled 已写成 yes 或 no，或已省略 reconnect，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingredirdevsourcereconnecttimeout"}}  <h3>没有写明 USB 重定向来源重连等待 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source reconnect timeout，但值为空或不是非负整数时，重定向设备仍没有可用来源重连等待。没有 timeout 属性不标。重定向来源重连不能代替来源重连等待。这和「没有写明 USB 重定向来源重连」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingRedirdevSourceReconnectTimeouts}}<ul class="plain-list">{{range .Data.MissingRedirdevSourceReconnectTimeouts}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些 USB 重定向设备已有 source reconnect timeout，但值为空或不是非负整数。没有 timeout 属性时不标。只写明来源重连，不算写明这块设备的来源重连等待。这里只对照，不改设备。</p>{{else}}<p class="hint">来源重连等待的 timeout 已写成非负整数，或已省略 timeout，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingredirdevsourcemode"}}  <h3>没有写明 USB 重定向来源模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 且填写了 source，但 mode 为空或不是 bind、connect 或 server 时，重定向设备仍没有可用来源模式。没有 source 元素不标。重定向启动顺序不能代替来源模式。这和「没有写明 USB 重定向启动顺序」不是同一项。这里只标出，不改设备。">?</button></h3>
