@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- VM detail device area marks USB redirection devices whose log append is blank or not on or off. The notice is read-only and is separate from the USB redirection log.
+
 - VM detail device area marks USB redirection devices whose source host is blank. The notice is read-only, does not show the host, and is separate from the USB redirection source path.
 
 - VM detail device area marks crypto devices whose driver iommu is blank or not on or off. The notice is read-only and is separate from the crypto model.
