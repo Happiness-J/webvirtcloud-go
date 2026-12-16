@@ -333,6 +333,7 @@
 {{template "missinghostdevscsisourcehost" .}}
 {{template "missinghostdevscsisourceport" .}}
 {{template "missinghostdevscsiauthusername" .}}
+{{template "missinghostdevscsiauthsecret" .}}
 {{template "missinghostdevscsiadapter" .}}
 {{template "missinghostdevscsisourcebus" .}}
 {{template "missinghostdevscsisourcetarget" .}}
@@ -2759,6 +2760,9 @@
 {{end}}
 {{define "missinghostdevscsiauthusername"}}  <h3>没有写明直通设备 SCSI 认证用户 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source protocol 为 iscsi 并填写了 auth username，但值为空或不是字母、数字、下划线、加号或短横线时，直通设备仍没有可用认证用户。没有 username 属性不标。不是 iSCSI 源不标。直通设备 SCSI 源端口不能代替认证用户。这和「没有写明直通设备 SCSI 源端口」不是同一项。这里只标出，不显示用户名，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevSCSIAuthUsername}}<ul class="plain-list">{{range .Data.MissingHostdevSCSIAuthUsername}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备的 source protocol 为 iscsi，并已填写 auth username，但值为空或不是字母、数字、下划线、加号或短横线。没有 username 属性时不在这里列出。不是 iSCSI 源不在这里列出。只写明源端口，不算写明这块设备的认证用户。这里只对照，不显示用户名，不改设备。</p>{{else}}<p class="hint">直通设备 SCSI 认证用户已是字母、数字、下划线、加号或短横线，没有填写 auth username，不是 iSCSI 源，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevscsiauthsecret"}}  <h3>没有写明直通设备 SCSI 认证密钥 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source protocol 为 iscsi 并填写了 auth secret，但 type 为空或不是 ceph 或 iscsi，或既没有合法 uuid 也没有合法 usage 时，直通设备仍没有可用认证密钥。没有 secret 元素不标。不是 iSCSI 源不标。直通设备 SCSI 认证用户不能代替认证密钥。这和「没有写明直通设备 SCSI 认证用户」不是同一项。这里只标出，不显示密钥，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevSCSIAuthSecret}}<ul class="plain-list">{{range .Data.MissingHostdevSCSIAuthSecret}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备的 source protocol 为 iscsi，并已填写 auth secret，但 type 为空或不是 ceph 或 iscsi，或既没有合法 uuid 也没有合法 usage。没有 secret 元素时不在这里列出。不是 iSCSI 源不在这里列出。只写明认证用户，不算写明这块设备的认证密钥。这里只对照，不显示密钥，不改设备。</p>{{else}}<p class="hint">直通设备 SCSI 认证密钥的 type 已是 ceph 或 iscsi，并已填写合法 uuid 或 usage，没有填写 auth secret，不是 iSCSI 源，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missinghostdevscsisourcename"}}  <h3>没有写明直通设备 SCSI 源名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source protocol 为 iscsi 并填写了 name，但值为空时，直通设备仍没有可用源名称。没有 name 属性不标。不是 iSCSI 源不标。直通设备 SCSI 源协议不能代替源名称。这和「没有写明直通设备 SCSI 源协议」不是同一项。这里只标出，不显示名称，不改设备。">?</button></h3>
