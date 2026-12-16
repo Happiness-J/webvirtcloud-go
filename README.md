@@ -190,7 +190,7 @@ postgres://wvc:CHANGE_ME_URL_SAFE_PASSWORD@127.0.0.1:5432/wvc?sslmode=disable
 
 #### 4. 构建并安装二进制
 
-本地构建按 `go.mod` 使用 Go 1.26.11 工具链。也可以在其他机器交叉/静态构建后只拷贝二进制：
+本地构建按 `go.mod` 使用 Go 1.26.12 工具链。也可以在其他机器交叉/静态构建后只拷贝二进制：
 
 ```bash
 make build
@@ -487,7 +487,7 @@ Compose 默认设置 `WVC_CONSOLE_LOOPBACK_ADDRESS=host.docker.internal` 并添�
 
 ### 本地开发（可选）
 
-本地直接运行需要 Go 1.26.11 工具链、PostgreSQL 16 和上述 libvirt/QEMU 软件。容器构建使用 Go 1.27.4。
+本地直接运行和容器构建都按 `go.mod` 使用 Go 1.26.12 工具链，另外需要 PostgreSQL 16 和上述 libvirt/QEMU 软件。
 
 ```bash
 export PATH=/path/to/go/bin:$PATH

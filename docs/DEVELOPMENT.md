@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Go 1.26.10, as selected by `go.mod`
+- Go 1.26.12, as selected by `go.mod`
 - GNU Make
 - PostgreSQL 16 or newer for integration tests
 - Git
