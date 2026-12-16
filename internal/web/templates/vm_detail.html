@@ -331,6 +331,7 @@
 {{template "missinghostdevscsiadapter" .}}
 {{template "missinghostdevscsisourcebus" .}}
 {{template "missinghostdevscsisourcetarget" .}}
+{{template "missinghostdevscsisourceunit" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
@@ -2722,6 +2723,9 @@
 {{end}}
 {{define "missinghostdevscsisourcetarget"}}  <h3>没有写明直通设备 SCSI 源目标 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source address 填写了 target，但值为空或不是 1 到 10 位十进制时，直通设备仍没有可用源目标。没有 target 属性不标。不是 SCSI 直通不标。直通设备 SCSI 源总线不能代替源目标。这和「没有写明直通设备 SCSI 源总线」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevSCSISourceTarget}}<ul class="plain-list">{{range .Data.MissingHostdevSCSISourceTarget}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 source address 的 target，但值为空或不是 1 到 10 位十进制。没有 target 属性时不在这里列出。不是 SCSI 直通不在这里列出。只写明源总线，不算写明这块设备的源目标。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备 SCSI 源目标已写成 1 到 10 位十进制，没有填写 target，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevscsisourceunit"}}  <h3>没有写明直通设备 SCSI 源单元 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source address 填写了 unit，但值为空或不是 1 到 20 位十进制时，直通设备仍没有可用源单元。没有 unit 属性不标。不是 SCSI 直通不标。直通设备 SCSI 源目标不能代替源单元。这和「没有写明直通设备 SCSI 源目标」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevSCSISourceUnit}}<ul class="plain-list">{{range .Data.MissingHostdevSCSISourceUnit}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 source address 的 unit，但值为空或不是 1 到 20 位十进制。没有 unit 属性时不在这里列出。不是 SCSI 直通不在这里列出。只写明源目标，不算写明这块设备的源单元。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备 SCSI 源单元已写成 1 到 20 位十进制，没有填写 unit，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missinghostdevscsisourcebus"}}  <h3>没有写明直通设备 SCSI 源总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source address 填写了 bus，但值为空或不是 1 到 2 位十进制时，直通设备仍没有可用源总线。没有 bus 属性不标。不是 SCSI 直通不标。直通设备 SCSI 适配器不能代替源总线。这和「没有写明直通设备 SCSI 适配器」不是同一项。这里只标出，不改设备。">?</button></h3>
