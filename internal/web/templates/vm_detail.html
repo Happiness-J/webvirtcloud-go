@@ -565,6 +565,7 @@
 {{template "missingcryptodriverats" .}}
 {{template "missingcryptodriverpacked" .}}
 {{template "missingcryptopagepervq" .}}
+{{template "missingcryptoalias" .}}
 {{template "missingsmartcardmode" .}}
 {{template "missingsmartcardaddress" .}}
 {{template "missingrngrate" .}}
@@ -1777,6 +1778,9 @@
 {{end}}
 {{define "missingcryptopagepervq"}}  <h3>没有写明加密设备按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 crypto 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，这个加密设备仍没有可用按队列分页开关。没有 page_per_vq 属性不标。加密设备驱动 IOMMU 不能代替它。这和「没有写明加密设备驱动 IOMMU」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingCryptoPagePerVQs}}<ul class="plain-list">{{range .Data.MissingCryptoPagePerVQs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些加密设备已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性时不在这里列出。只写明驱动 IOMMU，不算写明这个加密设备的按队列分页开关。这里只对照，不改设备。</p>{{else}}<p class="hint">加密设备按队列分页已写成 on 或 off，没有填写 page_per_vq，没有加密设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcryptoalias"}}  <h3>没有写明加密设备别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 crypto 且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，这个加密设备仍没有可用别名。没有 alias 元素不标。加密设备型号不能代替它。这和「没有写明加密设备型号」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
+  {{if .Data.MissingCryptoAliases}}<ul class="plain-list">{{range .Data.MissingCryptoAliases}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些加密设备已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不在这里列出。只写明型号，不算写明这个加密设备的别名。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">加密设备别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有加密设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcryptodriveriommu"}}  <h3>没有写明加密设备驱动 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="已有 crypto 且填写了 driver iommu，但值为空或不是 on 或 off 时，这个加密设备仍没有可用驱动 IOMMU 开关。没有 iommu 属性不标。加密设备型号不能代替它。这和「没有写明加密设备型号」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingCryptoDriverIOMMUs}}<ul class="plain-list">{{range .Data.MissingCryptoDriverIOMMUs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些加密设备已填写 driver iommu，但值为空或不是 on 或 off。没有 iommu 属性时不在这里列出。只写明型号，不算写明这个加密设备的驱动 IOMMU。这里只对照，不改设备。</p>{{else}}<p class="hint">加密设备驱动 IOMMU 已写成 on 或 off，没有填写 iommu，没有加密设备，或这台虚拟机的定义读不到。</p>{{end}}
