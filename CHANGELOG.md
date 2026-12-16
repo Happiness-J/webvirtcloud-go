@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+## [0.4.1] - 2026-12-17
+
+### Added
+
+- Read-only VM detail notices for host-device, guest-socket, RNG, vsock, sound, and balloon settings that are blank, inconsistent, or unusable. Notices compare the current definition only and do not change the VM.
+- Host-device checks cover read-only and shareable markers, PCI teaming, SCSI generic and raw I/O, SCSI source protocol, name, adapter, bus, target, unit, WWPN, iSCSI host, port, authentication, and initiator, storage block paths, character paths, network interfaces, and mediated-device model and UUID.
+- Guest-socket checks cover model, alias, ACPI index, ACPI node set, and driver IOMMU.
+- RNG, vsock, sound, and balloon checks cover driver IOMMU, address translation, packed, and page-per-queue switches where those devices use them.
+- Sound and balloon checks cover alias, ACPI index, and ACPI node set. Sound devices also note a missing required address detail.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
