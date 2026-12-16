@@ -1034,6 +1034,7 @@
 {{template "missingchannelsourcemode" .}}
 {{template "missingvsockcid" .}}
 {{template "missingvsockaddress" .}}
+{{template "missingvsockaddressdetail" .}}
 {{template "missingvsockmodel" .}}
 {{template "missingvsockalias" .}}
 {{template "missingvsockacpiindex" .}}
@@ -1572,6 +1573,9 @@
 {{end}}
 {{define "missingvsockmodel"}}  <h3>没有写明客户机套接字型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了 model，但值为空或不是 virtio、virtio-transitional 或 virtio-non-transitional 时，套接字仍没有可用型号。没有 model 属性不标。客户机套接字标识不能代替它。这和「没有写明客户机套接字标识」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingVsockModels}}<ul class="plain-list">{{range .Data.MissingVsockModels}}<li><span class="muted">未写可用型号</span></li>{{end}}</ul><p class="hint">这些客户机套接字已填写 model，但值为空或不是 virtio、virtio-transitional 或 virtio-non-transitional。没有 model 属性时不在这里列出。只写明套接字标识，不算写明这块设备的型号。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字型号已是 virtio、virtio-transitional 或 virtio-non-transitional，没有填写 model，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvsockaddressdetail"}}  <h3>没有写明客户机套接字地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了已知 address type，但该类型要求的地址细节为空时，这个套接字仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。地址类型不能代替地址细节。这和「没有写明客户机套接字地址」不是同一项。这里只标出，不显示地址细节，不改设备。">?</button></h3>
+  {{if .Data.MissingVsockAddressDetails}}<ul class="plain-list">{{range .Data.MissingVsockAddressDetails}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些客户机套接字已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址类型，不算写明这块设备的地址细节。这里只对照，不显示地址细节，不改设备。</p>{{else}}<p class="hint">客户机套接字地址细节已写明或已省略，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvsockaddress"}}  <h3>没有写明客户机套接字地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 但没有填写 address type 时，套接字仍没有可识别的地址。客户机套接字标识不能代替地址。这和「没有写明客户机套接字标识」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingVsockAddresses}}<ul class="plain-list">{{range .Data.MissingVsockAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些客户机套接字没有填写 address type。没写或空白时，套接字仍没有可识别的地址。只写明套接字标识，不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字地址已填写，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
