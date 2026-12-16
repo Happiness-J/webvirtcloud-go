@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - VM detail device area marks PCI host devices whose source writeFiltering is blank or not yes or no. The notice is read-only and is separate from the host-device guest reset.
 
+- VM detail device area marks PCI host devices whose ramfb is blank or not on or off. The notice is read-only and is separate from the host-device boot ROM.
+
 - VM detail device area marks USB redirection devices whose log append is blank or not on or off. The notice is read-only and is separate from the USB redirection log.
 
 - VM detail device area marks USB redirection devices whose source host is blank. The notice is read-only, does not show the host, and is separate from the USB redirection source path.
