@@ -337,6 +337,7 @@
 {{template "missinghostdevmisccharpath" .}}
 {{template "missinghostdevnetinterface" .}}
 {{template "missinghostdevscsihostprotocol" .}}
+{{template "missinghostdevmdevmodel" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
@@ -2668,6 +2669,9 @@
 {{end}}
 {{define "missinghostdevscsihostprotocol"}}  <h3>没有写明直通设备主机协议 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 scsi_host hostdev 且 source 填写了 protocol，但值为空或不是 vhost 时，直通设备仍没有可用主机协议。没有 protocol 属性不标。不是 scsi_host 不标。直通设备主机 WWPN 不能代替主机协议。这和「没有写明直通设备主机 WWPN」不是同一项。这里不显示协议，只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevSCSIHostProtocol}}<ul class="plain-list">{{range .Data.MissingHostdevSCSIHostProtocol}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 source 的 protocol，但值为空或不是 vhost。没有 protocol 属性时不在这里列出。不是 scsi_host 不在这里列出。只写明主机 WWPN，不算写明这块设备的主机协议。这里不显示协议，只对照，不改设备。</p>{{else}}<p class="hint">直通设备主机协议已写成 vhost，没有填写 protocol，不是 scsi_host，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevmdevmodel"}}  <h3>没有写明直通设备中介型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 mdev hostdev 且填写了 model，但值为空或不是 vfio-pci、vfio-ccw 或 vfio-ap 时，直通设备仍没有可用中介型号。没有 model 属性不标。不是 mdev 不标。直通设备类型不能代替中介型号。这和「没有写明直通设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevMdevModel}}<ul class="plain-list">{{range .Data.MissingHostdevMdevModel}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 model，但值为空或不是 vfio-pci、vfio-ccw 或 vfio-ap。没有 model 属性时不在这里列出。不是 mdev 不在这里列出。只写明类型，不算写明这块设备的中介型号。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备中介型号已是 vfio-pci、vfio-ccw 或 vfio-ap，没有填写 model，不是 mdev，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemtype"}}  <h3>没有写明文件系统类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 type 时，共享目录仍没有连接类型。内存来源不能代替它。这和「没有写明内存来源」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemType}}<p class="hint">这台虚拟机已有文件系统，但没有把 type 写成 file、block、mount、bind、template 或 ram。没写或其它值时，共享目录仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统类型已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
