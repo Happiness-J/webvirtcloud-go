@@ -1041,6 +1041,7 @@
 {{template "missingvsockdriveriommu" .}}
 {{template "missingvsockdriverats" .}}
 {{template "missingvsockdriverpacked" .}}
+{{template "missingvsockpagepervq" .}}
 {{template "missingredirdevtype" .}}
 {{template "missingredirdevstartup" .}}
 {{template "missingredirdevbus" .}}
@@ -1557,6 +1558,9 @@
 </ul><p class="hint">这些客户机套接字已填写 driver iommu，但值为空或不是 on 或 off。没有 iommu 属性时不在这里列出。只写明型号，不算写明这块设备的驱动 IOMMU。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字驱动 IOMMU 已写成 on 或 off，没有填写 iommu，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
+{{define "missingvsockpagepervq"}}  <h3>没有写明客户机套接字按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，套接字仍没有可用按队列分页开关。没有 page_per_vq 属性不标。客户机套接字驱动地址转换不能代替它。这和「没有写明客户机套接字驱动地址转换」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingVsockPagePerVQs}}<ul class="plain-list">{{range .Data.MissingVsockPagePerVQs}}<li><span class="muted">未写可用按队列分页</span></li>{{end}}</ul><p class="hint">这些客户机套接字已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性时不在这里列出。只写明驱动地址转换，不算写明这块设备的按队列分页开关。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字按队列分页已写成 on 或 off，没有填写 page_per_vq，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 {{define "missingvsockdriverpacked"}}  <h3>没有写明客户机套接字驱动打包 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了 driver packed，但值为空或不是 on 或 off 时，套接字仍没有可用驱动打包开关。没有 packed 属性不标。客户机套接字驱动地址转换不能代替它。这和「没有写明客户机套接字驱动地址转换」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingVsockDriverPackeds}}<ul class="plain-list">{{range .Data.MissingVsockDriverPackeds}}<li><span class="muted">未写可用驱动打包</span></li>{{end}}</ul><p class="hint">这些客户机套接字已填写 driver packed，但值为空或不是 on 或 off。没有 packed 属性时不在这里列出。只写明驱动地址转换，不算写明这块设备的打包开关。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字驱动打包已写成 on 或 off，没有填写 packed，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
