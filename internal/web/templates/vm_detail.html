@@ -321,6 +321,7 @@
 {{template "missinghostdevramfb" .}}
 {{template "missinghostdevdisplay" .}}
 {{template "missinghostdevaddresstype" .}}
+{{template "missinghostdevreadonly" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
@@ -2688,6 +2689,9 @@
 {{end}}
 {{define "missinghostdevdisplay"}}  <h3>没有写明直通设备显示 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 PCI 直通设备且填写了 display，但值为空或不是 on 或 off 时，直通设备仍没有可用显示开关。没有 display 属性不标。直通设备帧缓冲不能代替显示。这和「没有写明直通设备帧缓冲」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevDisplays}}<ul class="plain-list">{{range .Data.MissingHostdevDisplays}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 display，但值为空或不是 on 或 off。没有 display 属性时不在这里列出。只写明帧缓冲，不算写明这块设备的显示。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备显示已写成 on 或 off，没有填写 display，没有 PCI 直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevreadonly"}}  <h3>没有写明直通设备只读 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 且填写了 readonly，但元素带了子内容时，直通设备仍没有可用只读标记。没有 readonly 元素不标。直通设备地址类型不能代替只读。这和「没有写明直通设备地址类型」不是同一项。这里只标出，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevReadOnly}}<ul class="plain-list">{{range .Data.MissingHostdevReadOnly}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 readonly，但元素带了子内容。没有 readonly 元素时不在这里列出。只写明地址类型，不算写明这块设备的只读。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备只读已是空元素，没有填写 readonly，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghostdevaddresstype"}}  <h3>没有写明直通设备地址类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 且填写了 address，但 type 为空或不是 pci、drive、virtio-serial、ccid、usb、spapr-vio、ccw、isa、virtio-mmio、dimm 或 unassigned 时，直通设备仍没有可用地址类型。没有 address 元素不标。直通设备类型不能代替地址类型。这和「没有写明直通设备类型」不是同一项。这里只标出，不显示地址类型，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevAddressTypes}}<ul class="plain-list">{{range .Data.MissingHostdevAddressTypes}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 address，但 type 为空或不是 pci、drive、virtio-serial、ccid、usb、spapr-vio、ccw、isa、virtio-mmio、dimm 或 unassigned。没有 address 元素时不在这里列出。只写明直通设备类型，不算写明这块设备的地址类型。这里只对照，不显示地址类型，不改设备。</p>{{else}}<p class="hint">直通设备地址类型已写明，没有填写 address，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
