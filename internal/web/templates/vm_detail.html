@@ -320,6 +320,7 @@
 {{template "missinghostdevwritefiltering" .}}
 {{template "missinghostdevramfb" .}}
 {{template "missinghostdevdisplay" .}}
+{{template "missinghostdevaddresstype" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
@@ -2687,6 +2688,9 @@
 {{end}}
 {{define "missinghostdevdisplay"}}  <h3>没有写明直通设备显示 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 PCI 直通设备且填写了 display，但值为空或不是 on 或 off 时，直通设备仍没有可用显示开关。没有 display 属性不标。直通设备帧缓冲不能代替显示。这和「没有写明直通设备帧缓冲」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevDisplays}}<ul class="plain-list">{{range .Data.MissingHostdevDisplays}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 display，但值为空或不是 on 或 off。没有 display 属性时不在这里列出。只写明帧缓冲，不算写明这块设备的显示。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备显示已写成 on 或 off，没有填写 display，没有 PCI 直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevaddresstype"}}  <h3>没有写明直通设备地址类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 且填写了 address，但 type 为空或不是 pci、drive、virtio-serial、ccid、usb、spapr-vio、ccw、isa、virtio-mmio、dimm 或 unassigned 时，直通设备仍没有可用地址类型。没有 address 元素不标。直通设备类型不能代替地址类型。这和「没有写明直通设备类型」不是同一项。这里只标出，不显示地址类型，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevAddressTypes}}<ul class="plain-list">{{range .Data.MissingHostdevAddressTypes}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 address，但 type 为空或不是 pci、drive、virtio-serial、ccid、usb、spapr-vio、ccw、isa、virtio-mmio、dimm 或 unassigned。没有 address 元素时不在这里列出。只写明直通设备类型，不算写明这块设备的地址类型。这里只对照，不显示地址类型，不改设备。</p>{{else}}<p class="hint">直通设备地址类型已写明，没有填写 address，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghostdevmanaged"}}  <h3>没有写明直通设备托管 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 hostdev 但 managed 不是 yes 或 no 时，直通设备仍没有写明是否由虚拟化层托管。直通设备类型和驱动都不能代替它。这和「没有写明直通设备类型」「没有写明直通设备驱动」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevManaged}}<p class="hint">这台虚拟机已有直通设备，但没有把 managed 写成 yes 或 no。没写、空白或其它值时，直通设备仍没有写明是否由虚拟化层解绑并重新挂接。只写明类型或驱动，都不算写明托管。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备托管已写明，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
