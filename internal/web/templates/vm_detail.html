@@ -326,6 +326,7 @@
 {{template "missinghostdevteaming" .}}
 {{template "missinghostdevsgio" .}}
 {{template "missinghostdevrawio" .}}
+{{template "missinghostdevscsiprotocol" .}}
 {{template "missingfilesystemtype" .}}
 {{template "missingfilesystemdriver" .}}
 {{template "missingfilesystemwritepolicy" .}}
@@ -2705,6 +2706,9 @@
 {{end}}
 {{define "missinghostdevrawio"}}  <h3>没有写明直通设备原始 IO <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且填写了 rawio，但值为空或不是 yes 或 no 时，直通设备仍没有可用原始 IO。没有 rawio 属性不标。不是 SCSI 直通不标。直通设备 SCSI 通用 IO 不能代替原始 IO。这和「没有写明直通设备 SCSI 通用 IO」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevRawIO}}<ul class="plain-list">{{range .Data.MissingHostdevRawIO}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 rawio，但值为空或不是 yes 或 no。没有 rawio 属性时不在这里列出。不是 SCSI 直通不在这里列出。只写明 SCSI 通用 IO，不算写明这块设备的原始 IO。这里只对照，不改设备。</p>{{else}}<p class="hint">直通设备原始 IO 已写成 yes 或 no，没有填写 rawio，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinghostdevscsiprotocol"}}  <h3>没有写明直通设备 SCSI 源协议 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 SCSI hostdev 且 source 填写了 protocol，但值为空或不是 adapter 或 iscsi 时，直通设备仍没有可用源协议。没有 protocol 属性不标。不是 SCSI 直通不标。直通设备原始 IO 不能代替源协议。这和「没有写明直通设备原始 IO」不是同一项。这里只标出，不显示协议，不改设备。">?</button></h3>
+  {{if .Data.MissingHostdevSCSIProtocol}}<ul class="plain-list">{{range .Data.MissingHostdevSCSIProtocol}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 source protocol，但值为空或不是 adapter 或 iscsi。没有 protocol 属性时不在这里列出。不是 SCSI 直通不在这里列出。只写明原始 IO，不算写明这块设备的源协议。这里只对照，不显示协议，不改设备。</p>{{else}}<p class="hint">直通设备 SCSI 源协议已写成 adapter 或 iscsi，没有填写 protocol，不是 SCSI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinghostdevteaming"}}  <h3>没有写明直通设备组队 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 PCI hostdev 且填写了 teaming，但 type 为空或不是 persistent 或 transient，或 type 为 transient 但 persistent 为空或不是别名时，直通设备仍没有可用组队方式。没有 teaming 元素不标。不是 PCI 直通不标。直通设备可共享不能代替组队。这和「没有写明直通设备可共享」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
   {{if .Data.MissingHostdevTeaming}}<ul class="plain-list">{{range .Data.MissingHostdevTeaming}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些直通设备已填写 teaming，但 type 为空或不是 persistent 或 transient，或 type 为 transient 但 persistent 为空或不是别名。没有 teaming 元素时不在这里列出。不是 PCI 直通不在这里列出。只写明可共享，不算写明这块设备的组队。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">直通设备组队已写明，没有填写 teaming，不是 PCI 直通，没有直通设备，或这台虚拟机的定义读不到。</p>{{end}}
