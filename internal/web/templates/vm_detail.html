@@ -636,6 +636,7 @@
 {{template "missingsoundalias" .}}
 {{template "missingsoundacpiindex" .}}
 {{template "missingsoundacpinodeset" .}}
+{{template "missingsoundaddressdetail" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
 {{template "missingaudiotimerperiod" .}}
@@ -1307,6 +1308,9 @@
 {{end}}
 {{define "missingsoundacpinodeset"}}  <h3>没有写明声卡 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 acpi nodeset，但值为空或不是 CPU 集合时，这块声卡仍没有可用 ACPI 节点集。没有 nodeset 属性不标。声卡 ACPI 序号不能代替它。这和「没有写明声卡 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改声卡。">?</button></h3>
   {{if .Data.MissingSoundACPINodeSets}}<ul class="plain-list">{{range .Data.MissingSoundACPINodeSets}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已填写 acpi nodeset，但值为空或不是 CPU 集合。没有 nodeset 属性时不在这里列出。只写明 ACPI 序号，不算写明这块声卡的 ACPI 节点集。这里只对照，不显示节点集，不改声卡。</p>{{else}}<p class="hint">声卡 ACPI 节点集已是 CPU 集合，没有填写 nodeset，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundaddressdetail"}}  <h3>没有写明声卡地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了已知 address type，但该类型要求的地址细节为空时，这块声卡仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。地址类型不能代替地址细节。这和「没有写明声卡地址」不是同一项。这里只标出，不显示地址细节，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundAddressDetails}}<ul class="plain-list">{{range .Data.MissingSoundAddressDetails}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址类型，不算写明这块声卡的地址细节。这里只对照，不显示地址细节，不改声卡。</p>{{else}}<p class="hint">声卡地址细节已写明或已省略，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundaudio"}}  <h3>声卡没有写明音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 audio id 时，播放仍落到默认后端。这和「声卡没有写明音频流数量」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 audio id 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundAudioBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 audio id。没写或空白时，播放仍落到默认后端。音频流数量和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 audio id。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
