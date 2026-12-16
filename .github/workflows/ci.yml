@@ -94,6 +94,8 @@ jobs:
             VERSION=ci-${{ github.sha }}
             COMMIT=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
+            BUILD_IMAGE=public.ecr.aws/docker/library/golang:1.26.12-bookworm
+            RUNTIME_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Inspect image

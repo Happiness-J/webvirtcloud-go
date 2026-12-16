@@ -315,7 +315,7 @@ sudo systemctl reload nginx
 
 #### 1. 安装 Docker 和准备 libvirt
 
-需要 Linux 主机上的 Docker Engine 24+ 和 Compose v2；Docker Desktop 无法直接使用宿主机 libvirt socket，不适用于本部署方式。Compose 默认使用 `postgres:16-alpine`，应用镜像默认从 `golang:1.26.12-bookworm` 和 `debian:trixie-slim` 构建。持续集成改为从 AWS Public ECR 拉取同一 PostgreSQL 标签，并从 `mirror.gcr.io/moby/buildkit:buildx-stable-1` 启动 Buildx，避免未认证访问 Docker Hub 时触发限流；本机 `docker compose` 不改变这些默认镜像。若构建环境无法拉取 Docker Hub 基础镜像，可在构建时传入已核对过的 `BUILD_IMAGE` 和 `RUNTIME_IMAGE`。
+需要 Linux 主机上的 Docker Engine 24+ 和 Compose v2；Docker Desktop 无法直接使用宿主机 libvirt socket，不适用于本部署方式。Compose 默认使用 `postgres:16-alpine`，应用镜像默认从 `golang:1.26.12-bookworm` 和 `debian:trixie-slim` 构建。持续集成改为从 AWS Public ECR 拉取同一 PostgreSQL 标签，以及 `golang:1.26.12-bookworm` 和 `debian:trixie-slim`，并从 `mirror.gcr.io/moby/buildkit:buildx-stable-1` 启动 Buildx，避免未认证访问 Docker Hub 时触发限流；本机 `docker compose` 不改变这些默认镜像。若构建环境无法拉取 Docker Hub 基础镜像，可在构建时传入已核对过的 `BUILD_IMAGE` 和 `RUNTIME_IMAGE`。
 
 ```bash
 docker version
