@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Crypto devices note a missing required address detail.
+- Watchdogs note an alias that is empty or not made of letters, digits, underscores, hyphens, or dots.
 
 ## [0.4.1] - 2026-12-17
 
