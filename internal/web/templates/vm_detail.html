@@ -1011,6 +1011,7 @@
 {{template "missingvsockcid" .}}
 {{template "missingvsockaddress" .}}
 {{template "missingvsockmodel" .}}
+{{template "missingvsockalias" .}}
 {{template "missingredirdevtype" .}}
 {{template "missingredirdevstartup" .}}
 {{template "missingredirdevbus" .}}
@@ -1491,6 +1492,9 @@
 {{end}}
 {{define "missingredirdevtype"}}  <h3>没有写明 USB 重定向类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 redirdev 但没有填写 type 时，USB 重定向仍没有连接类型。USB 控制器型号不能代替它。这和「USB 控制器仍是老式分控」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingRedirdevType}}<p class="hint">这台虚拟机已有 USB 重定向设备，但没有把 type 写成 spicevmc、tcp、unix 或其它允许的连接类型。没写或其它值时，重定向仍没有连接类型。这里只对照，不改设备。</p>{{else}}<p class="hint">USB 重定向类型已写明，没有 USB 重定向设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvsockalias"}}  <h3>没有写明客户机套接字别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，套接字仍没有可用别名。没有 alias 元素不标。客户机套接字型号不能代替它。这和「没有写明客户机套接字型号」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
+  {{if .Data.MissingVsockAliases}}<ul class="plain-list">{{range .Data.MissingVsockAliases}}<li><span class="muted">未写可用别名</span></li>{{end}}</ul><p class="hint">这些客户机套接字已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不在这里列出。只写明型号，不算写明这块设备的别名。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">客户机套接字别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingvsockmodel"}}  <h3>没有写明客户机套接字型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 vsock 且填写了 model，但值为空或不是 virtio、virtio-transitional 或 virtio-non-transitional 时，套接字仍没有可用型号。没有 model 属性不标。客户机套接字标识不能代替它。这和「没有写明客户机套接字标识」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingVsockModels}}<ul class="plain-list">{{range .Data.MissingVsockModels}}<li><span class="muted">未写可用型号</span></li>{{end}}</ul><p class="hint">这些客户机套接字已填写 model，但值为空或不是 virtio、virtio-transitional 或 virtio-non-transitional。没有 model 属性时不在这里列出。只写明套接字标识，不算写明这块设备的型号。这里只对照，不改设备。</p>{{else}}<p class="hint">客户机套接字型号已是 virtio、virtio-transitional 或 virtio-non-transitional，没有填写 model，没有 vsock，或这台虚拟机的定义读不到。</p>{{end}}
