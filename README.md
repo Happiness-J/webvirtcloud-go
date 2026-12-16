@@ -315,7 +315,7 @@ sudo systemctl reload nginx
 
 #### 1. 安装 Docker 和准备 libvirt
 
-需要 Linux 主机上的 Docker Engine 24+ 和 Compose v2；Docker Desktop 无法直接使用宿主机 libvirt socket，不适用于本部署方式。
+需要 Linux 主机上的 Docker Engine 24+ 和 Compose v2；Docker Desktop 无法直接使用宿主机 libvirt socket，不适用于本部署方式。Compose 默认使用 `postgres:16-alpine`，应用镜像默认从 `golang:1.26.12-bookworm` 和 `debian:trixie-slim` 构建。持续集成改为从 AWS Public ECR 拉取同一 PostgreSQL 标签，以及 `golang:1.26.12-bookworm` 和 `debian:trixie-slim`，并从 `mirror.gcr.io/moby/buildkit:buildx-stable-1` 启动 Buildx，避免未认证访问 Docker Hub 时触发限流；本机 `docker compose` 不改变这些默认镜像。若构建环境无法拉取 Docker Hub 基础镜像，可在构建时传入已核对过的 `BUILD_IMAGE` 和 `RUNTIME_IMAGE`。
 
 ```bash
 docker version
@@ -362,6 +362,7 @@ editor .env
 | `WVC_SSH_DIR` | 面板专用 SSH 材料目录，默认 `./deploy/ssh` |
 | `GOPROXY` | 构建镜像时访问 Go 模块代理；国内网络可改为 `https://goproxy.cn,direct` |
 | `APT_MIRROR` / `APT_SECURITY_MIRROR` | 可选 Debian 软件包镜像；Debian 官方源不可达时可设置，例如清华镜像 |
+| `BUILD_IMAGE` / `RUNTIME_IMAGE` | 可选构建参数，默认仍是 `golang:1.26.12-bookworm` 和 `debian:trixie-slim`；只有构建环境拉取 Docker Hub 基础镜像受限时才改成已核对的镜像地址 |
 
 可选配置：
 
@@ -822,6 +823,7 @@ make test-integration
 - **没有写明加密设备驱动地址转换**：虚拟机详情的设备区。已有 `crypto` 且填写了 `driver ats`，但值为空或不是 on 或 off 时，列出型号。没有 `ats` 属性、已写成 on 或 off、没有加密设备，或定义读不到的不列出。加密设备驱动 IOMMU 不能代替它，和「没有写明加密设备驱动 IOMMU」不是同一项。这里只对照，不改设备。
 - **没有写明加密设备驱动打包**：虚拟机详情的设备区。已有 `crypto` 且填写了 `driver packed`，但值为空或不是 on 或 off 时，列出型号。没有 `packed` 属性、已写成 on 或 off、没有加密设备，或定义读不到的不列出。加密设备驱动 IOMMU 不能代替它，和「没有写明加密设备驱动 IOMMU」不是同一项。这里只对照，不改设备。
 - **没有写明加密设备按队列分页**：虚拟机详情的设备区。已有 `crypto` 且填写了 `driver page_per_vq`，但值为空或不是 on 或 off 时，列出型号。没有 `page_per_vq` 属性、已写成 on 或 off、没有加密设备，或定义读不到的不列出。加密设备驱动 IOMMU 不能代替它，和「没有写明加密设备驱动 IOMMU」不是同一项。这里只对照，不改设备。
+- **没有写明加密设备别名**：虚拟机详情的设备区。已有 `crypto` 且填写了 `alias`，但 name 为空或不是字母、数字、下划线、连字符或点时，列出型号。没有 `alias` 元素、别名已由这些字符组成、没有加密设备，或定义读不到的不列出。加密设备型号不能代替它，和「没有写明加密设备型号」不是同一项。这里只对照，不显示别名，不改设备。
 - **没有写明可信平台模块后端**：虚拟机详情的设备区。已有 `tpm`，但 `backend type` 不是 passthrough、emulator 或 external 时才标。已写明后端、没有可信平台模块，或定义读不到的不标。模块型号不能代替后端，和「没有写明可信平台模块型号」不是同一项。这里只对照，不改设备。
 - **没有写明可信平台模块持久状态**：虚拟机详情的设备区。已有 `tpm` 且 `backend type` 为 emulator 并填写了 `persistent_state`，但值为空或不是 yes 或 no 时才标。没有 `persistent_state` 属性、已写成 yes 或 no、不是模拟器后端、没有可信平台模块，或定义读不到的不标。模块版本不能代替持久状态，和「没有写明可信平台模块版本」不是同一项。这里只对照，不改设备。
 - **没有写明可信平台模块禁用算法**：虚拟机详情的设备区。已有 `tpm` 且 `backend type` 为 emulator 并填写了 profile 的 `removeDisabled`，但值为空或不是 check 或 fips-host 时才标。没有 `removeDisabled` 属性、已写成 check 或 fips-host、不是模拟器后端、没有可信平台模块，或定义读不到的不标。模块版本不能代替禁用算法处理，和「没有写明可信平台模块版本」不是同一项。这里只对照，不改设备。\n- **没有写明可信平台模块版本**：虚拟机详情的设备区。已有 `tpm`，但 `backend version` 不是 1.2 或 2.0 时才标。已写明版本、没有可信平台模块，或定义读不到的不标。模块型号和后端都不能代替版本，和「没有写明可信平台模块型号」「没有写明可信平台模块后端」不是同一项。这里只对照，不改设备。
