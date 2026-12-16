@@ -576,6 +576,7 @@
 {{template "missingsmartcardaddress" .}}
 {{template "missingsmartcardalias" .}}
 {{template "missingsmartcardacpiindex" .}}
+{{template "missingsmartcardacpinodeset" .}}
 {{template "missingrngrate" .}}
 {{template "missingrngratebytes" .}}
 {{template "missingrngrateperiod" .}}
@@ -1776,6 +1777,9 @@
 {{end}}
 {{define "missingsmartcardacpiindex"}}  <h3>没有写明智能卡 ACPI 序号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 smartcard 且填写了 acpi index，但值为空或不是非负整数时，这个智能卡仍没有可用 ACPI 序号。没有 index 属性不标。智能卡模式不能代替它。这和「没有写明智能卡模式」不是同一项。这里只标出，不显示序号，不改设备。">?</button></h3>
   {{if .Data.MissingSmartcardACPIIndexes}}<ul class="plain-list">{{range .Data.MissingSmartcardACPIIndexes}}<li>{{if .Mode}}<code>{{.Mode}}</code>{{else}}<span class="muted">未写模式</span>{{end}}</li>{{end}}</ul><p class="hint">这些智能卡已填写 acpi index，但值为空或不是非负整数。没有 index 属性时不在这里列出。只写明模式，不算写明这个智能卡的 ACPI 序号。这里只对照，不显示序号，不改设备。</p>{{else}}<p class="hint">智能卡 ACPI 序号已是非负整数，没有填写 index，没有智能卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsmartcardacpinodeset"}}  <h3>没有写明智能卡 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 smartcard 且填写了 acpi nodeset，但值为空或不是 CPU 集合时，这个智能卡仍没有可用 ACPI 节点集。没有 nodeset 属性不标。智能卡 ACPI 序号不能代替它。这和「没有写明智能卡 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改设备。">?</button></h3>
+  {{if .Data.MissingSmartcardACPINodeSets}}<ul class="plain-list">{{range .Data.MissingSmartcardACPINodeSets}}<li>{{if .Mode}}<code>{{.Mode}}</code>{{else}}<span class="muted">未写模式</span>{{end}}</li>{{end}}</ul><p class="hint">这些智能卡已填写 acpi nodeset，但值为空或不是 CPU 集合。没有 nodeset 属性时不在这里列出。只写明 ACPI 序号，不算写明这个智能卡的 ACPI 节点集。这里只对照，不显示节点集，不改设备。</p>{{else}}<p class="hint">智能卡 ACPI 节点集已是 CPU 集合，没有填写 nodeset，没有智能卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingsmartcardalias"}}  <h3>没有写明智能卡别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 smartcard 且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，这个智能卡仍没有可用别名。没有 alias 元素不标。智能卡模式不能代替它。这和「没有写明智能卡模式」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
   {{if .Data.MissingSmartcardAliases}}<ul class="plain-list">{{range .Data.MissingSmartcardAliases}}<li>{{if .Mode}}<code>{{.Mode}}</code>{{else}}<span class="muted">未写模式</span>{{end}}</li>{{end}}</ul><p class="hint">这些智能卡已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不在这里列出。只写明模式，不算写明这个智能卡的别名。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">智能卡别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有智能卡，或这台虚拟机的定义读不到。</p>{{end}}
