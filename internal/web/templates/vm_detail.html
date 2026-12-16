@@ -635,6 +635,7 @@
 {{template "missingsoundpagepervq" .}}
 {{template "missingsoundalias" .}}
 {{template "missingsoundacpiindex" .}}
+{{template "missingsoundacpinodeset" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
 {{template "missingaudiotimerperiod" .}}
@@ -1303,6 +1304,9 @@
 {{end}}
 {{define "missingsoundacpiindex"}}  <h3>没有写明声卡 ACPI 序号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 acpi index，但值为空或不是非负整数时，这块声卡仍没有可用 ACPI 序号。没有 index 属性不标。声卡型号不能代替它。这和「没有写明声卡型号」不是同一项。这里只标出，不改声卡。">?</button></h3>
   {{if .Data.MissingSoundACPIIndexes}}<ul class="plain-list">{{range .Data.MissingSoundACPIIndexes}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已填写 acpi index，但值为空或不是非负整数。没有 index 属性时不在这里列出。只写明型号，不算写明这块声卡的 ACPI 序号。这里只对照，不改声卡。</p>{{else}}<p class="hint">声卡 ACPI 序号已是非负整数，没有填写 index，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsoundacpinodeset"}}  <h3>没有写明声卡 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 acpi nodeset，但值为空或不是 CPU 集合时，这块声卡仍没有可用 ACPI 节点集。没有 nodeset 属性不标。声卡 ACPI 序号不能代替它。这和「没有写明声卡 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundACPINodeSets}}<ul class="plain-list">{{range .Data.MissingSoundACPINodeSets}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已填写 acpi nodeset，但值为空或不是 CPU 集合。没有 nodeset 属性时不在这里列出。只写明 ACPI 序号，不算写明这块声卡的 ACPI 节点集。这里只对照，不显示节点集，不改声卡。</p>{{else}}<p class="hint">声卡 ACPI 节点集已是 CPU 集合，没有填写 nodeset，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundaudio"}}  <h3>声卡没有写明音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 audio id 时，播放仍落到默认后端。这和「声卡没有写明音频流数量」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 audio id 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundAudioBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 audio id。没写或空白时，播放仍落到默认后端。音频流数量和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 audio id。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
