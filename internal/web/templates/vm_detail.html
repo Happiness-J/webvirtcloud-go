@@ -630,6 +630,7 @@
 {{template "soundaudio" .}}
 {{template "missingsoundaudio" .}}
 {{template "missingsounddriveriommu" .}}
+{{template "missingsounddriverats" .}}
 {{template "missingaudiotype" .}}
 {{template "missingaudioid" .}}
 {{template "missingaudiotimerperiod" .}}
@@ -1276,6 +1277,9 @@
 {{end}}
 {{define "missingsounddriveriommu"}}  <h3>没有写明声卡驱动 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 driver iommu，但值为空或不是 on 或 off 时，这块声卡仍没有可用驱动 IOMMU 开关。没有 iommu 属性不标。声卡音频后端不能代替它。这和「没有写明声卡音频后端」不是同一项。这里只标出，不改声卡。">?</button></h3>
   {{if .Data.MissingSoundDriverIOMMUs}}<ul class="plain-list">{{range .Data.MissingSoundDriverIOMMUs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已填写 driver iommu，但值为空或不是 on 或 off。没有 iommu 属性时不在这里列出。只写明音频后端，不算写明这块声卡的驱动 IOMMU。这里只对照，不改声卡。</p>{{else}}<p class="hint">声卡驱动 IOMMU 已写成 on 或 off，没有填写 iommu，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingsounddriverats"}}  <h3>没有写明声卡驱动地址转换 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 sound 且填写了 driver ats，但值为空或不是 on 或 off 时，这块声卡仍没有可用驱动地址转换开关。没有 ats 属性不标。声卡驱动 IOMMU 不能代替它。这和「没有写明声卡驱动 IOMMU」不是同一项。这里只标出，不改声卡。">?</button></h3>
+  {{if .Data.MissingSoundDriverATSs}}<ul class="plain-list">{{range .Data.MissingSoundDriverATSs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些声卡已填写 driver ats，但值为空或不是 on 或 off。没有 ats 属性时不在这里列出。只写明驱动 IOMMU，不算写明这块声卡的地址转换开关。这里只对照，不改声卡。</p>{{else}}<p class="hint">声卡驱动地址转换已写成 on 或 off，没有填写 ats，没有声卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "soundaudio"}}  <h3>声卡没有写明音频后端 <button type="button" class="help-tip" aria-label="说明" data-tip="已经有声卡，但没有填写 audio id 时，播放仍落到默认后端。这和「声卡没有写明音频流数量」「声卡没有写明编解码器」不是同一项。这里只标出已有声卡但没有填写 audio id 的虚拟机，不改声卡。">?</button></h3>
   {{if .Data.SoundAudioBlank}}<p class="hint">这台虚拟机已有声卡，但没有填写 audio id。没写或空白时，播放仍落到默认后端。音频流数量和编解码器已经对照过，也不会自动填写这项。建议在声卡上写明 audio id。这里只对照，不改声卡。</p>{{else}}<p class="hint">音频后端已填写，或这台虚拟机没有声卡，或定义读不到。</p>{{end}}
