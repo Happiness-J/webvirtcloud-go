@@ -821,6 +821,7 @@
 {{template "missingballoondriveriommu" .}}
 {{template "missingballoondriverats" .}}
 {{template "missingballoondriverpacked" .}}
+{{template "missingballoonpagepervq" .}}
 {{template "balloonautodeflate" .}}
 {{template "balloonfreepage" .}}
 {{template "balloonstatsperiod" .}}
@@ -1644,6 +1645,9 @@
 {{end}}
 {{define "missingballoondriverpacked"}}  <h3>没有写明内存气球驱动打包 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memballoon 且填写了 driver packed，但值为空或不是 on 或 off 时，这块气球仍没有可用打包开关。没有 packed 属性不标。内存气球驱动地址转换不能代替它。这和「没有写明内存气球驱动地址转换」不是同一项。这里只标出，不改气球。">?</button></h3>
   {{if .Data.MissingBalloonDriverPackeds}}<ul class="plain-list">{{range .Data.MissingBalloonDriverPackeds}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存气球已填写 driver packed，但值为空或不是 on 或 off。没有 packed 属性时不在这里列出。只写明驱动地址转换，不算写明这块气球的打包。这里只对照，不改气球。</p>{{else}}<p class="hint">内存气球驱动打包已写成 on 或 off，没有填写 packed，没有内存气球元素，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingballoonpagepervq"}}  <h3>没有写明内存气球按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memballoon 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，这块气球仍没有可用按队列分页开关。没有 page_per_vq 属性不标。内存气球驱动 IOMMU 不能代替它。这和「没有写明内存气球驱动 IOMMU」不是同一项。这里只标出，不改气球。">?</button></h3>
+  {{if .Data.MissingBalloonPagePerVQs}}<ul class="plain-list">{{range .Data.MissingBalloonPagePerVQs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存气球已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性时不在这里列出。只写明驱动 IOMMU，不算写明这块气球的按队列分页开关。这里只对照，不改气球。</p>{{else}}<p class="hint">内存气球按队列分页已写成 on 或 off，没有填写 page_per_vq，没有内存气球元素，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingballoondriveriommu"}}  <h3>没有写明内存气球驱动 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="已有 memballoon 且填写了 driver iommu，但值为空或不是 on 或 off 时，这块气球仍没有可用驱动 IOMMU 开关。没有 iommu 属性不标。内存气球地址不能代替它。这和「没有写明内存气球地址」不是同一项。这里只标出，不改气球。">?</button></h3>
   {{if .Data.MissingBalloonDriverIOMMUs}}<ul class="plain-list">{{range .Data.MissingBalloonDriverIOMMUs}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些内存气球已填写 driver iommu，但值为空或不是 on 或 off。没有 iommu 属性时不在这里列出。只写明地址，不算写明这块气球的驱动 IOMMU。这里只对照，不改气球。</p>{{else}}<p class="hint">内存气球驱动 IOMMU 已写成 on 或 off，没有填写 iommu，没有内存气球元素，或这台虚拟机的定义读不到。</p>{{end}}
