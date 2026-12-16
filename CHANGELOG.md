@@ -8,88 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- VM detail device area marks PCI host devices whose display is blank or not on or off. The notice is read-only and is separate from the host-device framebuffer.
+## [0.4.0] - 2026-12-16
 
-- VM detail device area marks PCI host devices whose source writeFiltering is blank or not yes or no. The notice is read-only and is separate from the host-device guest reset.
+### Added
 
-- VM detail device area marks PCI host devices whose ramfb is blank or not on or off. The notice is read-only and is separate from the host-device boot ROM.
-
-- VM detail device area marks USB redirection devices whose log append is blank or not on or off. The notice is read-only and is separate from the USB redirection log.
-
-- VM detail device area marks USB redirection devices whose source host is blank. The notice is read-only, does not show the host, and is separate from the USB redirection source path.
-
-- VM detail device area marks crypto devices whose driver iommu is blank or not on or off. The notice is read-only and is separate from the crypto model.
-
-- VM detail device area marks input devices whose driver page_per_vq is blank or not on or off. The notice is read-only and is separate from the input grab policy.
-
-- VM detail device area marks input devices whose driver packed is blank or not on or off. The notice is read-only and is separate from the input grab policy.
-
-- VM detail device area marks IOMMUs whose driver granule mode is not host, whose size is blank or not a positive integer, or whose unit is blank or not a known capacity unit. The notice is read-only and is separate from the IOMMU hardware acceleration switch.
-
-- VM detail device area marks persistent stores whose path is missing, blank, or not an absolute path. The notice is read-only, does not show the path, and is separate from the persistent-store backend.
-
-- VM detail device area marks persistent stores whose size unit is blank or not a known capacity unit. The notice is read-only and is separate from the shared-memory size unit.
-
-- VM detail device area marks shared-memory devices whose server path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the shared-memory name.
-
-- VM detail device area marks shared-memory devices whose MSI ioeventfd is blank or not on or off. The notice is read-only and is separate from the shared-memory size.
-
+- Read-only VM detail notices for incomplete or inconsistent device settings across disks, memory, graphics, filesystems, NICs, audio, video, USB redirection, host devices, controllers, TPM, IOMMU, input, shared memory, and related guest hardware. Notices compare the current definition only and do not change the VM.
+- VM setup and diagnostics for CPU mode, machine type, firmware, NUMA, I/O threads, watchdogs, guest-agent presence, crash and power behavior, and missing common devices.
 - Snapshot and backup rows ask for confirmation before deleting a named snapshot or checkpoint.
-
-- VM detail device area marks memory devices whose source pagesize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device source page size.
-
-- VM detail device area marks memory devices whose source alignsize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device alignment size.
-
-- VM detail device area marks memory devices whose source pmem element has child content. The notice is read-only, does not show the content, and is separate from the memory device source path.
-
-- VM detail device area marks memory devices whose driver page_per_vq is blank or not on or off. The notice is read-only and is separate from the memory device driver packed switch.
-
-- VM detail device area marks nvdimm devices whose target readonly element has child content. The notice is read-only, does not show the content, and is separate from the memory device label size.
-
-- VM detail device area marks memory devices whose source path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the memory device source node.
-
-- VM detail device area marks memory devices whose source alignsize is blank or not a non-negative integer. The notice is read-only and is separate from the memory device source page size.
-
-- VM detail device area marks external TPM devices whose source is not a unix socket in connect mode with a non-empty path. The notice is read-only, does not show the path, and is separate from the TPM backend.
-
-- VM detail device area marks emulator TPM devices whose source is not a file with an absolute path or a dir with an absolute directory. The notice is read-only, does not show the path, and is separate from the TPM version.
 - Host command center recounts the full catalog when the search box is cleared.
-
-- VM detail device area marks JACK audio devices whose input or output connectPorts is blank. The notice is read-only and is separate from the audio SDL driver.
 - Overview resource cards update in place, so a live refresh keeps a text selection on a virtual machine name.
 - Audit date filters use the server local day, matching the timestamps shown in the log.
-- VM detail device area marks SDL audio devices whose driver is blank or not esd, alsa, arts, or pulseaudio. The notice is read-only and is separate from the audio device type.
-- VM detail device area marks PipeWire audio devices whose runtimeDir is blank or not an absolute path. The notice is read-only and is separate from the audio device type.
-- VM detail device area marks OSS audio devices whose dspPolicy is blank or not an integer. The notice is read-only and is separate from the audio polling switch.
-- VM detail device area marks OSS audio devices whose exclusive is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
-- VM detail page links power, devices, network, and snapshots from the top so those sections can be reached without scrolling the whole page.
-- VM detail device area marks OSS audio devices whose tryMMap is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
-- VM detail device area marks guests whose audio input or output settings frequency is blank or not a non-negative integer. The notice is read-only and is separate from the audio buffer length.
-- VM detail device area marks guests whose audio input or output settings channels is blank or not a non-negative integer. The notice is read-only and is separate from the audio voice count.
-- VM detail device area marks guests whose graphics clipboard copypaste is blank or not yes or no. The notice is read-only and is separate from the graphics streaming mode.
-- VM detail device area marks guests whose filesystem driver iommu is blank or not on or off. The notice is read-only and is separate from the filesystem driver format.
-- VM detail device area marks guests whose filesystem driver queue is blank or not a positive integer. The notice is read-only and is separate from the filesystem driver type.
-- VM detail device area marks guests whose video resolution x or y is blank or not a positive integer. The notice is read-only and is separate from the video model.
-- VM detail device area marks guests whose intel IOMMU does not set xtsup to on. The notice is read-only and is separate from whether an address width is stated and whether the device IOTLB is on.
-- VM detail device area marks guests whose intel IOMMU does not set passthrough to on. The notice is read-only and is separate from whether an IOMMU exists and whether address translation is on.
-- VM detail device area marks guests whose video model does not set edid to on. The notice is read-only and is separate from the heads and primary flags.
-- VM detail device area marks guests whose SMM is on but whose tseg size is blank. The notice is read-only and is separate from whether SMM itself is enabled.
-- VM detail device area marks guests whose features do not turn ps2 on. The notice is read-only and is separate from whether a USB tablet pointer is present.
-- VM detail device area marks guests whose features do not turn async-teardown on. The notice is read-only and is separate from whether ACPI itself is enabled.
-- VM detail device area marks guests whose APIC is on but whose eoi shortcut is not on. The notice is read-only and is separate from whether APIC itself is enabled.
-- VM detail device area marks guests whose tsc timer does not state a frequency. The notice is read-only and is separate from whether the timer mode is paravirt.
-- VM detail device area marks guests whose Hyper-V stimer direct mode is not on. The notice is read-only and is separate from whether the synthetic timer itself is on.
-- VM detail device area marks guests whose features do not turn Hyper-V xmm_input on. The notice is read-only and is separate from the inter-processor interrupt flag.
-- VM detail device area marks guests whose features do not turn Hyper-V emsr_bitmap on. The notice is read-only and is separate from the nested virtualization flag.
-
-- VM detail device area marks guests whose video model does not state vgamem. The notice is read-only and is separate from the vram and heads flags.
-- Help tips on section titles paint above the following panel instead of being clipped by it.
-- VM detail disk area lists virtio data disks whose driver does not state max_transfer. The notice is read-only and is separate from the sector cap, block size, and queue depth.
-- VM detail disk area lists virtio data disks whose driver does not state max_sectors. The notice is read-only and is separate from block size, discard granularity, and queue depth.
-- VM detail device area marks guests whose video model does not state heads. The notice is read-only and is separate from the vram and emulated-model flags.
-- VM detail device area marks guests whose video model does not state vram. The notice is read-only and is separate from the emulated video model flag.
-- VM detail device area marks guests whose features do not enable SMM. The notice is read-only and is separate from the secure-boot flag.
-- VM detail device area marks guests whose features do not turn vmport off. The notice is read-only and is separate from the SMM flag.
 - VM detail CPU area marks guests whose cpu check is not none. The notice is read-only and is separate from the host-passthrough mode flag.
 - Versioned OpenAPI 0.4.0 contract with operator-scoped VM creation/lifecycle endpoints, admin-scoped VM deletion, structured errors, and asynchronous job polling.
 - Separate read-only, operator, and admin API bearer tokens with startup validation that prevents cross-scope token reuse.
@@ -132,6 +60,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Container builds use the Go 1.26.12 toolchain selected by `go.mod`, matching native builds. The runtime image remains Debian trixie.
 - Listen addresses are validated before database startup.
 - Updated Go dependencies to current compatible patch/minor releases.
 - The native Ubuntu installer is now repository-relative and no longer contains machine-specific paths.

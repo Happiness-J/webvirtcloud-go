@@ -11,7 +11,7 @@ Thank you for contributing. This project manages privileged QEMU/KVM control pla
 
 ## Development requirements
 
-- Go 1.26.10 or newer, matching `go.mod`
+- Go 1.26.12 or newer, matching `go.mod`
 - GNU Make
 - PostgreSQL 16 or newer for integration tests
 - Git
