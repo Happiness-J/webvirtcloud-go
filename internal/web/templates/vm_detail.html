@@ -704,6 +704,7 @@
 {{template "missinginputaddressdetail" .}}
 {{template "missinginputalias" .}}
 {{template "missinginputacpiindex" .}}
+{{template "missinginputacpinodeset" .}}
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
 {{template "missingapiceoi" .}}
@@ -2209,6 +2210,9 @@
 {{end}}
 {{define "missinginputacpiindex"}}  <h3>没有写明输入设备 ACPI 序号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 acpi index，但值为空或不是非负整数时，这个输入设备仍没有可用 ACPI 序号。没有 index 属性不标。输入设备别名不能代替它。这和「没有写明输入设备别名」不是同一项。这里只标出，不显示序号，不改设备。">?</button></h3>
   {{if .Data.MissingInputACPIIndexes}}<ul class="plain-list">{{range .Data.MissingInputACPIIndexes}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已填写 acpi index，但值为空或不是非负整数。没有 index 属性时不在这里列出。只写明别名，不算写明这个输入设备的 ACPI 序号。这里只对照，不显示序号，不改设备。</p>{{else}}<p class="hint">输入设备 ACPI 序号已是非负整数，没有填写 index，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinginputacpinodeset"}}  <h3>没有写明输入设备 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 acpi nodeset，但值为空或不是 CPU 集合时，这个输入设备仍没有可用 ACPI 节点集。没有 nodeset 属性不标。输入设备 ACPI 序号不能代替它。这和「没有写明输入设备 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改设备。">?</button></h3>
+  {{if .Data.MissingInputACPINodeSets}}<ul class="plain-list">{{range .Data.MissingInputACPINodeSets}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已填写 acpi nodeset，但值为空或不是 CPU 集合。没有 nodeset 属性时不在这里列出。只写明 ACPI 序号，不算写明这个输入设备的 ACPI 节点集。这里只对照，不显示节点集，不改设备。</p>{{else}}<p class="hint">输入设备 ACPI 节点集已是 CPU 集合，没有填写 nodeset，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinginputaddressdetail"}}  <h3>没有写明输入设备地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了已知 address type，但该类型要求的地址细节为空时，键盘和指针仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。输入设备地址不能代替地址细节。这和「没有写明输入设备地址」不是同一项。这里只标出，不显示地址细节，不改设备。">?</button></h3>
   {{if .Data.MissingInputAddressDetails}}<ul class="plain-list">{{range .Data.MissingInputAddressDetails}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址，不算写明这块设备的地址细节。这里只对照，不显示地址细节，不改设备。</p>{{else}}<p class="hint">输入设备地址细节已写明或已省略，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
