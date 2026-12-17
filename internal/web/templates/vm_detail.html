@@ -382,6 +382,7 @@
 {{template "missingfilesystemaccess" .}}
 {{template "missingfilesystemreadonly" .}}
 {{template "missingfilesystemsource" .}}
+{{template "missingfilesystembootorder" .}}
 {{template "missinggraphicstype" .}}
 {{template "missinggraphicscompression" .}}
 {{template "missinggraphicspowercontrol" .}}
@@ -2947,6 +2948,9 @@
 {{end}}
 {{define "missingfilesystemaccess"}}  <h3>没有写明文件系统访问方式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 accessmode 时，共享目录仍按默认方式访问。文件系统类型和目标都不能代替它。这和「没有写明文件系统类型」「没有写明文件系统目标」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemAccess}}<p class="hint">这台虚拟机已有文件系统，但没有把 accessmode 写成 passthrough、mapped 或 squash。没写、空白或其它值时，共享目录仍按默认方式访问。只写明类型或目标，都不算写明访问方式。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统访问方式已写明，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingfilesystembootorder"}}  <h3>没有写明文件系统启动顺序 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 且填写了 boot，但 order 为空或不是正整数时，这个文件系统仍没有可用启动顺序。没有 boot 元素不标。文件系统目标不能代替启动顺序。这和「没有写明文件系统目标」不是同一项。这里只标出，不改文件系统。">?</button></h3>
+  {{if .Data.MissingFilesystemBootOrders}}<ul class="plain-list">{{range .Data.MissingFilesystemBootOrders}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些文件系统已填写 boot，但 order 为空或不是正整数。没有 boot 元素时不在这里列出。只写明目标，不算写明这个文件系统的启动顺序。这里只对照，不改文件系统。</p>{{else}}<p class="hint">文件系统启动顺序已是正整数，没有填写 boot，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingfilesystemsource"}}  <h3>没有写明文件系统来源 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 filesystem 但没有填写 source dir 或 name 时，共享目录仍没有来源。文件系统类型、目标和访问方式都不能代替它。这和「没有写明文件系统目标」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingFilesystemSources}}<ul class="plain-list">{{range .Data.MissingFilesystemSources}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Kind}} <span class="muted">{{.Kind}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些文件系统没有填写 source dir 或 name。没写或空白时，共享目录仍没有来源。只写明类型、目标或访问方式，都不算写明来源。这里只对照，不改设备。</p>{{else}}<p class="hint">文件系统来源已填写，没有文件系统，或这台虚拟机的定义读不到。</p>{{end}}
