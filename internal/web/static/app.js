@@ -496,12 +496,21 @@ function placeHelpTip(tip) {
   const fitsLeft = rect.right - width >= margin;
   tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
   tip.style.setProperty('--tip-shift', '0px');
-  const bubble = Math.min(220, Math.max(72, (tip.getAttribute('data-tip') || '').length));
-  tip.classList.toggle('tip-below', rect.top < bubble + 36);
+  const bubble = tipHeight(tip);
+  const header = document.querySelector('header');
+  const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+  const roomAbove = rect.top - Math.max(margin, headerBottom);
+  tip.classList.toggle('tip-below', roomAbove < bubble + 8);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
   tip.style.setProperty('--tip-shift', shift + 'px');
+}
+function tipHeight(tip) {
+  const after = getComputedStyle(tip, '::after');
+  const measured = parseFloat(after.height);
+  if (measured > 0) return measured;
+  return Math.min(220, Math.max(72, (tip.getAttribute('data-tip') || '').length));
 }
 document.querySelectorAll('.help-tip').forEach((tip) => {
   if (!tip.hasAttribute('tabindex')) tip.tabIndex = 0;

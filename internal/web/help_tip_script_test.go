@@ -17,6 +17,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"tip.classList.toggle('tip-left'",
 		"--tip-shift",
 		"tip-below",
+		"function tipHeight",
+		"header.getBoundingClientRect()",
 		"tip.tabIndex = 0",
 		"event.key !== 'Escape'",
 		"tip.blur()",
