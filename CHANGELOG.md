@@ -6,11 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-17
+
 ### Added
 
-- TPM devices note a missing required address detail.
-- Crypto devices note a missing required address detail.
-- Watchdogs note an alias that is empty or not made of letters, digits, underscores, hyphens, or dots.
+- Read-only VM detail notices for crypto, RNG, guest-socket, shared-memory, smartcard, watchdog, panic, hub, persistent-storage, TPM, IOMMU, and input settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- Crypto checks cover driver address translation, packed and page-per-queue switches, alias, address detail, backend model, and backend queue count.
+- RNG checks cover alias, ACPI index, and ACPI node set. Guest sockets note packed and page-per-queue switches and a missing required address detail.
+- Shared-memory checks cover alias, ACPI index, ACPI node set, address type, and address detail.
+- Smartcard checks cover alias, ACPI index, and ACPI node set. Watchdog checks cover alias, ACPI index, ACPI node set, address type, and address detail.
+- Panic, hub, and persistent-storage checks cover alias and address detail. Persistent storage also notes a missing address type.
+- TPM checks cover alias and address detail. IOMMU checks cover alias. Input checks cover alias, address detail, ACPI index, and ACPI node set.
+- NIC, filesystem, and host-device checks cover an unusable boot order. NIC and filesystem checks also cover an unusable boot parameter, and host devices cover an unusable boot loadparm.
+
+### Changed
+
+- Help tips stay clear of the page header.
+- CI pulls container base images from verified public mirrors so unauthenticated Docker Hub rate limits do not block image builds.
 
 ## [0.4.1] - 2026-12-17
 
