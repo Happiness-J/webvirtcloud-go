@@ -745,6 +745,7 @@
 {{template "missingpanicmodel" .}}
 {{template "missingpanicaction" .}}
 {{template "missingpanicaddress" .}}
+{{template "missingpanicaddressdetail" .}}
 {{template "missingpanicalias" .}}
 {{template "missingioapicdriver" .}}
   {{if eq .Data.Detail.Domain.State "shut off"}}
@@ -2154,6 +2155,9 @@
 {{end}}
 {{define "missingpanicalias"}}  <h3>没有写明崩溃通知别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 panic 且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，这个崩溃通知仍没有可用别名。没有 alias 元素不标。崩溃通知型号不能代替它。这和「没有写明崩溃通知型号」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
   {{if .Data.MissingPanicAliases}}<ul class="plain-list">{{range .Data.MissingPanicAliases}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些崩溃通知已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不在这里列出。只写明型号，不算写明这个崩溃通知的别名。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">崩溃通知别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有 panic，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingpanicaddressdetail"}}  <h3>没有写明崩溃通知地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 panic 且填写了已知 address type，但该类型要求的地址细节为空时，这个崩溃通知仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。崩溃通知地址不能代替地址细节。这和「没有写明崩溃通知地址」不是同一项。这里只标出，不显示地址细节，不改设备。">?</button></h3>
+  {{if .Data.MissingPanicAddressDetails}}<ul class="plain-list">{{range .Data.MissingPanicAddressDetails}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些崩溃通知已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址，不算写明这个崩溃通知的地址细节。这里只对照，不显示地址细节，不改设备。</p>{{else}}<p class="hint">崩溃通知地址细节已写明或已省略，没有 panic，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingpanicaddress"}}  <h3>没有写明崩溃通知地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 panic 但没有填写 address type 时，崩溃通知仍没有可识别的地址。崩溃通知型号和动作都不能代替地址。这和「没有写明崩溃通知型号」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingPanicAddresses}}<ul class="plain-list">{{range .Data.MissingPanicAddresses}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些崩溃通知没有填写 address type。没写或空白时，崩溃通知仍没有可识别的地址。只写明型号或动作，都不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">崩溃通知地址已填写，没有 panic，或这台虚拟机的定义读不到。</p>{{end}}
