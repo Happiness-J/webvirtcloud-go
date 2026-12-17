@@ -277,6 +277,7 @@
 {{template "legacyusb" .}}
 {{template "noiommu" .}}
 {{template "missingiommumodel" .}}
+{{template "missingiommualias" .}}
 {{template "missingiommupcibus" .}}
 {{template "missingiommuaccel" .}}
 {{template "missingiommugranule" .}}
@@ -3105,6 +3106,9 @@
 {{end}}
 {{define "missingiommumodel"}}  <h3>没有写明 IOMMU 型号 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 但没有填写 model 时，地址隔离仍按默认型号处理。有没有 IOMMU 不能代替型号。这和「没有 IOMMU」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingIOMMUModel}}<p class="hint">这台虚拟机已有 IOMMU，但没有把 model 写成 intel、smmuv3、virtio 或 amd。没写或其它值时，地址隔离仍按默认型号处理。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 型号已写明，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingiommualias"}}  <h3>没有写明 IOMMU 别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，这颗 IOMMU 仍没有可用别名。没有 alias 元素不标。IOMMU 型号不能代替它。这和「没有写明 IOMMU 型号」不是同一项。这里只标出，不显示别名，不改设备。">?</button></h3>
+  {{if .Data.MissingIOMMUAliases}}<ul class="plain-list">{{range .Data.MissingIOMMUAliases}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 IOMMU 已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不在这里列出。只写明型号，不算写明这颗 IOMMU 的别名。这里只对照，不显示别名，不改设备。</p>{{else}}<p class="hint">IOMMU 别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingiommupcibus"}}  <h3>没有写明 IOMMU 总线 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 IOMMU 且填写了 driver pciBus，但值为空或不是非负整数时，地址隔离仍没有可用 PCI 总线号。没有 pciBus 属性不标。地址宽度不能代替它。这和「IOMMU 没有写明地址宽度」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingIOMMUPciBus}}<ul class="plain-list">{{range .Data.MissingIOMMUPciBus}}<li>{{if .Model}}<code>{{.Model}}</code>{{else}}<span class="muted">未写型号</span>{{end}}</li>{{end}}</ul><p class="hint">这些 IOMMU 已填写 driver pciBus，但值为空或不是非负整数。没有 pciBus 属性时不在这里列出。只写明地址宽度，不算写明这颗 IOMMU 的总线。这里只对照，不改设备。</p>{{else}}<p class="hint">IOMMU 总线已是非负整数，没有填写 pciBus，没有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
