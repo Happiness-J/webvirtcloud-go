@@ -1104,6 +1104,7 @@
 {{template "missingshmemalias" .}}
 {{template "missingshmemacpiindex" .}}
 {{template "missingshmemacpinodeset" .}}
+{{template "missingshmemaddress" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
@@ -1446,6 +1447,9 @@
 {{end}}
 {{define "missingshmemacpinodeset"}}  <h3>没有写明共享内存 ACPI 节点集 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 且填写了 acpi nodeset，但值为空或不是 CPU 集合时，这块共享内存仍没有可用 ACPI 节点集。没有 nodeset 属性不标。共享内存 ACPI 序号不能代替它。这和「没有写明共享内存 ACPI 序号」不是同一项。这里只标出，不显示节点集，不改设备。">?</button></h3>
   {{if .Data.MissingShmemACPINodeSets}}<ul class="plain-list">{{range .Data.MissingShmemACPINodeSets}}<li>{{if .Name}}<code>{{.Name}}</code>{{else}}<span class="muted">未写名称</span>{{end}}</li>{{end}}</ul><p class="hint">这些共享内存已填写 acpi nodeset，但值为空或不是 CPU 集合。没有 nodeset 属性时不在这里列出。只写明 ACPI 序号，不算写明这块共享内存的 ACPI 节点集。这里只对照，不显示节点集，不改设备。</p>{{else}}<p class="hint">共享内存 ACPI 节点集已是 CPU 集合，没有填写 nodeset，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingshmemaddress"}}  <h3>没有写明共享内存地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 但没有填写 address type 时，这块共享内存仍没有可识别的地址。已填写地址不标。共享内存名称不能代替地址。这和「没有写明共享内存名称」不是同一项。这里只标出，不改共享内存。">?</button></h3>
+  {{if .Data.MissingShmemAddresses}}<ul class="plain-list">{{range .Data.MissingShmemAddresses}}<li>{{if .Name}}<code>{{.Name}}</code>{{else}}<span class="muted">未写名称</span>{{end}}</li>{{end}}</ul><p class="hint">这些共享内存没有填写 address type。已填写地址时不在这里列出。只写明名称，不算写明这块共享内存的地址。这里只对照，不改共享内存。</p>{{else}}<p class="hint">共享内存地址已填写，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingshmemserverpath"}}  <h3>没有写明共享内存服务路径 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 shmem 且填写了 server path，但值为空或不是绝对路径时，门铃共享内存仍没有可用服务路径。没有 path 属性不标。共享内存名称不能代替它。这和「没有写明共享内存名称」不是同一项。这里只标出，不显示路径，不改共享内存。">?</button></h3>
   {{if .Data.MissingShmemServerPaths}}<ul class="plain-list">{{range .Data.MissingShmemServerPaths}}<li>{{if .Name}}<code>{{.Name}}</code>{{else}}<span class="muted">未写名称</span>{{end}}</li>{{end}}</ul><p class="hint">这些共享内存已填写 server path，但值为空或不是绝对路径。没有 path 属性时不在这里列出。只写明名称，不算写明这块共享内存的服务路径。这里只对照，不显示路径，不改共享内存。</p>{{else}}<p class="hint">共享内存服务路径已是绝对路径，没有填写 path，没有共享内存，或这台虚拟机的定义读不到。</p>{{end}}
