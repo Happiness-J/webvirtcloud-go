@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Controller checks cover an unusable event file descriptor switch. The notice names the controller, never shows the switch, and does not change the controller.
 - Disk checks cover an unusable boot loadparm. The notice names the disk, never shows the parameter, and does not change the disk.
 
 ## [0.4.2] - 2026-12-17
