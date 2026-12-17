@@ -8,13 +8,6 @@ import (
 
 var pstoreAliasPattern = regexp.MustCompile(`^[a-zA-Z0-9_\-.]+$`)
 
-// missingPstoreAlias is a persistent store whose alias element is present but
-// whose name is empty or not made of letters, digits, underscores, hyphens,
-// or dots. The store then has no usable alias. A store that omits alias is
-// not marked. The backend notice is separate and is not consulted here. The
-// notice never shows the alias and never changes the store.
-type missingPstoreAlias struct{}
-
 // pstoresWithoutAlias reports that a readable definition has at least one
 // pstore that fills alias without a name made of letters, digits,
 // underscores, hyphens, or dots. A store that omits alias, and a guest with
