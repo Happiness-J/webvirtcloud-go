@@ -307,6 +307,7 @@
 {{template "missingnvmecontrollerserial" .}}
 {{template "missingusbcontrollerstartport" .}}
 {{template "missingxenbusgrantframes" .}}
+{{template "missingxenbuseventchannels" .}}
 {{template "missingusbcontrollermodel" .}}
 {{template "missinghubtype" .}}
 {{template "missinghubalias" .}}
@@ -3223,6 +3224,9 @@
 {{end}}
 {{define "missingxenbusgrantframes"}}  <h3>没有写明 xenbus 控制器授权帧 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 xenbus 的 controller 且填写了 maxGrantFrames，但值为空或不是非负整数时，这块 xenbus 控制器仍没有可用授权帧上限。没有 maxGrantFrames 属性不标。USB 控制器起始端口不能代替授权帧。这和「没有写明 USB 控制器起始端口」不是同一项。这里只标出，不显示帧数，不改控制器。">?</button></h3>
   {{if .Data.MissingXenbusGrantFrames}}<ul class="plain-list">{{range .Data.MissingXenbusGrantFrames}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 xenbus 控制器已填写 maxGrantFrames，但值为空或不是非负整数。没有 maxGrantFrames 属性、不是 xenbus 时不标。只写明 USB 控制器起始端口，不算写明这块 xenbus 控制器的授权帧。这里只对照，不显示帧数，不改控制器。</p>{{else}}<p class="hint">xenbus 控制器授权帧已是非负整数，没有填写 maxGrantFrames，不是 xenbus，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingxenbuseventchannels"}}  <h3>没有写明 xenbus 控制器事件通道 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 xenbus 的 controller 且填写了 maxEventChannels，但值为空或不是非负整数时，这块 xenbus 控制器仍没有可用事件通道上限。没有 maxEventChannels 属性不标。xenbus 控制器授权帧不能代替事件通道。这和「没有写明 xenbus 控制器授权帧」不是同一项。这里只标出，不显示通道数，不改控制器。">?</button></h3>
+  {{if .Data.MissingXenbusEventChannels}}<ul class="plain-list">{{range .Data.MissingXenbusEventChannels}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 xenbus 控制器已填写 maxEventChannels，但值为空或不是非负整数。没有 maxEventChannels 属性、不是 xenbus 时不标。只写明 xenbus 控制器授权帧，不算写明这块 xenbus 控制器的事件通道。这里只对照，不显示通道数，不改控制器。</p>{{else}}<p class="hint">xenbus 控制器事件通道已是非负整数，没有填写 maxEventChannels，不是 xenbus，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrolleriothreadmapping"}}  <h3>没有写明控制器 IO 线程映射 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver iothreads，但某个 iothread id 或 queue id 为空或不是非负整数时，这块控制器仍没有可用队列映射。没有 iothreads 元素、没有 driver 元素不标。控制器驱动 IO 线程不能代替队列映射。这和「没有写明控制器驱动 IO 线程」不是同一项。这里只标出，不显示编号，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerIOThreadMappings}}<ul class="plain-list">{{range .Data.MissingControllerIOThreadMappings}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver iothreads，但某个 iothread id 或 queue id 为空或不是非负整数。没有 iothreads 元素、没有 driver 元素时不标。只写明驱动 IO 线程，不算写明这块控制器的队列映射。这里只对照，不显示编号，不改控制器。</p>{{else}}<p class="hint">控制器 IO 线程映射的线程 id 和队列 id 已是非负整数，没有填写 iothreads，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
