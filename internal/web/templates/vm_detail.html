@@ -285,6 +285,7 @@
 {{template "missingpstorepath" .}}
 {{template "missingpstorealias" .}}
 {{template "missingpstoreaddress" .}}
+{{template "missingpstoreaddressdetail" .}}
 {{template "missingscsicontrollermodel" .}}
 {{template "missingcontrollerqueues" .}}
 {{template "missingusbcontrollermodel" .}}
@@ -3116,6 +3117,9 @@
 {{end}}
 {{define "missingpstoreaddress"}}  <h3>没有写明持久存储地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 pstore 但没有填写 address type 时，这块持久存储仍没有可识别的地址。已填写地址不标。持久存储后端不能代替地址。这和「没有写明持久存储后端」不是同一项。这里只标出，不改持久存储。">?</button></h3>
   {{if .Data.MissingPstoreAddress}}<p class="hint">这台虚拟机已有 pstore，但没有填写 address type。已填写地址时不在这里标出。只写明持久存储后端，不算写明这块持久存储的地址。这里只对照，不改持久存储。</p>{{else}}<p class="hint">持久存储地址已填写，没有持久存储，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingpstoreaddressdetail"}}  <h3>没有写明持久存储地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 pstore 且填写了已知 address type，但该类型要求的地址细节为空时，这块持久存储仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。持久存储地址不能代替地址细节。这和「没有写明持久存储地址」不是同一项。这里只标出，不显示地址细节，不改持久存储。">?</button></h3>
+  {{if .Data.MissingPstoreAddressDetail}}<p class="hint">这台虚拟机已有 pstore，且填写了已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里标出。只写明地址，不算写明这块持久存储的地址细节。这里只对照，不显示地址细节，不改持久存储。</p>{{else}}<p class="hint">持久存储地址细节已写明或已省略，没有持久存储，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "noiommu"}}  <h3>没有 IOMMU <button type="button" class="help-tip" aria-label="说明" data-tip="要把 PCI 设备直通给这台虚拟机，定义里需要一颗 IOMMU。没有它时直通设备无法隔离地址空间。这里只标出没有 IOMMU 的虚拟机，不添加设备，也不直通。">?</button></h3>
   {{if .Data.MissingIOMMU}}<p class="hint">这台虚拟机没有 IOMMU。要直通设备时，客户机无法隔离设备的地址空间。这里只对照，不添加，也不直通。</p>{{else}}<p class="hint">已有 IOMMU，或这台虚拟机的定义读不到。</p>{{end}}
