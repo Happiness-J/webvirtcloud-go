@@ -6,10 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-18
+
 ### Added
 
-- Controller checks cover an unusable event file descriptor switch. The notice names the controller, never shows the switch, and does not change the controller.
-- Disk checks cover an unusable boot loadparm. The notice names the disk, never shows the parameter, and does not change the disk.
+- Read-only VM detail notices for controller and data-disk settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- Data-disk checks cover boot order, boot parameter, boot loadparm, alias, ACPI index, and ACPI node set.
+- Controller checks cover address detail, ACPI index, ACPI node set, command count per LUN, sector cap, driver IOMMU, address translation, packed and page-per-queue switches, and event file descriptor.
+- Controller checks also cover a driver IO thread, IO thread mapping, virtio-serial port and vector counts, and an NVMe serial.
 
 ## [0.4.2] - 2026-12-17
 
