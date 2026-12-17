@@ -190,6 +190,7 @@
 {{template "blankdiskbootorder" .}}
 {{template "missingdiskbootorder" .}}
 {{template "missingdiskbootloadparm" .}}
+{{template "missingdiskalias" .}}
 {{template "blankdiskcopyonread" .}}
 {{template "singlequeuedisks" .}}
 {{template "unnumberediothreaddisks" .}}
@@ -2481,6 +2482,9 @@
 {{end}}
 {{define "missingdiskbootloadparm"}}  <h3>没有写明磁盘启动参数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 boot loadparm，但值为空或不是 1 到 8 位字母、数字、点或空格时，这块磁盘仍没有可用启动参数。没有 loadparm 属性不标。光驱不标。磁盘引导顺序不能代替启动参数。这和「没有写明磁盘引导顺序」不是同一项。这里只标出，不显示参数，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskBootLoadparms}}<ul class="plain-list">{{range .Data.MissingDiskBootLoadparms}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 boot loadparm，但值为空或不是 1 到 8 位字母、数字、点或空格。没有 loadparm 属性时不标。只写明引导顺序，不算写明这块磁盘的启动参数。光驱不在这里列出。这里只对照，不显示参数，不改磁盘。</p>{{else}}<p class="hint">磁盘启动参数已写成 1 到 8 位字母、数字、点或空格，没有填写 loadparm，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskalias"}}  <h3>没有写明磁盘别名 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 alias，但 name 为空或不是字母、数字、下划线、连字符或点时，这块磁盘仍没有可用别名。没有 alias 元素不标。光驱不标。磁盘目标不能代替别名。这和「没有写明磁盘目标」不是同一项。这里只标出，不显示别名，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskAliases}}<ul class="plain-list">{{range .Data.MissingDiskAliases}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 alias，但 name 为空或不是字母、数字、下划线、连字符或点。没有 alias 元素时不标。只写明目标，不算写明这块磁盘的别名。光驱不在这里列出。这里只对照，不显示别名，不改磁盘。</p>{{else}}<p class="hint">磁盘别名已由字母、数字、下划线、连字符或点组成，没有填写 alias，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskbootorder"}}  <h3>没有写明磁盘引导顺序 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且写了 boot，但 order 为空或不是数字时，磁盘仍没有引导顺序。省略 boot 元素时按固件默认处理，不算没写。磁盘目标不能代替顺序。这和「没有写明磁盘目标」「磁盘没有写明引导顺序」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskBootOrders}}<ul class="plain-list">{{range .Data.MissingDiskBootOrders}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已有 boot，但 order 为空或不是数字。省略 boot 元素时按固件默认处理，不算没写。只写明磁盘目标，不算写明这块磁盘的引导顺序。光驱不在这里列出。已有的「磁盘没有写明引导顺序」也会标出没有 boot 元素的磁盘，和这一项不是同一项。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘引导顺序已填写或已省略，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
