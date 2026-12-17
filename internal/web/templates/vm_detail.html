@@ -300,6 +300,7 @@
 {{template "missingcontrollerdriverpacked" .}}
 {{template "missingcontrollerpagepervq" .}}
 {{template "missingcontrollerioeventfd" .}}
+{{template "missingcontrollerdriveriothread" .}}
 {{template "missingusbcontrollermodel" .}}
 {{template "missinghubtype" .}}
 {{template "missinghubalias" .}}
@@ -3197,6 +3198,9 @@
 {{end}}
 {{define "missingcontrollerpagepervq"}}  <h3>没有写明控制器按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver page_per_vq，但值为空或不是 on 或 off 时，这块控制器仍没有可用按队列分页开关。没有 page_per_vq 属性、没有 driver 元素不标。控制器驱动打包不能代替按队列分页。这和「没有写明控制器驱动打包」不是同一项。这里只标出，不显示开关，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerPagePerVQs}}<ul class="plain-list">{{range .Data.MissingControllerPagePerVQs}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver page_per_vq，但值为空或不是 on 或 off。没有 page_per_vq 属性、没有 driver 元素时不标。只写明驱动打包，不算写明这块控制器的按队列分页。这里只对照，不显示开关，不改控制器。</p>{{else}}<p class="hint">控制器按队列分页已写成 on 或 off，没有填写 page_per_vq，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrollerdriveriothread"}}  <h3>没有写明控制器驱动 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver iothread，但值为空或不是正整数时，这块控制器仍没有可用驱动 IO 线程。没有 iothread 属性、没有 driver 元素不标。控制器事件文件描述符不能代替驱动 IO 线程。这和「没有写明控制器事件文件描述符」不是同一项。这里只标出，不显示线程号，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerDriverIOThreads}}<ul class="plain-list">{{range .Data.MissingControllerDriverIOThreads}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver iothread，但值为空或不是正整数。没有 iothread 属性、没有 driver 元素时不标。只写明事件文件描述符，不算写明这块控制器的驱动 IO 线程。这里只对照，不显示线程号，不改控制器。</p>{{else}}<p class="hint">控制器驱动 IO 线程已写成正整数，没有填写 iothread，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrollerioeventfd"}}  <h3>没有写明控制器事件文件描述符 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver ioeventfd，但值为空或不是 on 或 off 时，这块控制器仍没有可用事件文件描述符开关。没有 ioeventfd 属性、没有 driver 元素不标。控制器按队列分页不能代替事件文件描述符。这和「没有写明控制器按队列分页」不是同一项。这里只标出，不显示开关，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerIOEventFDs}}<ul class="plain-list">{{range .Data.MissingControllerIOEventFDs}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver ioeventfd，但值为空或不是 on 或 off。没有 ioeventfd 属性、没有 driver 元素时不标。只写明按队列分页，不算写明这块控制器的事件文件描述符。这里只对照，不显示开关，不改控制器。</p>{{else}}<p class="hint">控制器事件文件描述符已写成 on 或 off，没有填写 ioeventfd，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
