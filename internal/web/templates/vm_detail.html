@@ -701,6 +701,7 @@
 {{template "missinginputdriverpacked" .}}
 {{template "missinginputdriverpagepervq" .}}
 {{template "missinginputaddress" .}}
+{{template "missinginputaddressdetail" .}}
 {{template "missingacpi" .}}
 {{template "missingapic" .}}
 {{template "missingapiceoi" .}}
@@ -2200,6 +2201,9 @@
 {{end}}
 {{define "missinginputaddress"}}  <h3>没有写明输入设备地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 但没有填写 address type 时，键盘和指针仍没有可识别的地址。输入设备类型和总线都不能代替地址。这和「没有写明输入设备类型」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputAddresses}}<ul class="plain-list">{{range .Data.MissingInputAddresses}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备没有填写 address type。没写或空白时，键盘和指针仍没有可识别的地址。只写明类型或总线，都不算写明这块设备的地址。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备地址已填写，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missinginputaddressdetail"}}  <h3>没有写明输入设备地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了已知 address type，但该类型要求的地址细节为空时，键盘和指针仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。输入设备地址不能代替地址细节。这和「没有写明输入设备地址」不是同一项。这里只标出，不显示地址细节，不改设备。">?</button></h3>
+  {{if .Data.MissingInputAddressDetails}}<ul class="plain-list">{{range .Data.MissingInputAddressDetails}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写类型</span>{{end}}</li>{{end}}</ul><p class="hint">这些输入设备已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址，不算写明这块设备的地址细节。这里只对照，不显示地址细节，不改设备。</p>{{else}}<p class="hint">输入设备地址细节已写明或已省略，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missinginputrepeat"}}  <h3>没有写明输入设备重复 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 input 且填写了 repeat，但值不是 on 或 off 时，输入设备仍没有写明是否重复。没有 repeat 属性不在这里列出。输入设备总线不能代替重复设置。这和「没有写明输入设备总线」不是同一项。这里只标出，不改设备。">?</button></h3>
   {{if .Data.MissingInputRepeat}}<p class="hint">这台虚拟机已有输入设备，但 repeat 为空或不是 on 或 off。没写、空白或其它值时，输入设备仍没有写明是否重复。没有 repeat 属性不在这里列出。只写明输入设备总线，不算写明重复设置。这里只对照，不改设备。</p>{{else}}<p class="hint">输入设备重复已写明，没有填写 repeat，没有输入设备，或这台虚拟机的定义读不到。</p>{{end}}
