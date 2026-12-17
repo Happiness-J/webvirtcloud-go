@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- TPM devices note a missing required address detail.
 - Crypto devices note a missing required address detail.
 - Watchdogs note an alias that is empty or not made of letters, digits, underscores, hyphens, or dots.
 
