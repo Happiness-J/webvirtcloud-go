@@ -26,8 +26,8 @@ func nicsWithInvalidBootOrder(domainXML string) []missingNICBootOrder {
 	var domain struct {
 		Devices struct {
 			Interfaces []struct {
-				Type  string `xml:"type,attr"`
-				MAC   struct {
+				Type string `xml:"type,attr"`
+				MAC  struct {
 					Address string `xml:"address,attr"`
 				} `xml:"mac"`
 				Model struct {
