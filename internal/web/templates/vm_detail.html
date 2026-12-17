@@ -216,6 +216,7 @@
 {{template "missingdiskbus" .}}
 {{template "missingdiskkind" .}}
 {{template "missingdiskremovable" .}}
+{{template "missingdiskforceaccess" .}}
 {{template "missingdisktray" .}}
 {{template "missingdisktarget" .}}
 {{template "missingdiskaddress" .}}
@@ -2637,6 +2638,9 @@
 {{end}}
 {{define "missingdiskaddress"}}  <h3>没有写明磁盘地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘但没有填写 address type 时，磁盘仍没有可识别的地址。磁盘目标和总线都不能代替地址。光驱不参与。这和「没有写明磁盘目标」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskAddresses}}<ul class="plain-list">{{range .Data.MissingDiskAddresses}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘没有填写 address type。没写或空白时，磁盘仍没有可识别的地址。只写明目标或总线，都不算写明这块磁盘的地址。光驱不参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">数据盘的地址已填写，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskforceaccess"}}  <h3>没有写明磁盘强制访问 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 target dpofua，但值为空或不是 on 或 off 时，这块数据盘仍没有可用强制访问开关。没有 dpofua 属性不标。可移动设置不能代替强制访问。光驱不参与。这和「磁盘没有写明可移动」不是同一项。这里只标出，不显示开关，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskForceAccess}}<ul class="plain-list">{{range .Data.MissingDiskForceAccess}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 dpofua，但值为空或不是 on 或 off。没有 dpofua 属性、光驱不标。只写明可移动，不算写明这块数据盘的强制访问。这里只对照，不显示开关，不改磁盘。</p>{{else}}<p class="hint">数据盘强制访问已是 on 或 off，没有填写 dpofua，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdisktray"}}  <h3>磁盘没有写明托盘状态 <button type="button" class="help-tip" aria-label="说明" data-tip="已有磁盘但 target tray 不是 open 或 closed 时，可弹出介质仍没有托盘开合状态。可移动设置不能代替它。光驱也参与。这和「磁盘没有写明可移动」不是同一项。这里只标出，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskTrays}}<ul class="plain-list">{{range .Data.MissingDiskTrays}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些磁盘没有把 tray 写成 open 或 closed。没写、空白或其它值时，可弹出介质仍没有托盘开合状态。只写明可移动，不算写明这块磁盘的托盘状态。光驱也参与。这里只对照，不改磁盘。</p>{{else}}<p class="hint">磁盘的托盘状态已写明，没有磁盘，或这台虚拟机的定义读不到。</p>{{end}}
