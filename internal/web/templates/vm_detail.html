@@ -302,6 +302,7 @@
 {{template "missingcontrollerioeventfd" .}}
 {{template "missingcontrollerdriveriothread" .}}
 {{template "missingcontrolleriothreadmapping" .}}
+{{template "missingvirtioserialcontrollerports" .}}
 {{template "missingusbcontrollermodel" .}}
 {{template "missinghubtype" .}}
 {{template "missinghubalias" .}}
@@ -3202,6 +3203,9 @@
 {{end}}
 {{define "missingcontrollerdriveriothread"}}  <h3>没有写明控制器驱动 IO 线程 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver iothread，但值为空或不是正整数时，这块控制器仍没有可用驱动 IO 线程。没有 iothread 属性、没有 driver 元素不标。控制器事件文件描述符不能代替驱动 IO 线程。这和「没有写明控制器事件文件描述符」不是同一项。这里只标出，不显示线程号，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerDriverIOThreads}}<ul class="plain-list">{{range .Data.MissingControllerDriverIOThreads}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver iothread，但值为空或不是正整数。没有 iothread 属性、没有 driver 元素时不标。只写明事件文件描述符，不算写明这块控制器的驱动 IO 线程。这里只对照，不显示线程号，不改控制器。</p>{{else}}<p class="hint">控制器驱动 IO 线程已写成正整数，没有填写 iothread，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingvirtioserialcontrollerports"}}  <h3>没有写明 virtio 串口控制器端口数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 type 为 virtio-serial 的 controller 且填写了 ports，但值为空或不是非负整数时，这块串口控制器仍没有可用端口数。没有 ports 属性不标。控制器端口不能代替串口控制器端口数。这和「没有写明控制器端口」不是同一项。这里只标出，不显示端口数，不改控制器。">?</button></h3>
+  {{if .Data.MissingVirtioSerialControllerPorts}}<ul class="plain-list">{{range .Data.MissingVirtioSerialControllerPorts}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 virtio 串口控制器已填写 ports，但值为空或不是非负整数。没有 ports 属性、不是 virtio-serial 时不标。只写明控制器端口，不算写明这块串口控制器的端口数。这里只对照，不显示端口数，不改控制器。</p>{{else}}<p class="hint">virtio 串口控制器端口数已是非负整数，没有填写 ports，不是 virtio-serial，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrolleriothreadmapping"}}  <h3>没有写明控制器 IO 线程映射 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了 driver iothreads，但某个 iothread id 或 queue id 为空或不是非负整数时，这块控制器仍没有可用队列映射。没有 iothreads 元素、没有 driver 元素不标。控制器驱动 IO 线程不能代替队列映射。这和「没有写明控制器驱动 IO 线程」不是同一项。这里只标出，不显示编号，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerIOThreadMappings}}<ul class="plain-list">{{range .Data.MissingControllerIOThreadMappings}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已填写 driver iothreads，但某个 iothread id 或 queue id 为空或不是非负整数。没有 iothreads 元素、没有 driver 元素时不标。只写明驱动 IO 线程，不算写明这块控制器的队列映射。这里只对照，不显示编号，不改控制器。</p>{{else}}<p class="hint">控制器 IO 线程映射的线程 id 和队列 id 已是非负整数，没有填写 iothreads，没有 driver 元素，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
