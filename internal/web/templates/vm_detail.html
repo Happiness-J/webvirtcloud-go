@@ -301,6 +301,7 @@
 {{template "missingcontrollertype" .}}
 {{template "missingcontrollerindex" .}}
 {{template "missingcontrolleraddress" .}}
+{{template "missingcontrolleraddressdetail" .}}
 {{template "missingcontrollermodel" .}}
 {{template "missingcontrollerpcihole" .}}
 {{template "missingcontrollerchassisnr" .}}
@@ -3151,6 +3152,9 @@
 {{end}}
 {{define "missingcontrolleraddress"}}  <h3>没有写明控制器地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 但没有填写 address type 时，控制器仍没有可识别的地址。控制器类型和索引都不能代替地址。这和「没有写明控制器类型」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerAddresses}}<ul class="plain-list">{{range .Data.MissingControllerAddresses}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器没有填写 address type。没写或空白时，控制器仍没有可识别的地址。只写明类型或索引，都不算写明这块控制器的地址。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器地址已填写，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingcontrolleraddressdetail"}}  <h3>没有写明控制器地址细节 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 且填写了已知 address type，但该类型要求的地址细节为空时，这块控制器仍没有可用地址细节。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素、类型未知时不标。控制器地址不能代替地址细节。这和「没有写明控制器地址」不是同一项。这里只标出，不显示地址细节，不改控制器。">?</button></h3>
+  {{if .Data.MissingControllerAddressDetails}}<ul class="plain-list">{{range .Data.MissingControllerAddressDetails}}<li>{{if .Type}}<code>{{.Type}}</code>{{else}}<span class="muted">未写类型</span>{{end}}{{if .Index}} <span class="muted">{{.Index}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些控制器已有已知 address type，但该类型要求的地址细节为空。usb 需要 bus，virtio-serial 和 ccid 需要 controller。pci、drive、spapr-vio、ccw、isa、virtio-mmio、dimm 和 unassigned 没有必填细节，空值不标。没有 address 元素或类型未知时不在这里列出。只写明地址，不算写明这块控制器的地址细节。这里只对照，不显示地址细节，不改控制器。</p>{{else}}<p class="hint">控制器地址细节已写明或已省略，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingcontrollerindex"}}  <h3>没有写明控制器索引 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 controller 但 index 为空或不是数字时，控制器仍没有可用序号。省略 index 时按 0 处理，不算没写。控制器类型不能代替序号。这和「没有写明控制器类型」不是同一项。这里只标出，不改控制器。">?</button></h3>
   {{if .Data.MissingControllerIndex}}<p class="hint">这台虚拟机已有控制器，但 index 为空或不是非负整数。空白、负数或其它值时，控制器仍没有可用序号。省略 index 时按 0 处理，不算没写。只写明控制器类型，不算写明这块控制器的序号。这里只对照，不改控制器。</p>{{else}}<p class="hint">控制器索引已写明或已省略，没有控制器，或这台虚拟机的定义读不到。</p>{{end}}
