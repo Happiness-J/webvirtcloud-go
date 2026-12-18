@@ -494,7 +494,7 @@ function placeHelpTip(tip) {
   const margin = 12;
   const overflowsRight = rect.left + width > window.innerWidth - margin;
   const fitsLeft = rect.right - width >= margin;
-  tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
+  if (!tip.hasAttribute('data-tip-side')) tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
   tip.style.setProperty('--tip-shift', '0px');
   const bubble = tipHeight(tip);
   const header = document.querySelector('header');
