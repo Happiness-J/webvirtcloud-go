@@ -251,6 +251,7 @@
 {{template "missingdisknbdreconnect" .}}
 {{template "missingdisklogicalblock" .}}
 {{template "missingdiskphysicalblock" .}}
+{{template "missingdiskdiscardgranularity" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2663,6 +2664,9 @@
 
 {{define "missingdiskphysicalblock"}}  <h3>没有写明磁盘物理块大小 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有数据盘且填写了 blockio physical_block_size，但值为空或不是正整数时，这块数据盘仍没有可用物理块大小。没有该属性、没有 blockio 元素不标。磁盘没有写明物理块大小是没填写，不能代替已填写但无效的值。逻辑块大小也不能代替它。光驱不参与。这和「磁盘没有写明物理块大小」不是同一项。这里只标出，不显示块大小，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskPhysicalBlocks}}<ul class="plain-list">{{range .Data.MissingDiskPhysicalBlocks}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 physical_block_size，但值为空或不是正整数。没有该属性、没有 blockio 元素、光驱不标。只写明逻辑块大小，不算写明这块数据盘的物理块大小。这里只对照，不显示块大小，不改磁盘。</p>{{else}}<p class="hint">物理块大小已是正整数，没有填写 physical_block_size，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskdiscardgranularity"}}  <h3>没有写明磁盘丢弃粒度 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有数据盘且填写了 blockio discard_granularity，但值为空或不是正整数时，这块数据盘仍没有可用丢弃粒度。没有该属性、没有 blockio 元素不标。磁盘没有写明丢弃粒度是没填写，不能代替已填写但无效的值。没有写明磁盘丢弃是丢弃策略，也不能代替它。光驱不参与。这和「磁盘没有写明丢弃粒度」「没有写明磁盘丢弃」不是同一项。这里只标出，不显示粒度，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskDiscardGranularities}}<ul class="plain-list">{{range .Data.MissingDiskDiscardGranularities}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 discard_granularity，但值为空或不是正整数。没有该属性、没有 blockio 元素、光驱不标。只写明物理块大小或丢弃策略，不算写明这块数据盘的丢弃粒度。这里只对照，不显示粒度，不改磁盘。</p>{{else}}<p class="hint">丢弃粒度已是正整数，没有填写 discard_granularity，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingdiskhosttransport"}}  <h3>没有写明磁盘主机传输 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有网络数据盘且填写了 host transport，但值为空或不是 tcp、rdma 或 unix 时，这块数据盘仍没有可用传输方式。没有 transport 属性不标。磁盘主机端口不能代替主机传输。光驱和非网络来源不参与。这和「没有写明磁盘主机端口」不是同一项。这里只标出，不显示传输方式，不改磁盘。">?</button></h3>
