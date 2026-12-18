@@ -496,6 +496,7 @@ function placeHelpTip(tip) {
   const fitsLeft = rect.right - width >= margin;
   if (!tip.hasAttribute('data-tip-side')) tip.classList.toggle('tip-left', overflowsRight && fitsLeft);
   tip.style.setProperty('--tip-shift', '0px');
+  tip.style.setProperty('--tip-drop', '0px');
   const bubble = tipHeight(tip);
   const header = document.querySelector('header');
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
@@ -556,6 +557,12 @@ function nudgeTipBelowContent(tip, rect, width) {
   }
   if (shift === 0) return;
   const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
+  if (shift > maxShift) {
+    const drop = Math.max(...targets.map((node) => node.getBoundingClientRect().bottom)) + 8 - top;
+    tip.style.setProperty('--tip-shift', '0px');
+    tip.style.setProperty('--tip-drop', Math.max(0, drop) + 'px');
+    return;
+  }
   tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
 }
 
