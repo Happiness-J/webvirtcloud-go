@@ -502,30 +502,57 @@ function placeHelpTip(tip) {
   const roomAbove = rect.top - Math.max(margin, headerBottom);
   const blockedAbove = roomAbove < bubble + 8;
   const heading = tip.closest('h1, h2, h3');
-  const headingRight = headingTextRight(heading, rect.right);
+  const headingRight = headingTextRight(heading, rect.right, rect.right);
   const fitsRightOfHeading = heading && headingRight + 8 + width <= window.innerWidth - margin;
-  const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && rect.left - width < heading.getBoundingClientRect().left + 48;
-  const placeBeside = fitsRightOfHeading && (blockedAbove || leftCoversHeading);
+  const anchorLeft = heading ? heading.getBoundingClientRect().left : rect.left;
+  const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft + Math.max(headingRight - anchorLeft, 48) - width < anchorLeft + 48;
+  const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
+  const placeBeside = fitsRightOfHeading && (blockedAbove || leftCoversHeading || coversPrevious);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
-    tip.style.setProperty('--tip-shift', (headingRight + 8 - rect.left) + 'px');
-  } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading)) {
+    tip.style.setProperty('--tip-shift', (headingRight + 8 - anchorLeft) + 'px');
+  } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious)) {
     tip.classList.add('tip-below');
   }
-  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', blockedAbove && !fitsRightOfHeading);
+  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious) && !fitsRightOfHeading);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
   tip.style.setProperty('--tip-shift', shift + 'px');
 }
 
-function headingTextRight(heading, fallback) {
+
+function bubbleCoversHeading(rect, height, heading, anchorLeft) {
+  if (!heading) return false;
+  const top = rect.top - height - 8;
+  const left = anchorLeft == null ? rect.left : anchorLeft;
+  const bottom = rect.top - 4;
+  const right = left + Math.min(260, window.innerWidth - 24);
+  const root = heading.closest('section, details, main') || document.body;
+  const titles = [...root.querySelectorAll('h1, h2, h3')];
+  const index = titles.indexOf(heading);
+  for (let i = index - 1; i >= 0 && i > index - 3; i--) {
+    const box = titles[i].getBoundingClientRect();
+    if (box.width === 0) continue;
+    const textRight = headingTextRight(titles[i], box.bottom, box.left);
+    if (!(right < box.left || left > textRight || bottom < box.top || top > box.bottom)) return true;
+  }
+  return false;
+}
+function headingTextRight(heading, tipRight, fallback) {
   if (!heading) return fallback;
   const range = document.createRange();
-  range.selectNodeContents(heading);
-  const boxes = range.getClientRects();
+  const boxes = [];
+  for (const node of heading.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+    range.selectNodeContents(node);
+    boxes.push(...range.getClientRects());
+  }
   let right = 0;
-  for (const box of boxes) right = Math.max(right, box.right);
+  for (const box of boxes) {
+    if (box.bottom < tipRight - 8 || box.top > tipRight + 8) continue;
+    right = Math.max(right, box.right);
+  }
   return right || fallback;
 }
 function tipHeight(tip) {
