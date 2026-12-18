@@ -507,15 +507,16 @@ function placeHelpTip(tip) {
   const anchorLeft = heading ? Math.max(margin, Math.min(rect.left, headingRight - width)) : rect.left;
   const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft < heading.getBoundingClientRect().left + 48;
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
+  const coversHintAbove = bubbleCoversHint(rect, bubble, heading, anchorLeft);
   const besideStillCovers = fitsRightOfHeading && bubbleCoversHeading(rect, bubble, heading, headingRight + 8);
-  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious);
+  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (headingRight + 8 - anchorLeft) + 'px');
-  } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious || besideStillCovers)) {
+  } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
     tip.classList.add('tip-below');
   }
-  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious) && !fitsRightOfHeading);
+  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
@@ -523,6 +524,20 @@ function placeHelpTip(tip) {
 }
 
 
+
+function bubbleCoversHint(rect, height, heading, anchorLeft) {
+  if (!heading) return false;
+  const top = rect.top - height - 8;
+  const left = anchorLeft == null ? rect.left : anchorLeft;
+  const bottom = rect.top - 4;
+  const right = left + Math.min(260, window.innerWidth - 24);
+  let node = heading.previousElementSibling;
+  while (node && !/^(H1|H2|H3|P|DIV)$/.test(node.tagName)) node = node.previousElementSibling;
+  if (!node || node.tagName !== 'P') return false;
+  const box = node.getBoundingClientRect();
+  if (box.width === 0 || box.bottom > rect.top) return false;
+  return !(right < box.left || left > box.right || bottom < box.top || top > box.bottom);
+}
 function bubbleCoversHeading(rect, height, heading, anchorLeft) {
   if (!heading) return false;
   const top = rect.top - height - 8;
