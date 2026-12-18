@@ -543,12 +543,12 @@ function nudgeTipBelowContent(tip, rect, width) {
     if (box.width === 0 || box.bottom <= top) continue;
     const textRight = node.tagName === 'P' ? box.right : headingTextRight(node, box.top, box.right);
     if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
-    const candidate = textRight + 8 - rect.left;
+    const candidate = textRight + 8 - anchorLeft;
     if (candidate > shift) shift = candidate;
   }
   if (shift === 0) return;
-  const maxShift = Math.max(0, window.innerWidth - 12 - width - rect.left);
-  tip.style.setProperty('--tip-shift', Math.min(shift, maxShift) + 'px');
+  const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
+  tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
 }
 
 function bubbleCoversHint(rect, height, heading, anchorLeft) {

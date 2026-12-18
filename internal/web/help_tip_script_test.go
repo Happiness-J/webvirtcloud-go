@@ -36,6 +36,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);",
 		"function nudgeTipBelowContent",
 		"anchorLeft + width <= box.left || anchorLeft >= textRight",
+		"const candidate = textRight + 8 - anchorLeft",
+		"Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift)",
 		"range.selectNodeContents(node)",
 		"tip.classList.remove('tip-left', 'tip-below')",
 		"data-tip-side",
