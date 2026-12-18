@@ -833,6 +833,7 @@
 {{template "clockoffset" .}}
 {{template "invalidclockadjustment" .}}
 {{template "invalidclocktimezone" .}}
+{{template "invalidclockbasis" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1736,6 +1737,10 @@
 {{define "invalidclocktimezone"}}  <h3>没有写明时钟时区 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 offset 为 timezone 的 clock 且填写了 timezone，但值为空或不是字母、数字、下划线、点、加号、连字符或斜线时，时钟仍没有可用时区。没有 timezone 属性、偏移不是 timezone 不标。时钟调整不能代替时区，和「没有写明时钟调整」不是同一项。这里只标出，不显示时区，不改时钟。">?</button></h3>
   {{if .Data.InvalidClockTimezone}}<p class="hint">这台虚拟机的时钟偏移已是 timezone，并填写了 timezone，但值为空或不是字母、数字、下划线、点、加号、连字符或斜线。没有该属性、偏移不是 timezone 时不在这里列出。只写明时钟调整，不算写明时区。这里只对照，不显示时区，不改时钟。</p>{{else}}<p class="hint">时区已由字母、数字、下划线、点、加号、连字符或斜线组成，没有填写 timezone，偏移不是 timezone，没有时钟，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+{{define "invalidclockbasis"}}  <h3>没有写明时钟基准 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 offset 为 variable 的 clock 且填写了 basis，但值为空或不是 utc 或 localtime 时，时钟仍没有可用基准。没有 basis 属性、偏移不是 variable 不标。时钟时区不能代替基准，和「没有写明时钟时区」不是同一项。这里只标出，不显示基准，不改时钟。">?</button></h3>
+  {{if .Data.InvalidClockBasis}}<p class="hint">这台虚拟机的时钟偏移已是 variable，并填写了 basis，但值为空或不是 utc 或 localtime。没有该属性、偏移不是 variable 时不在这里列出。只写明时钟时区，不算写明基准。这里只对照，不显示基准，不改时钟。</p>{{else}}<p class="hint">基准已是 utc 或 localtime，没有填写 basis，偏移不是 variable，没有时钟，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
 {{end}}
