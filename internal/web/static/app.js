@@ -503,15 +503,16 @@ function placeHelpTip(tip) {
   const blockedAbove = roomAbove < bubble + 8;
   const heading = tip.closest('h1, h2, h3');
   const headingRight = heading ? heading.getBoundingClientRect().right : rect.right;
-  const fitsRightOfHeading = tip.getAttribute('data-tip-side') === 'left' && headingRight + 8 + width <= window.innerWidth - margin;
+  const fitsRightOfHeading = heading && headingRight + 8 + width <= window.innerWidth - margin;
   const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && rect.left - width < heading.getBoundingClientRect().left + 48;
-  if (fitsRightOfHeading && (blockedAbove || leftCoversHeading)) {
+  const placeBeside = fitsRightOfHeading && (blockedAbove || leftCoversHeading);
+  if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (headingRight + 8 - rect.left) + 'px');
   } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading)) {
     tip.classList.add('tip-below');
   }
-  if (!tip.classList.contains('tip-below')) tip.classList.toggle('tip-below', blockedAbove && !fitsRightOfHeading);
+  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', blockedAbove && !fitsRightOfHeading);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
