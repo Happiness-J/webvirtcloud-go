@@ -535,7 +535,8 @@ function nudgeTipBelowContent(tip, rect, width) {
   const nextTitle = next ? next.querySelector('h1, h2, h3') : null;
   const targets = [hint, nextTitle].filter(Boolean);
   if (targets.length === 0) return;
-  const top = rect.bottom + 8;
+  const below = tip.classList.contains('tip-below');
+  const top = below ? rect.top + 52 : rect.bottom + 8;
   const bubbleHeight = tipHeight(tip);
   let shift = 0;
   const anchorLeft = rect.left + (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0);
