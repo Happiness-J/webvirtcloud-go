@@ -500,7 +500,7 @@ function placeHelpTip(tip) {
   const header = document.querySelector('header');
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
   const roomAbove = rect.top - Math.max(margin, headerBottom);
-  tip.classList.toggle('tip-below', roomAbove < bubble + 8);
+  if (!tip.classList.contains('tip-below')) tip.classList.toggle('tip-below', roomAbove < bubble + 8);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
