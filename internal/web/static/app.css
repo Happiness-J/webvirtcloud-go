@@ -285,6 +285,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .help-tip.tip-left.tip-below[data-tip]::after{top:52px;bottom:auto;left:0;right:auto}
 .help-tip.tip-below[data-tip]::after{bottom:auto;top:52px;transform:translateX(var(--tip-shift, 0px)) translateY(4px)}
 .help-tip.tip-below:hover::after,.help-tip.tip-below:focus::after,.help-tip.tip-below:focus-visible::after{transform:translateX(var(--tip-shift, 0px)) translateY(0)}
+.help-tip.tip-left.tip-below:hover::after,.help-tip.tip-left.tip-below:focus::after,.help-tip.tip-left.tip-below:focus-visible::after{transform:translateX(var(--tip-shift, 0px)) translateY(0)}
 @media (max-width: 640px) {
   h1, h2, h3 { flex-wrap: wrap; }
 }

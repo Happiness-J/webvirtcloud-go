@@ -78,6 +78,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		".help-tip.tip-left",
 		".help-tip.tip-below",
 		".help-tip.tip-left.tip-below",
+		".help-tip.tip-left.tip-below:hover::after",
 		"top:52px;bottom:auto;left:0;right:auto",
 		"bottom:24px",
 		"right:0",
