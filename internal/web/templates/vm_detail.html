@@ -253,6 +253,7 @@
 {{template "missingdiskphysicalblock" .}}
 {{template "missingdiskdiscardgranularity" .}}
 {{template "missingdisksharebacking" .}}
+{{template "missingdiskthrottlefiltergroup" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2671,6 +2672,9 @@
 {{end}}
 {{define "missingdisksharebacking"}}  <h3>没有写明磁盘瞬时共享后端 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有数据盘且填写了 transient shareBacking，但值为空或不是 yes 或 no 时，这块数据盘仍没有可用瞬时共享后端。没有该属性、没有 transient 元素不标。磁盘仍是瞬时盘是 transient 写成 yes，不能代替已填写但无效的共享后端。光驱不参与。这和「磁盘仍是瞬时盘」不是同一项。这里只标出，不显示开关，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskShareBackings}}<ul class="plain-list">{{range .Data.MissingDiskShareBackings}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 shareBacking，但值为空或不是 yes 或 no。没有该属性、没有 transient 元素、光驱不标。只写明瞬时盘，不算写明这块数据盘的瞬时共享后端。这里只对照，不显示开关，不改磁盘。</p>{{else}}<p class="hint">瞬时共享后端已是 yes 或 no，没有填写 shareBacking，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdiskthrottlefiltergroup"}}  <h3>没有写明磁盘限流过滤组 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有数据盘且填写了 throttlefilter，但 group 为空或不是名称时，这块数据盘仍没有可用限流过滤组。没有该元素不标。没有写明磁盘限额组是 iotune 的 group_name，不能代替已填写但无效的过滤组。光驱不参与。这和「没有写明磁盘限额组」不是同一项。这里只标出，不显示组名，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskThrottleFilterGroups}}<ul class="plain-list">{{range .Data.MissingDiskThrottleFilterGroups}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 throttlefilter，但 group 为空或不是名称。没有该元素、光驱不标。只写明磁盘限额组，不算写明这块数据盘的限流过滤组。这里只对照，不显示组名，不改磁盘。</p>{{else}}<p class="hint">限流过滤组已是名称，没有填写 throttlefilter，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "missingdiskhosttransport"}}  <h3>没有写明磁盘主机传输 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有网络数据盘且填写了 host transport，但值为空或不是 tcp、rdma 或 unix 时，这块数据盘仍没有可用传输方式。没有 transport 属性不标。磁盘主机端口不能代替主机传输。光驱和非网络来源不参与。这和「没有写明磁盘主机端口」不是同一项。这里只标出，不显示传输方式，不改磁盘。">?</button></h3>
