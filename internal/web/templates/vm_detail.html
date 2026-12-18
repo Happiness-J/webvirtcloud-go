@@ -847,6 +847,7 @@
 {{template "invalidlaunchsecuritykernelhashes" .}}
 {{template "invalidlaunchsecurityauthorkey" .}}
 {{template "invalidlaunchsecurityhandle" .}}
+{{template "invalidlaunchsecuritydhcert" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1793,6 +1794,9 @@
 {{end}}
 {{define "invalidlaunchsecurityhandle"}}  <h3>没有写明启动安全句柄 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 sev 的 launchSecurity 且填写了 handle，但值为空或不是非负整数时，启动安全仍没有可用句柄。没有 handle 元素、类型不是 sev 不标。启动安全作者密钥不能代替启动安全句柄，和「没有写明启动安全作者密钥」不是同一项。这里只标出，不显示句柄，不改启动安全。">?</button></h3>
   {{if .Data.InvalidLaunchSecurityHandle}}<p class="hint">这台虚拟机已有 sev 启动安全，并填写了 handle，但值为空或不是非负整数。没有 handle 元素、类型不是 sev 时不在这里列出。只写明启动安全作者密钥，不算写明启动安全句柄。这里只对照，不显示句柄，不改启动安全。</p>{{else}}<p class="hint">handle 已是非负整数，没有 handle 元素、类型不是 sev，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidlaunchsecuritydhcert"}}  <h3>没有写明启动安全协商证书 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 sev 的 launchSecurity 且填写了 dhCert，但值为空时，启动安全仍没有可用协商证书。没有 dhCert 元素、类型不是 sev 不标。启动安全句柄不能代替启动安全协商证书，和「没有写明启动安全句柄」不是同一项。这里只标出，不显示证书，不改启动安全。">?</button></h3>
+  {{if .Data.InvalidLaunchSecurityDHCert}}<p class="hint">这台虚拟机已有 sev 启动安全，并填写了 dhCert，但值为空。没有 dhCert 元素、类型不是 sev 时不在这里列出。只写明启动安全句柄，不算写明启动安全协商证书。这里只对照，不显示证书，不改启动安全。</p>{{else}}<p class="hint">dhCert 已是非空字符串，没有 dhCert 元素、类型不是 sev，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
