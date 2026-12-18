@@ -541,7 +541,7 @@ function nudgeTipBelowContent(tip, rect, width) {
   for (const node of targets) {
     const box = node.getBoundingClientRect();
     if (box.width === 0 || box.bottom <= top) continue;
-    const textRight = node.tagName === 'P' ? box.right : headingTextRight(node, box.top, box.right);
+    const textRight = node.tagName === 'P' ? paragraphTextRight(node, top, box.right) : headingTextRight(node, top, box.right);
     if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
     const candidate = textRight + 8 - anchorLeft;
     if (candidate > shift) shift = candidate;
@@ -580,6 +580,19 @@ function bubbleCoversHeading(rect, height, heading, anchorLeft) {
     if (!(right < box.left || left > textRight || bottom < box.top || top > box.bottom)) return true;
   }
   return false;
+}
+function paragraphTextRight(paragraph, tipTop, fallback) {
+  const range = document.createRange();
+  let right = 0;
+  for (const node of paragraph.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+    range.selectNodeContents(node);
+    for (const box of range.getClientRects()) {
+      if (box.bottom <= tipTop || box.top >= tipTop + 220) continue;
+      right = Math.max(right, box.right);
+    }
+  }
+  return right || fallback;
 }
 function headingTextRight(heading, tipRight, fallback) {
   if (!heading) return fallback;

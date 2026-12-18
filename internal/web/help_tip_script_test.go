@@ -27,6 +27,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"headingTextRight(heading, rect.top, rect.right)",
 		"closest('h1, h2, h3')",
 		"function headingTextRight",
+		"function paragraphTextRight",
+		"paragraphTextRight(node, top, box.right)",
 		"function bubbleCoversHint",
 		"function bubbleCoversHeading",
 		"coversPrevious",
