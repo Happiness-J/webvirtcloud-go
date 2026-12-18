@@ -502,7 +502,7 @@ function placeHelpTip(tip) {
   const roomAbove = rect.top - Math.max(margin, headerBottom);
   const blockedAbove = roomAbove < bubble + 8;
   const heading = tip.closest('h1, h2, h3');
-  const headingRight = heading ? heading.getBoundingClientRect().right : rect.right;
+  const headingRight = headingTextRight(heading, rect.right);
   const fitsRightOfHeading = heading && headingRight + 8 + width <= window.innerWidth - margin;
   const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && rect.left - width < heading.getBoundingClientRect().left + 48;
   const placeBeside = fitsRightOfHeading && (blockedAbove || leftCoversHeading);
@@ -517,6 +517,16 @@ function placeHelpTip(tip) {
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
   tip.style.setProperty('--tip-shift', shift + 'px');
+}
+
+function headingTextRight(heading, fallback) {
+  if (!heading) return fallback;
+  const range = document.createRange();
+  range.selectNodeContents(heading);
+  const boxes = range.getClientRects();
+  let right = 0;
+  for (const box of boxes) right = Math.max(right, box.right);
+  return right || fallback;
 }
 function tipHeight(tip) {
   const after = getComputedStyle(tip, '::after');

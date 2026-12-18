@@ -23,6 +23,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"placeBeside",
 		"leftCoversHeading",
 		"closest('h1, h2, h3')",
+		"function headingTextRight",
+		"range.selectNodeContents(heading)",
 		"tip.classList.remove('tip-left', 'tip-below')",
 		"data-tip-side",
 		"function tipHeight",
