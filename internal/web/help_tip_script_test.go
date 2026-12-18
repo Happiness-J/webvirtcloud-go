@@ -44,6 +44,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"flex-wrap: wrap",
 		".help-tip.tip-left",
 		".help-tip.tip-below",
+		".help-tip.tip-left.tip-below",
+		"bottom:calc(100% + 8px)",
 		"bottom:24px",
 		"right:0",
 	} {
