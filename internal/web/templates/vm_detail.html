@@ -243,6 +243,7 @@
 {{template "missingdisknetworktimeout" .}}
 {{template "missingdisknetworkquery" .}}
 {{template "missingdisktlshostname" .}}
+{{template "missingdiskhosttransport" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2630,6 +2631,10 @@
 {{end}}
 {{define "missingdisktlshostname"}}  <h3>没有写明磁盘 TLS 主机名 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有协议为 nbd 的网络数据盘且填写了 source tlsHostname，但值为空时，这块数据盘仍没有可用 TLS 主机名。没有 tlsHostname 属性不标。磁盘网络查询不能代替 TLS 主机名。其它协议、光驱和非网络来源不参与。这和「没有写明磁盘主机」不是同一项。这里只标出，不显示主机名，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskTLSHostnames}}<ul class="plain-list">{{range .Data.MissingDiskTLSHostnames}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 nbd 网络数据盘已填写 tlsHostname，但值为空。没有该属性、其它协议、光驱和非网络来源不标。只写明网络查询，不算写明这块数据盘的 TLS 主机名。这里只对照，不显示主机名，不改磁盘。</p>{{else}}<p class="hint">TLS 主机名已写明，没有填写 tlsHostname，没有 nbd 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingdiskhosttransport"}}  <h3>没有写明磁盘主机传输 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有网络数据盘且填写了 host transport，但值为空或不是 tcp、rdma 或 unix 时，这块数据盘仍没有可用传输方式。没有 transport 属性不标。磁盘主机端口不能代替主机传输。光驱和非网络来源不参与。这和「没有写明磁盘主机端口」不是同一项。这里只标出，不显示传输方式，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskHostTransports}}<ul class="plain-list">{{range .Data.MissingDiskHostTransports}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络数据盘已填写 host transport，但值为空或不是 tcp、rdma 或 unix。没有该属性、光驱和非网络来源不标。只写明主机端口，不算写明这块数据盘的主机传输。这里只对照，不显示传输方式，不改磁盘。</p>{{else}}<p class="hint">主机传输已写明，没有填写 transport，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskstatisticinterval"}}  <h3>没有写明磁盘统计间隔 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 driver statistics statistic interval，但值为空或不是非负整数时，这块数据盘仍没有可用统计间隔。没有 interval 属性不标。磁盘元数据缓存不能代替统计间隔。光驱不参与。这和「没有写明磁盘元数据缓存」不是同一项。这里只标出，不显示间隔，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskStatisticIntervals}}<ul class="plain-list">{{range .Data.MissingDiskStatisticIntervals}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 statistic interval，但值为空或不是非负整数。没有该属性和光驱不标。只写明元数据缓存，不算写明这块数据盘的统计间隔。这里只对照，不显示间隔，不改磁盘。</p>{{else}}<p class="hint">统计间隔已写成非负整数，没有填写 interval，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
