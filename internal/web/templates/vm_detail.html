@@ -245,6 +245,7 @@
 {{template "missingdisktlshostname" .}}
 {{template "missingdiskhosttransport" .}}
 {{template "missingdisksslverify" .}}
+{{template "missingdisknetworkcookie" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2636,6 +2637,10 @@
 
 {{define "missingdisksslverify"}}  <h3>没有写明磁盘 SSL 校验 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有协议为 https 或 ftps 的网络数据盘且填写了 source ssl，但 verify 为空或不是 yes 或 no 时，这块数据盘仍没有可用 SSL 校验。没有 ssl 元素不标。磁盘主机传输不能代替 SSL 校验。其它协议、光驱和非网络来源不参与。这和「没有写明磁盘主机传输」不是同一项。这里只标出，不显示校验，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskSSLVerifies}}<ul class="plain-list">{{range .Data.MissingDiskSSLVerifies}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 https 或 ftps 网络数据盘已填写 ssl，但 verify 为空或不是 yes 或 no。没有该元素、其它协议、光驱和非网络来源不标。只写明主机传输，不算写明这块数据盘的 SSL 校验。这里只对照，不显示校验，不改磁盘。</p>{{else}}<p class="hint">SSL 校验已写成 yes 或 no，没有填写 ssl，没有 https 或 ftps 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingdisknetworkcookie"}}  <h3>没有写明磁盘网络 cookie <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有协议为 http 或 https 的网络数据盘且填写了 source cookie，但 name 为空或不是 cookie 名称时，这块数据盘仍没有可用 cookie。没有 cookie 元素不标。磁盘网络查询不能代替网络 cookie。其它协议、光驱和非网络来源不参与。这和「没有写明磁盘网络查询」不是同一项。这里只标出，不显示名称和内容，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskNetworkCookies}}<ul class="plain-list">{{range .Data.MissingDiskNetworkCookies}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 http 或 https 网络数据盘已填写 cookie，但 name 为空或不是 cookie 名称。没有该元素、其它协议、光驱和非网络来源不标。只写明网络查询，不算写明这块数据盘的网络 cookie。这里只对照，不显示名称和内容，不改磁盘。</p>{{else}}<p class="hint">cookie 名称已写明，没有填写 cookie，没有 http 或 https 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskhosttransport"}}  <h3>没有写明磁盘主机传输 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有网络数据盘且填写了 host transport，但值为空或不是 tcp、rdma 或 unix 时，这块数据盘仍没有可用传输方式。没有 transport 属性不标。磁盘主机端口不能代替主机传输。光驱和非网络来源不参与。这和「没有写明磁盘主机端口」不是同一项。这里只标出，不显示传输方式，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskHostTransports}}<ul class="plain-list">{{range .Data.MissingDiskHostTransports}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络数据盘已填写 host transport，但值为空或不是 tcp、rdma 或 unix。没有该属性、光驱和非网络来源不标。只写明主机端口，不算写明这块数据盘的主机传输。这里只对照，不显示传输方式，不改磁盘。</p>{{else}}<p class="hint">主机传输已写明，没有填写 transport，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
