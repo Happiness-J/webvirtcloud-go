@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for power, key wrapping, performance, and launch-security settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Power management notes an unusable suspend-to-disk switch. Key wrapping notes an unusable cipher name or state. Performance notes an unusable event name.
+- Launch security notes an unusable type, and SEV or SEV-SNP values that are blank or unusable: policy, encryption bit, reduced physical bits, kernel hashes, author key, handle, Diffie-Hellman certificate, session, guest workarounds, and identity block.
+
+### Changed
+
+- Help tips measure the bubble and stay beside the heading they cover. A tip that would still cover the heading drops below it and stays clear of the hint line.
+
 ## [0.4.5] - 2026-12-19
 
 ### Added
