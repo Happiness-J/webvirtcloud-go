@@ -549,7 +549,7 @@ function nudgeTipBelowContent(tip, rect, width) {
   for (const node of [...targets, ...later]) {
     const box = node.getBoundingClientRect();
     if (box.width === 0 || box.bottom <= top || box.top >= reachBottom) continue;
-    const textRight = node.tagName === 'P' ? paragraphTextRight(node, box.top, box.right, Math.min(bubbleHeight, box.height)) : headingTextRight(node, box.top, box.right);
+    const textRight = node.tagName === 'P' ? paragraphTextRight(node, top, box.right, bubbleHeight) : headingTextRight(node, box.top, box.right);
     if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
     const candidate = textRight + 8 - anchorLeft;
     if (candidate > shift) shift = candidate;
@@ -592,16 +592,22 @@ function bubbleCoversHeading(rect, height, heading, anchorLeft) {
 function paragraphTextRight(paragraph, tipTop, fallback, bubbleHeight) {
   const range = document.createRange();
   const reach = bubbleHeight > 0 ? bubbleHeight : 220;
-  let right = 0;
+  const lines = [];
   for (const node of paragraph.childNodes) {
     if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
     range.selectNodeContents(node);
     for (const box of range.getClientRects()) {
       if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
-      right = Math.max(right, box.right);
+      const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
+      if (line) line.right = Math.max(line.right, box.right);
+      else lines.push({top: box.top, right: box.right});
     }
   }
-  return right || fallback;
+  if (lines.length === 0) return fallback;
+  lines.sort((a, b) => a.top - b.top);
+  const covered = lines.filter((line) => line.top < tipTop + reach);
+  const shortest = covered.reduce((min, line) => Math.min(min, line.right), covered[0].right);
+  return shortest;
 }
 function headingTextRight(heading, tipRight, fallback) {
   if (!heading) return fallback;
