@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for data-disk, clock, and power settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Data-disk checks cover logical block size, physical block size, discard granularity, transient shared backing, and throttle filter group.
+- Clock checks cover adjustment, timezone, basis, and start. Power management notes an unusable suspend-to-memory switch.
+
+### Changed
+
+- Help tips stay beside their heading text, remain inside the viewport, and drop below the heading when that placement would still cover it.
+
 ## [0.4.4] - 2026-12-18
 
 ### Added
