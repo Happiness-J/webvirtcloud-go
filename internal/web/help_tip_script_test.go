@@ -22,6 +22,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"fitsRightOfHeading",
 		"placeBeside",
 		"leftCoversHeading",
+		"headingRight - width",
 		"closest('h1, h2, h3')",
 		"function headingTextRight",
 		"function bubbleCoversHeading",
