@@ -537,11 +537,12 @@ function nudgeTipBelowContent(tip, rect, width) {
   if (targets.length === 0) return;
   const top = rect.bottom + 8;
   let shift = 0;
+  const anchorLeft = rect.left + (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0);
   for (const node of targets) {
     const box = node.getBoundingClientRect();
     if (box.width === 0 || box.bottom <= top) continue;
     const textRight = node.tagName === 'P' ? box.right : headingTextRight(node, box.top, box.right);
-    if (rect.left + width <= box.left || rect.left >= textRight) continue;
+    if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
     const candidate = textRight + 8 - rect.left;
     if (candidate > shift) shift = candidate;
   }
