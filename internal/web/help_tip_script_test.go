@@ -35,6 +35,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"coversPrevious || coversHintAbove || besideStillCovers)",
 		"if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);",
 		"function nudgeTipBelowContent",
+		"anchorLeft + width <= box.left || anchorLeft >= textRight",
 		"range.selectNodeContents(node)",
 		"tip.classList.remove('tip-left', 'tip-below')",
 		"data-tip-side",
