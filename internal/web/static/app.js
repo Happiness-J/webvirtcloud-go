@@ -517,6 +517,7 @@ function placeHelpTip(tip) {
     tip.classList.add('tip-below');
   }
   if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading);
+  if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
@@ -524,6 +525,30 @@ function placeHelpTip(tip) {
 }
 
 
+
+
+function nudgeTipBelowContent(tip, rect, width) {
+  const heading = tip.closest('h1, h2, h3');
+  if (!heading) return;
+  const hint = heading.nextElementSibling;
+  const next = heading.parentElement ? heading.parentElement.nextElementSibling : null;
+  const nextTitle = next ? next.querySelector('h1, h2, h3') : null;
+  const targets = [hint, nextTitle].filter(Boolean);
+  if (targets.length === 0) return;
+  const top = rect.bottom + 8;
+  let shift = 0;
+  for (const node of targets) {
+    const box = node.getBoundingClientRect();
+    if (box.width === 0 || box.bottom <= top) continue;
+    const textRight = node.tagName === 'P' ? box.right : headingTextRight(node, box.top, box.right);
+    if (rect.left + width <= box.left || rect.left >= textRight) continue;
+    const candidate = textRight + 8 - rect.left;
+    if (candidate > shift) shift = candidate;
+  }
+  if (shift === 0) return;
+  const maxShift = Math.max(0, window.innerWidth - 12 - width - rect.left);
+  tip.style.setProperty('--tip-shift', Math.min(shift, maxShift) + 'px');
+}
 
 function bubbleCoversHint(rect, height, heading, anchorLeft) {
   if (!heading) return false;
