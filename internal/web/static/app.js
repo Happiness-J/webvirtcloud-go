@@ -508,7 +508,7 @@ function placeHelpTip(tip) {
   const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft < heading.getBoundingClientRect().left + 48;
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
   const coversHintAbove = bubbleCoversHint(rect, bubble, heading, anchorLeft);
-  const besideStillCovers = fitsRightOfHeading && bubbleCoversHeading(rect, bubble, heading, headingRight + 8);
+  const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, headingRight + 8) || bubbleCoversHint(rect, bubble, heading, headingRight + 8));
   const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
