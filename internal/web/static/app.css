@@ -282,6 +282,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .help-tip[data-tip]::after{content:attr(data-tip);position:absolute;left:0;bottom:24px;z-index:30;width:min(260px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:450;line-height:1.45;white-space:normal;overflow-wrap:anywhere;box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateX(var(--tip-shift, 0px)) translateY(-4px);transition:opacity .16s ease,transform .16s ease;display:none}
 .help-tip:hover::after,.help-tip:focus::after,.help-tip:focus-visible::after{opacity:1;transform:translateX(var(--tip-shift, 0px)) translateY(0);display:block}
 .help-tip.tip-left[data-tip]::after{left:auto;right:0}
+.help-tip.tip-left.tip-below[data-tip]::after{top:auto;bottom:calc(100% + 8px)}
 .help-tip.tip-below[data-tip]::after{bottom:auto;top:24px;transform:translateX(var(--tip-shift, 0px)) translateY(4px)}
 .help-tip.tip-below:hover::after,.help-tip.tip-below:focus::after,.help-tip.tip-below:focus-visible::after{transform:translateX(var(--tip-shift, 0px)) translateY(0)}
 @media (max-width: 640px) {
