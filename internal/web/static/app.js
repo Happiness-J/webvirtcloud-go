@@ -504,8 +504,8 @@ function placeHelpTip(tip) {
   const heading = tip.closest('h1, h2, h3');
   const headingRight = headingTextRight(heading, rect.right, rect.right);
   const fitsRightOfHeading = heading && headingRight + 8 + width <= window.innerWidth - margin;
-  const anchorLeft = heading ? heading.getBoundingClientRect().left : rect.left;
-  const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft + Math.max(headingRight - anchorLeft, 48) - width < anchorLeft + 48;
+  const anchorLeft = heading ? Math.max(margin, headingRight - width) : rect.left;
+  const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft < heading.getBoundingClientRect().left + 48;
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
   const placeBeside = fitsRightOfHeading && (blockedAbove || leftCoversHeading || coversPrevious);
   if (placeBeside) {
