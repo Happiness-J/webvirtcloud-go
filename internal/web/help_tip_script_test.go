@@ -39,6 +39,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"coversPrevious || coversHintAbove || besideStillCovers)",
 		"if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);",
 		"function nudgeTipBelowContent",
+		"const below = tip.classList.contains('tip-below')",
+		"const top = below ? rect.top + 52 : rect.bottom + 8",
 		"const reachBottom = top + bubbleHeight",
 		"box.top >= reachBottom",
 		"h1, h2, h3, p.hint",
