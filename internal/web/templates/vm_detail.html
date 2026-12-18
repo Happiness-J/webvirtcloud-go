@@ -836,6 +836,7 @@
 {{template "invalidclockbasis" .}}
 {{template "invalidclockstart" .}}
 {{template "invalidsuspendtomem" .}}
+{{template "invalidsuspendtodisk" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1749,6 +1750,9 @@
 {{end}}
 {{define "invalidsuspendtomem"}}  <h3>没有写明挂起到内存 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 pm 且填写了 suspend-to-mem enabled，但值为空或不是 yes 或 no 时，电源管理仍没有可用挂起到内存。没有该元素、没有 enabled 属性不标。时钟起点不能代替挂起到内存，和「没有写明时钟起点」不是同一项。这里只标出，不显示开关，不改电源。">?</button></h3>
   {{if .Data.InvalidSuspendToMem}}<p class="hint">这台虚拟机已有电源管理，并填写了 suspend-to-mem 的 enabled，但值为空或不是 yes 或 no。没有该元素、没有 enabled 属性时不在这里列出。只写明时钟起点，不算写明挂起到内存。这里只对照，不显示开关，不改电源。</p>{{else}}<p class="hint">enabled 已是 yes 或 no，没有该元素、没有 enabled 属性，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidsuspendtodisk"}}  <h3>没有写明挂起到磁盘 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 pm 且填写了 suspend-to-disk enabled，但值为空或不是 yes 或 no 时，电源管理仍没有可用挂起到磁盘。没有该元素、没有 enabled 属性不标。挂起到内存不能代替挂起到磁盘，和「没有写明挂起到内存」不是同一项。这里只标出，不显示开关，不改电源。">?</button></h3>
+  {{if .Data.InvalidSuspendToDisk}}<p class="hint">这台虚拟机已有电源管理，并填写了 suspend-to-disk 的 enabled，但值为空或不是 yes 或 no。没有该元素、没有 enabled 属性时不在这里列出。只写明挂起到内存，不算写明挂起到磁盘。这里只对照，不显示开关，不改电源。</p>{{else}}<p class="hint">enabled 已是 yes 或 no，没有该元素、没有 enabled 属性，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
