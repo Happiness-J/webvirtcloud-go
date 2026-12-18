@@ -842,6 +842,7 @@
 {{template "invalidperfeventname" .}}
 {{template "invalidlaunchsecuritytype" .}}
 {{template "invalidlaunchsecuritypolicy" .}}
+{{template "invalidlaunchsecuritycbitpos" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1773,6 +1774,9 @@
 {{end}}
 {{define "invalidlaunchsecuritypolicy"}}  <h3>没有写明启动安全策略 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 sev 或 sev-snp 的 launchSecurity 且填写了 policy，但值为空或不是十六进制数时，启动安全仍没有可用策略。没有 policy 元素、类型不是 sev 或 sev-snp 不标。启动安全类型不能代替启动安全策略，和「没有写明启动安全类型」不是同一项。这里只标出，不显示策略，不改启动安全。">?</button></h3>
   {{if .Data.InvalidLaunchSecurityPolicy}}<p class="hint">这台虚拟机已有 sev 或 sev-snp 启动安全，并填写了 policy，但值为空或不是十六进制数。没有 policy 元素、类型不是 sev 或 sev-snp 时不在这里列出。只写明启动安全类型，不算写明启动安全策略。这里只对照，不显示策略，不改启动安全。</p>{{else}}<p class="hint">policy 已是十六进制数，没有 policy 元素、类型不是 sev 或 sev-snp，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidlaunchsecuritycbitpos"}}  <h3>没有写明启动安全加密位 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 sev 或 sev-snp 的 launchSecurity 且填写了 cbitpos，但值为空或不是非负整数时，启动安全仍没有可用加密位。没有 cbitpos 元素、类型不是 sev 或 sev-snp 不标。启动安全策略不能代替启动安全加密位，和「没有写明启动安全策略」不是同一项。这里只标出，不显示位数，不改启动安全。">?</button></h3>
+  {{if .Data.InvalidLaunchSecurityCbitpos}}<p class="hint">这台虚拟机已有 sev 或 sev-snp 启动安全，并填写了 cbitpos，但值为空或不是非负整数。没有 cbitpos 元素、类型不是 sev 或 sev-snp 时不在这里列出。只写明启动安全策略，不算写明启动安全加密位。这里只对照，不显示位数，不改启动安全。</p>{{else}}<p class="hint">cbitpos 已是非负整数，没有 cbitpos 元素、类型不是 sev 或 sev-snp，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
