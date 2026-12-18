@@ -501,8 +501,16 @@ function placeHelpTip(tip) {
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
   const roomAbove = rect.top - Math.max(margin, headerBottom);
   const blockedAbove = roomAbove < bubble + 8;
-  if (tip.getAttribute('data-tip-side') === 'left' && blockedAbove) tip.classList.add('tip-below');
-  if (!tip.classList.contains('tip-below')) tip.classList.toggle('tip-below', blockedAbove);
+  const heading = tip.closest('h1, h2, h3');
+  const headingRight = heading ? heading.getBoundingClientRect().right : rect.right;
+  const fitsRightOfHeading = tip.getAttribute('data-tip-side') === 'left' && headingRight + 8 + width <= window.innerWidth - margin;
+  if (fitsRightOfHeading && blockedAbove) {
+    tip.classList.remove('tip-left', 'tip-below');
+    tip.style.setProperty('--tip-shift', (headingRight + 8 - rect.left) + 'px');
+  } else if (tip.getAttribute('data-tip-side') === 'left' && blockedAbove) {
+    tip.classList.add('tip-below');
+  }
+  if (!tip.classList.contains('tip-below')) tip.classList.toggle('tip-below', blockedAbove && !fitsRightOfHeading);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
