@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-18
+
+### Added
+
+- Read-only VM detail notices for USB and xenbus controllers, and for data-disk settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- USB controllers note an unusable start port. Xenbus controllers note unusable grant frames and event channels.
+- Data-disk checks cover force access, backend domain, geometry translation, storage slice, file descriptor group, metadata cache, and statistic interval.
+- Network data-disk checks cover readahead size, timeout, query, TLS hostname, host transport, and SSL verification.
+
+### Changed
+
+- Help tips that name an explicit side stay on that side of the heading, including when the preferred side is blocked.
+
 ## [0.4.3] - 2026-12-18
 
 ### Added
