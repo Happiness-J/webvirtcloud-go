@@ -247,6 +247,7 @@
 {{template "missingdisksslverify" .}}
 {{template "missingdisknetworkcookie" .}}
 {{template "missingdiskknownhosts" .}}
+{{template "missingdisksshidentity" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2645,6 +2646,10 @@
 {{end}}
 {{define "missingdiskknownhosts"}}  <h3>没有写明磁盘已知主机 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有协议为 ssh 的网络数据盘且填写了 source knownHosts，但 path 为空或不是绝对路径时，这块数据盘仍没有可用已知主机文件。没有 knownHosts 元素不标。磁盘主机不能代替已知主机。其它协议、光驱和非网络来源不参与。这和「没有写明磁盘主机」不是同一项。这里只标出，不显示路径，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskKnownHosts}}<ul class="plain-list">{{range .Data.MissingDiskKnownHosts}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 ssh 网络数据盘已填写 knownHosts，但 path 为空或不是绝对路径。没有该元素、其它协议、光驱和非网络来源不标。只写明磁盘主机，不算写明这块数据盘的已知主机。这里只对照，不显示路径，不改磁盘。</p>{{else}}<p class="hint">已知主机路径已是绝对路径，没有填写 knownHosts，没有 ssh 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "missingdisksshidentity"}}  <h3>没有写明磁盘 SSH 身份 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有协议为 ssh 的网络数据盘且填写了 source identity，但 username 为空或不是名称，或 keyfile 与 agentsock 都缺失、都填写、或路径不是绝对路径时，这块数据盘仍没有可用 SSH 身份。没有 identity 元素不标。磁盘认证不能代替 SSH 身份。其它协议、光驱和非网络来源不参与。这和「没有写明磁盘认证」不是同一项。这里只标出，不显示用户名和路径，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskSSHIdentities}}<ul class="plain-list">{{range .Data.MissingDiskSSHIdentities}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 ssh 网络数据盘已填写 identity，但 username 为空或不是名称，或 keyfile 与 agentsock 都缺失、都填写、或路径不是绝对路径。没有该元素、其它协议、光驱和非网络来源不标。只写明磁盘认证，不算写明这块数据盘的 SSH 身份。这里只对照，不显示用户名和路径，不改磁盘。</p>{{else}}<p class="hint">SSH 身份已是名称并只指定一个绝对路径，没有填写 identity，没有 ssh 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskhosttransport"}}  <h3>没有写明磁盘主机传输 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有网络数据盘且填写了 host transport，但值为空或不是 tcp、rdma 或 unix 时，这块数据盘仍没有可用传输方式。没有 transport 属性不标。磁盘主机端口不能代替主机传输。光驱和非网络来源不参与。这和「没有写明磁盘主机端口」不是同一项。这里只标出，不显示传输方式，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskHostTransports}}<ul class="plain-list">{{range .Data.MissingDiskHostTransports}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络数据盘已填写 host transport，但值为空或不是 tcp、rdma 或 unix。没有该属性、光驱和非网络来源不标。只写明主机端口，不算写明这块数据盘的主机传输。这里只对照，不显示传输方式，不改磁盘。</p>{{else}}<p class="hint">主机传输已写明，没有填写 transport，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
