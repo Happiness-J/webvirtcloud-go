@@ -241,6 +241,7 @@
 {{template "missingdiskstatisticinterval" .}}
 {{template "missingdisknetworkreadahead" .}}
 {{template "missingdisknetworktimeout" .}}
+{{template "missingdisknetworkquery" .}}
 {{template "missingdisksourceindex" .}}
 {{template "missingdiskprotocol" .}}
 {{template "missingdiskauth" .}}
@@ -2622,6 +2623,9 @@
 {{end}}
 {{define "missingdisknetworktimeout"}}  <h3>没有写明磁盘网络超时 <button type="button" class="help-tip" aria-label="说明" data-tip="已有网络数据盘且填写了 source timeout，但 seconds 为空或不是正整数时，这块数据盘仍没有可用网络超时。没有 timeout 元素不标。磁盘网络预读不能代替网络超时。光驱和非网络来源不参与。这和「没有写明磁盘网络预读」不是同一项。这里只标出，不显示秒数，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskNetworkTimeouts}}<ul class="plain-list">{{range .Data.MissingDiskNetworkTimeouts}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些网络数据盘已填写 timeout，但 seconds 为空或不是正整数。没有该元素、光驱和非网络来源不标。只写明网络预读，不算写明这块数据盘的网络超时。这里只对照，不显示秒数，不改磁盘。</p>{{else}}<p class="hint">网络超时已写成正整数，没有填写 timeout，没有网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "missingdisknetworkquery"}}  <h3>没有写明磁盘网络查询 <button type="button" class="help-tip" aria-label="说明" data-tip="已有协议为 http 或 https 的网络数据盘且填写了 source query，但值为空时，这块数据盘仍没有可用查询串。没有 query 属性不标。磁盘网络超时不能代替网络查询。其它协议、光驱和非网络来源不参与。这和「没有写明网络磁盘协议」不是同一项。这里只标出，不显示查询串，不改磁盘。">?</button></h3>
+  {{if .Data.MissingDiskNetworkQueries}}<ul class="plain-list">{{range .Data.MissingDiskNetworkQueries}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些 http 或 https 网络数据盘已填写 query，但值为空。没有该属性、其它协议、光驱和非网络来源不标。只写明网络超时，不算写明这块数据盘的网络查询。这里只对照，不显示查询串，不改磁盘。</p>{{else}}<p class="hint">网络查询已写明，没有填写 query，没有 http 或 https 网络数据盘，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingdiskstatisticinterval"}}  <h3>没有写明磁盘统计间隔 <button type="button" class="help-tip" aria-label="说明" data-tip="已有数据盘且填写了 driver statistics statistic interval，但值为空或不是非负整数时，这块数据盘仍没有可用统计间隔。没有 interval 属性不标。磁盘元数据缓存不能代替统计间隔。光驱不参与。这和「没有写明磁盘元数据缓存」不是同一项。这里只标出，不显示间隔，不改磁盘。">?</button></h3>
   {{if .Data.MissingDiskStatisticIntervals}}<ul class="plain-list">{{range .Data.MissingDiskStatisticIntervals}}<li>{{if .Target}}<code>{{.Target}}</code>{{else}}<span class="muted">未写目标</span>{{end}}{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul><p class="hint">这些数据盘已填写 statistic interval，但值为空或不是非负整数。没有该属性和光驱不标。只写明元数据缓存，不算写明这块数据盘的统计间隔。这里只对照，不显示间隔，不改磁盘。</p>{{else}}<p class="hint">统计间隔已写成非负整数，没有填写 interval，没有数据盘，或这台虚拟机的定义读不到。</p>{{end}}
