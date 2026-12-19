@@ -1,0 +1,88 @@
+package web
+
+import (
+	"strings"
+	"testing"
+
+	"webvirtcloud-go/internal/store"
+)
+
+func TestNICsWithInvalidGuestTSO6(t *testing.T) {
+	for _, xmlText := range []string{
+		`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><model type="virtio"/><driver><guest tso6="on"/></driver></interface></devices></domain>`,
+		`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><driver><guest tso6=" OFF "/></driver></interface></devices></domain>`,
+		`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><driver><guest csum="maybe"/></driver></interface></devices></domain>`,
+		`<domain><devices><interface type="bridge"><driver name="vhost"/></interface></devices></domain>`,
+		`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><driver><host tso6="maybe"/></driver></interface></devices></domain>`,
+		`<domain><devices></devices></domain>`,
+		`  `,
+	} {
+		if nicsWithInvalidGuestTSO6(xmlText) != nil {
+			t.Fatalf("usable or omitted guest IPv6 segmentation was marked: %s", xmlText)
+		}
+	}
+	mac := nicsWithInvalidGuestTSO6(`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><model type="virtio"/><driver><guest tso6=""/></driver></interface></devices></domain>`)
+	if len(mac) != 1 || mac[0].Label != "52:54:00:00:00:71" {
+		t.Fatalf("empty IPv6 segmentation was not marked: %#v", mac)
+	}
+	blank := nicsWithInvalidGuestTSO6(`<domain><devices><interface type="network"><driver><guest tso6="   "/></driver><model type="e1000e"/></interface></devices></domain>`)
+	if len(blank) != 1 || blank[0].Label != "e1000e" {
+		t.Fatalf("blank IPv6 segmentation was not marked: %#v", blank)
+	}
+	kind := nicsWithInvalidGuestTSO6(`<domain><devices><interface type="user"><driver><guest tso6="yes"/></driver></interface></devices></domain>`)
+	if len(kind) != 1 || kind[0].Label != "user" {
+		t.Fatalf("IPv6 segmentation without mac or model was not marked: %#v", kind)
+	}
+	unnamed := nicsWithInvalidGuestTSO6(`<domain><devices><interface><driver><guest tso6="1"/></driver></interface></devices></domain>`)
+	if len(unnamed) != 1 || unnamed[0].Label != "" {
+		t.Fatalf("IPv6 segmentation without a label was not marked: %#v", unnamed)
+	}
+	mixed := nicsWithInvalidGuestTSO6(`<domain><devices><interface type="bridge"><mac address="52:54:00:00:00:71"/><driver><guest tso6="off"/></driver></interface><interface type="network"><mac address="52:54:00:00:00:72"/><driver><guest tso6="maybe" gso="off"/></driver></interface></devices></domain>`)
+	if len(mixed) != 1 || mixed[0].Label != "52:54:00:00:00:72" {
+		t.Fatalf("one invalid IPv6 segmentation among valid IPv6 segmentations was not marked: %#v", mixed)
+	}
+	once := nicsWithInvalidGuestTSO6(`<domain><devices><interface type="bridge"><driver><guest tso6="maybe"/><guest tso6="also"/></driver></interface></devices></domain>`)
+	if len(once) != 1 || once[0].Label != "bridge" {
+		t.Fatalf("repeated invalid IPv6 segmentation was marked more than once: %#v", once)
+	}
+	if nicsWithInvalidGuestTSO6(`<domain><devices><interface type="bridge"><driver><guest tso6="maybe"`) != nil {
+		t.Fatal("unreadable domain XML was marked")
+	}
+	if nicsWithInvalidGuestTSO6(`<domain><devices><hostdev><driver><guest tso6="maybe"/></driver></hostdev></devices></domain>`) != nil {
+		t.Fatal("IPv6 segmentation outside an interface was marked")
+	}
+	if nicsWithInvalidGuestTSO6(`<domain><devices><interface type="bridge"><source><guest tso6="maybe"/></source></interface></devices></domain>`) != nil {
+		t.Fatal("IPv6 segmentation outside driver guest was marked")
+	}
+}
+
+func TestVMDetailRendersInvalidNICGuestTSO6(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"InvalidNICGuestTSO6s": []invalidNICGuestTSO6{{Label: "52:54:00:00:00:71"}, {}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "invalidnicguesttso6", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"没有写明网卡客户机 IPv6 分段", "driver", "guest", "tso6", "不是 on 或 off", "不显示开关", "不改网卡", "data-tip", "没有写明网卡客户机 IPv4 分段", "52:54:00:00:00:71", "未写标识"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	if strings.Contains(body, "maybe") {
+		t.Fatal("notice showed the switch as data")
+	}
+	quiet := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{}}
+	rendered.Reset()
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "invalidnicguesttso6", quiet); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(rendered.String(), "这些网卡已有 driver 的 guest，并填写了 tso6") {
+		t.Fatal("empty data rendered the invalid notice")
+	}
+}
