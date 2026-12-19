@@ -527,7 +527,9 @@ function placeHelpTip(tip) {
   if (!tip.classList.contains('tip-below') && placedShift > 0 && heading) {
     const placedLeft = anchorLeft + placedShift;
     const placedTop = rect.top - 24 - bubble;
-    if (bubbleCoversHeading(rect, bubble, heading, placedLeft, placedTop) || bubbleCoversHint(rect, bubble, heading, placedLeft, placedTop)) {
+    const shiftedStillCovers = bubbleCoversHeading(rect, bubble, heading, placedLeft, placedTop) || bubbleCoversHint(rect, bubble, heading, placedLeft, placedTop);
+    const shiftedCoversEarlier = shiftedStillCovers || shiftedBubbleCoversEarlier(rect, bubble, heading, placedLeft, placedTop);
+    if (shiftedStillCovers || shiftedCoversEarlier) {
       tip.classList.remove('tip-left');
       tip.classList.add('tip-below');
       tip.style.setProperty('--tip-shift', '0px');
@@ -545,6 +547,24 @@ function placeHelpTip(tip) {
   keepTipInView(tip, rect);
 }
 
+
+function shiftedBubbleCoversEarlier(rect, height, heading, anchorLeft, bubbleTop) {
+  if (!heading) return false;
+  const top = bubbleTop == null ? rect.top - height - 8 : bubbleTop;
+  const left = anchorLeft == null ? rect.left : anchorLeft;
+  const bottom = top + height;
+  const right = left + Math.min(260, window.innerWidth - 24);
+  const root = heading.closest('section, details, main') || document.body;
+  const nodes = [...root.querySelectorAll('h1, h2, h3, p.hint')];
+  for (const node of nodes) {
+    if (node === heading || heading.contains(node)) continue;
+    const box = node.getBoundingClientRect();
+    if (box.width === 0 || box.bottom <= top || box.top >= bottom) continue;
+    if (box.top >= rect.top - 1) continue;
+    if (bubbleOverlapsLines(node, top, bottom, left, right)) return true;
+  }
+  return false;
+}
 function keepTipInView(tip, rect) {
   const shown = parseFloat(getComputedStyle(tip, '::after').width);
   if (!(shown > 0)) return;
