@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3060,6 +3060,9 @@
 {{end}}
 {{define "invalidnichtso6"}}  <h3>没有写明网卡宿主机 IPv6 分段 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 host 的 tso6，但值为空或不是 on 或 off 时，网卡仍没有可用宿主机 IPv6 分段。没有 host 元素、没有 tso6 属性不标。宿主机 IPv4 分段不能代替宿主机 IPv6 分段，和「没有写明网卡宿主机 IPv4 分段」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICHostTSO6s}}<ul class="plain-list">{{range .Data.InvalidNICHostTSO6s}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 host，并填写了 tso6，但值为空或不是 on 或 off。没有 host 元素、没有 tso6 属性时不在这里列出。只写明宿主机 IPv4 分段，不算写明这块网卡的宿主机 IPv6 分段。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">host 的 tso6 已是 on 或 off，没有 host 元素、没有 tso6 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidnichostecn"}}  <h3>没有写明网卡宿主机显式拥塞通知 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 host 的 ecn，但值为空或不是 on 或 off 时，网卡仍没有可用宿主机显式拥塞通知。没有 host 元素、没有 ecn 属性不标。宿主机 IPv6 分段不能代替宿主机显式拥塞通知，和「没有写明网卡宿主机 IPv6 分段」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICHostECNs}}<ul class="plain-list">{{range .Data.InvalidNICHostECNs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 host，并填写了 ecn，但值为空或不是 on 或 off。没有 host 元素、没有 ecn 属性时不在这里列出。只写明宿主机 IPv6 分段，不算写明这块网卡的宿主机显式拥塞通知。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">host 的 ecn 已是 on 或 off，没有 host 元素、没有 ecn 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingnicaddress"}}  <h3>没有写明网卡地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 mac address 时，网卡仍没有可识别的地址。连接类型和型号都不能代替地址。这和「没有写明网卡连接类型」「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICAddress}}<ul class="plain-list">{{range .Data.MissingNICAddress}}<li>{{.Label}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 mac address。没写或空白时，网卡仍没有可识别的地址。只写明连接类型或型号，都不算写明这块网卡的地址。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡地址已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
