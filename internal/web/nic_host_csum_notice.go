@@ -86,3 +86,7 @@ func domainInterfaceElement(stack []string) bool {
 func nicDriverHostElement(stack []string) bool {
 	return len(stack) >= 5 && stack[len(stack)-1] == "host" && stack[len(stack)-2] == "driver" && domainInterfaceElement(stack[:len(stack)-2])
 }
+
+func nicDriverGuestElement(stack []string) bool {
+	return len(stack) >= 5 && stack[len(stack)-1] == "guest" && stack[len(stack)-2] == "driver" && domainInterfaceElement(stack[:len(stack)-2])
+}
