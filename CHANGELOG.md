@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-20
+
+### Added
+
+- Read-only VM detail notices for boot, feature, clock, memory, vCPU, and NIC offload settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- The initial ramdisk and root device note a value that is empty or not absolute. The shim, bootloader, and bootloader arguments note a value that is empty.
+- Hash page table resizing notes a value that is empty or not enabled, disabled, or required. The maximum page size notes a value that is empty or not a non-negative integer, or a unit that is empty or unknown.
+- Clock catchup notes a slew threshold that is empty or not a non-negative integer. Memory notes a dump-core switch that is empty or not on or off. vCPU hotplug notes a value that is empty or not yes or no.
+- NIC host offload notes a checksum, generic segmentation, IPv4 segmentation, IPv6 segmentation, explicit congestion notification, UDP fragmentation, or merged receive switch that is empty or not on or off.
+- NIC guest offload notes a checksum, IPv4 segmentation, or IPv6 segmentation switch that is empty or not on or off.
+
+### Changed
+
+- Help tips sit beside the actual heading lines, skip empty lines when clearing space, and stay inside the viewport.
+- A help tip that still covers a heading, or earlier text, after a sideways shift drops below that text.
+
 ## [0.4.8] - 2026-12-20
 
 ### Added
