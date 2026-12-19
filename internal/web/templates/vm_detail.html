@@ -861,6 +861,7 @@
 {{template "invalidlaunchsecurityquotegenerationpath" .}}
 {{template "invalidfirmwarefeatureenabled" .}}
 {{template "invalidfirmwarefeaturename" .}}
+{{template "invalidloaderreadonly" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1850,6 +1851,9 @@
 {{end}}
 {{define "invalidfirmwarefeaturename"}}  <h3>没有写明固件功能名称 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 firmware feature 且填写了 name，但值为空或不是 enrolled-keys 或 secure-boot 时，固件仍没有可用功能名称。没有 feature 元素、没有 name 属性不标。固件功能开关不能代替固件功能名称，和「没有写明固件功能开关」不是同一项。这里只标出，不显示名称，不改固件。">?</button></h3>
   {{if .Data.InvalidFirmwareFeatureName}}<p class="hint">这台虚拟机已有固件功能，并填写了 name，但值为空或不是 enrolled-keys 或 secure-boot。没有 feature 元素、没有 name 属性时不在这里列出。只写明固件功能开关，不算写明固件功能名称。这里只对照，不显示名称，不改固件。</p>{{else}}<p class="hint">firmware feature 的 name 已是 enrolled-keys 或 secure-boot，没有 feature 元素、没有 name 属性，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidloaderreadonly"}}  <h3>没有写明固件加载器只读 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 loader 且填写了 readonly，但值为空或不是 yes 或 no 时，固件加载器仍没有可用只读开关。没有 loader 元素、没有 readonly 属性不标。固件功能名称不能代替固件加载器只读，和「没有写明固件功能名称」不是同一项。这里只标出，不显示开关，不改固件加载器。">?</button></h3>
+  {{if .Data.InvalidLoaderReadonly}}<p class="hint">这台虚拟机已有固件加载器，并填写了 readonly，但值为空或不是 yes 或 no。没有 loader 元素、没有 readonly 属性时不在这里列出。只写明固件功能名称，不算写明固件加载器只读。这里只对照，不显示开关，不改固件加载器。</p>{{else}}<p class="hint">loader 的 readonly 已是 yes 或 no，没有 loader 元素、没有 readonly 属性，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
