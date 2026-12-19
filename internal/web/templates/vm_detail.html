@@ -870,6 +870,7 @@
 {{template "invalidkernelcmdline" .}}
 {{template "invaliddevicetree" .}}
 {{template "invalidinitrd" .}}
+{{template "invalidosroot" .}}
 {{template "invalidnvramtemplateformat" .}}
 {{template "invalidnvramformat" .}}
 {{template "invalidbootmenuenable" .}}
@@ -1897,6 +1898,11 @@
 {{define "invalidinitrd"}}
   <h3>没有写明初始内存盘 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 initrd，但值为空或不是绝对路径时，启动仍没有可用初始内存盘。没有 initrd 元素不标。设备树不能代替初始内存盘，和「没有写明设备树」不是同一项。这里只标出，不显示路径，不改初始内存盘。">?</button></h3>
   {{if .Data.InvalidInitrd}}<p class="hint">这台虚拟机已有 initrd，但值为空或不是绝对路径。没有 initrd 元素时不在这里列出。只写明设备树，不算写明初始内存盘。这里只对照，不显示路径，不改初始内存盘。</p>{{else}}<p class="hint">os 的 initrd 已是绝对路径，没有 initrd 元素，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "invalidosroot"}}
+  <h3>没有写明根设备 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 root，但值为空或不是绝对路径时，启动仍没有可用根设备。没有 root 元素不标。初始内存盘不能代替根设备，和「没有写明初始内存盘」不是同一项。这里只标出，不显示路径，不改根设备。">?</button></h3>
+  {{if .Data.InvalidOSRoot}}<p class="hint">这台虚拟机已有 root，但值为空或不是绝对路径。没有 root 元素时不在这里列出。只写明初始内存盘，不算写明根设备。这里只对照，不显示路径，不改根设备。</p>{{else}}<p class="hint">os 的 root 已是绝对路径，没有 root 元素，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "invalidnvramtemplateformat"}}  <h3>没有写明固件变量模板格式 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 nvram 且填写了 templateFormat，但值为空或不是 raw 或 qcow2 时，固件变量仍没有可用模板格式。没有 nvram 元素、没有 templateFormat 属性不标。固件加载器安全启动不能代替固件变量模板格式，和「没有写明固件加载器安全启动」不是同一项。这里只标出，不显示格式，不改固件变量。">?</button></h3>
