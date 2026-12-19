@@ -14,6 +14,12 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 	script := string(data)
 	for _, want := range []string{
 		"function placeHelpTip",
+		"const shiftedTop = rect.top - 24 - bubble;",
+		"function bubbleCoversHint(rect, height, heading, anchorLeft, bubbleTop)",
+		"function bubbleCoversHeading(rect, height, heading, anchorLeft, bubbleTop)",
+		"const top = bubbleTop == null ? rect.top - height - 8 : bubbleTop;",
+		"bubbleCoversHeading(rect, bubble, heading, placedLeft, placedTop)",
+		"tip.classList.add('tip-below');",
 		"tip.classList.toggle('tip-left'",
 		"--tip-shift",
 		"tip-below",

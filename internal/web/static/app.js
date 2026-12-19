@@ -511,6 +511,7 @@ function placeHelpTip(tip) {
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
   const coversHintAbove = bubbleCoversHint(rect, bubble, heading, anchorLeft);
   const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, besideLeft) || bubbleCoversHint(rect, bubble, heading, besideLeft));
+  const shiftedTop = rect.top - 24 - bubble;
   const underHeader = headerBottom > 0 && rect.top - bubble - 8 < headerBottom;
   const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove);
   if (placeBeside) {
@@ -522,6 +523,17 @@ function placeHelpTip(tip) {
   if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading);
   if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);
   else nudgeTipAboveContent(tip, rect, width, bubble);
+  const placedShift = parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0;
+  if (!tip.classList.contains('tip-below') && placedShift > 0 && heading) {
+    const placedLeft = anchorLeft + placedShift;
+    const placedTop = rect.top - 24 - bubble;
+    if (bubbleCoversHeading(rect, bubble, heading, placedLeft, placedTop) || bubbleCoversHint(rect, bubble, heading, placedLeft, placedTop)) {
+      tip.classList.remove('tip-left');
+      tip.classList.add('tip-below');
+      tip.style.setProperty('--tip-shift', '0px');
+      nudgeTipBelowContent(tip, rect, width);
+    }
+  }
   tip.classList.toggle('tip-clear', tip.classList.contains('tip-below') && (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) > 0);
   if (!overflowsRight || fitsLeft) {
     keepTipInView(tip, rect);
@@ -690,9 +702,9 @@ function bubbleOverlapsLines(node, top, bottom, left, right) {
   }
   return lines.some((line) => line.top < bottom && line.top + 4 > top && !(right <= line.left || left >= line.right) && line.right > line.left);
 }
-function bubbleCoversHint(rect, height, heading, anchorLeft) {
+function bubbleCoversHint(rect, height, heading, anchorLeft, bubbleTop) {
   if (!heading) return false;
-  const top = rect.top - height - 8;
+  const top = bubbleTop == null ? rect.top - height - 8 : bubbleTop;
   const left = anchorLeft == null ? rect.left : anchorLeft;
   const bottom = rect.top - 4;
   const right = left + Math.min(260, window.innerWidth - 24);
@@ -703,9 +715,9 @@ function bubbleCoversHint(rect, height, heading, anchorLeft) {
   if (box.width === 0 || box.bottom > rect.top) return false;
   return bubbleOverlapsLines(node, top, bottom, left, right);
 }
-function bubbleCoversHeading(rect, height, heading, anchorLeft) {
+function bubbleCoversHeading(rect, height, heading, anchorLeft, bubbleTop) {
   if (!heading) return false;
-  const top = rect.top - height - 8;
+  const top = bubbleTop == null ? rect.top - height - 8 : bubbleTop;
   const left = anchorLeft == null ? rect.left : anchorLeft;
   const bottom = rect.top - 4;
   const right = left + Math.min(260, window.innerWidth - 24);
