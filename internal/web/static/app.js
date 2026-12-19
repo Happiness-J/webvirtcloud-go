@@ -559,8 +559,13 @@ function nudgeTipBelowContent(tip, rect, width) {
       continue;
     }
     for (const line of lines) {
-      if (anchorLeft + width <= box.left || anchorLeft >= line.right) continue;
-      const candidate = line.right + 16 - anchorLeft;
+      let lineRight = line.right;
+      if (node.tagName !== 'P') {
+        const control = [...node.querySelectorAll('button, a')].find((item) => Math.abs(item.getBoundingClientRect().top - line.top) < 8);
+        if (control) lineRight = Math.max(lineRight, control.getBoundingClientRect().right);
+      }
+      if (anchorLeft + width <= box.left || anchorLeft >= lineRight) continue;
+      const candidate = lineRight + 16 - anchorLeft;
       if (candidate > shift) shift = candidate;
     }
   }
