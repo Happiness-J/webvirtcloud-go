@@ -580,10 +580,11 @@ function nudgeTipBelowContent(tip, rect, width) {
       return lines.some((line) => anchorLeft < line.right && anchorLeft + width > box.left);
     });
     const floor = covered.length ? covered : targets;
+    const currentDrop = parseFloat(tip.style.getPropertyValue('--tip-drop')) || 0;
     const drop = Math.max(...floor.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
     tip.style.setProperty('--tip-shift', '0px');
-    tip.style.setProperty('--tip-drop', Math.max(0, drop) + 'px');
-    nudgeTipBelowContent(tip, rect, width);
+    tip.style.setProperty('--tip-drop', Math.max(currentDrop, drop) + 'px');
+    if (drop > currentDrop + 1) nudgeTipBelowContent(tip, rect, width);
     return;
   }
   tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
