@@ -27,6 +27,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"headingTextRight(heading, rect.top, rect.right)",
 		"closest('h1, h2, h3')",
 		"function headingTextRight",
+		"headingTextRight(node, box.top, box.right, bubbleHeight)",
+		"const limit = reach > 0 ? tipRight + reach : tipRight + 8",
 		"function paragraphTextRight",
 		"paragraphTextRight(node, top, box.right, bubbleHeight)",
 		"lines.sort((a, b) => a.top - b.top)",
