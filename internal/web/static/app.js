@@ -550,10 +550,19 @@ function nudgeTipBelowContent(tip, rect, width) {
   for (const node of [...targets, ...later]) {
     const box = node.getBoundingClientRect();
     if (box.width === 0 || box.bottom <= top || box.top >= reachBottom) continue;
-    const textRight = node.tagName === 'P' ? paragraphTextRight(node, top, box.right, bubbleHeight) : headingTextRight(node, box.top, box.right, bubbleHeight);
-    if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
-    const candidate = textRight + 8 - anchorLeft;
-    if (candidate > shift) shift = candidate;
+    const lines = node.tagName === 'P' ? paragraphLineRights(node, top, bubbleHeight) : headingLineRights(node, top, bubbleHeight);
+    if (lines.length === 0) {
+      const textRight = node.tagName === 'P' ? paragraphTextRight(node, top, box.right, bubbleHeight) : headingTextRight(node, box.top, box.right, bubbleHeight);
+      if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
+      const candidate = textRight + 8 - anchorLeft;
+      if (candidate > shift) shift = candidate;
+      continue;
+    }
+    for (const line of lines) {
+      if (anchorLeft + width <= box.left || anchorLeft >= line.right) continue;
+      const candidate = line.right + 8 - anchorLeft;
+      if (candidate > shift) shift = candidate;
+    }
   }
   if (shift === 0) return;
   const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
@@ -595,6 +604,39 @@ function bubbleCoversHeading(rect, height, heading, anchorLeft) {
     if (!(right < box.left || left > textRight || bottom < box.top || top > box.bottom)) return true;
   }
   return false;
+}
+
+function paragraphLineRights(paragraph, tipTop, bubbleHeight) {
+  const range = document.createRange();
+  const reach = bubbleHeight > 0 ? bubbleHeight : 220;
+  const lines = [];
+  for (const node of paragraph.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+    range.selectNodeContents(node);
+    for (const box of range.getClientRects()) {
+      if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
+      const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
+      if (line) line.right = Math.max(line.right, box.right);
+      else lines.push({top: box.top, right: box.right});
+    }
+  }
+  return lines;
+}
+function headingLineRights(heading, tipTop, bubbleHeight) {
+  const range = document.createRange();
+  const reach = bubbleHeight > 0 ? bubbleHeight : 220;
+  const lines = [];
+  for (const node of heading.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+    range.selectNodeContents(node);
+    for (const box of range.getClientRects()) {
+      if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
+      const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
+      if (line) line.right = Math.max(line.right, box.right);
+      else lines.push({top: box.top, right: box.right});
+    }
+  }
+  return lines;
 }
 function paragraphTextRight(paragraph, tipTop, fallback, bubbleHeight) {
   const range = document.createRange();
