@@ -63,6 +63,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"if (shift > maxShift)",
 		"--tip-drop",
 		"const covered = [...targets, ...later].filter((node) => {",
+		"return lines.some((line) => anchorLeft < line.right)",
 		"const floor = covered.length ? covered : targets",
 		"Math.max(...floor.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52)",
 		"range.selectNodeContents(node)",
