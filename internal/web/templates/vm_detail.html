@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3072,6 +3072,9 @@
 {{end}}
 {{define "invalidnicguestcsum"}}  <h3>没有写明网卡客户机校验和 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 csum，但值为空或不是 on 或 off 时，网卡仍没有可用客户机校验和。没有 guest 元素、没有 csum 属性不标。宿主机合并接收不能代替客户机校验和，和「没有写明网卡宿主机合并接收」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICGuestCsums}}<ul class="plain-list">{{range .Data.InvalidNICGuestCsums}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 guest，并填写了 csum，但值为空或不是 on 或 off。没有 guest 元素、没有 csum 属性时不在这里列出。只写明宿主机合并接收，不算写明这块网卡的客户机校验和。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">guest 的 csum 已是 on 或 off，没有 guest 元素、没有 csum 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidnicguesttso4"}}  <h3>没有写明网卡客户机 IPv4 分段 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 tso4，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 IPv4 分段。没有 guest 元素、没有 tso4 属性不标。客户机校验和不能代替客户机 IPv4 分段，和「没有写明网卡客户机校验和」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICGuestTSO4s}}<ul class="plain-list">{{range .Data.InvalidNICGuestTSO4s}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 guest，并填写了 tso4，但值为空或不是 on 或 off。没有 guest 元素、没有 tso4 属性时不在这里列出。只写明客户机校验和，不算写明这块网卡的客户机 IPv4 分段。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">guest 的 tso4 已是 on 或 off，没有 guest 元素、没有 tso4 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "missingnicaddress"}}  <h3>没有写明网卡地址 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 但没有填写 mac address 时，网卡仍没有可识别的地址。连接类型和型号都不能代替地址。这和「没有写明网卡连接类型」「没有写明网卡型号」不是同一项。这里只标出，不改网卡。">?</button></h3>
   {{if .Data.MissingNICAddress}}<ul class="plain-list">{{range .Data.MissingNICAddress}}<li>{{.Label}}</li>{{end}}</ul><p class="hint">这些网卡没有填写 mac address。没写或空白时，网卡仍没有可识别的地址。只写明连接类型或型号，都不算写明这块网卡的地址。这里只对照，不改网卡。</p>{{else}}<p class="hint">网卡地址已填写，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
