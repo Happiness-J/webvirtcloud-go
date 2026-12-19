@@ -858,6 +858,7 @@
 {{template "invalidlaunchsecuritymrconfigid" .}}
 {{template "invalidlaunchsecuritymrowner" .}}
 {{template "invalidlaunchsecuritymrownerconfig" .}}
+{{template "invalidlaunchsecurityquotegenerationpath" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1837,6 +1838,10 @@
 {{end}}
 {{define "invalidlaunchsecuritymrownerconfig"}}  <h3>没有写明启动安全所有者配置 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 tdx 的 launchSecurity 且填写了 mrOwnerConfig，但值为空时，启动安全仍没有可用所有者配置。没有 mrOwnerConfig 元素、类型不是 tdx 不标。启动安全所有者不能代替启动安全所有者配置，和「没有写明启动安全所有者」不是同一项。这里只标出，不显示所有者配置，不改启动安全。">?</button></h3>
   {{if .Data.InvalidLaunchSecurityMROwnerConfig}}<p class="hint">这台虚拟机已有 tdx 启动安全，并填写了 mrOwnerConfig，但值为空。没有 mrOwnerConfig 元素、类型不是 tdx 时不在这里列出。只写明启动安全所有者，不算写明启动安全所有者配置。这里只对照，不显示所有者配置，不改启动安全。</p>{{else}}<p class="hint">mrOwnerConfig 已是非空字符串，没有 mrOwnerConfig 元素、类型不是 tdx，或这台虚拟机的定义读不到。</p>{{end}}
+
+{{end}}
+{{define "invalidlaunchsecurityquotegenerationpath"}}  <h3>没有写明启动安全引用生成路径 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 tdx 的 launchSecurity 且填写了 quoteGenerationService，但 path 为空或不是以斜线或盘符加反斜线开头的绝对路径时，启动安全仍没有可用引用生成路径。没有 quoteGenerationService 元素、没有 path 属性、类型不是 tdx 不标。启动安全所有者配置不能代替启动安全引用生成路径，和「没有写明启动安全所有者配置」不是同一项。这里只标出，不显示路径，不改启动安全。">?</button></h3>
+  {{if .Data.InvalidLaunchSecurityQuoteGenerationPath}}<p class="hint">这台虚拟机已有 tdx 启动安全，并填写了 quoteGenerationService，但 path 为空或不是以斜线或盘符加反斜线开头的绝对路径。没有 quoteGenerationService 元素、没有 path 属性、类型不是 tdx 时不在这里列出。只写明启动安全所有者配置，不算写明启动安全引用生成路径。这里只对照，不显示路径，不改启动安全。</p>{{else}}<p class="hint">quoteGenerationService 的 path 已是以斜线或盘符加反斜线开头的绝对路径，没有 quoteGenerationService 元素、没有 path 属性、类型不是 tdx，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
