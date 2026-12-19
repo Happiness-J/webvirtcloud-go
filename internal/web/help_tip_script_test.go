@@ -59,6 +59,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"function headingLineRights",
 		"paragraphLineRights(node, top, bubbleHeight)",
 		"headingLineRights(node, top, bubbleHeight)",
+		"const textRight = lines.reduce((max, line) => Math.max(max, line.right), box.left);",
+		"if (anchorLeft >= textRight) continue;",
 		"querySelectorAll('button, a')",
 		"lineRight = Math.max(lineRight, control.getBoundingClientRect().right)",
 		"Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift)",
