@@ -877,6 +877,7 @@
 {{template "invalidhptresizing" .}}
 {{template "invalidhptmaxpagesize" .}}
 {{template "invalidclockcatchupslew" .}}
+{{template "invalidmemorydumpcore" .}}
 {{template "invalidnvramtemplateformat" .}}
 {{template "invalidnvramformat" .}}
 {{template "invalidbootmenuenable" .}}
@@ -1932,6 +1933,9 @@
 {{end}}
 {{define "invalidclockcatchupslew"}}  <h3>没有写明时钟追赶速率 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 tickpolicy 为 catchup 的 timer 且填写了 catchup 的 slew，但值为空或不是非负整数时，时钟仍没有可用追赶速率。没有 catchup 元素、没有 slew 属性、tickpolicy 不是 catchup 不标。哈希页表最大页不能代替时钟追赶速率，和「没有写明哈希页表最大页」不是同一项。这里只标出，不显示速率，不改时钟。">?</button></h3>
   {{if .Data.InvalidClockCatchupSlew}}<p class="hint">这台虚拟机已有 tickpolicy 为 catchup 的计时器，并填写了 catchup 的 slew，但值为空或不是非负整数。没有 catchup 元素、没有 slew 属性、tickpolicy 不是 catchup 时不在这里列出。只写明哈希页表最大页，不算写明时钟追赶速率。这里只对照，不显示速率，不改时钟。</p>{{else}}<p class="hint">catchup 的 slew 已是非负整数，没有 catchup 元素、没有 slew 属性、tickpolicy 不是 catchup，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidmemorydumpcore"}}  <h3>没有写明内存核心转储 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 domain 的 memory 且填写了 dumpCore，但值为空或不是 on 或 off 时，内存仍没有可用核心转储开关。没有 memory 元素、没有 dumpCore 属性不标。时钟追赶速率不能代替内存核心转储，和「没有写明时钟追赶速率」不是同一项。这里只标出，不显示开关，不改内存。">?</button></h3>
+  {{if .Data.InvalidMemoryDumpCore}}<p class="hint">这台虚拟机已有 memory，并填写了 dumpCore，但值为空或不是 on 或 off。没有 memory 元素、没有 dumpCore 属性时不在这里列出。只写明时钟追赶速率，不算写明内存核心转储。这里只对照，不显示开关，不改内存。</p>{{else}}<p class="hint">memory 的 dumpCore 已是 on 或 off，没有 memory 元素、没有 dumpCore 属性，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "invalidnvramtemplateformat"}}  <h3>没有写明固件变量模板格式 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 nvram 且填写了 templateFormat，但值为空或不是 raw 或 qcow2 时，固件变量仍没有可用模板格式。没有 nvram 元素、没有 templateFormat 属性不标。固件加载器安全启动不能代替固件变量模板格式，和「没有写明固件加载器安全启动」不是同一项。这里只标出，不显示格式，不改固件变量。">?</button></h3>
   {{if .Data.InvalidNVRAMTemplateFormat}}<p class="hint">这台虚拟机已有固件变量，并填写了 templateFormat，但值为空或不是 raw 或 qcow2。没有 nvram 元素、没有 templateFormat 属性时不在这里列出。只写明固件加载器安全启动，不算写明固件变量模板格式。这里只对照，不显示格式，不改固件变量。</p>{{else}}<p class="hint">nvram 的 templateFormat 已是 raw 或 qcow2，没有 nvram 元素、没有 templateFormat 属性，或这台虚拟机的定义读不到。</p>{{end}}
