@@ -67,6 +67,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"paragraphLineRights(node, top, bubbleHeight)",
 		"headingLineRights(node, top, bubbleHeight)",
 		"const textRight = lines.reduce((max, line) => Math.max(max, line.right), box.left);",
+		"if (lines.every((line) => line.right <= box.left)) continue;",
 		"const controls = [...node.querySelectorAll('button, a')].map((item) => item.getBoundingClientRect()).filter((item) => item.bottom > top && item.top < reachBottom);",
 		"Math.max(...controls.map((item) => item.right)) + 16 - anchorLeft",
 		"const overlapping = lines.filter((line) => !(anchorLeft + width <= box.left || anchorLeft >= line.right));",
