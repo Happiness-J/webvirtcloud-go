@@ -561,6 +561,13 @@ function nudgeTipBelowContent(tip, rect, width) {
     }
     const textRight = lines.reduce((max, line) => Math.max(max, line.right), box.left);
     if (textRight > box.left && anchorLeft >= textRight) continue;
+    if (node.tagName !== 'P') {
+      const controls = [...node.querySelectorAll('button, a')].map((item) => item.getBoundingClientRect()).filter((item) => item.bottom > top && item.top < reachBottom);
+      if (controls.length > 0 && controls.every((item) => anchorLeft < item.right && anchorLeft + width > box.left)) {
+        const candidate = Math.max(...controls.map((item) => item.right)) + 16 - anchorLeft;
+        if (candidate > shift) shift = candidate;
+      }
+    }
     const overlapping = lines.filter((line) => !(anchorLeft + width <= box.left || anchorLeft >= line.right));
     if (overlapping.length > 0 && overlapping.length < lines.length) {
       const cleared = overlapping.every((line) => line.right <= box.left);
