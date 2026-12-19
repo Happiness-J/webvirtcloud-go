@@ -591,6 +591,7 @@ function nudgeTipBelowContent(tip, rect, width) {
     }
     const textRight = lines.reduce((max, line) => Math.max(max, line.right), box.left);
     if (textRight > box.left && anchorLeft >= textRight) continue;
+    if (lines.every((line) => line.right <= box.left)) continue;
     if (node.tagName !== 'P') {
       const controls = [...node.querySelectorAll('button, a')].map((item) => item.getBoundingClientRect()).filter((item) => item.bottom > top && item.top < reachBottom);
       if (controls.length > 0 && controls.every((item) => anchorLeft < item.right && anchorLeft + width > box.left)) {
