@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Read-only VM detail notice when an os SMBIOS mode is present but empty or not emulate, host, or sysinfo. The notice compares the current definition only and does not change SMBIOS.
+- Read-only VM detail notice when an os BIOS serial output switch is present but empty or not yes or no. The notice compares the current definition only and does not change BIOS.
 
 ## [0.4.7] - 2026-12-19
 
