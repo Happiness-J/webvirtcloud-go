@@ -559,6 +559,8 @@ function nudgeTipBelowContent(tip, rect, width) {
       if (candidate > shift) shift = candidate;
       continue;
     }
+    const textRight = lines.reduce((max, line) => Math.max(max, line.right), box.left);
+    if (anchorLeft >= textRight) continue;
     for (const line of lines) {
       let lineRight = line.right;
       if (node.tagName !== 'P') {
