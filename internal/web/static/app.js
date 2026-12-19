@@ -504,16 +504,17 @@ function placeHelpTip(tip) {
   const blockedAbove = roomAbove < bubble + 8;
   const heading = tip.closest('h1, h2, h3');
   const headingRight = headingTextRight(heading, rect.top, rect.right);
-  const fitsRightOfHeading = heading && headingRight + 8 + width <= window.innerWidth - margin;
+  const besideLeft = clearBesideLeft(heading, rect, bubble, headingRight + 16, width);
+  const fitsRightOfHeading = heading && besideLeft + width <= window.innerWidth - margin;
   const anchorLeft = heading ? Math.max(margin, Math.min(rect.left, headingRight - width)) : rect.left;
   const leftCoversHeading = tip.getAttribute('data-tip-side') === 'left' && heading && anchorLeft < heading.getBoundingClientRect().left + 48;
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
   const coversHintAbove = bubbleCoversHint(rect, bubble, heading, anchorLeft);
-  const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, headingRight + 8) || bubbleCoversHint(rect, bubble, heading, headingRight + 8));
+  const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, besideLeft) || bubbleCoversHint(rect, bubble, heading, besideLeft));
   const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
-    tip.style.setProperty('--tip-shift', (headingRight + 8 - anchorLeft) + 'px');
+    tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
   } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
     tip.classList.add('tip-below');
   }
@@ -640,6 +641,39 @@ function nudgeTipBelowContent(tip, rect, width) {
   tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
 }
 
+function clearBesideLeft(heading, rect, bubble, start, width) {
+  if (!heading) return start;
+  const top = rect.top - bubble - 8;
+  const bottom = rect.top - 4;
+  const root = heading.closest('section, details, main') || document.body;
+  const nodes = [...root.querySelectorAll('h1, h2, h3, p.hint')].filter((node) => {
+    if (node === heading || heading.contains(node)) return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.bottom > top && box.top < bottom;
+  });
+  let left = start;
+  for (let pass = 0; pass < 6; pass++) {
+    let blocked = left;
+    for (const node of nodes) {
+      const lines = node.tagName === 'P' ? paragraphLineRights(node, top, bottom - top) : headingLineRights(node, top, bottom - top);
+      for (const line of lines) {
+        if (line.top >= bottom || line.top + 4 <= top || line.right <= line.left) continue;
+        if (left < line.right && left + width > line.left) blocked = Math.max(blocked, line.right + 16);
+      }
+    }
+    if (blocked === left) break;
+    left = blocked;
+  }
+  return left;
+}
+function bubbleOverlapsLines(node, top, bottom, left, right) {
+  const lines = node.tagName === 'P' ? paragraphLineRights(node, top, bottom - top) : headingLineRights(node, top, bottom - top);
+  if (lines.length === 0) {
+    const box = node.getBoundingClientRect();
+    return !(right < box.left || left > box.right || bottom < box.top || top > box.bottom);
+  }
+  return lines.some((line) => line.top < bottom && line.top + 4 > top && !(right <= line.left || left >= line.right) && line.right > line.left);
+}
 function bubbleCoversHint(rect, height, heading, anchorLeft) {
   if (!heading) return false;
   const top = rect.top - height - 8;
@@ -651,7 +685,7 @@ function bubbleCoversHint(rect, height, heading, anchorLeft) {
   if (!node || node.tagName !== 'P') return false;
   const box = node.getBoundingClientRect();
   if (box.width === 0 || box.bottom > rect.top) return false;
-  return !(right < box.left || left > box.right || bottom < box.top || top > box.bottom);
+  return bubbleOverlapsLines(node, top, bottom, left, right);
 }
 function bubbleCoversHeading(rect, height, heading, anchorLeft) {
   if (!heading) return false;
@@ -665,8 +699,7 @@ function bubbleCoversHeading(rect, height, heading, anchorLeft) {
   for (let i = index - 1; i >= 0 && i > index - 3; i--) {
     const box = titles[i].getBoundingClientRect();
     if (box.width === 0) continue;
-    const textRight = headingTextRight(titles[i], box.bottom, box.left);
-    if (!(right < box.left || left > textRight || bottom < box.top || top > box.bottom)) return true;
+    if (bubbleOverlapsLines(titles[i], top, bottom, left, right)) return true;
   }
   return false;
 }
@@ -681,8 +714,10 @@ function paragraphLineRights(paragraph, tipTop, bubbleHeight) {
     for (const box of range.getClientRects()) {
       if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
       const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
-      if (line) line.right = Math.max(line.right, box.right);
-      else lines.push({top: box.top, right: box.right});
+      if (line) {
+        line.right = Math.max(line.right, box.right);
+        line.left = Math.min(line.left, box.left);
+      } else lines.push({top: box.top, left: box.left, right: box.right});
     }
   }
   return lines;
@@ -697,8 +732,10 @@ function headingLineRights(heading, tipTop, bubbleHeight) {
     for (const box of range.getClientRects()) {
       if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
       const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
-      if (line) line.right = Math.max(line.right, box.right);
-      else lines.push({top: box.top, right: box.right});
+      if (line) {
+        line.right = Math.max(line.right, box.right);
+        line.left = Math.min(line.left, box.left);
+      } else lines.push({top: box.top, left: box.left, right: box.right});
     }
   }
   return lines;
@@ -713,8 +750,10 @@ function paragraphTextRight(paragraph, tipTop, fallback, bubbleHeight) {
     for (const box of range.getClientRects()) {
       if (box.bottom <= tipTop || box.top >= tipTop + reach) continue;
       const line = lines.find((item) => Math.abs(item.top - box.top) < 2);
-      if (line) line.right = Math.max(line.right, box.right);
-      else lines.push({top: box.top, right: box.right});
+      if (line) {
+        line.right = Math.max(line.right, box.right);
+        line.left = Math.min(line.left, box.left);
+      } else lines.push({top: box.top, left: box.left, right: box.right});
     }
   }
   if (lines.length === 0) return fallback;
