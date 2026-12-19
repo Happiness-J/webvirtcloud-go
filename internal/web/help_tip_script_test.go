@@ -42,6 +42,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"!besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove)",
 		"coversPrevious || coversHintAbove || besideStillCovers)",
 		"if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);",
+		"tip.classList.toggle('tip-clear', tip.classList.contains('tip-below') && (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) > 0);",
 		"function nudgeTipBelowContent",
 		"const below = tip.classList.contains('tip-below')",
 		"const top = below ? rect.top + 52 + (parseFloat(tip.style.getPropertyValue('--tip-drop')) || 0) : rect.bottom + 8",
@@ -99,6 +100,8 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"top:calc(52px + var(--tip-drop, 0px))",
 		".help-tip.tip-left.tip-below",
 		"top:52px;bottom:auto;left:0;right:auto",
+		".help-tip.tip-left.tip-below.tip-clear",
+		"left:0;right:auto",
 		"bottom:24px",
 		"right:0",
 	} {
