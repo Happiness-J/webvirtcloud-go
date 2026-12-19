@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for launch-security and firmware settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- SEV-SNP launch security notes an empty identity authentication value, an empty host data value, and a versioned chip endorsement key that is not yes or no.
+- TDX launch security notes a policy that is not hexadecimal, and empty owner, owner-config, and config-id values. It also notes a quote generation service path that is empty or not absolute.
+- Firmware notes a feature switch that is not yes or no, and a feature name that is not enrolled-keys or secure-boot.
+
+### Changed
+
+- Help tips that drop below a heading measure the whole bubble and stay clear of the heading, its controls, and the following text.
+
 ## [0.4.6] - 2026-12-19
 
 ### Added
