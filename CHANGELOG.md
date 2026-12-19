@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Read-only VM detail notice when an os SMBIOS mode is present but empty or not emulate, host, or sysinfo. The notice compares the current definition only and does not change SMBIOS.
+
 ## [0.4.7] - 2026-12-19
 
 ### Added
