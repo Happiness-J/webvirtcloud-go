@@ -537,7 +537,7 @@ function nudgeTipBelowContent(tip, rect, width) {
   const targets = [hint, nextTitle].filter(Boolean);
   if (targets.length === 0) return;
   const below = tip.classList.contains('tip-below');
-  const top = below ? rect.top + 52 : rect.bottom + 8;
+  const top = below ? rect.top + 52 + (parseFloat(tip.style.getPropertyValue('--tip-drop')) || 0) : rect.bottom + 8;
   const bubbleHeight = tipHeight(tip);
   let shift = 0;
   const anchorLeft = rect.left + (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0);
@@ -572,9 +572,10 @@ function nudgeTipBelowContent(tip, rect, width) {
   if (shift === 0) return;
   const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
   if (shift > maxShift) {
-    const drop = Math.max(...targets.map((node) => node.getBoundingClientRect().bottom)) + 8 - top;
+    const drop = Math.max(...targets.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
     tip.style.setProperty('--tip-shift', '0px');
     tip.style.setProperty('--tip-drop', Math.max(0, drop) + 'px');
+    nudgeTipBelowContent(tip, rect, width);
     return;
   }
   tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
