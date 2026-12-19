@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Help tips that drop below a heading also clear the heading button, not only its text.
 - Help tips that drop below a heading measure the whole bubble and stay clear of the heading, its controls, and the following text.
 
 ## [0.4.6] - 2026-12-19
