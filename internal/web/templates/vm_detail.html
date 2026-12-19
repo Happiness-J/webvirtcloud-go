@@ -863,6 +863,7 @@
 {{template "invalidfirmwarefeaturename" .}}
 {{template "invalidloaderreadonly" .}}
 {{template "invalidloadertype" .}}
+{{template "invalidloadersecure" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1858,6 +1859,9 @@
 {{end}}
 {{define "invalidloadertype"}}  <h3>没有写明固件加载器类型 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 loader 且填写了 type，但值为空或不是 rom 或 pflash 时，固件加载器仍没有可用类型。没有 loader 元素、没有 type 属性不标。固件加载器只读不能代替固件加载器类型，和「没有写明固件加载器只读」不是同一项。这里只标出，不显示类型，不改固件加载器。">?</button></h3>
   {{if .Data.InvalidLoaderType}}<p class="hint">这台虚拟机已有固件加载器，并填写了 type，但值为空或不是 rom 或 pflash。没有 loader 元素、没有 type 属性时不在这里列出。只写明固件加载器只读，不算写明固件加载器类型。这里只对照，不显示类型，不改固件加载器。</p>{{else}}<p class="hint">loader 的 type 已是 rom 或 pflash，没有 loader 元素、没有 type 属性，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidloadersecure"}}  <h3>没有写明固件加载器安全启动 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 loader 且填写了 secure，但值为空或不是 yes 或 no 时，固件加载器仍没有可用安全启动开关。没有 loader 元素、没有 secure 属性不标。固件加载器类型不能代替固件加载器安全启动，和「没有写明固件加载器类型」不是同一项。这里只标出，不显示开关，不改固件加载器。">?</button></h3>
+  {{if .Data.InvalidLoaderSecure}}<p class="hint">这台虚拟机已有固件加载器，并填写了 secure，但值为空或不是 yes 或 no。没有 loader 元素、没有 secure 属性时不在这里列出。只写明固件加载器类型，不算写明固件加载器安全启动。这里只对照，不显示开关，不改固件加载器。</p>{{else}}<p class="hint">loader 的 secure 已是 yes 或 no，没有 loader 元素、没有 secure 属性，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
