@@ -572,7 +572,12 @@ function nudgeTipBelowContent(tip, rect, width) {
   if (shift === 0) return;
   const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
   if (shift > maxShift) {
-    const drop = Math.max(...targets.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
+    const covered = [...targets, ...later].filter((node) => {
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && box.bottom > top && box.top < reachBottom;
+    });
+    const floor = covered.length ? covered : targets;
+    const drop = Math.max(...floor.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
     tip.style.setProperty('--tip-shift', '0px');
     tip.style.setProperty('--tip-drop', Math.max(0, drop) + 'px');
     nudgeTipBelowContent(tip, rect, width);
