@@ -519,6 +519,7 @@ function placeHelpTip(tip) {
   }
   if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading);
   if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);
+  tip.classList.toggle('tip-clear', tip.classList.contains('tip-below') && (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) > 0);
   if (!overflowsRight || fitsLeft) return;
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
