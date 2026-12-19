@@ -577,7 +577,7 @@ function nudgeTipBelowContent(tip, rect, width) {
       if (box.width === 0 || box.bottom <= top || box.top >= reachBottom) return false;
       const lines = node.tagName === 'P' ? paragraphLineRights(node, top, bubbleHeight) : headingLineRights(node, top, bubbleHeight);
       if (lines.length === 0) return anchorLeft < (node.tagName === 'P' ? paragraphTextRight(node, top, box.right, bubbleHeight) : headingTextRight(node, box.top, box.right, bubbleHeight));
-      return lines.some((line) => anchorLeft < line.right);
+      return lines.some((line) => anchorLeft < line.right && anchorLeft + width > box.left);
     });
     const floor = covered.length ? covered : targets;
     const drop = Math.max(...floor.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
