@@ -6,12 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-20
+
 ### Added
 
-- Read-only VM detail notice when an os device tree is present but empty or not an absolute path. The notice compares the current definition only and does not change the device tree.
-- Read-only VM detail notice when an os kernel is present but empty or not an absolute path. The notice compares the current definition only and does not change the kernel.
-- Read-only VM detail notice when an os SMBIOS mode is present but empty or not emulate, host, or sysinfo. The notice compares the current definition only and does not change SMBIOS.
-- Read-only VM detail notice when an os BIOS serial output switch is present but empty or not yes or no. The notice compares the current definition only and does not change BIOS.
+- Read-only VM detail notices for firmware, boot, and direct-boot settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Firmware loader notes a readonly, secure, or stateless switch that is not yes or no, and a loader type that is not rom or pflash.
+- NVRAM notes a format or template format that is not raw or qcow2. The boot menu notes an enable switch that is not yes or no, and a timeout outside 0 to 65535.
+- SMBIOS notes a mode that is not emulate, host, or sysinfo. BIOS notes a serial-output switch that is not yes or no, and a reboot timeout outside -1 to 32767.
+- ACPI notes a table type that is not raw, rawset, slic, or msdm. Direct boot notes a kernel or device tree that is empty or not absolute, and kernel parameters that are empty.
+
+### Changed
+
+- Help tips that drop below a heading stay clear of the heading, its button, and only the following text they still cover, including text that is off screen or shorter than the bubble.
 
 ## [0.4.7] - 2026-12-19
 
