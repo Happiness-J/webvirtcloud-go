@@ -45,6 +45,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"tip.classList.toggle('tip-clear', tip.classList.contains('tip-below') && (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) > 0);",
 		"function nudgeTipBelowContent",
 		"const below = tip.classList.contains('tip-below')",
+		"const anchorLeft = below ? rect.left : rect.left + (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0);",
 		"const top = below ? rect.top + 52 + (parseFloat(tip.style.getPropertyValue('--tip-drop')) || 0) : rect.bottom + 8",
 		"rect.top + 52",
 		"nudgeTipBelowContent(tip, rect, width);",
