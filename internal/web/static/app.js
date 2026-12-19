@@ -554,13 +554,13 @@ function nudgeTipBelowContent(tip, rect, width) {
     if (lines.length === 0) {
       const textRight = node.tagName === 'P' ? paragraphTextRight(node, top, box.right, bubbleHeight) : headingTextRight(node, box.top, box.right, bubbleHeight);
       if (anchorLeft + width <= box.left || anchorLeft >= textRight) continue;
-      const candidate = textRight + 8 - anchorLeft;
+      const candidate = textRight + 16 - anchorLeft;
       if (candidate > shift) shift = candidate;
       continue;
     }
     for (const line of lines) {
       if (anchorLeft + width <= box.left || anchorLeft >= line.right) continue;
-      const candidate = line.right + 8 - anchorLeft;
+      const candidate = line.right + 16 - anchorLeft;
       if (candidate > shift) shift = candidate;
     }
   }
