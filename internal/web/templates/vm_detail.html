@@ -865,6 +865,7 @@
 {{template "invalidloadertype" .}}
 {{template "invalidloadersecure" .}}
 {{template "invalidnvramtemplateformat" .}}
+{{template "invalidnvramformat" .}}
 {{template "openhpet" .}}
 {{template "openrtc" .}}
 {{template "missingkvmclock" .}}
@@ -1866,6 +1867,9 @@
 {{end}}
 {{define "invalidnvramtemplateformat"}}  <h3>没有写明固件变量模板格式 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 nvram 且填写了 templateFormat，但值为空或不是 raw 或 qcow2 时，固件变量仍没有可用模板格式。没有 nvram 元素、没有 templateFormat 属性不标。固件加载器安全启动不能代替固件变量模板格式，和「没有写明固件加载器安全启动」不是同一项。这里只标出，不显示格式，不改固件变量。">?</button></h3>
   {{if .Data.InvalidNVRAMTemplateFormat}}<p class="hint">这台虚拟机已有固件变量，并填写了 templateFormat，但值为空或不是 raw 或 qcow2。没有 nvram 元素、没有 templateFormat 属性时不在这里列出。只写明固件加载器安全启动，不算写明固件变量模板格式。这里只对照，不显示格式，不改固件变量。</p>{{else}}<p class="hint">nvram 的 templateFormat 已是 raw 或 qcow2，没有 nvram 元素、没有 templateFormat 属性，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+{{define "invalidnvramformat"}}  <h3>没有写明固件变量格式 <button type="button" class="help-tip tip-left" data-tip-side="left" aria-label="说明" data-tip="已有 os 的 nvram 且填写了 format，但值为空或不是 raw 或 qcow2 时，固件变量仍没有可用格式。没有 nvram 元素、没有 format 属性不标。固件变量模板格式不能代替固件变量格式，和「没有写明固件变量模板格式」不是同一项。这里只标出，不显示格式，不改固件变量。">?</button></h3>
+  {{if .Data.InvalidNVRAMFormat}}<p class="hint">这台虚拟机已有固件变量，并填写了 format，但值为空或不是 raw 或 qcow2。没有 nvram 元素、没有 format 属性时不在这里列出。只写明固件变量模板格式，不算写明固件变量格式。这里只对照，不显示格式，不改固件变量。</p>{{else}}<p class="hint">nvram 的 format 已是 raw 或 qcow2，没有 nvram 元素、没有 format 属性，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 {{define "openhpet"}}  <h3>高精度计时器仍开着 <button type="button" class="help-tip" aria-label="说明" data-tip="客户机里的 HPET 仍开着时，会和宿主机时钟一起抢占中断。Linux 客户机通常关掉它，改用 kvm-clock。这里只标出 HPET 没有关闭的虚拟机，不改计时器。">?</button></h3>
   {{if .Data.OpenHPET}}<p class="hint">高精度计时器 <code>{{.Data.OpenHPET.Name}}</code> 仍开着，会和宿主机时钟抢占。这里只对照，不改计时器。</p>{{else}}<p class="hint">HPET 已关闭，或这台虚拟机没有 HPET，或定义读不到。</p>{{end}}
