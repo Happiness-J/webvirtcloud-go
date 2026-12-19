@@ -498,7 +498,7 @@ function placeHelpTip(tip) {
   tip.style.setProperty('--tip-shift', '0px');
   tip.style.setProperty('--tip-drop', '0px');
   const bubble = tipHeight(tip);
-  const header = document.querySelector('header');
+  const header = document.querySelector('header.topbar') || document.querySelector('header');
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
   const roomAbove = rect.top - Math.max(margin, headerBottom);
   const blockedAbove = roomAbove < bubble + 8;
@@ -511,7 +511,8 @@ function placeHelpTip(tip) {
   const coversPrevious = bubbleCoversHeading(rect, bubble, heading, anchorLeft);
   const coversHintAbove = bubbleCoversHint(rect, bubble, heading, anchorLeft);
   const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, besideLeft) || bubbleCoversHint(rect, bubble, heading, besideLeft));
-  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove);
+  const underHeader = headerBottom > 0 && rect.top - bubble - 8 < headerBottom;
+  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
@@ -522,10 +523,25 @@ function placeHelpTip(tip) {
   if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);
   else nudgeTipAboveContent(tip, rect, width, bubble);
   tip.classList.toggle('tip-clear', tip.classList.contains('tip-below') && (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) > 0);
-  if (!overflowsRight || fitsLeft) return;
+  if (!overflowsRight || fitsLeft) {
+    keepTipInView(tip, rect);
+    return;
+  }
   const minLeft = margin;
   const shift = Math.min(0, minLeft - rect.left);
   tip.style.setProperty('--tip-shift', shift + 'px');
+  keepTipInView(tip, rect);
+}
+
+function keepTipInView(tip, rect) {
+  const shown = parseFloat(getComputedStyle(tip, '::after').width);
+  if (!(shown > 0)) return;
+  const anchorLeft = rect.left + (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0);
+  const maxShift = Math.max(0, window.innerWidth - 12 - shown - rect.left);
+  const current = parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0;
+  if (anchorLeft + shown > window.innerWidth - 12 && current > maxShift) {
+    tip.style.setProperty('--tip-shift', maxShift + 'px');
+  }
 }
 
 
