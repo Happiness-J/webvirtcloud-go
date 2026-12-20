@@ -174,6 +174,19 @@ func TestGuestAgentFilesystemFreeze(t *testing.T) {
 	if err != nil || role != RoleOperator {
 		t.Fatalf("freeze role = %q %v", role, err)
 	}
+	role, err = JobMinimumRole("vm-action", "virsh", []string{"domfsthaw", "web"})
+	if err != nil || role != RoleOperator {
+		t.Fatalf("thaw role = %q %v", role, err)
+	}
+	for _, args := range [][]string{
+		{"domfsfreeze", "web", "--mountpoint", "/"},
+		{"domfsthaw"},
+		{"domfsfreeze", "../web"},
+	} {
+		if _, err := JobMinimumRole("vm-action", "virsh", args); err == nil {
+			t.Fatalf("filesystem freeze args accepted: %#v", args)
+		}
+	}
 	if _, err := JobMinimumRole("vm-action", "virsh", []string{"qemu-agent-command", "web", "guest-exec"}); err == nil {
 		t.Fatal("arbitrary guest command accepted")
 	}

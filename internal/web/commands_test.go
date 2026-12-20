@@ -105,6 +105,17 @@ func TestCloneAndSnapshotNamesAcceptSpaces(t *testing.T) {
 	}
 }
 
+func TestGuestFilesystemFreezeArgs(t *testing.T) {
+	args, destructive, err := actionArgs("guest-fsfreeze", "web prod", "")
+	if err != nil || !destructive || strings.Join(args, " ") != "domfsfreeze web prod" {
+		t.Fatalf("freeze = %#v destructive=%v err=%v", args, destructive, err)
+	}
+	args, destructive, err = actionArgs("guest-fsthaw", "web prod", "")
+	if err != nil || destructive || strings.Join(args, " ") != "domfsthaw web prod" {
+		t.Fatalf("thaw = %#v destructive=%v err=%v", args, destructive, err)
+	}
+}
+
 func TestVMTransferArgs(t *testing.T) {
 	args, err := exportArgs("web-01", "/var/lib/libvirt/exports")
 	if err != nil || strings.Join(args, " ") != "dumpxml web-01 --destination /var/lib/libvirt/exports" {
