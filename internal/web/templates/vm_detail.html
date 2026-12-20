@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}} {{template "invalidniceventidx" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3109,6 +3109,10 @@
 
 {{define "invalidnicioeventfd"}}  <h3>没有写明网卡事件文件描述符 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 ioeventfd，但值为空或不是 on 或 off 时，网卡仍没有可用事件文件描述符。没有 driver 元素、没有 ioeventfd 属性不标。发送模式不能代替事件文件描述符，和「没有写明网卡发送模式」不是同一项。已有「网卡没有关闭事件文件描述符」只看 virtio 没有写成 off，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICIOEventFDs}}<ul class="plain-list">{{range .Data.InvalidNICIOEventFDs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 ioeventfd，但值为空或不是 on 或 off。没有 driver 元素、没有 ioeventfd 属性时不在这里列出。只写明发送模式，不算写明这块网卡的事件文件描述符。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">ioeventfd 已是 on 或 off，没有 driver 元素、没有 ioeventfd 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "invalidniceventidx"}}  <h3>没有写明网卡事件索引 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 event_idx，但值为空或不是 on 或 off 时，网卡仍没有可用事件索引。没有 driver 元素、没有 event_idx 属性不标。事件文件描述符不能代替事件索引，和「没有写明网卡事件文件描述符」不是同一项。已有「没有关闭事件索引」只看 virtio 没有写成 off，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICEventIdxs}}<ul class="plain-list">{{range .Data.InvalidNICEventIdxs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 event_idx，但值为空或不是 on 或 off。没有 driver 元素、没有 event_idx 属性时不在这里列出。只写明事件文件描述符，不算写明这块网卡的事件索引。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">event_idx 已是 on 或 off，没有 driver 元素、没有 event_idx 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
