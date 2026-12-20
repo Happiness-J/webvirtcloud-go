@@ -72,7 +72,14 @@ func Place(hosts []Host, req Request) (Decision, error) {
 		return Decision{}, fmt.Errorf("没有可接收虚拟机的存活主机")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
-		return rank(candidates[i], policy) < rank(candidates[j], policy)
+		left, right := rank(candidates[i], policy), rank(candidates[j], policy)
+		if left != right {
+			return left < right
+		}
+		if candidates[i].Name != candidates[j].Name {
+			return candidates[i].Name < candidates[j].Name
+		}
+		return candidates[i].ID < candidates[j].ID
 	})
 	chosen := candidates[0]
 	return Decision{

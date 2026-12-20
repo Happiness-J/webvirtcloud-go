@@ -63,3 +63,10 @@ func defaultKind(kind string) string {
 	}
 	return kind
 }
+
+func (db *Store) BackupPolicyForVM(ctx context.Context, hostID, vmName string) (BackupPolicy, error) {
+	var policy BackupPolicy
+	err := db.pool.QueryRow(ctx, `SELECT id, host_id, vm_name, interval_hours, retain_count, enabled, next_run_at, target_kind, target_ref FROM backup_policies WHERE host_id=$1 AND vm_name=$2`, hostID, vmName).Scan(
+		&policy.ID, &policy.HostID, &policy.VMName, &policy.IntervalHours, &policy.RetainCount, &policy.Enabled, &policy.NextRunAt, &policy.TargetKind, &policy.TargetRef)
+	return policy, err
+}

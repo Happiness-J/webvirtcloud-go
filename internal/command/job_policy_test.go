@@ -28,6 +28,7 @@ func TestJobMinimumRole(t *testing.T) {
 		{name: "vm create default path", kind: "vm-create", tool: "virt-install", args: []string{"--name", "web-01", "--vcpus", "2,sockets=1,cores=2,threads=1", "--memory", "4096", "--disk", "size=40,format=qcow2,bus=virtio", "--osinfo", "generic", "--graphics", "vnc,listen=127.0.0.1", "--noautoconsole", "--import", "--boot", "hd,menu=off", "--rng", "/dev/urandom", "--cpu", "host-model", "--video", "model=virtio,vram=65536"}, want: RoleOperator},
 		{name: "vm create blank disk", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "generic", "--graphics", "vnc,listen=127.0.0.1", "--noautoconsole", "--import"}, want: RoleOperator},
 		{name: "vm create spice", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "generic", "--graphics", "spice,listen=127.0.0.1", "--noautoconsole", "--import"}, want: RoleOperator},
+		{name: "vm create headless", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "1,sockets=1,cores=1,threads=1", "--memory", "2048", "--disk", "size=20,format=qcow2,bus=virtio", "--osinfo", "generic", "--noautoconsole", "--import", "--boot", "hd,menu=off", "--rng", "/dev/urandom", "--cpu", "host-model", "--video", "model=none"}, want: RoleOperator},
 		{name: "vm create iso and network", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "debian13", "--graphics", "vnc,listen=127.0.0.1", "--noautoconsole", "--cdrom", "/isos/debian.iso", "--network", "network=default"}, want: RoleOperator},
 		{name: "USB attach dynamic target", kind: "vm-action", tool: "virsh", args: []string{"attach-disk", "vm", "/dev/disk/by-id/usb-drive", "sdb", "--targetbus", "usb", "--live"}, want: RoleOperator},
 		{name: "USB detach target", kind: "vm-action", tool: "virsh", args: []string{"detach-disk", "vm", "sdb", "--live"}, want: RoleOperator},
@@ -38,6 +39,8 @@ func TestJobMinimumRole(t *testing.T) {
 		{name: "desktop shutdown", kind: "vm-action", tool: "virsh", args: []string{"shutdown", "vm"}, want: RoleDesktop},
 		{name: "vm undefine", kind: "vm-action", tool: "virsh", args: []string{"undefine", "vm"}, want: RoleAdmin},
 		{name: "vm snapshot", kind: "vm-action", tool: "virsh", args: []string{"snapshot-create-as", "vm", "snap"}, want: RoleOperator},
+		{name: "vm snapshot revert", kind: "vm-action", tool: "virsh", args: []string{"snapshot-revert", "vm", "snap"}, want: RoleOperator},
+		{name: "vm snapshot delete", kind: "vm-action", tool: "virsh", args: []string{"snapshot-delete", "vm", "snap"}, want: RoleOperator},
 		{name: "vm backup", kind: "vm-action", tool: "virsh", args: []string{"checkpoint-create-as", "vm", "--name", "nightly"}, want: RoleOperator},
 		{name: "vm autostart disable", kind: "vm-action", tool: "virsh", args: []string{"autostart", "--disable", "vm"}, want: RoleOperator},
 		{name: "storage grow", kind: "storage-action", tool: "virsh", args: []string{"vol-resize", "--pool", "images", "--delta", "disk.qcow2", "10G"}, want: RoleOperator},
@@ -64,10 +67,13 @@ func TestJobMinimumRole(t *testing.T) {
 		{name: "vm rejects sensitive command", kind: "vm-action", tool: "virsh", args: []string{"secret-get-value", "secret"}, wantErr: true},
 		{name: "vm rejects option injection", kind: "vm-action", tool: "virsh", args: []string{"start", "--connect"}, wantErr: true},
 		{name: "vm rejects extra arguments", kind: "vm-action", tool: "virsh", args: []string{"destroy", "vm", "--graceful"}, wantErr: true},
+		{name: "snapshot revert rejects extra flag", kind: "vm-action", tool: "virsh", args: []string{"snapshot-revert", "vm", "snap", "--running"}, wantErr: true},
+		{name: "snapshot revert rejects missing name", kind: "vm-action", tool: "virsh", args: []string{"snapshot-revert", "vm"}, wantErr: true},
 		{name: "vm delete rejects unsafe storage selector", kind: "vm-action", tool: "virsh", args: []string{"undefine", "vm", "--storage", "vda"}, wantErr: true},
 		{name: "USB detach rejects path", kind: "vm-action", tool: "virsh", args: []string{"detach-disk", "vm", "/dev/sdb", "--live"}, wantErr: true},
 		{name: "vm create rejects hugepages", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "generic", "--graphics", "vnc,listen=127.0.0.1", "--noautoconsole", "--import", "--memorybacking", "hugepages,page.size=2"}, wantErr: true},
 		{name: "vm create rejects alternate graphics", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "generic", "--graphics", "vnc,listen=0.0.0.0", "--noautoconsole", "--import"}, wantErr: true},
+		{name: "vm create rejects graphics without console flag", kind: "vm-create", tool: "virt-install", args: []string{"--name", "vm", "--vcpus", "2", "--memory", "4096", "--disk", "size=40,format=qcow2", "--osinfo", "generic", "--graphics", "none", "--import"}, wantErr: true},
 		{name: "host test rejects other commands", kind: "host-test", tool: "virsh", args: []string{"nodeinfo"}, wantErr: true},
 		{name: "host health rejects unsupported hypervisor", kind: "host-test", tool: "virt-host-validate", args: []string{"qemu", "--help"}, wantErr: true},
 		{name: "unknown kind", kind: "unknown", tool: "virsh", args: []string{"list"}, wantErr: true},
@@ -154,12 +160,18 @@ func TestFailoverDefinePath(t *testing.T) {
 }
 
 func TestBackupPolicyJobRole(t *testing.T) {
-	role, err := JobMinimumRole("backup-policy", "virsh", []string{"checkpoint-create-as", "web", "--name", "auto-20260102-030405", "--retain", "3"})
+	role, err := JobMinimumRole("backup-policy", "virsh", []string{"checkpoint-create-as", "web", "--name", "auto-20260102-030405"})
 	if err != nil || role != RoleOperator {
 		t.Fatalf("backup policy role = %q, %v", role, err)
 	}
-	if _, err := JobMinimumRole("backup-policy", "virsh", []string{"snapshot-create-as", "web", "auto"}); err == nil {
-		t.Fatal("unexpected backup command accepted")
+	for _, args := range [][]string{
+		{"snapshot-create-as", "web", "auto"},
+		{"checkpoint-create-as", "web", "--name", "auto-20260102-030405", "--retain", "3"},
+		{"checkpoint-create-as", "web", "--name", "auto", "--diskspec", "vda,checkpoint=bitmap"},
+	} {
+		if _, err := JobMinimumRole("backup-policy", "virsh", args); err == nil {
+			t.Fatalf("unexpected backup command accepted: %#v", args)
+		}
 	}
 }
 
@@ -167,6 +179,19 @@ func TestGuestAgentFilesystemFreeze(t *testing.T) {
 	role, err := JobMinimumRole("vm-action", "virsh", []string{"domfsfreeze", "web"})
 	if err != nil || role != RoleOperator {
 		t.Fatalf("freeze role = %q %v", role, err)
+	}
+	role, err = JobMinimumRole("vm-action", "virsh", []string{"domfsthaw", "web"})
+	if err != nil || role != RoleOperator {
+		t.Fatalf("thaw role = %q %v", role, err)
+	}
+	for _, args := range [][]string{
+		{"domfsfreeze", "web", "--mountpoint", "/"},
+		{"domfsthaw"},
+		{"domfsfreeze", "../web"},
+	} {
+		if _, err := JobMinimumRole("vm-action", "virsh", args); err == nil {
+			t.Fatalf("filesystem freeze args accepted: %#v", args)
+		}
 	}
 	if _, err := JobMinimumRole("vm-action", "virsh", []string{"qemu-agent-command", "web", "guest-exec"}); err == nil {
 		t.Fatal("arbitrary guest command accepted")

@@ -3,9 +3,12 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"os/user"
+	"strconv"
 	"strings"
 	"testing"
 
+	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/libvirt"
 )
 
@@ -80,5 +83,34 @@ func TestStorageDefineUsesNameField(t *testing.T) {
 	}
 	if request.Form.Get("action") != "pool-define" || request.Form.Get("name") == "" || request.Form.Get("pool") != "" {
 		t.Fatal("pool creation form shape changed")
+	}
+}
+
+func TestVolumeCreateOwnerFollowsProcess(t *testing.T) {
+	owner, err := command.VolumeOwnerID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := strconv.Atoi(current.Uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != want {
+		t.Fatalf("volume owner = %d, want process uid %d", owner, want)
+	}
+	const group = 64055
+	xmlText, err := command.VolumeXML("wvc-test-vol", "qcow2", 64<<20, 0o640, owner, group)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := command.ValidateVolumeXML(xmlText, "wvc-test-vol", "qcow2", 64<<20, 0o640, owner, group); err != nil {
+		t.Fatal(err)
+	}
+	if err := command.ValidateVolumeXML(xmlText, "wvc-test-vol", "qcow2", 64<<20, 0o640, 0, group); err == nil && owner != 0 {
+		t.Fatal("volume XML still matches a hard-coded root owner")
 	}
 }

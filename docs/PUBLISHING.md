@@ -47,7 +47,7 @@ Open a pull request containing a small documentation change. Confirm these check
 - `Build container`
 - `Analyze Go`
 
-The test job starts PostgreSQL and runs the store and web integration suites under the race detector.
+The test job starts PostgreSQL and runs the store and web integration suites under the race detector. CI pulls `postgres:16-alpine`, `golang:1.26.12-bookworm`, and `debian:trixie-slim` from AWS Public ECR (`public.ecr.aws/docker/library`) and the Buildx driver from `mirror.gcr.io/moby/buildkit:buildx-stable-1`, so those jobs do not depend on unauthenticated Docker Hub pulls. Local Compose and image builds keep the default `postgres:16-alpine`, `golang`, and `debian` names unless a build passes `BUILD_IMAGE` or `RUNTIME_IMAGE`.
 
 ## 5. Publish a release
 

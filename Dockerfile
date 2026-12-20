@@ -1,4 +1,6 @@
-FROM golang:1.27.4-bookworm AS build
+ARG BUILD_IMAGE=golang:1.26.12-bookworm
+ARG RUNTIME_IMAGE=debian:trixie-slim
+FROM ${BUILD_IMAGE} AS build
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
@@ -12,7 +14,7 @@ RUN CGO_ENABLED=0 go build -buildvcs=false -trimpath \
     -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.buildDate=${BUILD_DATE}" \
     -o /out/wvc ./cmd/wvc
 
-FROM debian:trixie-slim
+FROM ${RUNTIME_IMAGE}
 ARG VERSION=dev
 ARG DEBIAN_FRONTEND=noninteractive
 ARG APT_MIRROR=http://deb.debian.org/debian

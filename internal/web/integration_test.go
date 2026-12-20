@@ -464,6 +464,128 @@ func TestWebIntegration(t *testing.T) {
 		t.Fatalf("viewer operations workbench status=%d must not expose mutation controls", status)
 	}
 
+	if err := db.GrantHostAccess(ctx, updatedViewer(t, db, viewerName).ID, host.ID); err != nil {
+		t.Fatal(err)
+	}
+	status, body, _ = viewer.request(http.MethodGet, "/", nil)
+	if status != http.StatusOK || strings.Contains(body, secondHostName) {
+		t.Fatalf("scoped viewer dashboard leaked the ungranted host: status=%d", status)
+	}
+	if !strings.Contains(body, hostName) {
+		t.Fatal("scoped viewer dashboard hid the granted host")
+	}
+	status, _, _ = viewer.request(http.MethodGet, "/hosts/"+secondHost.ID+"/vms", nil)
+	if status != http.StatusForbidden {
+		t.Fatalf("scoped viewer host VM list status=%d, want 403", status)
+	}
+	status, _, _ = viewer.request(http.MethodGet, "/hosts/"+secondHost.ID+"/vms/web-prod", nil)
+	if status != http.StatusForbidden {
+		t.Fatalf("scoped viewer VM detail status=%d, want 403", status)
+	}
+	status, _, _ = viewer.request(http.MethodGet, "/vms", nil)
+	if status != http.StatusOK {
+		t.Fatalf("scoped viewer VM inventory status=%d", status)
+	}
+	status, body, _ = viewer.request(http.MethodGet, "/hosts/"+host.ID+"/vms", nil)
+	if status != http.StatusOK || !strings.Contains(body, "web-prod") {
+		t.Fatalf("granted host VM list status=%d", status)
+	}
+	viewerCSRF := viewer.csrf("/")
+	status, _, _ = viewer.request(http.MethodPost, "/users/"+admin.ID+"/delete", url.Values{"_csrf": {viewerCSRF}})
+	if status != http.StatusForbidden {
+		t.Fatalf("viewer delete user status=%d, want 403", status)
+	}
+	status, _, _ = viewer.request(http.MethodPost, "/hosts/"+host.ID+"/vms/new", url.Values{
+		"_csrf": {viewerCSRF}, "name": {"should-not-exist"}, "vcpus": {"1"}, "memory": {"1"}, "disk": {"1"},
+	})
+	if status != http.StatusForbidden {
+		t.Fatalf("viewer create VM status=%d, want 403", status)
+	}
+	tokenCSRF := viewer.csrf("/account/security")
+	status, body, final = viewer.request(http.MethodPost, "/account/security/tokens", url.Values{
+		"_csrf": {tokenCSRF}, "name": {"read"}, "role": {"viewer"}, "ttl": {"30"},
+	})
+	if status != http.StatusOK || !strings.Contains(body, "新令牌") {
+		t.Fatalf("create token status=%d final=%s", status, final)
+	}
+	rawToken := createdToken(t, body)
+	api := &http.Client{Timeout: 10 * time.Second}
+	readReq, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/hosts", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readReq.Header.Set("Authorization", "Bearer "+rawToken)
+	readResp, err := api.Do(readReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readBody, _ := io.ReadAll(readResp.Body)
+	readResp.Body.Close()
+	if readResp.StatusCode != http.StatusOK || strings.Contains(string(readBody), secondHost.ID) || !strings.Contains(string(readBody), host.ID) {
+		t.Fatalf("token host list status=%d body=%s", readResp.StatusCode, readBody)
+	}
+	writeReq, err := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/hosts/"+host.ID+"/vms", strings.NewReader(`{"name":"nope","vcpus":1,"memory_gb":1,"disk_gb":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeReq.Header.Set("Authorization", "Bearer "+rawToken)
+	writeReq.Header.Set("Content-Type", "application/json")
+	writeResp, err := api.Do(writeReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeBody, _ := io.ReadAll(writeResp.Body)
+	writeResp.Body.Close()
+	if writeResp.StatusCode != http.StatusForbidden || !strings.Contains(string(writeBody), "insufficient_scope") {
+		t.Fatalf("viewer token create status=%d body=%s", writeResp.StatusCode, writeBody)
+	}
+	foreignReq, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/hosts/"+secondHost.ID+"/vms/web-prod", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignReq.Header.Set("Authorization", "Bearer "+rawToken)
+	foreignResp, err := api.Do(foreignReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignBody, _ := io.ReadAll(foreignResp.Body)
+	foreignResp.Body.Close()
+	if foreignResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("token read of ungranted VM status=%d body=%s", foreignResp.StatusCode, foreignBody)
+	}
+	forgedReq, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/hosts", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forgedReq.Header.Set("Authorization", "Bearer "+strings.Repeat("x", 43))
+	forgedResp, err := api.Do(forgedReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forgedBody, _ := io.ReadAll(forgedResp.Body)
+	forgedResp.Body.Close()
+	if forgedResp.StatusCode != http.StatusUnauthorized || strings.Contains(string(forgedBody), rawToken) || strings.Contains(string(forgedBody), viewerName) {
+		t.Fatalf("forged token status=%d body=%s", forgedResp.StatusCode, forgedBody)
+	}
+	tokens, err := db.ListAPITokens(ctx, updatedViewer(t, db, viewerName).ID)
+	if err != nil || len(tokens) != 1 {
+		t.Fatalf("tokens=%v err=%v", tokens, err)
+	}
+	revokeCSRF := viewer.csrf("/account/security")
+	status, _, final = viewer.request(http.MethodPost, "/account/security/tokens/"+tokens[0].ID+"/revoke", url.Values{"_csrf": {revokeCSRF}})
+	if status != http.StatusOK || !strings.Contains(final, "/account/security") {
+		t.Fatalf("revoke token status=%d final=%s", status, final)
+	}
+	revokedResp, err := api.Do(readReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revokedBody, _ := io.ReadAll(revokedResp.Body)
+	revokedResp.Body.Close()
+	if revokedResp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("revoked token status=%d body=%s", revokedResp.StatusCode, revokedBody)
+	}
+
 	audits, err := db.RecentAudit(ctx, 100)
 	if err != nil {
 		t.Fatal(err)
@@ -503,6 +625,30 @@ func TestWebIntegration(t *testing.T) {
 	if !auth.VerifyPassword("viewer-new-password", updated.PasswordHash) {
 		t.Fatal("stored password was not updated")
 	}
+}
+
+func createdToken(t *testing.T, body string) string {
+	t.Helper()
+	const marker = "新令牌：<code>"
+	start := strings.Index(body, marker)
+	if start < 0 {
+		t.Fatalf("created token was not shown")
+	}
+	rest := body[start+len(marker):]
+	end := strings.Index(rest, "</code>")
+	if end < 1 {
+		t.Fatal("created token markup was truncated")
+	}
+	return rest[:end]
+}
+
+func updatedViewer(t *testing.T, db *store.Store, username string) store.User {
+	t.Helper()
+	user, err := db.GetUserByUsername(context.Background(), username)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return user
 }
 
 func TestReadinessUsesEnabledHostExecutionMode(t *testing.T) {

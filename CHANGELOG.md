@@ -6,66 +6,150 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-21
+
 ### Added
 
-- VM detail device area marks shared-memory devices whose MSI ioeventfd is blank or not on or off. The notice is read-only and is separate from the shared-memory size.
+- Read-only VM detail notices for NIC driver and queue settings that are present but unusable. Notices compare the current definition only and do not change the NIC.
+- Guest explicit congestion notification and guest UDP fragment offload note a switch that is empty or not on or off. Receive-side scaling notes a hash report that is empty or not on or off, and a queue count that is empty or not a positive integer.
+- Receive and transmit queue sizes note a value that is empty or not a positive integer. The transmit mode notes a value that is empty or not iothread or timer.
+- Event file descriptors and event indexes note a switch that is empty or not on or off. IOMMU and address translation note a switch that is empty or not on or off.
+- Packed queues note a switch that is empty or not on or off. Page-per-queue notes a switch that is empty or not on or off. The driver name notes a value that is empty.
+- NIC teaming notes a type that is empty or not persistent or transient, and a transient team without a persistent alias. Target management notes a switch that is empty or not yes or no.
+- The backend domain notes a name that is empty. The stop script notes a path that is empty.
 
+### Changed
+
+- Help tips that still cover a heading, or earlier text, shift clear of every covered line and stay inside the viewport.
+
+## [0.4.9] - 2026-12-20
+
+### Added
+
+- Read-only VM detail notices for boot, feature, clock, memory, vCPU, and NIC offload settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- The initial ramdisk and root device note a value that is empty or not absolute. The shim, bootloader, and bootloader arguments note a value that is empty.
+- Hash page table resizing notes a value that is empty or not enabled, disabled, or required. The maximum page size notes a value that is empty or not a non-negative integer, or a unit that is empty or unknown.
+- Clock catchup notes a slew threshold that is empty or not a non-negative integer. Memory notes a dump-core switch that is empty or not on or off. vCPU hotplug notes a value that is empty or not yes or no.
+- NIC host offload notes a checksum, generic segmentation, IPv4 segmentation, IPv6 segmentation, explicit congestion notification, UDP fragmentation, or merged receive switch that is empty or not on or off.
+- NIC guest offload notes a checksum, IPv4 segmentation, or IPv6 segmentation switch that is empty or not on or off.
+
+### Changed
+
+- Help tips sit beside the actual heading lines, skip empty lines when clearing space, and stay inside the viewport.
+- A help tip that still covers a heading, or earlier text, after a sideways shift drops below that text.
+
+## [0.4.8] - 2026-12-20
+
+### Added
+
+- Read-only VM detail notices for firmware, boot, and direct-boot settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Firmware loader notes a readonly, secure, or stateless switch that is not yes or no, and a loader type that is not rom or pflash.
+- NVRAM notes a format or template format that is not raw or qcow2. The boot menu notes an enable switch that is not yes or no, and a timeout outside 0 to 65535.
+- SMBIOS notes a mode that is not emulate, host, or sysinfo. BIOS notes a serial-output switch that is not yes or no, and a reboot timeout outside -1 to 32767.
+- ACPI notes a table type that is not raw, rawset, slic, or msdm. Direct boot notes a kernel or device tree that is empty or not absolute, and kernel parameters that are empty.
+
+### Changed
+
+- Help tips that drop below a heading stay clear of the heading, its button, and only the following text they still cover, including text that is off screen or shorter than the bubble.
+
+## [0.4.7] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for launch-security and firmware settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- SEV-SNP launch security notes an empty identity authentication value, an empty host data value, and a versioned chip endorsement key that is not yes or no.
+- TDX launch security notes a policy that is not hexadecimal, and empty owner, owner-config, and config-id values. It also notes a quote generation service path that is empty or not absolute.
+- Firmware notes a feature switch that is not yes or no, and a feature name that is not enrolled-keys or secure-boot.
+
+### Changed
+
+- Help tips that drop below a heading also clear the heading button, not only its text.
+- Help tips that drop below a heading measure the whole bubble and stay clear of the heading, its controls, and the following text.
+
+## [0.4.6] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for power, key wrapping, performance, and launch-security settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Power management notes an unusable suspend-to-disk switch. Key wrapping notes an unusable cipher name or state. Performance notes an unusable event name.
+- Launch security notes an unusable type, and SEV or SEV-SNP values that are blank or unusable: policy, encryption bit, reduced physical bits, kernel hashes, author key, handle, Diffie-Hellman certificate, session, guest workarounds, and identity block.
+
+### Changed
+
+- Help tips measure the bubble and stay beside the heading they cover. A tip that would still cover the heading drops below it and stays clear of the hint line.
+
+## [0.4.5] - 2026-12-19
+
+### Added
+
+- Read-only VM detail notices for data-disk, clock, and power settings that are present but unusable. Notices compare the current definition only and do not change the VM.
+- Data-disk checks cover logical block size, physical block size, discard granularity, transient shared backing, and throttle filter group.
+- Clock checks cover adjustment, timezone, basis, and start. Power management notes an unusable suspend-to-memory switch.
+
+### Changed
+
+- Help tips stay beside their heading text, remain inside the viewport, and drop below the heading when that placement would still cover it.
+
+## [0.4.4] - 2026-12-18
+
+### Added
+
+- Read-only VM detail notices for USB and xenbus controllers, and for data-disk settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- USB controllers note an unusable start port. Xenbus controllers note unusable grant frames and event channels.
+- Data-disk checks cover force access, backend domain, geometry translation, storage slice, file descriptor group, metadata cache, and statistic interval.
+- Network data-disk checks cover readahead size, timeout, query, TLS hostname, host transport, and SSL verification.
+
+### Changed
+
+- Help tips that name an explicit side stay on that side of the heading, including when the preferred side is blocked.
+
+## [0.4.3] - 2026-12-18
+
+### Added
+
+- Read-only VM detail notices for controller and data-disk settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- Data-disk checks cover boot order, boot parameter, boot loadparm, alias, ACPI index, and ACPI node set.
+- Controller checks cover address detail, ACPI index, ACPI node set, command count per LUN, sector cap, driver IOMMU, address translation, packed and page-per-queue switches, and event file descriptor.
+- Controller checks also cover a driver IO thread, IO thread mapping, virtio-serial port and vector counts, and an NVMe serial.
+
+## [0.4.2] - 2026-12-17
+
+### Added
+
+- Read-only VM detail notices for crypto, RNG, guest-socket, shared-memory, smartcard, watchdog, panic, hub, persistent-storage, TPM, IOMMU, and input settings that are blank or unusable. Notices compare the current definition only and do not change the VM.
+- Crypto checks cover driver address translation, packed and page-per-queue switches, alias, address detail, backend model, and backend queue count.
+- RNG checks cover alias, ACPI index, and ACPI node set. Guest sockets note packed and page-per-queue switches and a missing required address detail.
+- Shared-memory checks cover alias, ACPI index, ACPI node set, address type, and address detail.
+- Smartcard checks cover alias, ACPI index, and ACPI node set. Watchdog checks cover alias, ACPI index, ACPI node set, address type, and address detail.
+- Panic, hub, and persistent-storage checks cover alias and address detail. Persistent storage also notes a missing address type.
+- TPM checks cover alias and address detail. IOMMU checks cover alias. Input checks cover alias, address detail, ACPI index, and ACPI node set.
+- NIC, filesystem, and host-device checks cover an unusable boot order. NIC and filesystem checks also cover an unusable boot parameter, and host devices cover an unusable boot loadparm.
+
+### Changed
+
+- Help tips stay clear of the page header.
+- CI pulls container base images from verified public mirrors so unauthenticated Docker Hub rate limits do not block image builds.
+
+## [0.4.1] - 2026-12-17
+
+### Added
+
+- Read-only VM detail notices for host-device, guest-socket, RNG, vsock, sound, and balloon settings that are blank, inconsistent, or unusable. Notices compare the current definition only and do not change the VM.
+- Host-device checks cover read-only and shareable markers, PCI teaming, SCSI generic and raw I/O, SCSI source protocol, name, adapter, bus, target, unit, WWPN, iSCSI host, port, authentication, and initiator, storage block paths, character paths, network interfaces, and mediated-device model and UUID.
+- Guest-socket checks cover model, alias, ACPI index, ACPI node set, and driver IOMMU.
+- RNG, vsock, sound, and balloon checks cover driver IOMMU, address translation, packed, and page-per-queue switches where those devices use them.
+- Sound and balloon checks cover alias, ACPI index, and ACPI node set. Sound devices also note a missing required address detail.
+
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Read-only VM detail notices for incomplete or inconsistent device settings across disks, memory, graphics, filesystems, NICs, audio, video, USB redirection, host devices, controllers, TPM, IOMMU, input, shared memory, and related guest hardware. Notices compare the current definition only and do not change the VM.
+- VM setup and diagnostics for CPU mode, machine type, firmware, NUMA, I/O threads, watchdogs, guest-agent presence, crash and power behavior, and missing common devices.
 - Snapshot and backup rows ask for confirmation before deleting a named snapshot or checkpoint.
-
-- VM detail device area marks memory devices whose source pagesize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device source page size.
-
-- VM detail device area marks memory devices whose source alignsize unit is blank or not a known capacity unit. The notice is read-only and is separate from the memory device alignment size.
-
-- VM detail device area marks memory devices whose source pmem element has child content. The notice is read-only, does not show the content, and is separate from the memory device source path.
-
-- VM detail device area marks memory devices whose driver page_per_vq is blank or not on or off. The notice is read-only and is separate from the memory device driver packed switch.
-
-- VM detail device area marks nvdimm devices whose target readonly element has child content. The notice is read-only, does not show the content, and is separate from the memory device label size.
-
-- VM detail device area marks memory devices whose source path is blank or not an absolute path. The notice is read-only, does not show the path, and is separate from the memory device source node.
-
-- VM detail device area marks memory devices whose source alignsize is blank or not a non-negative integer. The notice is read-only and is separate from the memory device source page size.
-
-- VM detail device area marks external TPM devices whose source is not a unix socket in connect mode with a non-empty path. The notice is read-only, does not show the path, and is separate from the TPM backend.
-
-- VM detail device area marks emulator TPM devices whose source is not a file with an absolute path or a dir with an absolute directory. The notice is read-only, does not show the path, and is separate from the TPM version.
 - Host command center recounts the full catalog when the search box is cleared.
-
-- VM detail device area marks JACK audio devices whose input or output connectPorts is blank. The notice is read-only and is separate from the audio SDL driver.
 - Overview resource cards update in place, so a live refresh keeps a text selection on a virtual machine name.
 - Audit date filters use the server local day, matching the timestamps shown in the log.
-- VM detail device area marks SDL audio devices whose driver is blank or not esd, alsa, arts, or pulseaudio. The notice is read-only and is separate from the audio device type.
-- VM detail device area marks PipeWire audio devices whose runtimeDir is blank or not an absolute path. The notice is read-only and is separate from the audio device type.
-- VM detail device area marks OSS audio devices whose dspPolicy is blank or not an integer. The notice is read-only and is separate from the audio polling switch.
-- VM detail device area marks OSS audio devices whose exclusive is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
-- VM detail page links power, devices, network, and snapshots from the top so those sections can be reached without scrolling the whole page.
-- VM detail device area marks OSS audio devices whose tryMMap is blank or not yes or no. The notice is read-only and is separate from the audio polling switch.
-- VM detail device area marks guests whose audio input or output settings frequency is blank or not a non-negative integer. The notice is read-only and is separate from the audio buffer length.
-- VM detail device area marks guests whose audio input or output settings channels is blank or not a non-negative integer. The notice is read-only and is separate from the audio voice count.
-- VM detail device area marks guests whose graphics clipboard copypaste is blank or not yes or no. The notice is read-only and is separate from the graphics streaming mode.
-- VM detail device area marks guests whose filesystem driver iommu is blank or not on or off. The notice is read-only and is separate from the filesystem driver format.
-- VM detail device area marks guests whose filesystem driver queue is blank or not a positive integer. The notice is read-only and is separate from the filesystem driver type.
-- VM detail device area marks guests whose video resolution x or y is blank or not a positive integer. The notice is read-only and is separate from the video model.
-- VM detail device area marks guests whose intel IOMMU does not set xtsup to on. The notice is read-only and is separate from whether an address width is stated and whether the device IOTLB is on.
-- VM detail device area marks guests whose intel IOMMU does not set passthrough to on. The notice is read-only and is separate from whether an IOMMU exists and whether address translation is on.
-- VM detail device area marks guests whose video model does not set edid to on. The notice is read-only and is separate from the heads and primary flags.
-- VM detail device area marks guests whose SMM is on but whose tseg size is blank. The notice is read-only and is separate from whether SMM itself is enabled.
-- VM detail device area marks guests whose features do not turn ps2 on. The notice is read-only and is separate from whether a USB tablet pointer is present.
-- VM detail device area marks guests whose features do not turn async-teardown on. The notice is read-only and is separate from whether ACPI itself is enabled.
-- VM detail device area marks guests whose APIC is on but whose eoi shortcut is not on. The notice is read-only and is separate from whether APIC itself is enabled.
-- VM detail device area marks guests whose tsc timer does not state a frequency. The notice is read-only and is separate from whether the timer mode is paravirt.
-- VM detail device area marks guests whose Hyper-V stimer direct mode is not on. The notice is read-only and is separate from whether the synthetic timer itself is on.
-- VM detail device area marks guests whose features do not turn Hyper-V xmm_input on. The notice is read-only and is separate from the inter-processor interrupt flag.
-- VM detail device area marks guests whose features do not turn Hyper-V emsr_bitmap on. The notice is read-only and is separate from the nested virtualization flag.
-
-- VM detail device area marks guests whose video model does not state vgamem. The notice is read-only and is separate from the vram and heads flags.
-- Help tips on section titles paint above the following panel instead of being clipped by it.
-- VM detail disk area lists virtio data disks whose driver does not state max_transfer. The notice is read-only and is separate from the sector cap, block size, and queue depth.
-- VM detail disk area lists virtio data disks whose driver does not state max_sectors. The notice is read-only and is separate from block size, discard granularity, and queue depth.
-- VM detail device area marks guests whose video model does not state heads. The notice is read-only and is separate from the vram and emulated-model flags.
-- VM detail device area marks guests whose video model does not state vram. The notice is read-only and is separate from the emulated video model flag.
-- VM detail device area marks guests whose features do not enable SMM. The notice is read-only and is separate from the secure-boot flag.
-- VM detail device area marks guests whose features do not turn vmport off. The notice is read-only and is separate from the SMM flag.
 - VM detail CPU area marks guests whose cpu check is not none. The notice is read-only and is separate from the host-passthrough mode flag.
 - Versioned OpenAPI 0.4.0 contract with operator-scoped VM creation/lifecycle endpoints, admin-scoped VM deletion, structured errors, and asynchronous job polling.
 - Separate read-only, operator, and admin API bearer tokens with startup validation that prevents cross-scope token reuse.
@@ -108,6 +192,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Container builds use the Go 1.26.12 toolchain selected by `go.mod`, matching native builds. The runtime image remains Debian trixie.
 - Listen addresses are validated before database startup.
 - Updated Go dependencies to current compatible patch/minor releases.
 - The native Ubuntu installer is now repository-relative and no longer contains machine-specific paths.

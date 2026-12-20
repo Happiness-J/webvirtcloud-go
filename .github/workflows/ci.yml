@@ -20,7 +20,8 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16-alpine
+        # AWS Public ECR Docker Official Images. Avoids unauthenticated Docker Hub rate limits.
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_DB: wvc_test
           POSTGRES_USER: wvc
@@ -80,6 +81,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
+        with:
+          # Official buildx tag on the Google mirror. Avoids unauthenticated Docker Hub rate limits.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -90,6 +94,8 @@ jobs:
             VERSION=ci-${{ github.sha }}
             COMMIT=${{ github.sha }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
+            BUILD_IMAGE=public.ecr.aws/docker/library/golang:1.26.12-bookworm
+            RUNTIME_IMAGE=public.ecr.aws/docker/library/debian:trixie-slim
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Inspect image

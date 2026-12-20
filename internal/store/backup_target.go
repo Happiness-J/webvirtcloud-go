@@ -11,7 +11,7 @@ func (db *Store) SaveBackupTarget(ctx context.Context, policy BackupPolicy) erro
 	if policy.TargetKind == "" {
 		policy.TargetKind = "local"
 	}
-	if err := validBackupTarget(policy.TargetKind, policy.TargetRef); err != nil {
+	if err := ValidBackupTarget(policy.TargetKind, policy.TargetRef); err != nil {
 		return err
 	}
 	tag, err := db.pool.Exec(ctx, `UPDATE backup_policies SET target_kind=$3, target_ref=$4 WHERE host_id=$1 AND vm_name=$2`,
@@ -25,7 +25,7 @@ func (db *Store) SaveBackupTarget(ctx context.Context, policy BackupPolicy) erro
 	return nil
 }
 
-func validBackupTarget(kind, ref string) error {
+func ValidBackupTarget(kind, ref string) error {
 	switch kind {
 	case "local":
 		if ref != "" {
@@ -74,7 +74,7 @@ func (db *Store) AddBackupDrill(ctx context.Context, drill BackupDrill) error {
 			return fmt.Errorf("校验值必须是 64 位十六进制摘要")
 		}
 	}
-	if err := validBackupTarget(drill.TargetKind, drill.TargetRef); err != nil && !(drill.TargetKind == "local" && drill.TargetRef == "") {
+	if err := ValidBackupTarget(drill.TargetKind, drill.TargetRef); err != nil && !(drill.TargetKind == "local" && drill.TargetRef == "") {
 		return err
 	}
 	_, err := db.pool.Exec(ctx, `INSERT INTO backup_drills(id,host_id,vm_name,target_kind,target_ref,checksum,result,note,actor_name)

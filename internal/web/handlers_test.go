@@ -228,3 +228,37 @@ func TestVMDetailSnapshotTreeRenders(t *testing.T) {
 		t.Fatal("snapshot actions still share one form")
 	}
 }
+
+func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
+	allowed := []struct{ action, state string }{
+		{"start", "shut off"}, {"start", "crashed"}, {"managed-start", "shut off"},
+		{"shutdown", "running"},
+		{"reboot", "running"}, {"suspend", "running"}, {"managed-save", "running"},
+		{"resume", "paused"},
+		{"destroy", "running"}, {"destroy", "paused"}, {"destroy", "crashed"},
+	}
+	for _, tc := range allowed {
+		if !powerActionAllowed(tc.action, tc.state) {
+			t.Errorf("powerActionAllowed(%q, %q) = false", tc.action, tc.state)
+		}
+	}
+	rejected := []struct{ action, state string }{
+		{"suspend", "shut off"}, {"start", "running"}, {"reboot", "paused"},
+		{"resume", "running"}, {"shutdown", "shut off"}, {"shutdown", "paused"}, {"managed-save", "paused"},
+		{"destroy", "shut off"},
+	}
+	for _, tc := range rejected {
+		if powerActionAllowed(tc.action, tc.state) {
+			t.Errorf("powerActionAllowed(%q, %q) = true", tc.action, tc.state)
+		}
+	}
+	if !powerLifecycleAction("suspend") || powerLifecycleAction("snapshot-create") || powerLifecycleAction("autostart-on") {
+		t.Fatal("lifecycle classification changed")
+	}
+	if got := powerActionRejection("suspend", "shut off"); got != "虚拟机当前状态为 shut off，不能执行挂起" {
+		t.Fatalf("rejection = %q", got)
+	}
+	if got := powerActionRejection("start", "running"); got != "虚拟机当前状态为 running，不能执行启动" {
+		t.Fatalf("rejection = %q", got)
+	}
+}

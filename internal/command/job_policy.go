@@ -171,7 +171,7 @@ func JobMinimumRole(kind, tool string, args []string) (string, error) {
 		}
 		return RoleOperator, nil
 	case "backup-policy":
-		if tool != "virsh" || len(args) != 6 || args[0] != "checkpoint-create-as" || args[2] != "--name" || args[4] != "--retain" {
+		if tool != "virsh" || len(args) != 4 || args[0] != "checkpoint-create-as" || args[2] != "--name" {
 			return "", fmt.Errorf("定时备份参数不正确")
 		}
 		if err := validateActionOperand(args[1]); err != nil {
@@ -179,10 +179,6 @@ func JobMinimumRole(kind, tool string, args []string) (string, error) {
 		}
 		if err := validateActionOperand(args[3]); err != nil {
 			return "", fmt.Errorf("检查点名称无效")
-		}
-		retain, err := strconv.Atoi(args[5])
-		if err != nil || retain < 1 || retain > 100 {
-			return "", fmt.Errorf("检查点保留数量无效")
 		}
 		return RoleOperator, nil
 	default:
@@ -580,7 +576,14 @@ func validateVMActionArgs(args []string) error {
 		if len(args) != 2 {
 			return fmt.Errorf("文件系统冻结参数不正确")
 		}
-	case "snapshot-revert", "snapshot-delete", "checkpoint-delete":
+	case "snapshot-revert":
+		if len(args) != 3 {
+			return fmt.Errorf("快照恢复参数不正确")
+		}
+		if err := validateActionOperand(args[2]); err != nil {
+			return fmt.Errorf("恢复点名称无效: %w", err)
+		}
+	case "snapshot-delete", "checkpoint-delete":
 		if len(args) != 3 {
 			return fmt.Errorf("恢复点操作 %s 的参数数量不正确", args[0])
 		}
@@ -786,11 +789,21 @@ func ValidateMigrationURIPublic(value string) error {
 }
 
 func validateVMCreateArgs(args []string) error {
-	if len(args) < 14 || args[0] != "--name" || args[2] != "--vcpus" || args[4] != "--memory" ||
-		args[6] != "--disk" || args[8] != "--osinfo" || args[10] != "--graphics" ||
-		(args[11] != "vnc,listen=127.0.0.1" && args[11] != "spice,listen=127.0.0.1") || args[12] != "--noautoconsole" {
+	if len(args) < 12 || args[0] != "--name" || args[2] != "--vcpus" || args[4] != "--memory" ||
+		args[6] != "--disk" || args[8] != "--osinfo" {
 		return fmt.Errorf("创建虚拟机参数不正确")
 	}
+	index := 10
+	if index < len(args) && args[index] == "--graphics" {
+		if index+1 >= len(args) || (args[index+1] != "vnc,listen=127.0.0.1" && args[index+1] != "spice,listen=127.0.0.1") {
+			return fmt.Errorf("创建虚拟机参数不正确")
+		}
+		index += 2
+	}
+	if index >= len(args) || args[index] != "--noautoconsole" {
+		return fmt.Errorf("创建虚拟机参数不正确")
+	}
+	index++
 	if err := validateActionOperand(args[1]); err != nil {
 		return fmt.Errorf("虚拟机名称无效")
 	}
@@ -829,7 +842,9 @@ func validateVMCreateArgs(args []string) error {
 	}) >= 0 {
 		return fmt.Errorf("系统参数无效")
 	}
-	index := 13
+	if index >= len(args) {
+		return fmt.Errorf("创建方式无效")
+	}
 	switch args[index] {
 	case "--cdrom":
 		if len(args) <= index+1 || !strings.HasPrefix(args[index+1], "/") || strings.Contains(args[index+1], "..") || !strings.HasSuffix(strings.ToLower(args[index+1]), ".iso") {

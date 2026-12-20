@@ -325,11 +325,14 @@ func (s *Service) ListBackups(ctx context.Context, hostID, name string) ([]Backu
 			continue
 		}
 		item := Backup{Name: row[0], State: "checkpoint"}
-		if len(row) > 1 && row[1] != "-" && ValidateName(row[1]) == nil {
-			item.Parent = row[1]
+		// virsh checkpoint-list --parent prints Name, Creation Time, Parent.
+		// The creation time is not a checkpoint name; treating it as the parent
+		// marks every real chain incomplete and hides the age of the backup.
+		if len(row) > 1 {
+			item.CreatedAt = row[1]
 		}
-		if len(row) > 2 {
-			item.CreatedAt = row[2]
+		if len(row) > 2 && row[2] != "-" && ValidateName(row[2]) == nil {
+			item.Parent = row[2]
 		}
 		out = append(out, item)
 	}
@@ -833,6 +836,83 @@ func humanBytes(value uint64) string {
 		return fmt.Sprintf("%d %s", value, units[index])
 	}
 	return fmt.Sprintf("%.1f %s", size, units[index])
+}
+
+// NetworkUsers returns virtual machines whose persistent or inactive XML
+// still attaches an interface to the named libvirt network. A host bridge
+// with the same name is ignored. Callers use this to refuse stopping or
+// deleting a network that guests still reference. One unreadable domain fails
+// the check so a guest is never treated as detached by accident.
+func (s *Service) NetworkUsers(ctx context.Context, hostID, networkName string) ([]string, error) {
+	return networkUsers(ctx, networkName, func(ctx context.Context) ([]Domain, error) {
+		return s.ListDomains(ctx, hostID)
+	}, func(ctx context.Context, name string) (string, error) {
+		return s.domainNetworkXML(ctx, hostID, name)
+	})
+}
+
+// domainNetworkXML combines the inactive definition with the effective
+// definition. The default dumpxml of a running guest is its live config, so
+// a hot-plugged interface is visible there, while a shut-off guest keeps the
+// interface only in the inactive XML.
+func (s *Service) domainNetworkXML(ctx context.Context, hostID, name string) (string, error) {
+	inactive, err := s.inactiveDomainXML(ctx, hostID, name)
+	if err != nil {
+		return "", err
+	}
+	effective, err := s.domainXML(ctx, hostID, name, false)
+	if err != nil {
+		return "", err
+	}
+	return inactive + "\n" + effective, nil
+}
+
+func (s *Service) inactiveDomainXML(ctx context.Context, hostID, name string) (string, error) {
+	if err := ValidateName(name); err != nil {
+		return "", err
+	}
+	res, err := s.run(ctx, hostID, []string{"dumpxml", "--inactive", name}, 10*time.Second)
+	if err != nil {
+		return "", fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	return res.Stdout, nil
+}
+
+func networkUsers(ctx context.Context, networkName string, list func(context.Context) ([]Domain, error), xmlOf func(context.Context, string) (string, error)) ([]string, error) {
+	if err := ValidateName(networkName); err != nil {
+		return nil, err
+	}
+	domains, err := list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	users := make([]string, len(domains))
+	errs := make([]error, len(domains))
+	forEachIndex(ctx, len(domains), 8, func(i int) {
+		xmlText, xmlErr := xmlOf(ctx, domains[i].Name)
+		if xmlErr != nil {
+			errs[i] = xmlErr
+			return
+		}
+		if DomainUsesNetwork(xmlText, networkName) {
+			users[i] = domains[i].Name
+		}
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, xmlErr := range errs {
+		if xmlErr != nil {
+			return nil, xmlErr
+		}
+	}
+	out := make([]string, 0, len(users))
+	for _, name := range users {
+		if name != "" {
+			out = append(out, name)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, error) {
