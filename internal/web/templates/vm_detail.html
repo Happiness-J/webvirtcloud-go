@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3084,6 +3084,10 @@
 {{end}}
 {{define "invalidnicrss"}}  <h3>没有写明网卡接收扩展 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 rss，但值为空或不是 on 或 off 时，网卡仍没有可用接收扩展。没有 driver 元素、没有 rss 属性不标。客户机 UDP 分片卸载不能代替接收扩展，和「没有写明网卡客户机 UDP 分片卸载」不是同一项。已有「网卡没有打开接收扩展」只看 virtio 没有写成 on，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICRSSes}}<ul class="plain-list">{{range .Data.InvalidNICRSSes}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 rss，但值为空或不是 on 或 off。没有 driver 元素、没有 rss 属性时不在这里列出。只写明客户机 UDP 分片卸载，不算写明这块网卡的接收扩展。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">rss 已是 on 或 off，没有 driver 元素、没有 rss 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "invalidnichashreport"}}  <h3>没有写明网卡哈希上报 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 rss_hash_report，但值为空或不是 on 或 off 时，网卡仍没有可用哈希上报。没有 driver 元素、没有 rss_hash_report 属性不标。接收扩展不能代替哈希上报，和「没有写明网卡接收扩展」不是同一项。已有「网卡没有打开哈希上报」只看 virtio 没有写成 on，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICHashReports}}<ul class="plain-list">{{range .Data.InvalidNICHashReports}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 rss_hash_report，但值为空或不是 on 或 off。没有 driver 元素、没有 rss_hash_report 属性时不在这里列出。只写明接收扩展，不算写明这块网卡的哈希上报。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">rss_hash_report 已是 on 或 off，没有 driver 元素、没有 rss_hash_report 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
