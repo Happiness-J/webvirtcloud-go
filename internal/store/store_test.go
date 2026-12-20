@@ -713,6 +713,63 @@ func TestRecoverStaleJobsDoesNotLockJoinedUsers(t *testing.T) {
 	}
 }
 
+func TestEncryptedJobErrorsAreReadableInLists(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "operator")
+	other := createTestUser(t, db, "operator")
+	host := createTestHost(t, db)
+	jobID := id.New("job")
+	const message = "domain web-prod is not running"
+	if err := db.EnqueueJob(ctx, Job{
+		ID: jobID, UserID: user.ID, HostID: host.ID, Kind: "vm-action", Label: "web-prod:start", Tool: "virsh",
+		ArgsJSON: `["start","web-prod"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err := db.ClaimJob(ctx, "worker-list")
+	if err != nil || claimed == nil {
+		t.Fatalf("ClaimJob = %#v, %v", claimed, err)
+	}
+	if ok, err := db.FinishJob(ctx, jobID, "worker-list", "failed", "", message); err != nil || !ok {
+		t.Fatalf("FinishJob = %v, %v", ok, err)
+	}
+	var plaintext string
+	if err := db.pool.QueryRow(ctx, `SELECT error FROM jobs WHERE id=$1`, jobID).Scan(&plaintext); err != nil {
+		t.Fatal(err)
+	}
+	if plaintext != "" {
+		t.Fatalf("finished job left plaintext error %q", plaintext)
+	}
+
+	jobs, err := db.ListJobsPage(ctx, user.ID, false, "failed", 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 || jobs[0].Error != message {
+		t.Fatalf("owner list error = %#v", jobs)
+	}
+	hostJobs, err := db.ListJobsByHost(ctx, user.ID, true, host.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hostJobs) != 1 || hostJobs[0].Error != message {
+		t.Fatalf("host list error = %#v", hostJobs)
+	}
+	failed, err := db.ListFailedJobs(ctx, user.ID, true, 10)
+	if err != nil || len(failed) != 1 || failed[0].Error != message {
+		t.Fatalf("failed list = %#v, %v", failed, err)
+	}
+	otherJobs, err := db.ListJobsPage(ctx, other.ID, false, "failed", 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(otherJobs) != 0 {
+		t.Fatalf("other user saw job %#v", otherJobs)
+	}
+}
+
 func TestLegacyCommandJobSummariesAreHiddenFromNonAdminLists(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

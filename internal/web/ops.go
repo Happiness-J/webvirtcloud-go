@@ -41,10 +41,16 @@ func (s *Server) hostOpsPage(w http.ResponseWriter, r *http.Request) {
 	domains, domainsErr := s.libvirt.ListDomains(r.Context(), host.ID)
 	hostStats := <-hostStatsCh
 	warnings := append([]string(nil), hostStats.Warnings...)
+	rules, ruleErr := s.db.ListAlertRules(r.Context(), host.ID)
+	if ruleErr != nil {
+		s.logRequestError(r, "load alert rules", ruleErr)
+		warnings = append(warnings, "阈值告警规则读取失败")
+	}
 	page := pageData{Title: "运维工作台 · " + host.Name, Nav: "hosts", Data: map[string]any{
 		"Host": host, "Domains": domains, "ResourceRows": []opsVMView{},
 		"Tags": map[string][]string{}, "HostRows": readableStats(hostStats.NodeInfo), "ResourceSummary": resourceSummary(hostStats.CPUStats, hostStats.MemoryStats),
 		"CPUStats": readableStats(hostStats.CPUStats), "MemoryStats": readableStats(hostStats.MemoryStats), "Warnings": warnings,
+		"AlertRules": rules,
 	}}
 	if domainsErr != nil {
 		s.logRequestError(r, "load operations domains", domainsErr)

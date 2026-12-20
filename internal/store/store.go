@@ -1826,7 +1826,7 @@ func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, s
 		offset = 0
 	}
 	query := `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
-		j.kind,j.label,j.tool,j.status,j.error,j.created_at,
+		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),j.created_at,
 		COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),j.sensitive
 		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id`
 	args := []any{}
@@ -1852,7 +1852,10 @@ func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, s
 	for rows.Next() {
 		var j Job
 		if err := rows.Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
-			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			return nil, err
+		}
+		if err := s.decryptJobError(&j); err != nil {
 			return nil, err
 		}
 		protectJobSummary(&j, isAdmin)
@@ -1901,7 +1904,7 @@ func (s *Store) ListJobsByHost(ctx context.Context, userID string, isAdmin bool,
 		limit = 10
 	}
 	query := `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
-		j.kind,j.label,j.tool,j.status,j.error,j.created_at,
+		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),j.created_at,
 		COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),j.sensitive
 		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id WHERE j.host_id=$1`
 	args := []any{hostID}
@@ -1919,13 +1922,31 @@ func (s *Store) ListJobsByHost(ctx context.Context, userID string, isAdmin bool,
 	for rows.Next() {
 		var j Job
 		if err := rows.Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
-			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			return nil, err
+		}
+		if err := s.decryptJobError(&j); err != nil {
 			return nil, err
 		}
 		protectJobSummary(&j, isAdmin)
 		jobs = append(jobs, j)
 	}
 	return jobs, rows.Err()
+}
+
+func (s *Store) decryptJobError(j *Job) error {
+	if j.errorCiphertext == "" {
+		return nil
+	}
+	if s.cipher == nil {
+		return errors.New("job encryption key is not configured")
+	}
+	plain, err := s.cipher.OpenFor("job:"+j.ID+":error", j.errorCiphertext)
+	if err != nil {
+		return fmt.Errorf("decrypt job error: %w", err)
+	}
+	j.Error = plain
+	return nil
 }
 
 // protectJobSummary is deliberately conservative for command jobs. Rows
