@@ -113,8 +113,16 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "无法确定存储卷属组")
 			return
 		}
-		xmlText, err := command.VolumeXML(name, format, bytes, 0o640, 0, groupID)
-		if err != nil || command.ValidateVolumeXML(xmlText, name, format, bytes, 0o640, 0, groupID) != nil {
+		// Own the new file as the panel process. Hard-coding root makes
+		// vol-create fail on unprivileged qemu:///session connections, because
+		// libvirt refuses the chown and leaves no volume behind.
+		ownerID, err := command.VolumeOwnerID()
+		if err != nil {
+			s.redirectError(w, r, storageRedirect(host.ID, pool), "无法确定存储卷属主")
+			return
+		}
+		xmlText, err := command.VolumeXML(name, format, bytes, 0o640, ownerID, groupID)
+		if err != nil || command.ValidateVolumeXML(xmlText, name, format, bytes, 0o640, ownerID, groupID) != nil {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "卷参数无效")
 			return
 		}
