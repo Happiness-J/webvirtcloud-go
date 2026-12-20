@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-21
+
+### Fixed
+
+- Web power actions are rejected before a job is queued when the virtual machine is in the wrong state. A suspended guest cannot be shut down with ACPI, and a running guest cannot be started again.
+- Stopping or deleting a virtual network is refused while a virtual machine interface still uses it. The check reads inactive and current definitions, ignores a host bridge of the same name, and fails closed if a definition cannot be read or the request is cancelled.
+- Virtual machine pages and read-only inventory stay inside the hosts granted to the signed-in user.
+- Scheduled checkpoints pass a real retention count, and snapshot revert explains when a checkpoint blocks it.
+- Placement suggestions include only hosts that can receive a migration.
+- Creating a virtual machine without graphics is accepted.
+- New storage volumes are owned by the panel user instead of root, so session libvirt can create them.
+
+### Security
+
+- Updated `golang.org/x/crypto` from 0.59.0 to 0.61.0 and `golang.org/x/sys` from 0.50.0 to 0.51.0, including their compatible `golang.org/x/net` and `golang.org/x/text` dependencies.
+
 ## [0.4.10] - 2026-12-21
 
 ### Added
