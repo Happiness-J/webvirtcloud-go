@@ -92,6 +92,17 @@ func TestCloneAndSnapshotNamesAcceptSpaces(t *testing.T) {
 	if strings.Join(snapshotCreateArgs("web prod", "before upgrade", "running", false), " ") != "snapshot-create-as web prod before upgrade" {
 		t.Fatal("running snapshot without an agent must not quiesce")
 	}
+	args, destructive, err = actionArgs("snapshot-revert", "web prod", "before upgrade")
+	if err != nil || !destructive || strings.Join(args, " ") != "snapshot-revert web prod before upgrade" {
+		t.Fatalf("snapshot revert = %#v destructive=%v err=%v", args, destructive, err)
+	}
+	args, destructive, err = actionArgs("snapshot-delete", "web prod", "before upgrade")
+	if err != nil || !destructive || strings.Join(args, " ") != "snapshot-delete web prod before upgrade" {
+		t.Fatalf("snapshot delete = %#v destructive=%v err=%v", args, destructive, err)
+	}
+	if _, _, err = actionArgs("snapshot-revert", "web prod", "../other"); err == nil {
+		t.Fatal("snapshot revert must reject a name that escapes the operand")
+	}
 }
 
 func TestVMTransferArgs(t *testing.T) {
