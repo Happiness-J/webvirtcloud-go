@@ -262,3 +262,15 @@ func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
 		t.Fatalf("rejection = %q", got)
 	}
 }
+
+func TestStoppedCaptureExplainsPowerState(t *testing.T) {
+	for _, action := range []string{"截图", "串口"} {
+		got := stoppedCaptureMessage(action)
+		if !strings.Contains(got, "未运行") || !strings.Contains(got, action) || !strings.Contains(got, "请先启动") {
+			t.Fatalf("message %q does not explain that the VM must be running", got)
+		}
+	}
+	if consoleAvailable("shut off") || stoppedCaptureMessage("截图") == "无法获取虚拟机截图" {
+		t.Fatal("stopped VM still looks like a generic capture failure")
+	}
+}

@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"io"
+	"strings"
 
 	"github.com/gorilla/websocket"
 
@@ -31,6 +33,16 @@ func (s *Server) serialPage(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusForbidden, "无权打开串口", "当前账号没有该虚拟机的授权。")
 		return
 	}
+	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, vmName)
+	if err != nil {
+		s.logRequestError(r, "read serial page VM state", err)
+		s.renderError(w, r, http.StatusBadGateway, "无法打开串口", "无法读取虚拟机状态，请检查主机连接或查看服务日志。")
+		return
+	}
+	if !consoleAvailable(info["State"]) {
+		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", stoppedCaptureMessage("串口"))
+		return
+	}
 	sess, _ := sessionFrom(r.Context())
 	token, err := s.tokens.Issue(host.ID, vmName, sess.User.ID, consolepkg.ScopeWebSocket, time.Now())
 	if err != nil {
@@ -44,6 +56,16 @@ func (s *Server) serialPage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) serialWS(w http.ResponseWriter, r *http.Request) {
 	claims, host, token, ok := s.validateConsoleRequest(w, r, consolepkg.ScopeWebSocket)
 	if !ok {
+		return
+	}
+	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, claims.VM)
+	if err != nil {
+		s.logRequestError(r, "read serial VM state", err)
+		http.Error(w, "无法读取虚拟机状态", http.StatusBadGateway)
+		return
+	}
+	if !consoleAvailable(info["State"]) {
+		http.Error(w, stoppedCaptureMessage("串口"), http.StatusConflict)
 		return
 	}
 	if !s.claimConsoleToken(w, r, token, claims) {
@@ -60,11 +82,13 @@ func (s *Server) serialWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request := target.Request("virsh", []string{"console", claims.VM, "--safe"}, "", false, 30*time.Minute)
+	request.Interactive = true
 	if err := s.runner.Validate(request); err != nil {
+		s.logRequestError(r, "validate serial console", err)
 		http.Error(w, "serial backend unavailable", http.StatusBadGateway)
 		return
 	}
-	upgrader := websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }}
+	upgrader := websocket.Upgrader{CheckOrigin: s.proxy.CheckOrigin}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
@@ -72,27 +96,57 @@ func (s *Server) serialWS(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	output := make(chan command.Result, 1)
+	guestInput, inputWriter := io.Pipe()
+	guestOutput, outputWriter := io.Pipe()
+	request.Input = guestInput
+	request.Output = outputWriter
+	resultCh := make(chan command.Result, 1)
+	errCh := make(chan error, 1)
 	go func() {
-		result, _ := s.runner.Run(ctx, request)
-		output <- result
+		result, runErr := s.runner.Run(ctx, request)
+		_ = outputWriter.Close()
+		resultCh <- result
+		errCh <- runErr
 	}()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case result := <-output:
-			if result.Output() != "" {
-				_ = conn.WriteMessage(websocket.TextMessage, []byte(result.Output()))
-			}
-			return
-		default:
-			_ = conn.SetReadDeadline(time.Now().Add(250 * time.Millisecond))
+	go func() {
+		defer inputWriter.Close()
+		for {
 			_, message, readErr := conn.ReadMessage()
-			if readErr == nil && len(message) > 0 {
-				request.Stdin += string(message)
+			if readErr != nil {
+				cancel()
+				return
+			}
+			if len(message) == 0 {
+				continue
+			}
+			if _, writeErr := inputWriter.Write(message); writeErr != nil {
+				cancel()
+				return
 			}
 		}
+	}()
+	buf := make([]byte, 4096)
+	for {
+		n, readErr := guestOutput.Read(buf)
+		if n > 0 {
+			if writeErr := conn.WriteMessage(websocket.TextMessage, append([]byte(nil), buf[:n]...)); writeErr != nil {
+				cancel()
+				return
+			}
+		}
+		if readErr != nil {
+			break
+		}
+	}
+	result := <-resultCh
+	runErr := <-errCh
+	if runErr != nil && !strings.Contains(result.Output(), "Connected to domain") {
+		s.logRequestError(r, "serial console closed", runErr)
+		message := strings.TrimSpace(result.Output())
+		if message == "" {
+			message = "串口连接失败"
+		}
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(message))
 	}
 }
 

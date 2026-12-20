@@ -1,9 +1,13 @@
 package command
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -430,3 +434,69 @@ func TestCommandLineQuotes(t *testing.T) {
 		t.Fatalf("unexpected command line: %s", got)
 	}
 }
+
+func TestInteractiveConsoleStreamsBeforeExit(t *testing.T) {
+	r := testRunner()
+	script := filepath.Join(t.TempDir(), "tty-check")
+	if err := os.WriteFile(script, []byte(`#!/bin/sh
+if [ -t 0 ]; then printf 'tty-ready\n'; else printf 'not-a-tty\n' >&2; exit 2; fi
+IFS= read -r line
+printf 'echo:%s\n' "$line"
+`), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.paths["virsh"] = script
+	inputReader, inputWriter := io.Pipe()
+	var output lockedBuffer
+	done := make(chan error, 1)
+	go func() {
+		_, err := r.Run(context.Background(), Request{
+			Tool: "virsh", Args: []string{"console", "vm", "--safe"}, ConnectURI: "qemu:///system",
+			Interactive: true, Input: inputReader, Output: &output,
+		})
+		done <- err
+	}()
+	deadline := time.Now().Add(3 * time.Second)
+	for !bytes.Contains(output.Bytes(), []byte("tty-ready")) {
+		if time.Now().After(deadline) {
+			t.Fatalf("output before exit = %q", output.String())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if _, err := io.WriteString(inputWriter, "panel-line\n"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("interactive command did not exit after input")
+	}
+	if !bytes.Contains(output.Bytes(), []byte("echo:panel-line")) {
+		t.Fatalf("output = %q", output.String())
+	}
+	if err := r.Validate(Request{Tool: "virsh", Args: []string{"console", "vm"}, ConnectURI: "qemu:///system"}); err == nil {
+		t.Fatal("non-interactive console job was allowed")
+	}
+}
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) Bytes() []byte {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]byte(nil), b.buf.Bytes()...)
+}
+
+func (b *lockedBuffer) String() string { return string(b.Bytes()) }

@@ -2,6 +2,7 @@ package command
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"time"
 
@@ -80,10 +81,16 @@ type Discovery struct {
 }
 
 type Request struct {
-	Tool       string
-	Args       []string
-	Stdin      string
-	ConnectURI string
+	Tool  string
+	Args  []string
+	Stdin string
+	// Interactive runs the command on a pseudoterminal and copies Input and
+	// Output while it is still running. It is only for the serial console,
+	// which virsh refuses to attach without a controlling TTY.
+	Interactive bool
+	Input       io.Reader
+	Output      io.Writer
+	ConnectURI  string
 	// SSH changes execution from the panel host to the selected qemu+ssh
 	// physical machine. ConnectURI is then the target's local qemu:/// URI for
 	// libvirt-aware tools, never a nested qemu+ssh URI.

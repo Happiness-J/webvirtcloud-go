@@ -114,11 +114,26 @@ func (t Target) Destination() string {
 // CommandArgs returns OpenSSH arguments that execute script through /bin/sh on
 // the target. The script itself must already contain safely quoted argv.
 func (t Target) CommandArgs(script string) ([]string, error) {
+	return t.commandArgs(script, false)
+}
+
+// InteractiveCommandArgs requests a remote TTY. virsh console exits immediately
+// unless its standard input is a terminal, including on qemu+ssh hosts.
+func (t Target) InteractiveCommandArgs(script string) ([]string, error) {
+	return t.commandArgs(script, true)
+}
+
+func (t Target) commandArgs(script string, interactive bool) ([]string, error) {
 	if err := t.Validate(); err != nil {
 		return nil, err
 	}
 	args := t.options()
-	args = append(args, "-T", "--", t.Destination(), "/bin/sh", "-c", Quote(script))
+	if interactive {
+		args = append(args, "-tt")
+	} else {
+		args = append(args, "-T")
+	}
+	args = append(args, "--", t.Destination(), "/bin/sh", "-c", Quote(script))
 	return args, nil
 }
 

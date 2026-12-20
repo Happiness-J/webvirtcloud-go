@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -17,6 +18,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"golang.org/x/sys/unix"
 
 	"webvirtcloud-go/internal/config"
 	"webvirtcloud-go/internal/remote"
@@ -320,6 +323,9 @@ func (r *Runner) Validate(req Request) error {
 	if total > 32*1024 {
 		return fmt.Errorf("%w: arguments are too large", ErrInvalidArgs)
 	}
+	if req.Interactive && req.Stdin != "" {
+		return fmt.Errorf("%w: interactive commands receive input through the stream", ErrInvalidArgs)
+	}
 	if len(req.Stdin) > r.maxStdinBytes {
 		return fmt.Errorf("%w: stdin is too large", ErrInvalidArgs)
 	}
@@ -364,13 +370,32 @@ func (r *Runner) Validate(req Request) error {
 	if !UsesHostURI(req.Tool) && req.ConnectURI != "" {
 		return fmt.Errorf("%w: %s 不接受 libvirt 连接 URI", ErrNotAllowed, req.Tool)
 	}
-	if blocked, reason := Blocked(req.Tool, req.Args); blocked {
+	if blocked, reason := Blocked(req.Tool, req.Args); blocked && !serialConsoleSession(req) {
 		return fmt.Errorf("%w: %s", ErrNotAllowed, reason)
 	}
 	if err := ValidateAsyncMode(req.Tool, req.Args); err != nil {
 		return err
 	}
 	return nil
+}
+
+// serialConsoleSession is the built-in serial page, not a command-center job.
+// virsh console stays blocked for asynchronous jobs because those jobs cannot
+// own a terminal. The serial handler sets Interactive and passes no stdin.
+func serialConsoleSession(req Request) bool {
+	if !req.Interactive || req.Tool != "virsh" || req.Stdin != "" {
+		return false
+	}
+	name := virshCommandName(req.Args)
+	if name == "" || !strings.HasPrefix("console", name) {
+		return false
+	}
+	for _, arg := range req.Args {
+		if arg == "--force" || arg == "--resume" || strings.HasPrefix(arg, "--devname") {
+			return false
+		}
+	}
+	return true
 }
 
 func rejectConnectionOverride(tool string, args []string) error {
@@ -572,16 +597,138 @@ func (r *Runner) Run(ctx context.Context, req Request) (Result, error) {
 
 	if req.SSH != nil {
 		script := remote.ExecScript(r.remotePATH, append([]string{req.Tool}, argv...))
-		sshArgs, err := req.SSH.CommandArgs(script)
+		var sshArgs []string
+		var err error
+		if req.Interactive {
+			sshArgs, err = req.SSH.InteractiveCommandArgs(script)
+		} else {
+			sshArgs, err = req.SSH.CommandArgs(script)
+		}
 		if err != nil {
 			return Result{}, err
 		}
 		display := append([]string{"ssh", req.SSH.Destination(), "--", req.Tool}, argv...)
+		if req.Interactive {
+			return r.runInteractive(runCtx, timeout, r.sshPath, sshArgs, req.Input, req.Output, display)
+		}
 		return r.runProcess(runCtx, timeout, r.sshPath, sshArgs, req.Stdin, display)
 	}
 
 	display := append([]string{req.Tool}, argv...)
+	if req.Interactive {
+		return r.runInteractive(runCtx, timeout, r.paths[req.Tool], argv, req.Input, req.Output, display)
+	}
 	return r.runProcess(runCtx, timeout, r.paths[req.Tool], argv, req.Stdin, display)
+}
+
+// runInteractive gives the child a pseudoterminal. virsh console refuses to
+// attach unless its stdin is a TTY, and the serial page has to forward bytes
+// while the guest is still running instead of waiting for the process to exit.
+func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, path string, argv []string, input io.Reader, output io.Writer, display []string) (Result, error) {
+	if output == nil {
+		return Result{}, fmt.Errorf("%w: interactive command requires an output writer", ErrInvalidArgs)
+	}
+	primary, replica, err := openPty()
+	if err != nil {
+		return Result{}, err
+	}
+	defer primary.Close()
+	stdout := newLimitedBuffer(int64(r.maxOutputBytes))
+	stderr := newLimitedBuffer(int64(r.maxOutputBytes))
+	// #nosec G204 -- path is resolved from the fixed tool allowlist; argv is never shell-interpreted.
+	cmd := exec.Command(path, argv...)
+	cmd.Stdin = replica
+	cmd.Stdout = replica
+	cmd.Stderr = stderr
+	cmd.Env = runnerEnv()
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
+	cmd.WaitDelay = 5 * time.Second
+	start := time.Now()
+	if err := cmd.Start(); err != nil {
+		_ = replica.Close()
+		return Result{}, err
+	}
+	// Close the replica only after Start has duplicated it onto the child's
+	// standard streams. Closing it earlier leaves the child with a closed tty.
+	if err := replica.Close(); err != nil {
+		if cmd.Process != nil {
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		return Result{}, err
+	}
+	copyErr := make(chan error, 2)
+	go func() {
+		_, err := io.Copy(io.MultiWriter(output, stdout), primary)
+		copyErr <- err
+	}()
+	go func() {
+		if input == nil {
+			copyErr <- nil
+			return
+		}
+		_, err := io.Copy(primary, input)
+		copyErr <- err
+	}()
+	waitCh := make(chan error, 1)
+	go func() { waitCh <- cmd.Wait() }()
+	var waitErr error
+	select {
+	case waitErr = <-waitCh:
+	case <-runCtx.Done():
+		if cmd.Process != nil {
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		waitErr = <-waitCh
+	}
+	_ = primary.Close()
+	duration := time.Since(start)
+	result := Result{
+		Stdout:    sanitizeCommandText(stdout.String()),
+		Stderr:    sanitizeCommandText(stderr.String()),
+		Truncated: stdout.Truncated() || stderr.Truncated(),
+		Duration:  duration,
+		Command:   display,
+	}
+	if cmd.ProcessState != nil {
+		result.ExitCode = cmd.ProcessState.ExitCode()
+	}
+	if waitErr != nil {
+		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+			return result, fmt.Errorf("command timed out after %s", timeout)
+		}
+		if errors.Is(runCtx.Err(), context.Canceled) {
+			return result, context.Canceled
+		}
+		var exitErr *exec.ExitError
+		if errors.As(waitErr, &exitErr) {
+			return result, fmt.Errorf("command exited with code %d", exitErr.ExitCode())
+		}
+		return result, waitErr
+	}
+	return result, nil
+}
+
+func openPty() (*os.File, *os.File, error) {
+	primary, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open pseudoterminal: %w", err)
+	}
+	// Unlock the peer before opening it. A locked pty is not usable by the child.
+	if err := unix.IoctlSetPointerInt(int(primary.Fd()), unix.TIOCSPTLCK, 0); err != nil {
+		_ = primary.Close()
+		return nil, nil, fmt.Errorf("unlock pseudoterminal: %w", err)
+	}
+	index, err := unix.IoctlGetInt(int(primary.Fd()), unix.TIOCGPTN)
+	if err != nil {
+		_ = primary.Close()
+		return nil, nil, fmt.Errorf("name pseudoterminal: %w", err)
+	}
+	replica, err := os.OpenFile(fmt.Sprintf("/dev/pts/%d", index), os.O_RDWR|unix.O_NOCTTY, 0)
+	if err != nil {
+		_ = primary.Close()
+		return nil, nil, fmt.Errorf("open pseudoterminal replica: %w", err)
+	}
+	return primary, replica, nil
 }
 
 func (r *Runner) runProcess(runCtx context.Context, timeout time.Duration, path string, argv []string, stdin string, display []string) (Result, error) {
