@@ -653,6 +653,10 @@ function nudgeTipBelowContent(tip, rect, width) {
       }
     }
     const overlapping = lines.filter((line) => !(anchorLeft + width <= box.left || anchorLeft >= line.right));
+    if (below && overlapping.length === lines.length && lines.some((line) => line.right > line.left)) {
+      const candidate = Math.max(...lines.map((line) => line.right)) + 16 - anchorLeft;
+      if (candidate > shift) shift = candidate;
+    }
     if (overlapping.length > 0 && overlapping.length < lines.length) {
       const cleared = overlapping.every((line) => line.right <= box.left);
       if (!cleared) {
