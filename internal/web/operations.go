@@ -800,6 +800,10 @@ func (s *Server) alertRuleSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	metric := strings.TrimSpace(r.Form.Get("metric"))
+	if metric == "cpu" && vmName != "" {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "虚拟机 CPU 只有累计时间，不能按百分比告警")
+		return
+	}
 	threshold, err := strconv.ParseFloat(strings.TrimSpace(r.Form.Get("threshold")), 64)
 	if err != nil {
 		s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "阈值必须是数字")
