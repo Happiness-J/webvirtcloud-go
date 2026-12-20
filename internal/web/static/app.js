@@ -606,9 +606,10 @@ function nudgeTipAboveContent(tip, rect, width, bubbleHeight) {
     if (candidate > shift) shift = candidate;
   }
   if (shift <= 0) return;
-  const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
+  const baseShift = parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0;
+  const maxShift = Math.max(0, window.innerWidth - 12 - width - (rect.left + baseShift));
   if (shift > maxShift) return;
-  tip.style.setProperty('--tip-shift', ((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift) + 'px');
+  tip.style.setProperty('--tip-shift', (baseShift + shift) + 'px');
 }
 
 function nudgeTipBelowContent(tip, rect, width) {
