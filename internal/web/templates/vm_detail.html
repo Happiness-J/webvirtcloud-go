@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}} {{template "invalidniceventidx" .}} {{template "invalidniciommu" .}} {{template "invalidnicats" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}} {{template "invalidniceventidx" .}} {{template "invalidniciommu" .}} {{template "invalidnicats" .}} {{template "invalidnicpacked" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3121,6 +3121,10 @@
 
 {{define "invalidnicats"}}  <h3>没有写明网卡地址转换 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 ats，但值为空或不是 on 或 off 时，网卡仍没有可用地址转换开关。没有 driver 元素、没有 ats 属性不标。输入输出内存管理不能代替地址转换，和「没有写明网卡输入输出内存管理」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICATSs}}<ul class="plain-list">{{range .Data.InvalidNICATSs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 ats，但值为空或不是 on 或 off。没有 driver 元素、没有 ats 属性时不在这里列出。只写明输入输出内存管理，不算写明这块网卡的地址转换。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">ats 已是 on 或 off，没有 driver 元素、没有 ats 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "invalidnicpacked"}}  <h3>没有写明网卡打包队列 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 packed，但值为空或不是 on 或 off 时，网卡仍没有可用打包队列开关。没有 driver 元素、没有 packed 属性不标。地址转换不能代替打包队列，和「没有写明网卡地址转换」不是同一项。已有「网卡队列没有用打包模式」只看 virtio 没有写成 on，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICPackeds}}<ul class="plain-list">{{range .Data.InvalidNICPackeds}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 packed，但值为空或不是 on 或 off。没有 driver 元素、没有 packed 属性时不在这里列出。只写明地址转换，不算写明这块网卡的打包队列。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">packed 已是 on 或 off，没有 driver 元素、没有 packed 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
