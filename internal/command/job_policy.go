@@ -786,11 +786,21 @@ func ValidateMigrationURIPublic(value string) error {
 }
 
 func validateVMCreateArgs(args []string) error {
-	if len(args) < 14 || args[0] != "--name" || args[2] != "--vcpus" || args[4] != "--memory" ||
-		args[6] != "--disk" || args[8] != "--osinfo" || args[10] != "--graphics" ||
-		(args[11] != "vnc,listen=127.0.0.1" && args[11] != "spice,listen=127.0.0.1") || args[12] != "--noautoconsole" {
+	if len(args) < 12 || args[0] != "--name" || args[2] != "--vcpus" || args[4] != "--memory" ||
+		args[6] != "--disk" || args[8] != "--osinfo" {
 		return fmt.Errorf("创建虚拟机参数不正确")
 	}
+	index := 10
+	if index < len(args) && args[index] == "--graphics" {
+		if index+1 >= len(args) || (args[index+1] != "vnc,listen=127.0.0.1" && args[index+1] != "spice,listen=127.0.0.1") {
+			return fmt.Errorf("创建虚拟机参数不正确")
+		}
+		index += 2
+	}
+	if index >= len(args) || args[index] != "--noautoconsole" {
+		return fmt.Errorf("创建虚拟机参数不正确")
+	}
+	index++
 	if err := validateActionOperand(args[1]); err != nil {
 		return fmt.Errorf("虚拟机名称无效")
 	}
@@ -829,7 +839,9 @@ func validateVMCreateArgs(args []string) error {
 	}) >= 0 {
 		return fmt.Errorf("系统参数无效")
 	}
-	index := 13
+	if index >= len(args) {
+		return fmt.Errorf("创建方式无效")
+	}
 	switch args[index] {
 	case "--cdrom":
 		if len(args) <= index+1 || !strings.HasPrefix(args[index+1], "/") || strings.Contains(args[index+1], "..") || !strings.HasSuffix(strings.ToLower(args[index+1]), ".iso") {
