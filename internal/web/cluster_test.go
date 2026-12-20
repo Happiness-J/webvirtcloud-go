@@ -1,24 +1,97 @@
 package web
 
 import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"webvirtcloud-go/internal/cluster"
+	"webvirtcloud-go/internal/secret"
 	"webvirtcloud-go/internal/store"
 )
 
 func TestPlacementSuggestionPicksLowerLoad(t *testing.T) {
-	hosts := []store.Host{{ID: "a", Name: "busy", Enabled: true}, {ID: "b", Name: "idle", Enabled: true}}
+	hosts, server := placementTestServer(t, []placementHost{
+		{id: "a", name: "busy", uri: "qemu+ssh://busy.example/system"},
+		{id: "b", name: "idle", uri: "qemu+ssh://idle.example/system"},
+	})
 	health := map[string]store.HostHealth{
 		"a": {HostID: "a", Reachable: true, CPUPercent: 80, MemPercent: 70, RunningVMs: 4, CheckedAt: time.Now()},
 		"b": {HostID: "b", Reachable: true, CPUPercent: 10, MemPercent: 20, RunningVMs: 1, CheckedAt: time.Now()},
 	}
-	got := placementSuggestion(hosts, health, cluster.PolicyBalanced)
-	if got.HostID != "b" || got.URI != "" || got.Reason == "" {
+	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicyBalanced)
+	if got.HostID != "b" || got.URI != "" || !strings.Contains(got.Reason, "idle") {
 		t.Fatalf("suggestion = %#v", got)
 	}
+}
+
+func TestPlacementSuggestionSkipsOfflineAndLocalHosts(t *testing.T) {
+	hosts, server := placementTestServer(t, []placementHost{
+		{id: "busy", name: "busy", uri: "qemu+ssh://busy.example/system"},
+		{id: "idle", name: "idle", uri: "qemu+tls://idle.example/system"},
+		{id: "local", name: "local", uri: "qemu:///session"},
+		{id: "offline", name: "offline", uri: "qemu+ssh://offline.example/system"},
+	})
+	health := map[string]store.HostHealth{
+		"busy":    {HostID: "busy", Reachable: true, CPUPercent: 70, MemPercent: 60, RunningVMs: 3, CheckedAt: time.Now()},
+		"idle":    {HostID: "idle", Reachable: true, CPUPercent: 5, MemPercent: 10, RunningVMs: 0, CheckedAt: time.Now()},
+		"local":   {HostID: "local", Reachable: true, CPUPercent: 1, MemPercent: 1, RunningVMs: 0, CheckedAt: time.Now()},
+		"offline": {HostID: "offline", Reachable: false, CPUPercent: 1, MemPercent: 1, RunningVMs: 0, CheckedAt: time.Now()},
+	}
+	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicyBalanced)
+	if got.HostID != "idle" || got.HostName != "idle" {
+		t.Fatalf("suggestion = %#v, want the reachable migratable host", got)
+	}
+}
+
+func TestPlacementSuggestionExplainsNoDestination(t *testing.T) {
+	hosts, server := placementTestServer(t, []placementHost{
+		{id: "local", name: "local", uri: "qemu:///system"},
+		{id: "offline", name: "offline", uri: "qemu+ssh://offline.example/system"},
+	})
+	health := map[string]store.HostHealth{
+		"local":   {HostID: "local", Reachable: true, CPUPercent: 1, MemPercent: 1, RunningVMs: 0, CheckedAt: time.Now()},
+		"offline": {HostID: "offline", Reachable: false, CheckedAt: time.Now()},
+	}
+	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicyBalanced)
+	if got.HostID != "" || got.HostName != "" || got.Reason != "" {
+		t.Fatalf("suggestion = %#v, want no destination", got)
+	}
+}
+
+type placementHost struct {
+	id, name, uri string
+}
+
+func placementTestServer(t *testing.T, specs []placementHost) ([]store.Host, *Server) {
+	t.Helper()
+	cipher, err := secret.New(bytes32("placement-suggestion-test-key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hosts := make([]store.Host, 0, len(specs))
+	for _, spec := range specs {
+		sealed, err := cipher.SealFor("host:"+spec.id, spec.uri)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hosts = append(hosts, store.Host{ID: spec.id, Name: spec.name, URICiphertext: sealed, Enabled: true})
+	}
+	return hosts, &Server{cipher: cipher, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+}
+
+func placementTestRequest() *http.Request {
+	return (&http.Request{}).WithContext(context.Background())
+}
+
+func bytes32(value string) []byte {
+	key := make([]byte, 32)
+	copy(key, value)
+	return key
 }
 
 func TestClusterPagePunctuatesPlacementReason(t *testing.T) {
@@ -27,9 +100,7 @@ func TestClusterPagePunctuatesPlacementReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
-		"Suggestion": placementSuggestion([]store.Host{{ID: "b", Name: "idle", Enabled: true}}, map[string]store.HostHealth{
-			"b": {HostID: "b", Reachable: true, CPUPercent: 10, MemPercent: 20, RunningVMs: 1, CheckedAt: time.Now()},
-		}, cluster.PolicyBalanced),
+		"Suggestion": cluster.Decision{HostID: "b", HostName: "idle", Reason: "均衡放置：idle 的 CPU 与内存余量最大"},
 	}}
 	var rendered strings.Builder
 	if err := templates["cluster"].ExecuteTemplate(&rendered, "content", page); err != nil {
