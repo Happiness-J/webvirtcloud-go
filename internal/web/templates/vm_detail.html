@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}} {{template "invalidniceventidx" .}} {{template "invalidniciommu" .}} {{template "invalidnicats" .}} {{template "invalidnicpacked" .}} {{template "invalidnicpagepervq" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}} {{template "invalidnicioeventfd" .}} {{template "invalidniceventidx" .}} {{template "invalidniciommu" .}} {{template "invalidnicats" .}} {{template "invalidnicpacked" .}} {{template "invalidnicpagepervq" .}} {{template "invalidnicdrivername" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3129,6 +3129,10 @@
 
 {{define "invalidnicpagepervq"}}  <h3>没有写明网卡按队列分页 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 page_per_vq，但值为空或不是 on 或 off 时，网卡仍没有可用按队列分页开关。没有 driver 元素、没有 page_per_vq 属性不标。打包队列不能代替按队列分页，和「没有写明网卡打包队列」不是同一项。已有「网卡没有按队列分页」只看 virtio 没有写成 on，和这一项不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICPagePerVQs}}<ul class="plain-list">{{range .Data.InvalidNICPagePerVQs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 page_per_vq，但值为空或不是 on 或 off。没有 driver 元素、没有 page_per_vq 属性时不在这里列出。只写明打包队列，不算写明这块网卡的按队列分页。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">page_per_vq 已是 on 或 off，没有 driver 元素、没有 page_per_vq 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+{{define "invalidnicdrivername"}}  <h3>没有写明网卡驱动名称 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 name，但值为空或不是 qemu 或 vhost 时，网卡仍没有可用驱动名称。没有 driver 元素、没有 name 属性不标。按队列分页不能代替驱动名称，和「没有写明网卡按队列分页」不是同一项。已有「没有写明网卡驱动」只看有没有填写驱动名称，和这一项不是同一项。这里只标出，不显示名称，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICDriverNames}}<ul class="plain-list">{{range .Data.InvalidNICDriverNames}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 name，但值为空或不是 qemu 或 vhost。没有 driver 元素、没有 name 属性时不在这里列出。只写明按队列分页，不算写明这块网卡的驱动名称。这里只对照，不显示名称，不改网卡。</p>{{else}}<p class="hint">name 已是 qemu 或 vhost，没有 driver 元素、没有 name 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
