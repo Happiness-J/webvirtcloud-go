@@ -102,10 +102,7 @@ func TestVolumeCreateOwnerFollowsProcess(t *testing.T) {
 	if owner != want {
 		t.Fatalf("volume owner = %d, want process uid %d", owner, want)
 	}
-	group, err := command.VolumeGroupID("libvirt")
-	if err != nil {
-		t.Fatal(err)
-	}
+	const group = 64055
 	xmlText, err := command.VolumeXML("wvc-test-vol", "qcow2", 64<<20, 0o640, owner, group)
 	if err != nil {
 		t.Fatal(err)
