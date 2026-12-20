@@ -1034,6 +1034,55 @@ func vmActions(role, state, autostart string) []vmActionView {
 	return actions
 }
 
+func powerLifecycleAction(action string) bool {
+	switch action {
+	case "start", "shutdown", "reboot", "destroy", "suspend", "resume", "managed-save", "managed-start":
+		return true
+	default:
+		return false
+	}
+}
+
+func powerActionAllowed(action, state string) bool {
+	state = strings.ToLower(strings.TrimSpace(state))
+	switch action {
+	case "start", "managed-start":
+		return state == "shut off" || state == "crashed"
+	case "shutdown":
+		return state == "running"
+	case "reboot", "suspend", "managed-save":
+		return state == "running"
+	case "resume":
+		return state == "paused"
+	case "destroy":
+		return state == "running" || state == "paused" || state == "blocked" || state == "shutdown" || state == "crashed" || state == "pmsuspended"
+	case "autostart-on", "autostart-off":
+		return true
+	default:
+		return true
+	}
+}
+
+func powerActionRejection(action, state string) string {
+	label := action
+	for _, item := range vmActions("admin", "running", "enable") {
+		if item.Name == action {
+			label = item.Label
+		}
+	}
+	for _, item := range vmActions("admin", "paused", "enable") {
+		if item.Name == action {
+			label = item.Label
+		}
+	}
+	for _, item := range vmActions("admin", "shut off", "enable") {
+		if item.Name == action {
+			label = item.Label
+		}
+	}
+	return fmt.Sprintf("虚拟机当前状态为 %s，不能执行%s", strings.TrimSpace(state), label)
+}
+
 func consoleAvailable(state string) bool {
 	switch strings.ToLower(strings.TrimSpace(state)) {
 	case "running", "paused":
