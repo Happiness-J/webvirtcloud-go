@@ -635,6 +635,7 @@ func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, p
 	defer primary.Close()
 	stdout := newLimitedBuffer(int64(r.maxOutputBytes))
 	stderr := newLimitedBuffer(int64(r.maxOutputBytes))
+	// #nosec G204 -- path is resolved from the fixed tool allowlist; argv is never shell-interpreted.
 	cmd := exec.Command(path, argv...)
 	cmd.Stdin = replica
 	cmd.Stdout = replica
