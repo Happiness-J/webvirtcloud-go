@@ -160,12 +160,18 @@ func TestFailoverDefinePath(t *testing.T) {
 }
 
 func TestBackupPolicyJobRole(t *testing.T) {
-	role, err := JobMinimumRole("backup-policy", "virsh", []string{"checkpoint-create-as", "web", "--name", "auto-20260102-030405", "--retain", "3"})
+	role, err := JobMinimumRole("backup-policy", "virsh", []string{"checkpoint-create-as", "web", "--name", "auto-20260102-030405"})
 	if err != nil || role != RoleOperator {
 		t.Fatalf("backup policy role = %q, %v", role, err)
 	}
-	if _, err := JobMinimumRole("backup-policy", "virsh", []string{"snapshot-create-as", "web", "auto"}); err == nil {
-		t.Fatal("unexpected backup command accepted")
+	for _, args := range [][]string{
+		{"snapshot-create-as", "web", "auto"},
+		{"checkpoint-create-as", "web", "--name", "auto-20260102-030405", "--retain", "3"},
+		{"checkpoint-create-as", "web", "--name", "auto", "--diskspec", "vda,checkpoint=bitmap"},
+	} {
+		if _, err := JobMinimumRole("backup-policy", "virsh", args); err == nil {
+			t.Fatalf("unexpected backup command accepted: %#v", args)
+		}
 	}
 }
 

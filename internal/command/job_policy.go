@@ -171,7 +171,7 @@ func JobMinimumRole(kind, tool string, args []string) (string, error) {
 		}
 		return RoleOperator, nil
 	case "backup-policy":
-		if tool != "virsh" || len(args) != 6 || args[0] != "checkpoint-create-as" || args[2] != "--name" || args[4] != "--retain" {
+		if tool != "virsh" || len(args) != 4 || args[0] != "checkpoint-create-as" || args[2] != "--name" {
 			return "", fmt.Errorf("定时备份参数不正确")
 		}
 		if err := validateActionOperand(args[1]); err != nil {
@@ -179,10 +179,6 @@ func JobMinimumRole(kind, tool string, args []string) (string, error) {
 		}
 		if err := validateActionOperand(args[3]); err != nil {
 			return "", fmt.Errorf("检查点名称无效")
-		}
-		retain, err := strconv.Atoi(args[5])
-		if err != nil || retain < 1 || retain > 100 {
-			return "", fmt.Errorf("检查点保留数量无效")
 		}
 		return RoleOperator, nil
 	default:
@@ -580,7 +576,14 @@ func validateVMActionArgs(args []string) error {
 		if len(args) != 2 {
 			return fmt.Errorf("文件系统冻结参数不正确")
 		}
-	case "snapshot-revert", "snapshot-delete", "checkpoint-delete":
+	case "snapshot-revert":
+		if len(args) != 3 {
+			return fmt.Errorf("快照恢复参数不正确")
+		}
+		if err := validateActionOperand(args[2]); err != nil {
+			return fmt.Errorf("恢复点名称无效: %w", err)
+		}
+	case "snapshot-delete", "checkpoint-delete":
 		if len(args) != 3 {
 			return fmt.Errorf("恢复点操作 %s 的参数数量不正确", args[0])
 		}

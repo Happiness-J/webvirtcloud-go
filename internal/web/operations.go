@@ -716,6 +716,10 @@ func (s *Server) backupPolicySave(w http.ResponseWriter, r *http.Request) {
 		kind = "local"
 	}
 	ref := strings.TrimSpace(r.Form.Get("target_ref"))
+	if err := store.ValidBackupTarget(kind, ref); err != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
+		return
+	}
 	err = s.db.SaveBackupPolicy(r.Context(), store.BackupPolicy{HostID: host.ID, VMName: vmName, IntervalHours: interval, RetainCount: retain, Enabled: true, NextRunAt: time.Now().Add(time.Duration(interval) * time.Hour), TargetKind: kind, TargetRef: ref})
 	if err != nil {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法保存备份策略")

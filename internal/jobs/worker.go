@@ -449,9 +449,17 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 		if ctx.Err() == context.DeadlineExceeded {
 			message = "命令执行超时"
 		}
+		if note := snapshotRevertFailureNote(args, output); note != "" {
+			message = note
+		}
 		return "failed", output, message
 	}
 	w.log.Info("job succeeded", "job_id", job.ID, "tool", job.Tool, "target", target.Label, "duration", time.Since(start).String())
+	if job.Kind == "backup-policy" {
+		if note := w.pruneScheduledCheckpoints(ctx, job, target); note != "" {
+			output = strings.TrimSpace(output + "\n" + note)
+		}
+	}
 	return "succeeded", output, ""
 }
 
