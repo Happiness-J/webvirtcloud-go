@@ -4,13 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
+	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/id"
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
 func (w *Worker) enqueueDueBackups(ctx context.Context) {
+	if err := w.store.EnsureSystemUser(ctx, store.User{ID: "system:backup", Username: "system:backup", PasswordHash: "disabled", Role: "operator"}); err != nil {
+		w.log.Warn("ensure backup user", "error", err)
+		return
+	}
 	policies, err := w.store.ListDueBackupPolicies(ctx, time.Now())
 	if err != nil {
 		w.log.Warn("list backup policies", "error", err)
@@ -18,7 +25,11 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 	}
 	for _, policy := range policies {
 		name := fmt.Sprintf("auto-%s", time.Now().UTC().Format("20060102-150405"))
-		args, _ := json.Marshal([]string{"checkpoint-create-as", policy.VMName, "--name", name, "--retain", fmt.Sprintf("%d", policy.RetainCount)})
+		args, err := json.Marshal(scheduledCheckpointArgs(policy.VMName, name))
+		if err != nil {
+			w.log.Warn("encode scheduled backup", "policy", policy.ID, "error", err)
+			continue
+		}
 		job := store.Job{ID: id.New("job"), UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy", Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh", ArgsJSON: string(args), TimeoutSeconds: 1800}
 		if err := w.store.EnqueueJob(ctx, job); err != nil {
 			w.log.Warn("enqueue scheduled backup", "policy", policy.ID, "error", err)
@@ -30,6 +41,14 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 	}
 }
 
+// scheduledCheckpointArgs is the virsh invocation for one scheduled
+// checkpoint. Retention is applied by the panel after the checkpoint exists:
+// checkpoint-create-as does not accept --retain, so the old argument made
+// every due backup fail before libvirt created anything.
+func scheduledCheckpointArgs(vm, name string) []string {
+	return []string{"checkpoint-create-as", vm, "--name", name}
+}
+
 func backupTargetLabel(kind string) string {
 	switch kind {
 	case "nfs":
@@ -39,4 +58,167 @@ func backupTargetLabel(kind string) string {
 	default:
 		return ""
 	}
+}
+
+// pruneScheduledCheckpoints keeps the newest retain checkpoints after a
+// scheduled checkpoint is created. It only deletes checkpoints that no longer
+// have children, oldest first, so a parent still required by the chain is
+// left in place. Retention failure is recorded on the successful create job
+// instead of failing the checkpoint that already exists.
+func (w *Worker) pruneScheduledCheckpoints(ctx context.Context, job *store.Job, target command.Target) string {
+	policy, err := w.store.BackupPolicyForVM(ctx, job.HostID, checkpointVMName(job.ArgsJSON))
+	if err != nil {
+		w.log.Warn("load backup policy for retention", "job_id", job.ID, "error", err)
+		return "检查点已创建，但保留数量未能核对"
+	}
+	vm := policy.VMName
+	if vm == "" {
+		return ""
+	}
+	listReq := target.Request("virsh", []string{"checkpoint-list", vm, "--parent"}, "", true, 30*time.Second)
+	listed, err := w.runner.Run(ctx, listReq)
+	if err != nil {
+		w.log.Warn("list checkpoints for retention", "job_id", job.ID, "error", err)
+		return "检查点已创建，但保留数量未能核对"
+	}
+	checkpoints := checkpointsFromTable(libvirt.ParseTable(listed.Stdout))
+	extra := checkpointNamesToPrune(checkpoints, policy.RetainCount)
+	if len(extra) == 0 {
+		return ""
+	}
+	var deleted []string
+	for _, name := range extra {
+		req := target.Request("virsh", []string{"checkpoint-delete", vm, name}, "", false, 2*time.Minute)
+		if _, err := w.runner.Run(ctx, req); err != nil {
+			w.log.Warn("prune checkpoint", "job_id", job.ID, "checkpoint", name, "error", err)
+			if len(deleted) == 0 {
+				return "检查点已创建，但旧检查点未能按保留数量删除"
+			}
+			return fmt.Sprintf("检查点已创建，已删除 %s，其余旧检查点未能删除", strings.Join(deleted, "、"))
+		}
+		deleted = append(deleted, name)
+	}
+	return "已按保留数量删除旧检查点 " + strings.Join(deleted, "、")
+}
+
+func checkpointVMName(argsJSON string) string {
+	var args []string
+	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil || len(args) < 2 {
+		return ""
+	}
+	return args[1]
+}
+
+type checkpointNode struct {
+	Name    string
+	Created string
+	Parent  string
+}
+
+func checkpointsFromTable(rows [][]string) []checkpointNode {
+	out := make([]checkpointNode, 0, len(rows))
+	for _, row := range rows {
+		if len(row) == 0 || strings.TrimSpace(row[0]) == "" {
+			continue
+		}
+		item := checkpointNode{Name: strings.TrimSpace(row[0])}
+		if len(row) > 1 {
+			item.Created = strings.TrimSpace(row[1])
+		}
+		if len(row) > 2 {
+			parent := strings.TrimSpace(row[2])
+			if parent != "-" && parent != "" {
+				item.Parent = parent
+			}
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// checkpointNamesToPrune keeps the retain newest checkpoints and returns the
+// rest in an order that deletes children before their parents. virsh lists
+// Name, Creation Time, Parent. Creation time is minute resolution, so equal
+// timestamps keep the listed order, which virsh emits oldest first. An empty
+// or invalid retain keeps every checkpoint.
+func checkpointNamesToPrune(items []checkpointNode, retain int) []string {
+	if retain < 1 || len(items) <= retain {
+		return nil
+	}
+	keep := map[string]bool{}
+	rankedItems := make([]rankedCheckpoint, 0, len(items))
+	for index, item := range items {
+		if item.Name == "" {
+			continue
+		}
+		rankedItems = append(rankedItems, rankedCheckpoint{index: index, created: item.Created, name: item.Name})
+	}
+	sortRankedNewestFirst(rankedItems)
+	for _, item := range rankedItems {
+		if len(keep) >= retain {
+			break
+		}
+		keep[item.name] = true
+	}
+	children := map[string]int{}
+	for _, item := range items {
+		if item.Parent != "" && !keep[item.Name] && !keep[item.Parent] {
+			children[item.Parent]++
+		}
+	}
+	var doomed []string
+	for _, item := range items {
+		if !keep[item.Name] && item.Name != "" {
+			doomed = append(doomed, item.Name)
+		}
+	}
+	var ordered []string
+	pending := append([]string(nil), doomed...)
+	for len(pending) > 0 {
+		next := pending[:0]
+		progress := false
+		for _, name := range pending {
+			if children[name] > 0 {
+				next = append(next, name)
+				continue
+			}
+			ordered = append(ordered, name)
+			for _, item := range items {
+				if item.Name == name && item.Parent != "" {
+					children[item.Parent]--
+				}
+			}
+			progress = true
+		}
+		if !progress {
+			return append(ordered, next...)
+		}
+		pending = next
+	}
+	return ordered
+}
+
+type rankedCheckpoint struct {
+	index   int
+	created string
+	name    string
+}
+
+func sortRankedNewestFirst(items []rankedCheckpoint) {
+	for i := 1; i < len(items); i++ {
+		item := items[i]
+		j := i
+		for j > 0 && checkpointNewer(item.created, item.index, items[j-1].created, items[j-1].index) {
+			items[j] = items[j-1]
+			j--
+		}
+		items[j] = item
+	}
+}
+
+func checkpointNewer(created string, index int, otherCreated string, otherIndex int) bool {
+	if created != otherCreated {
+		return created > otherCreated
+	}
+	return index > otherIndex
 }

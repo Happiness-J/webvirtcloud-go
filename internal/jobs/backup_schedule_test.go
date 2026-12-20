@@ -1,0 +1,72 @@
+package jobs
+
+import "testing"
+
+func TestScheduledCheckpointArgsOmitRetain(t *testing.T) {
+	got := scheduledCheckpointArgs("web", "auto-20261221-180000")
+	want := "checkpoint-create-as web --name auto-20261221-180000"
+	if join(got) != want {
+		t.Fatalf("args = %q", join(got))
+	}
+}
+
+func TestCheckpointPruneKeepsNewestChain(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "root", Created: "2026-12-21 01:00:00 +0800"},
+		{Name: "child", Created: "2026-12-21 02:00:00 +0800", Parent: "root"},
+		{Name: "newest", Created: "2026-12-21 03:00:00 +0800", Parent: "child"},
+	}
+	got := checkpointNamesToPrune(items, 2)
+	if join(got) != "root" {
+		t.Fatalf("prune = %#v, want oldest parent after its child is kept", got)
+	}
+	if checkpointNamesToPrune(items, 3) != nil {
+		t.Fatal("retention equal to the chain deleted a checkpoint")
+	}
+	if checkpointNamesToPrune(items, 0) != nil {
+		t.Fatal("invalid retention deleted a checkpoint")
+	}
+}
+
+func TestCheckpointPruneDeletesChildrenBeforeParents(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "old", Created: "2026-12-21 01:00:00 +0800"},
+		{Name: "middle", Created: "2026-12-21 02:00:00 +0800", Parent: "old"},
+		{Name: "new", Created: "2026-12-21 03:00:00 +0800", Parent: "middle"},
+	}
+	got := checkpointNamesToPrune(items, 1)
+	if join(got) != "middle old" {
+		t.Fatalf("prune = %#v, want child before parent", got)
+	}
+}
+
+func TestCheckpointPruneUsesListedOrderWhenTimesMatch(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "first", Created: "2026-12-21 01:00:00 +0800"},
+		{Name: "second", Created: "2026-12-21 01:00:00 +0800"},
+		{Name: "third", Created: "2026-12-21 01:00:00 +0800"},
+	}
+	got := checkpointNamesToPrune(items, 1)
+	if join(got) != "first second" {
+		t.Fatalf("prune = %#v", got)
+	}
+}
+
+func TestCheckpointsFromParentTable(t *testing.T) {
+	rows := [][]string{{"cp-a", "2026-12-21 01:00:00 +0800", ""}, {"cp-b", "2026-12-21 01:01:00 +0800", "cp-a"}}
+	got := checkpointsFromTable(rows)
+	if len(got) != 2 || got[1].Parent != "cp-a" || got[0].Parent != "" || got[0].Created == "" {
+		t.Fatalf("parsed = %#v", got)
+	}
+}
+
+func join(values []string) string {
+	out := ""
+	for i, value := range values {
+		if i > 0 {
+			out += " "
+		}
+		out += value
+	}
+	return out
+}

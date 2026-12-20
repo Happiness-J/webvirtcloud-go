@@ -325,11 +325,14 @@ func (s *Service) ListBackups(ctx context.Context, hostID, name string) ([]Backu
 			continue
 		}
 		item := Backup{Name: row[0], State: "checkpoint"}
-		if len(row) > 1 && row[1] != "-" && ValidateName(row[1]) == nil {
-			item.Parent = row[1]
+		// virsh checkpoint-list --parent prints Name, Creation Time, Parent.
+		// The creation time is not a checkpoint name; treating it as the parent
+		// marks every real chain incomplete and hides the age of the backup.
+		if len(row) > 1 {
+			item.CreatedAt = row[1]
 		}
-		if len(row) > 2 {
-			item.CreatedAt = row[2]
+		if len(row) > 2 && row[2] != "-" && ValidateName(row[2]) == nil {
+			item.Parent = row[2]
 		}
 		out = append(out, item)
 	}

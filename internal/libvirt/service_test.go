@@ -431,3 +431,21 @@ func TestSnapshotMetadataAndOrder(t *testing.T) {
 		t.Fatalf("order = %#v", ordered)
 	}
 }
+
+func TestParseCheckpointParentColumns(t *testing.T) {
+	output := ` Name   Creation Time               Parent
+--------------------------------------------
+ cp-a   2026-12-21 02:27:16 +0800
+ cp-b   2026-12-21 02:27:17 +0800   cp-a
+`
+	rows := ParseTable(output)
+	if len(rows) != 2 {
+		t.Fatalf("rows = %#v", rows)
+	}
+	if rows[0][0] != "cp-a" || rows[0][1] != "2026-12-21 02:27:16 +0800" || strings.TrimSpace(rows[0][2]) != "" {
+		t.Fatalf("root row = %#v", rows[0])
+	}
+	if rows[1][0] != "cp-b" || rows[1][1] != "2026-12-21 02:27:17 +0800" || rows[1][2] != "cp-a" {
+		t.Fatalf("child row = %#v", rows[1])
+	}
+}
