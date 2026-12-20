@@ -54,3 +54,25 @@ func TestNoCandidate(t *testing.T) {
 		t.Fatal("source host accepted as its own target")
 	}
 }
+
+func TestBalancedTieBreaksByName(t *testing.T) {
+	items := []Host{
+		{ID: "z", Name: "zeta", URI: "qemu+ssh://zeta/system", Enabled: true, Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1},
+		{ID: "m", Name: "mu", URI: "qemu+tls://mu/system", Enabled: true, Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1},
+	}
+	decision, err := Place(items, Request{Policy: PolicyBalanced})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision.HostName != "mu" {
+		t.Fatalf("got %s, want the name-stable host", decision.HostName)
+	}
+	reversed := []Host{items[1], items[0]}
+	again, err := Place(reversed, Request{Policy: PolicyBalanced})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.HostID != decision.HostID {
+		t.Fatalf("order changed the choice: %s then %s", decision.HostName, again.HostName)
+	}
+}

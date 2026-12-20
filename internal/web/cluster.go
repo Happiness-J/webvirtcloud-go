@@ -1,6 +1,7 @@
 package web
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -45,7 +46,7 @@ func (s *Server) clusterPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	suggestion := placementSuggestion(hosts, health, policy.Policy)
+	suggestion := s.placementSuggestion(r, hosts, health, policy.Policy)
 	since := time.Now().Add(-store.HostCapacityRetention)
 	trends := map[string]hostCapacityTrend{}
 	for _, host := range hosts {
@@ -200,12 +201,17 @@ func (s *Server) clusterProtect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/cluster", http.StatusSeeOther)
 }
 
-func placementSuggestion(hosts []store.Host, health map[string]store.HostHealth, policy string) cluster.Decision {
+func (s *Server) placementSuggestion(r *http.Request, hosts []store.Host, health map[string]store.HostHealth, policy string) cluster.Decision {
 	views := make([]cluster.Host, 0, len(hosts))
 	for _, host := range hosts {
+		uri, err := libvirt.DecryptURI(s.cipher, host)
+		if err != nil {
+			s.log.LogAttrs(r.Context(), slog.LevelWarn, "skip host in placement suggestion", slog.String("host_id", host.ID), slog.String("error", "libvirt uri unavailable"))
+			continue
+		}
 		item := health[host.ID]
 		views = append(views, cluster.Host{
-			ID: host.ID, Name: host.Name, URI: "qemu+ssh://placement.invalid/system",
+			ID: host.ID, Name: host.Name, URI: uri,
 			Enabled: host.Enabled, Maintenance: host.Maintenance, Reachable: item.Reachable,
 			CPUPercent: item.CPUPercent, MemPercent: item.MemPercent, RunningVMs: item.RunningVMs,
 		})
