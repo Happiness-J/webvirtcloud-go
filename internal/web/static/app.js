@@ -517,6 +517,9 @@ function placeHelpTip(tip) {
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
+  } else if (fitsRightOfHeading && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
+    tip.classList.remove('tip-left', 'tip-below');
+    tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
   } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
     tip.classList.add('tip-below');
   }
@@ -682,8 +685,9 @@ function nudgeTipBelowContent(tip, rect, width) {
     const currentDrop = parseFloat(tip.style.getPropertyValue('--tip-drop')) || 0;
     const drop = Math.max(...floor.map((node) => node.getBoundingClientRect().bottom)) + 8 - (rect.top + 52);
     tip.style.setProperty('--tip-shift', '0px');
-    tip.style.setProperty('--tip-drop', Math.max(currentDrop, drop) + 'px');
-    if (drop > currentDrop + 1) nudgeTipBelowContent(tip, rect, width);
+    const visibleDrop = Math.min(Math.max(currentDrop, drop), Math.max(0, window.innerHeight - rect.top - 52 - bubbleHeight - 8));
+    tip.style.setProperty('--tip-drop', visibleDrop + 'px');
+    if (visibleDrop > currentDrop + 1) nudgeTipBelowContent(tip, rect, width);
     return;
   }
   tip.style.setProperty('--tip-shift', Math.min((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift, maxShift) + 'px');
