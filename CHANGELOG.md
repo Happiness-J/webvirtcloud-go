@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-21
+
+### Added
+
+- Read-only VM detail notices for NIC driver and queue settings that are present but unusable. Notices compare the current definition only and do not change the NIC.
+- Guest explicit congestion notification and guest UDP fragment offload note a switch that is empty or not on or off. Receive-side scaling notes a hash report that is empty or not on or off, and a queue count that is empty or not a positive integer.
+- Receive and transmit queue sizes note a value that is empty or not a positive integer. The transmit mode notes a value that is empty or not iothread or timer.
+- Event file descriptors and event indexes note a switch that is empty or not on or off. IOMMU and address translation note a switch that is empty or not on or off.
+- Packed queues note a switch that is empty or not on or off. Page-per-queue notes a switch that is empty or not on or off. The driver name notes a value that is empty.
+- NIC teaming notes a type that is empty or not persistent or transient, and a transient team without a persistent alias. Target management notes a switch that is empty or not yes or no.
+- The backend domain notes a name that is empty. The stop script notes a path that is empty.
+
+### Changed
+
+- Help tips that still cover a heading, or earlier text, shift clear of every covered line and stay inside the viewport.
+
 ## [0.4.9] - 2026-12-20
 
 ### Added
