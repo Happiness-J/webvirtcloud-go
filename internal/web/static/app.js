@@ -513,21 +513,24 @@ function placeHelpTip(tip) {
   const besideStillCovers = fitsRightOfHeading && (bubbleCoversHeading(rect, bubble, heading, besideLeft) || bubbleCoversHint(rect, bubble, heading, besideLeft));
   const shiftedTop = rect.top - 24 - bubble;
   const underHeader = headerBottom > 0 && rect.top - bubble - 8 < headerBottom;
-  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove);
+  const roomBelow = window.innerHeight - rect.bottom - 52;
+  const belowLeavesView = roomBelow < bubble + 8;
+  const aboveLeavesView = rect.top - 24 - bubble < 12;
+  const placeBeside = fitsRightOfHeading && !besideStillCovers && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove || belowLeavesView || aboveLeavesView);
   if (placeBeside) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
-  } else if (fitsRightOfHeading && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
+  } else if (fitsRightOfHeading && (blockedAbove || underHeader || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers || belowLeavesView || aboveLeavesView)) {
     tip.classList.remove('tip-left', 'tip-below');
     tip.style.setProperty('--tip-shift', (besideLeft - anchorLeft) + 'px');
   } else if (tip.getAttribute('data-tip-side') === 'left' && (blockedAbove || leftCoversHeading || coversPrevious || coversHintAbove || besideStillCovers)) {
     tip.classList.add('tip-below');
   }
-  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading);
+  if (!tip.classList.contains('tip-below') && !placeBeside) tip.classList.toggle('tip-below', (blockedAbove || coversPrevious || coversHintAbove) && !fitsRightOfHeading && !belowLeavesView);
   if (tip.classList.contains('tip-below')) nudgeTipBelowContent(tip, rect, width);
   else nudgeTipAboveContent(tip, rect, width, bubble);
   const placedShift = parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0;
-  if (!tip.classList.contains('tip-below') && placedShift > 0 && heading) {
+  if (!tip.classList.contains('tip-below') && placedShift > 0 && heading && !aboveLeavesView) {
     const placedLeft = anchorLeft + placedShift;
     const placedTop = rect.top - 24 - bubble;
     const shiftedStillCovers = bubbleCoversHeading(rect, bubble, heading, placedLeft, placedTop) || bubbleCoversHint(rect, bubble, heading, placedLeft, placedTop);
@@ -608,7 +611,10 @@ function nudgeTipAboveContent(tip, rect, width, bubbleHeight) {
   if (shift <= 0) return;
   const maxShift = Math.max(0, window.innerWidth - 12 - width - anchorLeft);
   if (shift > maxShift) return;
-  tip.style.setProperty('--tip-shift', ((parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift) + 'px');
+  const nextShift = (parseFloat(tip.style.getPropertyValue('--tip-shift')) || 0) + shift;
+  const movedTop = rect.top - 24 - bubbleHeight;
+  if (movedTop < 12 && rect.left + nextShift + width <= window.innerWidth - 12) return;
+  tip.style.setProperty('--tip-shift', nextShift + 'px');
 }
 
 function nudgeTipBelowContent(tip, rect, width) {
@@ -834,8 +840,15 @@ function headingTextRight(heading, tipRight, fallback, reach) {
 function tipHeight(tip) {
   const after = getComputedStyle(tip, '::after');
   const measured = parseFloat(after.height);
-  if (measured > 0) return measured;
-  return Math.min(220, Math.max(72, (tip.getAttribute('data-tip') || '').length));
+  const width = Math.min(260, window.innerWidth - 24);
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:border-box;width:' + width + 'px;padding:10px 12px;font-size:13px;font-weight:450;line-height:1.45;white-space:normal;overflow-wrap:anywhere;';
+  probe.textContent = tip.getAttribute('data-tip') || '';
+  document.body.appendChild(probe);
+  const wrapped = probe.getBoundingClientRect().height;
+  probe.remove();
+  if (measured > 0) return Math.max(measured, wrapped);
+  return wrapped > 0 ? wrapped : Math.min(220, Math.max(72, (tip.getAttribute('data-tip') || '').length));
 }
 document.querySelectorAll('.help-tip').forEach((tip) => {
   if (!tip.hasAttribute('tabindex')) tip.tabIndex = 0;
