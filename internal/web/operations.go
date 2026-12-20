@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -737,6 +738,14 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 	vmName := r.PathValue("vm")
 	if err := libvirt.ValidateName(vmName); err != nil {
 		writeAPIError(w, r, http.StatusBadRequest, "invalid_vm_name", "Virtual machine name is invalid")
+		return
+	}
+	if err := s.ensureHostVisible(r, host.ID); err != nil {
+		if errors.Is(err, errHostForbidden) {
+			writeAPIError(w, r, http.StatusForbidden, "host_forbidden", "This account is not granted this host")
+			return
+		}
+		writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not check host access")
 		return
 	}
 	samples, err := s.db.ListMetricSamples(r.Context(), host.ID, vmName, time.Now().Add(-24*time.Hour))
