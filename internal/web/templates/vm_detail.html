@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3093,6 +3093,12 @@
 {{define "invalidnicqueues"}}  <h3>没有写明网卡队列数 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 queues，但值为空或不是正整数时，网卡仍没有可用队列数。没有 driver 元素、没有 queues 属性不标。哈希上报不能代替队列数，和「没有写明网卡哈希上报」不是同一项。这里只标出，不显示数量，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICQueues}}<ul class="plain-list">{{range .Data.InvalidNICQueues}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 queues，但值为空或不是正整数。没有 driver 元素、没有 queues 属性时不在这里列出。只写明哈希上报，不算写明这块网卡的队列数。这里只对照，不显示数量，不改网卡。</p>{{else}}<p class="hint">queues 已是正整数，没有 driver 元素、没有 queues 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
 {{end}}
+
+{{define "invalidnicrxqueuesize"}}  <h3>没有写明网卡接收队列大小 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 rx_queue_size，但值为空或不是正整数时，网卡仍没有可用接收队列大小。没有 driver 元素、没有 rx_queue_size 属性不标。队列数不能代替接收队列大小，和「没有写明网卡队列数」不是同一项。已有「网卡没有写明接收队列深度」只看 virtio 有没有填写，和这一项不是同一项。这里只标出，不显示数量，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICRXQueueSizes}}<ul class="plain-list">{{range .Data.InvalidNICRXQueueSizes}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 rx_queue_size，但值为空或不是正整数。没有 driver 元素、没有 rx_queue_size 属性时不在这里列出。只写明队列数，不算写明这块网卡的接收队列大小。这里只对照，不显示数量，不改网卡。</p>{{else}}<p class="hint">rx_queue_size 已是正整数，没有 driver 元素、没有 rx_queue_size 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
+
+
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICGuestUFOs}}<ul class="plain-list">{{range .Data.InvalidNICGuestUFOs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 guest，并填写了 ufo，但值为空或不是 on 或 off。没有 guest 元素、没有 ufo 属性时不在这里列出。只写明客户机显式拥塞通知，不算写明这块网卡的客户机 UDP 分片卸载。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">guest 的 ufo 已是 on 或 off，没有 guest 元素、没有 ufo 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
