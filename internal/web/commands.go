@@ -508,6 +508,17 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		}
 		args = []string{"attach-disk", vmName, operand, target, "--targetbus", "usb", "--live"}
 	} else {
+		if powerLifecycleAction(action) {
+			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
+			if detailErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认虚拟机状态")
+				return
+			}
+			if !powerActionAllowed(action, detail.Domain.State) {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), powerActionRejection(action, detail.Domain.State))
+				return
+			}
+		}
 		args, destructive, err = actionArgs(action, vmName, operand)
 		if err == nil && action == "snapshot-create" {
 			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
