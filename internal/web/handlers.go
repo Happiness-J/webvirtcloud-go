@@ -398,13 +398,16 @@ func (s *Server) hostVMsPage(w http.ResponseWriter, r *http.Request) {
 		s.hostLookupError(w, r, err)
 		return
 	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
+		return
+	}
 	groups := s.loadVMGroups(r.Context(), []store.Host{host})
 	groups = s.filterDesktopGroups(r, groups)
 	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "hosts", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups)}})
 }
 
 func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
-	hosts, err := s.db.ListHosts(r.Context())
+	hosts, err := s.visibleHosts(r)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -863,6 +866,9 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 	vmName := r.PathValue("vm")
 	if err := libvirt.ValidateName(vmName); err != nil {
 		s.renderError(w, r, http.StatusBadRequest, "名称无效", err.Error())
+		return
+	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
 	sess, _ := sessionFrom(r.Context())
@@ -1912,6 +1918,9 @@ func (s *Server) vmScreenshot(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "虚拟机名称无效", http.StatusBadRequest)
 		return
 	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
+		return
+	}
 	allowed, accessErr := s.canUseConsole(r, host.ID, vmName)
 	if accessErr != nil {
 		s.serverError(w, r, accessErr)
@@ -2008,6 +2017,12 @@ func (s *Server) vmVisibleOrDeny(w http.ResponseWriter, r *http.Request, hostID,
 }
 
 func (s *Server) canReadVM(r *http.Request, hostID, vmName string) (bool, error) {
+	if err := s.ensureHostVisible(r, hostID); err != nil {
+		if errors.Is(err, errHostForbidden) {
+			return false, nil
+		}
+		return false, err
+	}
 	sess, _ := sessionFrom(r.Context())
 	switch sess.User.Role {
 	case "admin", "operator", "viewer":
@@ -2329,6 +2344,9 @@ func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 		s.hostLookupError(w, r, err)
 		return
 	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
+		return
+	}
 	networks, netErr := s.libvirt.ListNetworks(r.Context(), host.ID)
 	if netErr != nil {
 		s.logRequestError(r, "list networks for VM create", netErr)
@@ -2354,6 +2372,9 @@ func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
 		s.hostLookupError(w, r, err)
+		return
+	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
 	if host.Maintenance {
