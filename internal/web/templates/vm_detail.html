@@ -481,7 +481,7 @@
 {{template "missingnicbootloadparm" .}}
 {{template "missingnicscript" .}}
 {{template "missingnicaddress" .}}
-{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}}
+{{template "invalidnichostcsum" .}} {{template "invalidnichostgso" .}} {{template "invalidnichtso4" .}} {{template "invalidnichtso6" .}} {{template "invalidnichostecn" .}} {{template "invalidnichostufo" .}} {{template "invalidnichostmrgrxbuf" .}} {{template "invalidnicguestcsum" .}} {{template "invalidnicguesttso4" .}} {{template "invalidnicguesttso6" .}} {{template "invalidnicguestecn" .}} {{template "invalidnicguestufo" .}} {{template "invalidnicrss" .}} {{template "invalidnichashreport" .}} {{template "invalidnicqueues" .}} {{template "invalidnicrxqueuesize" .}} {{template "invalidnictxqueuesize" .}} {{template "invalidnictxmode" .}}
 {{template "iommuintremap" .}}
 {{template "iommucaching" .}}
 {{template "iommuiotlb" .}}
@@ -3102,6 +3102,10 @@
 {{end}}
 
 
+
+{{define "invalidnictxmode"}}  <h3>没有写明网卡发送模式 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 txmode，但值为空或不是 iothread 或 timer 时，网卡仍没有可用发送模式。没有 driver 元素、没有 txmode 属性不标。发送队列大小不能代替发送模式，和「没有写明网卡发送队列大小」不是同一项。已有「网卡没有写明发送模式」只看有没有填写，和这一项不是同一项。这里只标出，不显示模式，不改网卡。">?</button></h3>
+  {{if .Data.InvalidNICTXModes}}<ul class="plain-list">{{range .Data.InvalidNICTXModes}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver，并填写了 txmode，但值为空或不是 iothread 或 timer。没有 driver 元素、没有 txmode 属性时不在这里列出。只写明发送队列大小，不算写明这块网卡的发送模式。这里只对照，不显示模式，不改网卡。</p>{{else}}<p class="hint">txmode 已是 iothread 或 timer，没有 driver 元素、没有 txmode 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
+{{end}}
 
 {{define "invalidnicguestufo"}}  <h3>没有写明网卡客户机 UDP 分片卸载 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 interface 的 driver 且填写了 guest 的 ufo，但值为空或不是 on 或 off 时，网卡仍没有可用客户机 UDP 分片卸载。没有 guest 元素、没有 ufo 属性不标。客户机显式拥塞通知不能代替客户机 UDP 分片卸载，和「没有写明网卡客户机显式拥塞通知」不是同一项。这里只标出，不显示开关，不改网卡。">?</button></h3>
   {{if .Data.InvalidNICGuestUFOs}}<ul class="plain-list">{{range .Data.InvalidNICGuestUFOs}}<li>{{if .Label}}<code>{{.Label}}</code>{{else}}<span class="muted">未写标识</span>{{end}}</li>{{end}}</ul><p class="hint">这些网卡已有 driver 的 guest，并填写了 ufo，但值为空或不是 on 或 off。没有 guest 元素、没有 ufo 属性时不在这里列出。只写明客户机显式拥塞通知，不算写明这块网卡的客户机 UDP 分片卸载。这里只对照，不显示开关，不改网卡。</p>{{else}}<p class="hint">guest 的 ufo 已是 on 或 off，没有 guest 元素、没有 ufo 属性，没有网卡，或这台虚拟机的定义读不到。</p>{{end}}
