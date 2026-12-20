@@ -1,6 +1,9 @@
 package jobs
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestScheduledCheckpointArgsOmitRetain(t *testing.T) {
 	got := scheduledCheckpointArgs("web", "auto-20261221-180000")
@@ -69,4 +72,17 @@ func join(values []string) string {
 		out += value
 	}
 	return out
+}
+
+func TestSnapshotRevertFailureNote(t *testing.T) {
+	got := snapshotRevertFailureNote([]string{"snapshot-revert", "web", "base"}, "error: An error occurred, but the cause is unknown")
+	if !strings.Contains(got, "检查点") || !strings.Contains(got, "保持恢复前") {
+		t.Fatalf("note = %q", got)
+	}
+	if snapshotRevertFailureNote([]string{"snapshot-delete", "web", "base"}, "cause is unknown") != "" {
+		t.Fatal("note applied to a different action")
+	}
+	if snapshotRevertFailureNote([]string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
+		t.Fatal("specific libvirt error was replaced")
+	}
 }

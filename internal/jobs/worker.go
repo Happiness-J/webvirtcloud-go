@@ -449,6 +449,9 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 		if ctx.Err() == context.DeadlineExceeded {
 			message = "命令执行超时"
 		}
+		if note := snapshotRevertFailureNote(args, output); note != "" {
+			message = note
+		}
 		return "failed", output, message
 	}
 	w.log.Info("job succeeded", "job_id", job.ID, "tool", job.Tool, "target", target.Label, "duration", time.Since(start).String())

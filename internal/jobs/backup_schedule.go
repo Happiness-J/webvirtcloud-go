@@ -222,3 +222,14 @@ func checkpointNewer(created string, index int, otherCreated string, otherIndex 
 	}
 	return index > otherIndex
 }
+
+// snapshotRevertFailureNote explains the libvirt failure that otherwise
+// reaches the panel as "An error occurred, but the cause is unknown".
+// qemu-img refuses to apply an internal snapshot while a checkpoint bitmap
+// is still active, and libvirt does not copy that reason into virsh output.
+func snapshotRevertFailureNote(args []string, output string) string {
+	if len(args) < 1 || args[0] != "snapshot-revert" || !strings.Contains(output, "cause is unknown") {
+		return ""
+	}
+	return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
+}
