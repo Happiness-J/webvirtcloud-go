@@ -94,6 +94,7 @@ func TestHelpTipsCloseFromKeyboardAndOutside(t *testing.T) {
 		"const controls = [...node.querySelectorAll('button, a')].map((item) => item.getBoundingClientRect()).filter((item) => item.bottom > top && item.top < reachBottom);",
 		"Math.max(...controls.map((item) => item.right)) + 16 - anchorLeft",
 		"const overlapping = lines.filter((line) => !(anchorLeft + width <= box.left || anchorLeft >= line.right));",
+		"if (below && overlapping.length === lines.length && lines.some((line) => line.right > line.left))",
 		"if (overlapping.length > 0 && overlapping.length < lines.length)",
 		"Math.max(...overlapping.map((line) => line.right)) + 16 - anchorLeft",
 		"if (textRight > box.left && anchorLeft >= textRight) continue;",
