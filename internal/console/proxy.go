@@ -27,10 +27,7 @@ func NewProxy(tokens *Tokens, trustProxy bool, trustedProxy func(*http.Request) 
 		ReadBufferSize:  32 * 1024,
 		WriteBufferSize: 32 * 1024,
 		Subprotocols:    []string{"binary"},
-		CheckOrigin: func(r *http.Request) bool {
-			origin := strings.TrimSpace(r.Header.Get("Origin"))
-			return origin != "" && sameOrigin(r, p.trustForwardedProto)
-		},
+		CheckOrigin:     p.CheckOrigin,
 	}
 	return p
 }
@@ -79,6 +76,11 @@ func authorityParts(authority, scheme string) (string, string, bool) {
 		}
 	}
 	return host, port, true
+}
+
+func (p *Proxy) CheckOrigin(r *http.Request) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	return origin != "" && sameOrigin(r, p.trustForwardedProto)
 }
 
 func (p *Proxy) Upgrade(w http.ResponseWriter, r *http.Request, backend *Backend) error {

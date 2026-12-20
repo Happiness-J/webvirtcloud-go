@@ -1092,6 +1092,10 @@ func consoleAvailable(state string) bool {
 	}
 }
 
+func stoppedCaptureMessage(action string) string {
+	return "虚拟机未运行，无法" + action + "。请先启动虚拟机。"
+}
+
 func (s *Server) storagePage(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -1977,6 +1981,16 @@ func (s *Server) vmScreenshot(w http.ResponseWriter, r *http.Request) {
 	}
 	if !allowed {
 		http.Error(w, "当前账号没有该虚拟机的桌面授权", http.StatusForbidden)
+		return
+	}
+	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, vmName)
+	if err != nil {
+		s.logRequestError(r, "read screenshot VM state", err)
+		http.Error(w, "无法读取虚拟机状态", http.StatusBadGateway)
+		return
+	}
+	if !consoleAvailable(info["State"]) {
+		http.Error(w, stoppedCaptureMessage("截图"), http.StatusConflict)
 		return
 	}
 	data, err := s.libvirt.Screenshot(r.Context(), host.ID, vmName)
