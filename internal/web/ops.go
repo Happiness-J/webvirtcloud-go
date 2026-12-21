@@ -317,7 +317,36 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 // vmResourceArgs builds the virsh arguments for a CPU or memory resize.
 // maxVCPUs and maxMemoryKiB are the configured limits. When they are known,
 // targets above them are rejected here instead of failing later as a job.
-func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxMemoryKiB uint64) ([]string, string, error) {
+func parseMemoryKiB(value string) uint64 {
+	fields := strings.Fields(strings.ReplaceAll(value, ",", ""))
+	if len(fields) == 0 {
+		return 0
+	}
+	number, err := strconv.ParseUint(fields[0], 10, 64)
+	if err != nil {
+		return 0
+	}
+	unit := "KiB"
+	if len(fields) > 1 {
+		unit = fields[1]
+	}
+	switch strings.ToLower(unit) {
+	case "b", "bytes":
+		return number / 1024
+	case "kib":
+		return number
+	case "mib":
+		return number * 1024
+	case "gib":
+		return number * 1024 * 1024
+	case "tib":
+		return number * 1024 * 1024 * 1024
+	default:
+		return 0
+	}
+}
+
+func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxVCPUsKnown bool, maxMemoryKiB uint64, maxMemoryKnown bool) ([]string, string, error) {
 	if err := libvirt.ValidateName(vm); err != nil {
 		return nil, "", fmt.Errorf("虚拟机名称无效")
 	}
@@ -347,7 +376,10 @@ func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxMe
 		if err != nil || count < 1 || count > 1024 {
 			return nil, "", fmt.Errorf("vCPU 数量必须在 1-1024 之间")
 		}
-		if kind == "cpu" && maxVCPUs > 0 && count > maxVCPUs {
+		if kind == "cpu" && !maxVCPUsKnown {
+			return nil, "", fmt.Errorf("无法读取当前最大 vCPU 上限，已拒绝调整，避免超过上限后才失败")
+		}
+		if kind == "cpu" && maxVCPUsKnown && maxVCPUs > 0 && count > maxVCPUs {
 			return nil, "", fmt.Errorf("目标 vCPU 数量超过最大上限 %d，请先提高上限（需关机）", maxVCPUs)
 		}
 		if kind == "cpu-max" {
@@ -366,6 +398,9 @@ func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxMe
 		kiB := bytes / 1024
 		if kiB < 64*1024 || kiB > 1<<40 {
 			return nil, "", fmt.Errorf("内存容量必须在 64 MiB 到 1 TiB 之间")
+		}
+		if kind == "memory" && !maxMemoryKnown {
+			return nil, "", fmt.Errorf("无法读取当前最大内存，已拒绝调整，避免超过上限后才失败")
 		}
 		if kind == "memory" && maxMemoryKiB > 0 && kiB > maxMemoryKiB {
 			return nil, "", fmt.Errorf("目标内存超过最大内存（%s），请先提高上限（需关机）", formatBytes(maxMemoryKiB*1024))
@@ -406,8 +441,10 @@ func (s *Server) vmResourceAction(w http.ResponseWriter, r *http.Request) {
 	} else {
 		rawValue = r.Form.Get("cpu_count")
 	}
-	maxVCPUs, _ := s.libvirt.MaxVCPUs(r.Context(), host.ID, vmName)
-	args, label, err := vmResourceArgs(kind, vmName, r.Form.Get("scope"), rawValue, info["State"], maxVCPUs, parseKiBInfo(info["Max memory"]))
+	maxVCPUs, maxVCPUErr := s.libvirt.MaxVCPUs(r.Context(), host.ID, vmName)
+	maxMemoryKiB := parseMemoryKiB(info["Max memory"])
+	memoryKnown := strings.TrimSpace(info["Max memory"]) != "" && maxMemoryKiB > 0
+	args, label, err := vmResourceArgs(kind, vmName, r.Form.Get("scope"), rawValue, info["State"], maxVCPUs, maxVCPUErr == nil, maxMemoryKiB, memoryKnown)
 	if err != nil {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 		return

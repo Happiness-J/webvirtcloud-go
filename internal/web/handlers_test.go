@@ -255,6 +255,9 @@ func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
 	if !powerLifecycleAction("suspend") || powerLifecycleAction("snapshot-create") || powerLifecycleAction("autostart-on") {
 		t.Fatal("lifecycle classification changed")
 	}
+	if !vmStoppedForDelete("shut off") || !vmStoppedForDelete("crashed") || vmStoppedForDelete("running") || vmStoppedForDelete("paused") || vmStoppedForDelete("") {
+		t.Fatal("delete is only allowed for shut off or crashed VMs")
+	}
 	if got := powerActionRejection("suspend", "shut off"); got != "虚拟机当前状态为 shut off，不能执行挂起" {
 		t.Fatalf("rejection = %q", got)
 	}

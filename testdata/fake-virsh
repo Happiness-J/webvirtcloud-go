@@ -36,6 +36,12 @@ case "$cmd" in
       *) printf ' Id   Name          State\n----------------------------\n 7    web-prod      running\n -    db-staging    shut off\n' ;;
     esac
     ;;
+  vcpucount)
+    case " $* " in
+      *" --maximum "*) printf '128\n' ;;
+      *) printf '4\n' ;;
+    esac
+    ;;
   dominfo)
     name="${1:-vm}"
     state="running"

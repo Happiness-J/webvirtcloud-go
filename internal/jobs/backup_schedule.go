@@ -227,9 +227,26 @@ func checkpointNewer(created string, index int, otherCreated string, otherIndex 
 // reaches the panel as "An error occurred, but the cause is unknown".
 // qemu-img refuses to apply an internal snapshot while a checkpoint bitmap
 // is still active, and libvirt does not copy that reason into virsh output.
-func snapshotRevertFailureNote(args []string, output string) string {
-	if len(args) < 1 || args[0] != "snapshot-revert" || !strings.Contains(output, "cause is unknown") {
+func commandFailureNote(tool string, args []string, output string) string {
+	if len(args) == 0 {
 		return ""
 	}
-	return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
+	switch args[0] {
+	case "snapshot-revert":
+		if strings.Contains(output, "cause is unknown") {
+			return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
+		}
+	case "setmem":
+		if strings.Contains(output, "cannot set memory higher than max memory") {
+			return "内存调整失败：目标超过当前最大内存。请先关机并提高最大内存，再重新设置。"
+		}
+	case "setvcpus":
+		if strings.Contains(output, "CPU topology doesn't match the desired vcpu count") {
+			return "最大 vCPU 调整失败：插槽、核心和线程的乘积必须等于新的 vCPU 上限。请先修改 CPU 拓扑，再提高上限。"
+		}
+	}
+	if tool == "virt-install" && (strings.Contains(output, "already exists") || strings.Contains(output, "Domain already exists")) {
+		return "创建失败：同名虚拟机已存在。请换一个名称，或先删除现有虚拟机。"
+	}
+	return ""
 }

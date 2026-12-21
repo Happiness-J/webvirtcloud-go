@@ -1036,6 +1036,15 @@ func vmActions(role, state, autostart string) []vmActionView {
 	return actions
 }
 
+func vmStoppedForDelete(state string) bool {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "shut off", "crashed":
+		return true
+	default:
+		return false
+	}
+}
+
 func powerLifecycleAction(action string) bool {
 	switch action {
 	case "start", "shutdown", "reboot", "destroy", "suspend", "resume", "managed-save", "managed-start":
