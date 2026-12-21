@@ -7,13 +7,21 @@ import (
 	"webvirtcloud-go/internal/store"
 )
 
-func TestHostCPUPercentUsesNodeUsage(t *testing.T) {
-	value, ok := hostCPUPercent(libvirt.HostResourceStats{CPUStats: map[string]string{"usage": "91.5%"}})
-	if !ok || value != 91.5 {
+func TestHostCPUPercentMatchesOperationsSummary(t *testing.T) {
+	stats := libvirt.HostResourceStats{CPUStats: map[string]string{"usage": "91.5%", "idle": "67.0"}}
+	value, ok := hostCPUPercent(stats)
+	if !ok || value != 33 {
 		t.Fatalf("usage = %v, %v", value, ok)
 	}
+	summary := resourceSummary(stats.CPUStats, nil)
+	if summary[0].Value != "33.0%" {
+		t.Fatalf("operations summary = %#v", summary)
+	}
+	if _, ok := hostCPUPercent(libvirt.HostResourceStats{CPUStats: map[string]string{"usage": "91.5%"}}); ok {
+		t.Fatal("usage without idle was treated as the operations CPU percent")
+	}
 	if _, ok := hostCPUPercent(libvirt.HostResourceStats{CPUStats: map[string]string{"user": "10"}}); ok {
-		t.Fatal("missing usage was treated as a percentage")
+		t.Fatal("missing idle was treated as a percentage")
 	}
 }
 
@@ -28,5 +36,14 @@ func TestAlertMetricValueSkipsCPUAndUnreadMemory(t *testing.T) {
 	}
 	if _, ok := alertMetricValue(store.AlertRule{Metric: "memory"}, libvirt.DomainResourceStats{BalloonMaximum: 2000}); ok {
 		t.Fatal("unreported guest memory produced a value")
+	}
+}
+
+func TestAlertThresholdRange(t *testing.T) {
+	if validAlertThreshold(0.5) || validAlertThreshold(100.1) {
+		t.Fatal("threshold outside 1 to 100 accepted")
+	}
+	if !validAlertThreshold(1) || !validAlertThreshold(100) {
+		t.Fatal("boundary threshold rejected")
 	}
 }

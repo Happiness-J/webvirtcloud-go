@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"strings"
 
 	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
@@ -61,7 +60,16 @@ func alertMetricValue(rule store.AlertRule, item libvirt.DomainResourceStats) (f
 }
 
 func hostCPUPercent(stats libvirt.HostResourceStats) (float64, bool) {
-	raw := strings.TrimSpace(stats.CPUStats["usage"])
-	raw = strings.TrimSuffix(raw, "%")
-	return parseMetricNumber(raw)
+	idle, ok := statPercentPresent(stats.CPUStats, "idle")
+	if !ok {
+		return 0, false
+	}
+	used := 100 - idle
+	if used < 0 {
+		used = 0
+	}
+	if used > 100 {
+		used = 100
+	}
+	return used, true
 }

@@ -17,7 +17,7 @@ type AlertRule struct {
 }
 
 func (db *Store) SaveAlertRule(ctx context.Context, rule AlertRule) error {
-	if rule.Metric != "cpu" && rule.Metric != "memory" || rule.Threshold <= 0 || rule.Threshold > 100 {
+	if rule.Metric != "cpu" && rule.Metric != "memory" || rule.Threshold < 1 || rule.Threshold > 100 {
 		return fmt.Errorf("告警规则无效")
 	}
 	if rule.ID == "" {
