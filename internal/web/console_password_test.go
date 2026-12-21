@@ -63,6 +63,55 @@ func TestVMDetailOffersSPICEDownloadWithoutVNC(t *testing.T) {
 	if !strings.Contains(body, "/console/host_1/spice-desk/spice.vv") || strings.Contains(body, ">VNC 控制台<") {
 		t.Fatalf("spice download link missing or VNC still offered:\n%s", body)
 	}
+	for _, want := range []string{"网页不能打开 SPICE", "sudo apt install virt-viewer", "remote-viewer", "delete-this-file=1", "不是一次性令牌", "不进面板日志"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("spice guide missing %q", want)
+		}
+	}
+	if strings.Contains(body, "浏览器里也能打开 SPICE") || strings.Contains(body, "spice-html5") {
+		t.Fatalf("guide claimed an in-browser SPICE client:\n%s", body)
+	}
+}
+
+func TestVMDetailSPICEGuideMatchesState(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(state string, spiceOnly bool) string {
+		t.Helper()
+		page := pageData{Title: "desk", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+			"Host":           store.Host{ID: "host_1"},
+			"VM":             "spice-desk",
+			"SPICEOnly":      spiceOnly,
+			"Detail":         libvirt.DomainDetail{Domain: libvirt.Domain{State: state}},
+			"Video":          videoDevice{},
+			"MaxMemoryBytes": uint64(1024),
+			"Balloon":        balloonView{},
+			"Boot":           bootInventory{},
+		}}
+		var rendered strings.Builder
+		if err := templates["vm_detail"].ExecuteTemplate(&rendered, "base", page); err != nil {
+			t.Fatal(err)
+		}
+		return rendered.String()
+	}
+	stopped := render("shut off", true)
+	for _, want := range []string{"虚拟机未运行", "不能下载 SPICE 连接文件", "virt-xml", "没有一键切换"} {
+		if !strings.Contains(stopped, want) {
+			t.Fatalf("stopped spice guide missing %q", want)
+		}
+	}
+	if strings.Contains(stopped, "sudo apt install virt-viewer") || strings.Contains(stopped, "/spice.vv") {
+		t.Fatalf("stopped VM still offered a SPICE download guide:\n%s", stopped)
+	}
+	vnc := render("running", false)
+	if !strings.Contains(vnc, ">VNC 控制台<") || strings.Contains(vnc, "网页不能打开 SPICE") {
+		t.Fatalf("running VNC page borrowed the SPICE guide:\n%s", vnc)
+	}
+	if strings.Contains(vnc, "sudo apt install virt-viewer") {
+		t.Fatalf("VNC page offered the SPICE install steps:\n%s", vnc)
+	}
 }
 
 func TestSpiceOnly(t *testing.T) {
