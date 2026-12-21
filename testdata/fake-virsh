@@ -37,7 +37,10 @@ case "$cmd" in
     esac
     ;;
   vcpucount)
-    printf '4\n'
+    case " $* " in
+      *" --maximum "*) printf '128\n' ;;
+      *) printf '4\n' ;;
+    esac
     ;;
   dominfo)
     name="${1:-vm}"
