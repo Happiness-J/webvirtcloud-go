@@ -30,9 +30,24 @@ type apiVMSummary struct {
 
 func apiVMSummaryFromDomain(domain libvirt.Domain) apiVMSummary {
 	return apiVMSummary{
-		Name: domain.Name, ID: domain.ID, State: domain.State, Autostart: domain.Autostart,
+		Name: domain.Name, ID: runtimeDomainID(domain.ID), State: domain.State, Autostart: domain.Autostart,
 		VCPUs: domain.VCPUs, MaxMemoryKiB: domain.MaxMemoryKiB, UsedMemoryKiB: domain.UsedMemoryKiB,
 	}
+}
+
+// runtimeDomainID keeps only a live libvirt domain ID. virsh prints "-" when
+// the VM is shut off; that placeholder is not a runtime ID and must be omitted.
+func runtimeDomainID(id string) string {
+	id = strings.TrimSpace(id)
+	if id == "" || id == "-" {
+		return ""
+	}
+	for _, r := range id {
+		if r < '0' || r > '9' {
+			return ""
+		}
+	}
+	return id
 }
 
 type apiGuestAddress struct {

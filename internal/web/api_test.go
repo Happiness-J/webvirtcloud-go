@@ -134,7 +134,26 @@ func TestAPIVMSummaryIncludesResourceMeasurements(t *testing.T) {
 		Name: "web-01", ID: "7", State: "running", Autostart: "enable",
 		VCPUs: 4, MaxMemoryKiB: 8388608, UsedMemoryKiB: 2097152,
 	})
-	if summary.VCPUs != 4 || summary.MaxMemoryKiB != 8388608 || summary.UsedMemoryKiB != 2097152 {
+	if summary.VCPUs != 4 || summary.MaxMemoryKiB != 8388608 || summary.UsedMemoryKiB != 2097152 || summary.ID != "7" {
 		t.Fatalf("unexpected summary: %#v", summary)
+	}
+}
+
+func TestAPIVMSummaryOmitsShutOffRuntimeID(t *testing.T) {
+	for _, id := range []string{"-", " - ", "", "n/a"} {
+		summary := apiVMSummaryFromDomain(libvirt.Domain{
+			Name: "web-01", ID: id, State: "shut off", Autostart: "disable",
+			VCPUs: 1, MaxMemoryKiB: 131072, UsedMemoryKiB: 131072,
+		})
+		if summary.ID != "" {
+			t.Fatalf("runtime ID %q was kept for shut-off placeholder %q", summary.ID, id)
+		}
+		encoded, err := json.Marshal(summary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(encoded), `"id"`) {
+			t.Fatalf("shut-off summary encoded a runtime ID: %s", encoded)
+		}
 	}
 }
