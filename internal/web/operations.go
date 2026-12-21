@@ -908,6 +908,21 @@ func (s *Server) backupDrillSave(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 		return
 	}
+	item, ok := findSnapshot(snapshots, snapshot)
+	if !ok {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), "恢复点不存在，请填写这台虚拟机已有的快照名称")
+		return
+	}
+	digest, err := snapshotMarkDigest(item)
+	if err != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
+		return
+	}
+	supplied := strings.ToLower(strings.TrimSpace(r.Form.Get("checksum")))
+	if supplied != "" && supplied != digest {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), "摘要与这台虚拟机的快照标记不一致")
+		return
+	}
 	recorded := snapshot
 	if note != "" {
 		recorded = snapshot + "：" + note
@@ -919,7 +934,7 @@ func (s *Server) backupDrillSave(w http.ResponseWriter, r *http.Request) {
 	note = recorded
 	drill := store.BackupDrill{
 		ID: id.New("drill"), HostID: host.ID, VMName: vmName, TargetKind: kind,
-		TargetRef: strings.TrimSpace(r.Form.Get("target_ref")), Checksum: strings.ToLower(strings.TrimSpace(r.Form.Get("checksum"))),
+		TargetRef: strings.TrimSpace(r.Form.Get("target_ref")), Checksum: digest,
 		Result: strings.TrimSpace(r.Form.Get("result")), Note: note, ActorName: sess.User.Username,
 	}
 	if err := s.db.AddBackupDrill(r.Context(), drill); err != nil {
@@ -935,7 +950,8 @@ func backupDrillError(err error) string {
 	case "演练结果无效", "校验值必须是 64 位十六进制摘要",
 		"本地目标不需要地址", "NFS 目标必须是主机:/导出路径", "对象存储目标必须是 s3:// 地址",
 		"备份目标类型无效", "备份目标过长",
-		"恢复点名称无效", "恢复点不存在，请填写这台虚拟机已有的快照名称":
+		"恢复点名称无效", "恢复点不存在，请填写这台虚拟机已有的快照名称",
+		"无法读取快照标记，演练未记录", "摘要与这台虚拟机的快照标记不一致":
 		return err.Error()
 	default:
 		return "无法保存恢复演练"

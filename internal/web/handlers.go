@@ -879,6 +879,7 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusBadGateway, "无法读取虚拟机", "无法从目标主机读取虚拟机信息，请检查主机连接或查看服务日志。")
 		return
 	}
+	attachSnapshotMarkDigests(detail.Snapshots)
 	var consoleWarnings []string
 	if consoleAvailable(detail.Domain.State) {
 		if con, consoleErr := s.libvirt.Console(r.Context(), host.ID, vmName); consoleErr == nil {

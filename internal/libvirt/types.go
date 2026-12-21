@@ -13,15 +13,16 @@ type Domain struct {
 }
 
 type Snapshot struct {
-	Name      string
-	CreatedAt string
-	State     string
-	Parent    string
-	Kind      string
-	Depth     int
-	Current   bool
-	XML       string
-	XMLError  string
+	Name       string
+	CreatedAt  string
+	State      string
+	Parent     string
+	Kind       string
+	Depth      int
+	Current    bool
+	XML        string
+	XMLError   string
+	MarkDigest string
 }
 
 type Pool struct {
