@@ -397,6 +397,9 @@ func (s *Server) vmCreateArgs(ctx context.Context, hostID, name string, vcpus, m
 		args = append(args, "--network", "network="+network)
 	}
 	if cloud.enabled() {
+		if err := cloud.validate(); err != nil {
+			return nil, err
+		}
 		seed, err := writeCloudInitSeed(s.cfg.ImageDir, cloud)
 		if err != nil {
 			return nil, err

@@ -10,10 +10,14 @@ import (
 
 func (s *Server) vmTemplateSave(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.Form.Get("template_name"))
+	if err := validateDisplayText(name, 64, "模板名称"); err != nil || name == "" {
+		s.redirectError(w, r, "/hosts/"+r.PathValue("id")+"/vms/new", "模板名称无效")
+		return
+	}
 	vcpus, cpuErr := strconv.Atoi(r.Form.Get("vcpus"))
 	memory, memoryErr := strconv.Atoi(r.Form.Get("memory"))
 	disk, diskErr := strconv.Atoi(r.Form.Get("disk"))
-	if cpuErr != nil || memoryErr != nil || diskErr != nil {
+	if cpuErr != nil || memoryErr != nil || diskErr != nil || vcpus < 1 || memory < 1 || disk < 1 {
 		s.redirectError(w, r, "/hosts/"+r.PathValue("id")+"/vms/new", "模板容量无效")
 		return
 	}
