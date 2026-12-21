@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.19] - 2026-12-22
+
+### Fixed
+
+- The VM create wizard rejects an unknown graphics console instead of silently creating a VNC guest. Cloud-init is checked before a seed file is written, so a later form error does not leave that file in the image directory.
+- A create that includes cloud-init places the boot order and virtual TPM where the job policy accepts them. The job is no longer rejected before virt-install runs.
+- The ISO list shows the file name, not the full server path. An empty or invalid VM template name is rejected before it is saved.
+- An empty optical drive stays visible, and mounting or ejecting an ISO works while the VM is shut off or running. Hot-adding a disk uses the next free virtio target instead of treating the image path as the device name.
+- An unparseable database URL fails immediately instead of retrying. The restore procedure uses `pg_restore` and returns ownership of `schema_migrations` to the application role.
+- A shut-off VM no longer returns the placeholder runtime ID `-`. The resource snapshot no longer includes the encrypted host URI, and a missing VM is reported as not found.
+- The VM list can be filtered by name. A narrow layout no longer stacks the panel title one character per line.
+
 ## [0.4.18] - 2026-12-22
 
 ### Fixed
