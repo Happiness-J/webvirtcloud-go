@@ -6,8 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.18] - 2026-12-22
+
 ### Fixed
 
+- An unreachable host no longer holds the overview or host page for the full probe timeout. The page reports the failure within a few seconds.
+- Storage sizes use binary KiB and GiB. A qcow2 file whose only extra bytes are image metadata is not marked sparse.
+- A console password that is set is shown as set, without displaying the password. A shut-off VM's console page says the VM is shut off.
 - A failed command that names a missing VM, omits the VM name, or targets a VM that is already running or shut off explains what to do next. The original command output stays on the job, and the VM is not changed.
 - The jobs and audit pages state how long finished jobs and audit rows are kept, and that cleanup does not remove a queued or running job.
 
