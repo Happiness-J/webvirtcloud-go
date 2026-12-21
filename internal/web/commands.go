@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -144,6 +146,88 @@ func snapshotCreateArgs(vm, snapshot, state string, agentOnline bool) []string {
 	return args
 }
 
+func externalSnapshotCreateArgs(vm, snapshot string, disks []libvirt.BlockDevice, directory string) ([]string, error) {
+	if err := command.ValidateActionOperandPublic(snapshot); err != nil {
+		return nil, fmt.Errorf("恢复点名称无效")
+	}
+	directory = strings.TrimRight(directory, "/")
+	if directory == "" || !strings.HasPrefix(directory, "/") || strings.Contains(directory, "..") {
+		return nil, fmt.Errorf("外部快照目录无效")
+	}
+	args := []string{"snapshot-create-as", vm, snapshot, "--disk-only", "--atomic"}
+	count := 0
+	for _, disk := range disks {
+		if disk.Device != "disk" || (disk.Type != "file" && disk.Type != "block") || disk.Source == "" || disk.Source == "-" {
+			continue
+		}
+		if err := command.ValidateDiskTargetPublic(disk.Target); err != nil {
+			return nil, fmt.Errorf("外部快照磁盘目标无效")
+		}
+		file := directory + "/" + snapshot + "-" + disk.Target + ".qcow2"
+		args = append(args, "--diskspec", disk.Target+",snapshot=external,file="+file)
+		count++
+	}
+	if count == 0 {
+		return nil, fmt.Errorf("没有可做外部快照的磁盘")
+	}
+	return args, nil
+}
+
+func externalSnapshotFileExists(directory string, files []string) (bool, error) {
+	directory = filepath.Clean(directory)
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return false, err
+	}
+	defer root.Close()
+	for _, file := range files {
+		name := filepath.Base(file)
+		if name == "." || name == ".." || strings.Contains(name, "/") || filepath.Clean(file) != filepath.Join(directory, name) {
+			return false, fmt.Errorf("外部快照路径无效")
+		}
+		found, openErr := root.Open(name)
+		if openErr == nil {
+			closeErr := found.Close()
+			if closeErr != nil {
+				return false, closeErr
+			}
+			return true, nil
+		}
+		if !os.IsNotExist(openErr) {
+			return false, openErr
+		}
+	}
+	return false, nil
+}
+
+func snapshotKind(snapshots []libvirt.Snapshot, name string) string {
+	for _, snapshot := range snapshots {
+		if snapshot.Name == name {
+			return snapshot.Kind
+		}
+	}
+	return ""
+}
+
+func externalSnapshotFiles(snapshot string, disks []libvirt.BlockDevice, directory string) ([]string, error) {
+	args, err := externalSnapshotCreateArgs("vm", snapshot, disks, directory)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for i := 0; i < len(args)-1; i++ {
+		if args[i] != "--diskspec" {
+			continue
+		}
+		_, file, ok := strings.Cut(args[i+1], ",file=")
+		if !ok || file == "" {
+			return nil, fmt.Errorf("外部快照路径无效")
+		}
+		files = append(files, file)
+	}
+	return files, nil
+}
+
 func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 	switch action {
 	case "start":
@@ -190,6 +274,8 @@ func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 		switch action {
 		case "snapshot-create":
 			return snapshotCreateArgs(vm, snapshot, "", false), false, nil
+		case "snapshot-create-external":
+			return nil, false, fmt.Errorf("外部快照参数由专用流程生成")
 		case "snapshot-revert":
 			return []string{"snapshot-revert", vm, snapshot}, true, nil
 		case "snapshot-delete":
@@ -520,14 +606,61 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		args, destructive, err = actionArgs(action, vmName, operand)
-		if err == nil && action == "snapshot-create" {
+		if err == nil && (action == "snapshot-create" || action == "snapshot-revert") {
 			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
 			if detailErr != nil {
 				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认虚拟机状态")
 				return
 			}
-			_, agentErr := s.libvirt.GuestAgentInfo(r.Context(), host.ID, vmName)
-			args = snapshotCreateArgs(vmName, operand, detail.Domain.State, agentErr == nil)
+			if action == "snapshot-revert" {
+				kind := snapshotKind(detail.Snapshots, operand)
+				if kind == "external" && (detail.Domain.State == "running" || detail.Domain.State == "paused") {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照没有内存状态。请先关闭虚拟机，再恢复磁盘。")
+					return
+				}
+			} else if r.Form.Get("snapshot_kind") == "external" {
+				if detail.Domain.State == "running" || detail.Domain.State == "paused" {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照请先关闭虚拟机。运行中创建外部快照会切换活动磁盘，本面板不提供。")
+					return
+				}
+				if detail.Domain.State != "shut off" {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照只适用于已关闭的虚拟机")
+					return
+				}
+				_, target, targetErr := s.commandTarget(r.Context(), host.ID)
+				if targetErr != nil || target.Kind != command.TargetLocal {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照只适用于面板本机上的虚拟机")
+					return
+				}
+				directory, dirErr := s.libvirt.PoolTargetPath(r.Context(), host.ID, "default")
+				if dirErr != nil || strings.TrimSpace(directory) == "" {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取默认存储池，不能创建外部快照")
+					return
+				}
+				files, fileErr := externalSnapshotFiles(operand, detail.BlockList, directory)
+				if fileErr != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), fileErr.Error())
+					return
+				}
+				if exists, existsErr := externalSnapshotFileExists(directory, files); existsErr != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认外部快照文件是否已存在")
+					return
+				} else if exists {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部快照文件已存在，请换一个快照名称")
+					return
+				}
+				args, err = externalSnapshotCreateArgs(vmName, operand, detail.BlockList, directory)
+				if err != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
+					return
+				}
+			} else if strings.TrimSpace(r.Form.Get("snapshot_kind")) != "" && r.Form.Get("snapshot_kind") != "internal" {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "快照类型无效")
+				return
+			} else {
+				_, agentErr := s.libvirt.GuestAgentInfo(r.Context(), host.ID, vmName)
+				args = snapshotCreateArgs(vmName, operand, detail.Domain.State, agentErr == nil)
+			}
 		}
 		if err != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), err.Error())

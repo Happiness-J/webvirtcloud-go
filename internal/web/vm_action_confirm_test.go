@@ -29,8 +29,14 @@ func TestSnapshotRowDeleteConfirms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), `data-confirm="确定删除快照 {{.Name}} 吗？删除后无法从这个名称恢复。"`) {
-		t.Fatal("snapshot row delete has no confirmation")
+	if !strings.Contains(string(data), `虚拟机正在运行时不能恢复，请先关闭后再把磁盘切回快照时的文件。`) || !strings.Contains(string(data), `虚拟机正在运行时恢复会被拒绝，请先关闭。`) {
+		t.Fatal("external snapshot revert still claims the panel shuts the VM down")
+	}
+	if !strings.Contains(string(data), `name="snapshot_kind"`) || !strings.Contains(string(data), `外部磁盘快照`) {
+		t.Fatal("snapshot create form has no external disk snapshot choice")
+	}
+	if !strings.Contains(string(data), `{{if eq .Kind "external"}}确定删除外部磁盘快照 {{.Name}} 吗？这一层会合并回父磁盘，快照文件随后删除。若仍有子快照，子快照会改接到父磁盘。快照文件缺失时操作会失败。{{else}}确定删除快照 {{.Name}} 吗？删除后无法从这个名称恢复。{{end}}`) {
+		t.Fatal("snapshot row delete has no type-specific confirmation")
 	}
 	if !strings.Contains(string(data), `data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。"`) {
 		t.Fatal("backup row delete has no confirmation")

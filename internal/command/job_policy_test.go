@@ -175,6 +175,27 @@ func TestBackupPolicyJobRole(t *testing.T) {
 	}
 }
 
+func TestExternalDiskSnapshotJobPolicy(t *testing.T) {
+	args := []string{"snapshot-create-as", "web prod", "before upgrade", "--disk-only", "--atomic", "--diskspec", "vda,snapshot=external,file=/var/lib/libvirt/images/before upgrade-vda.qcow2"}
+	role, err := JobMinimumRole("vm-action", "virsh", args)
+	if err != nil || role != RoleOperator {
+		t.Fatalf("external snapshot role = %q %v", role, err)
+	}
+	rejected := [][]string{
+		{"snapshot-create-as", "web", "snap", "--disk-only"},
+		{"snapshot-create-as", "web", "snap", "--disk-only", "--atomic", "--diskspec", "vda,snapshot=external,file=/var/lib/libvirt/images/other-vda.qcow2"},
+		{"snapshot-create-as", "web", "snap", "--disk-only", "--atomic", "--diskspec", "vda,snapshot=external,file=/var/lib/libvirt/images/../snap-vda.qcow2"},
+		{"snapshot-create-as", "web", "snap", "--disk-only", "--atomic", "--diskspec", "../vda,snapshot=external,file=/var/lib/libvirt/images/snap-vda.qcow2"},
+		{"snapshot-create-as", "web", "../snap", "--disk-only", "--atomic", "--diskspec", "vda,snapshot=external,file=/var/lib/libvirt/images/../snap-vda.qcow2"},
+		append(args, "--quiesce"),
+	}
+	for _, args := range rejected {
+		if _, err := JobMinimumRole("vm-action", "virsh", args); err == nil {
+			t.Fatalf("external snapshot args accepted: %#v", args)
+		}
+	}
+}
+
 func TestGuestAgentFilesystemFreeze(t *testing.T) {
 	role, err := JobMinimumRole("vm-action", "virsh", []string{"domfsfreeze", "web"})
 	if err != nil || role != RoleOperator {

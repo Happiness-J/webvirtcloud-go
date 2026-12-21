@@ -4,8 +4,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
+
+	"webvirtcloud-go/internal/libvirt"
 
 	"webvirtcloud-go/internal/store"
 )
@@ -103,6 +106,24 @@ func TestCloneAndSnapshotNamesAcceptSpaces(t *testing.T) {
 	if _, _, err = actionArgs("snapshot-revert", "web prod", "../other"); err == nil {
 		t.Fatal("snapshot revert must reject a name that escapes the operand")
 	}
+	if _, _, err = actionArgs("snapshot-create-external", "web prod", "base"); err == nil {
+		t.Fatal("external snapshot must not be built from the generic action arguments")
+	}
+	disks := []libvirt.BlockDevice{{Device: "disk", Type: "file", Target: "vda", Source: "/var/lib/libvirt/images/web.qcow2"}, {Device: "cdrom", Type: "file", Target: "sda", Source: "/var/lib/libvirt/images/install.iso"}}
+	args, err = externalSnapshotCreateArgs("web prod", "before upgrade", disks, "/var/lib/libvirt/images")
+	want := "snapshot-create-as web prod before upgrade --disk-only --atomic --diskspec vda,snapshot=external,file=/var/lib/libvirt/images/before upgrade-vda.qcow2"
+	if err != nil || strings.Join(args, " ") != want {
+		t.Fatalf("external snapshot = %#v err=%v", args, err)
+	}
+	if _, err = externalSnapshotCreateArgs("web prod", "../other", disks, "/var/lib/libvirt/images"); err == nil {
+		t.Fatal("external snapshot accepted a path-like name")
+	}
+	if _, err = externalSnapshotCreateArgs("web prod", "base", disks, "relative"); err == nil {
+		t.Fatal("external snapshot accepted a relative directory")
+	}
+	if _, err = externalSnapshotCreateArgs("web prod", "base", nil, "/var/lib/libvirt/images"); err == nil {
+		t.Fatal("external snapshot accepted a domain without disks")
+	}
 }
 
 func TestGuestFilesystemFreezeArgs(t *testing.T) {
@@ -124,5 +145,33 @@ func TestVMTransferArgs(t *testing.T) {
 	args, err = importArgs("/var/lib/libvirt/exports", "web-01")
 	if err != nil || strings.Join(args, " ") != "define /var/lib/libvirt/exports/web-01.xml" {
 		t.Fatalf("import = %#v err=%v", args, err)
+	}
+}
+
+func TestExternalSnapshotRevertRequiresShutdown(t *testing.T) {
+	kind := snapshotKind([]libvirt.Snapshot{{Name: "base", Kind: "external"}, {Name: "inner", Kind: "internal"}}, "base")
+	if kind != "external" {
+		t.Fatalf("kind = %s", kind)
+	}
+	if snapshotKind(nil, "missing") != "" {
+		t.Fatal("unknown snapshot must not be treated as external")
+	}
+}
+
+func TestExternalSnapshotFileExists(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(dir+"/base-vda.qcow2", []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exists, err := externalSnapshotFileExists(dir, []string{dir + "/base-vda.qcow2"})
+	if err != nil || !exists {
+		t.Fatalf("exists = %v %v", exists, err)
+	}
+	exists, err = externalSnapshotFileExists(dir, []string{dir + "/missing-vda.qcow2"})
+	if err != nil || exists {
+		t.Fatalf("missing = %v %v", exists, err)
+	}
+	if _, err = externalSnapshotFileExists(dir, []string{dir + "/../escape-vda.qcow2"}); err == nil {
+		t.Fatal("path escape was accepted")
 	}
 }
