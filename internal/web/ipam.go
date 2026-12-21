@@ -14,11 +14,7 @@ func (s *Server) ipPoolCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	pool := store.IPPool{HostID: hostID, Name: strings.TrimSpace(r.Form.Get("name")), CIDR: strings.TrimSpace(r.Form.Get("cidr")), Floating: r.Form.Get("floating") == "yes"}
 	if err := s.db.CreateIPPool(r.Context(), pool); err != nil {
-		message := "无法创建地址池"
-		switch err.Error() {
-		case "地址池网段无效", "地址池名称无效":
-			message = err.Error()
-		}
+		message := poolCreateError(err)
 		s.redirectError(w, r, "/hosts/"+hostID+"/networks", message)
 		return
 	}
@@ -91,4 +87,16 @@ func (s *Server) ipPoolOnHostOrDeny(w http.ResponseWriter, r *http.Request, host
 		return false
 	}
 	return true
+}
+
+func poolCreateError(err error) string {
+	message := err.Error()
+	switch {
+	case message == "地址池网段无效" || message == "地址池名称无效" || message == "请填写网络地址，而不是网段中的主机地址":
+		return message
+	case strings.HasPrefix(message, "地址池网段与 ") && strings.HasSuffix(message, " 重叠"):
+		return message
+	default:
+		return "无法创建地址池"
+	}
 }

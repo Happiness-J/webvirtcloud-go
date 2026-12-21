@@ -723,10 +723,30 @@ func (s *Server) renderNetworkDiagnostic(w http.ResponseWriter, r *http.Request,
 	title := "虚拟网络详情"
 	if action == "net-dhcp-leases" {
 		title = "DHCP 租约"
+		output = presentDHCPLeases(output, err)
 	}
 	s.render(w, r, "diagnostic", pageData{Title: title, Nav: "hosts", Data: map[string]any{
 		"Host": host, "Heading": title + " · " + networkName, "Back": "/hosts/" + host.ID + "/networks", "Output": output,
 	}})
+}
+
+func presentDHCPLeases(output string, readErr error) string {
+	if strings.TrimSpace(output) == "" && readErr != nil {
+		return "无法读取 DHCP 租约，请检查主机连接和 libvirt 日志。"
+	}
+	lines := strings.Split(output, "\n")
+	var rows []string
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "Expiry Time") || strings.HasPrefix(trimmed, "---") {
+			continue
+		}
+		rows = append(rows, line)
+	}
+	if len(rows) == 0 {
+		return "当前没有 DHCP 租约。"
+	}
+	return strings.Join(rows, "\n")
 }
 
 func (s *Server) renderStorageDiagnostic(w http.ResponseWriter, r *http.Request, host store.Host, pool string) {
