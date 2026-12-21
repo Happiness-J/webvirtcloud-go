@@ -17,3 +17,10 @@ func TestBackupDrillErrorHidesUnexpectedMessage(t *testing.T) {
 		t.Fatalf("backupDrillError() = %q", got)
 	}
 }
+
+func TestBackupDrillErrorKeepsMissingSnapshot(t *testing.T) {
+	err := errors.New("恢复点不存在，请填写这台虚拟机已有的快照名称")
+	if got := backupDrillError(err); got != err.Error() {
+		t.Fatalf("backupDrillError() = %q", got)
+	}
+}

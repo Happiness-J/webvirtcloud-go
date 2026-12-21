@@ -870,10 +870,25 @@ func (s *Server) backupDrillSave(w http.ResponseWriter, r *http.Request) {
 		kind = "local"
 	}
 	note := strings.TrimSpace(r.Form.Get("note"))
-	if utf8.RuneCountInString(note) > 500 {
+	snapshot := strings.TrimSpace(r.Form.Get("snapshot"))
+	snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, vmName)
+	if snapErr != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取这台虚拟机的快照，演练未记录")
+		return
+	}
+	if err := snapshotDrillError(snapshots, snapshot); err != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
+		return
+	}
+	recorded := snapshot
+	if note != "" {
+		recorded = snapshot + "：" + note
+	}
+	if utf8.RuneCountInString(recorded) > 500 {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), "演练说明过长")
 		return
 	}
+	note = recorded
 	drill := store.BackupDrill{
 		ID: id.New("drill"), HostID: host.ID, VMName: vmName, TargetKind: kind,
 		TargetRef: strings.TrimSpace(r.Form.Get("target_ref")), Checksum: strings.ToLower(strings.TrimSpace(r.Form.Get("checksum"))),
@@ -883,7 +898,7 @@ func (s *Server) backupDrillSave(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), backupDrillError(err))
 		return
 	}
-	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "backup.drill", HostID: host.ID, VMName: vmName, RemoteIP: s.clientIP(r), Detail: map[string]any{"result": drill.Result, "target": kind}})
+	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "backup.drill", HostID: host.ID, VMName: vmName, RemoteIP: s.clientIP(r), Detail: map[string]any{"result": drill.Result, "target": kind, "snapshot": snapshot}})
 	http.Redirect(w, r, flashURL(vmRedirect(host.ID, vmName), "恢复演练记录已保存", "ok"), http.StatusSeeOther)
 }
 
@@ -891,7 +906,8 @@ func backupDrillError(err error) string {
 	switch err.Error() {
 	case "演练结果无效", "校验值必须是 64 位十六进制摘要",
 		"本地目标不需要地址", "NFS 目标必须是主机:/导出路径", "对象存储目标必须是 s3:// 地址",
-		"备份目标类型无效", "备份目标过长":
+		"备份目标类型无效", "备份目标过长",
+		"恢复点名称无效", "恢复点不存在，请填写这台虚拟机已有的快照名称":
 		return err.Error()
 	default:
 		return "无法保存恢复演练"

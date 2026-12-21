@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A recovery drill is saved only when it names a snapshot that already exists on that VM. A checkpoint is not treated as a restorable backup, and the VM page says to use snapshot restore instead.
+
 ## [0.4.13] - 2026-12-21
 
 ### Added
