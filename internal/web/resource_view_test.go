@@ -1,0 +1,97 @@
+package web
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/store"
+)
+
+func TestPublicResourceHostsOmitConnectionSecret(t *testing.T) {
+	live := []dashboardHostLive{{
+		Host:    store.Host{ID: "host-1", Name: "compute", URICiphertext: "v2:secret-ciphertext", Description: "keep this off the wire"},
+		Warning: "实时资源读取失败",
+		Domains: []dashboardVMLive{{HostID: "host-1", Name: "guest", State: "running"}},
+	}, {
+		Host: store.Host{ID: "host-2", Name: "idle"},
+	}}
+	got := publicResourceHosts(live)
+	if len(got) != 2 {
+		t.Fatalf("hosts = %+v", got)
+	}
+	if got[0].ID != "host-1" || got[0].Name != "compute" || got[0].Warning != "实时资源读取失败" || len(got[0].Domains) != 1 {
+		t.Fatalf("first host = %+v", got[0])
+	}
+	if got[1].Domains == nil {
+		t.Fatal("empty domain list must encode as an array, not null")
+	}
+	var encodedBuf bytes.Buffer
+	if err := json.NewEncoder(&encodedBuf).Encode(got); err != nil {
+		t.Fatal(err)
+	}
+	encoded := strings.ToLower(encodedBuf.String())
+	for _, secret := range []string{"uriciphertext", "v2:secret", "keep this off the wire", "description"} {
+		if strings.Contains(encoded, secret) {
+			t.Fatalf("resource payload leaked %q: %s", secret, encoded)
+		}
+	}
+}
+
+func TestFilterVMGroupsMatchesNameAndKeepsUnreadHost(t *testing.T) {
+	groups := []vmGroup{
+		{Host: store.Host{Name: "a"}, Domains: []libvirt.Domain{{Name: "web"}, {Name: "db"}}},
+		{Host: store.Host{Name: "b"}, Domains: []libvirt.Domain{{Name: "mail"}}},
+		{Host: store.Host{Name: "c"}, Err: "无法读取虚拟机清单，请检查主机连接或查看服务日志"},
+	}
+	got := filterVMGroups(groups, " WeB ")
+	if len(got) != 2 || got[0].Domains[0].Name != "web" || len(got[0].Domains) != 1 || got[1].Err == "" {
+		t.Fatalf("filtered = %+v", got)
+	}
+	if len(filterVMGroups(groups, "")) != len(groups) {
+		t.Fatal("blank query changed the inventory")
+	}
+	if len(filterVMGroups(groups, "missing")) != 1 || filterVMGroups(groups, "missing")[0].Host.Name != "c" {
+		t.Fatal("a failed host disappeared from an empty search")
+	}
+}
+
+func TestVMListSearchRendersEmptyCopy(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "虚拟机", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
+		"Groups": []vmGroup{},
+		"Query":  "missing",
+	}}
+	var rendered strings.Builder
+	if err := templates["vms"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "没有符合筛选的虚拟机") || !strings.Contains(body, `value="missing"`) || !strings.Contains(body, `href="/vms"`) {
+		t.Fatalf("search empty state missing: %s", body)
+	}
+	if strings.Contains(body, "还没有可管理的主机") || strings.Contains(body, "先添加主机") {
+		t.Fatal("a search miss still says there is no host")
+	}
+}
+
+func TestResourceHeadingKeepsItsWidthOnNarrowScreens(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	if !strings.Contains(style, ".panel-head h2 { margin: 0; flex: 0 0 auto; }") {
+		t.Fatal("panel headings can still shrink to one character")
+	}
+	narrow := style[strings.Index(style, "@media (max-width: 640px)"):]
+	if !strings.Contains(narrow, ".panel-head { align-items: flex-start; flex-wrap: wrap; }") {
+		t.Fatal("narrow panel heads still keep the heading and note on one line")
+	}
+}

@@ -12,7 +12,7 @@ func TestLiveResourceScriptLinksVMName(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := string(data)
-	if !strings.Contains(script, "'/hosts/' + encodeURIComponent(host.Host.ID) + '/vms/' + encodeURIComponent(vm.Name)") {
+	if !strings.Contains(script, "'/hosts/' + encodeURIComponent(host.id) + '/vms/' + encodeURIComponent(vm.Name)") {
 		t.Fatal("live refresh does not link the VM name")
 	}
 	if strings.Contains(script, "card.querySelector('strong').textContent = vm.Name") {

@@ -289,7 +289,17 @@ paths:
                   generated_at: { type: string, format: date-time }
                   hosts:
                     type: array
-                    items: { type: object, additionalProperties: true }
+                    description: Host id and name only. The encrypted connection URI is not included.
+                    items:
+                      type: object
+                      required: [id, name, domains]
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        warning: { type: string }
+                        domains:
+                          type: array
+                          items: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/webhooks:
