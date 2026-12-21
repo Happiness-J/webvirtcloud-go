@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Operators can create a shut-off external disk snapshot into the default pool. Reverting one while the VM is running is refused, and deleting one merges that layer back into the parent disk.
+- Operators can create a shut-off external disk snapshot into the default pool. Reverting one while the VM is running is refused. Deleting one merges that layer into the parent disk and rebases any child snapshot.
 
 ### Fixed
 
