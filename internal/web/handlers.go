@@ -45,6 +45,11 @@ type auditPageData struct {
 	ExportURL string
 }
 
+// hostPageProbeTimeout bounds a live libvirt read on a page that already has
+// another way to show failure. SSH to an unreachable host otherwise holds the
+// response until the transport banner timeout, then the command timeout.
+const hostPageProbeTimeout = 4 * time.Second
+
 type dashboardData struct {
 	Hosts              []store.Host
 	HostCount          int
@@ -110,11 +115,27 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	vmCount := 0
-	for _, group := range s.loadVMGroups(r.Context(), hosts) {
-		vmCount += len(group.Domains)
-	}
-	live := s.dashboardLive(r.Context(), hosts)
-	full := s.nearlyFullHostPools(r, hosts)
+	var live []dashboardHostLive
+	var full []nearlyFullPool
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		vmCtx, cancelVMs := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+		defer cancelVMs()
+		for _, group := range s.loadVMGroups(vmCtx, hosts) {
+			vmCount += len(group.Domains)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		live = s.dashboardLive(r.Context(), hosts)
+	}()
+	go func() {
+		defer wg.Done()
+		full = s.nearlyFullHostPools(r, hosts)
+	}()
+	wg.Wait()
 	healthRows, err := s.db.ListHostHealth(r.Context())
 	if err != nil {
 		s.log.Warn("load dashboard host health", "error", err)
@@ -136,7 +157,10 @@ func (s *Server) nearlyFullHostPools(r *http.Request, hosts []store.Host) []near
 		if !host.Enabled {
 			continue
 		}
-		pools, err := s.libvirt.ListPools(r.Context(), host.ID)
+		// A dead SSH host must not hold the overview while listing pools.
+		ctx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+		pools, err := s.libvirt.ListPools(ctx, host.ID)
+		cancel()
 		if err != nil {
 			continue
 		}
@@ -151,8 +175,12 @@ func (s *Server) dashboardLive(ctx context.Context, hosts []store.Host) []dashbo
 		if !host.Enabled {
 			continue
 		}
-		stats, err := s.libvirt.DomainStats(ctx, host.ID)
-		s.evaluateAlerts(ctx, host)
+		// Live cards are optional. The stored health probe already says when a
+		// host is unreachable, so this page stops waiting after a few seconds.
+		probeCtx, cancel := context.WithTimeout(ctx, hostPageProbeTimeout)
+		stats, err := s.libvirt.DomainStats(probeCtx, host.ID)
+		s.evaluateAlerts(probeCtx, host)
+		cancel()
 		item := dashboardHostLive{Host: host, Domains: dashboardVMViews(host.ID, stats)}
 		if err != nil {
 			s.log.Warn("load dashboard domain stats", "host", host.Name, "error", err)
@@ -252,7 +280,9 @@ func (s *Server) hostDetail(w http.ResponseWriter, r *http.Request) {
 	if decryptErr != nil {
 		redactedURI = "[无法解密]"
 	}
-	domains, domainErr := s.libvirt.ListDomains(r.Context(), host.ID)
+	probeCtx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+	domains, domainErr := s.libvirt.ListDomains(probeCtx, host.ID)
+	cancel()
 	if domainErr != nil {
 		s.logRequestError(r, "load domains for maintenance impact", domainErr)
 	}
