@@ -14,7 +14,7 @@ Authorized operators and desktop users can request a read-only PNG screenshot of
 
 The VM page shows when libvirt reports a pending ACPI shutdown reason. A graceful shutdown only requests the guest to stop; it does not confirm that the operating system has finished. If the request remains pending, check the guest agent and ACPI support before using forced power-off.
 
-Operators can create and delete libvirt incremental checkpoints from a VM page. A checkpoint records a dirty-block bitmap for a later incremental copy; it is not a bootable VM image and the panel does not roll the disk back to it. Delete requires the confirmation checkbox. To return a VM to an earlier disk and memory state, use snapshot restore, shut the guest down first when possible, and keep at least one fallback snapshot.
+Operators can create and delete libvirt incremental checkpoints from a VM page. A checkpoint records a dirty-block bitmap for a later incremental copy; it is not a bootable VM image, and the panel cannot clone a VM from it or roll a disk back to that point. `backup-restore` is rejected before a job is queued. Delete requires the confirmation checkbox. To return a VM to an earlier disk and memory state, create a libvirt snapshot and use snapshot restore. Shut the guest down first when possible, and keep at least one fallback snapshot. A recovery drill is saved only when the named snapshot already exists on that VM; a checkpoint name or a missing snapshot is rejected and nothing is recorded.
 
 Each storage pool has a capacity check that records `pool-info` as a job. Virtual networks have two diagnostic actions: `net-info` for bridge and activation state, and `net-dhcp-leases` for current DHCP assignments.
 
