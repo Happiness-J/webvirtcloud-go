@@ -187,7 +187,10 @@ func externalSnapshotFileExists(directory string, files []string) (bool, error) 
 		}
 		found, openErr := root.Open(name)
 		if openErr == nil {
-			found.Close()
+			closeErr := found.Close()
+			if closeErr != nil {
+				return false, closeErr
+			}
 			return true, nil
 		}
 		if !os.IsNotExist(openErr) {
