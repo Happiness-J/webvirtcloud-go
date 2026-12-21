@@ -6,16 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.17] - 2026-12-22
+
 ### Fixed
 
+- Deleting a virtual machine that is still running is refused. The persistent definition stays in place, and the guest keeps running.
+- A memory or maximum vCPU change that libvirt rejects says what to change next. CPU resize still works when no maximum is configured.
+- A new address pool cannot use the network address, the broadcast address, or a range that overlaps an existing pool. An empty DHCP table says there are no leases.
 - An API token that has passed its expiry is labeled expired, and a revoked token is labeled revoked. The two states no longer share one inactive label.
+- Deleting a non-leaf external snapshot that is not in the active disk chain says to revert to its child or delete the child first. The snapshots and disk files stay in place.
 
 ### Changed
 
 - The VM page explains how to install virt-viewer and open a SPICE connection file, and states that the file is not a one-time token. The browser still does not open SPICE.
 - A recovery drill stores a SHA-256 of the named snapshot's disk and memory marks. An empty field uses that value, and a different value is rejected. The digest is not a hash of the disk contents, and recording a drill still does not restore the VM.
 - The webhook page separates an in-process retry from a delivery abandoned at restart. Restart still does not resend it, because the raw body and signing secret are not stored. Counts show how many of the latest rows are in each state.
-
 
 ## [0.4.16] - 2026-12-22
 
