@@ -20,6 +20,8 @@ type Snapshot struct {
 	Kind      string
 	Depth     int
 	Current   bool
+	XML       string
+	XMLError  string
 }
 
 type Pool struct {

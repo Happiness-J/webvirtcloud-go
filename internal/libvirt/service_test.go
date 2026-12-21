@@ -399,6 +399,15 @@ func TestReadableCapacity(t *testing.T) {
 	if got := readableCapacity("unknown"); got != "unknown" {
 		t.Fatalf("readableCapacity(unknown) = %q", got)
 	}
+	if got := readableCapacity("1.00 GiB"); got != "1.0 GB" {
+		t.Fatalf("readableCapacity(GiB) = %q", got)
+	}
+	if got := readableCapacity("196.00 KiB"); got != "196.0 KB" {
+		t.Fatalf("readableCapacity(KiB three letter) = %q", got)
+	}
+	if got := readableCapacity("0 B"); got != "0 B" {
+		t.Fatalf("readableCapacity(zero) = %q", got)
+	}
 }
 
 func TestFormatMemoryStats(t *testing.T) {

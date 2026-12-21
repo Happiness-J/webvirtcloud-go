@@ -1,0 +1,248 @@
+package libvirt
+
+import (
+	"context"
+	"encoding/xml"
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+type volumeDomain struct {
+	Devices struct {
+		Disks []volumeDisk `xml:"disk"`
+	} `xml:"devices"`
+}
+
+type volumeDisk struct {
+	Device       string           `xml:"device,attr"`
+	Source       volumeDiskSource `xml:"source"`
+	BackingStore *volumeBacking   `xml:"backingStore"`
+}
+
+type volumeDiskSource struct {
+	File string `xml:"file,attr"`
+	Dev  string `xml:"dev,attr"`
+}
+
+type volumeBacking struct {
+	Source volumeDiskSource `xml:"source"`
+	Next   *volumeBacking   `xml:"backingStore"`
+}
+
+type volumeSnapshot struct {
+	Disks []struct {
+		Source       volumeDiskSource `xml:"source"`
+		BackingStore *volumeBacking   `xml:"backingStore"`
+	} `xml:"disks>disk"`
+}
+
+// DomainUsesVolume reports whether a domain or snapshot XML names this file
+// as a disk, a block device, or a backing file in a snapshot chain. An empty
+// backingStore element is not a reference.
+func DomainUsesVolume(xmlText, volumePath string) bool {
+	volumePath = cleanVolumePath(volumePath)
+	if volumePath == "" || strings.TrimSpace(xmlText) == "" {
+		return false
+	}
+	var domain volumeDomain
+	if err := xml.Unmarshal([]byte(xmlText), &domain); err == nil {
+		for _, disk := range domain.Devices.Disks {
+			if diskUsesVolume(disk.Source, disk.BackingStore, volumePath) {
+				return true
+			}
+		}
+	}
+	var snapshot volumeSnapshot
+	if err := xml.Unmarshal([]byte(xmlText), &snapshot); err != nil {
+		return false
+	}
+	for _, disk := range snapshot.Disks {
+		if diskUsesVolume(disk.Source, disk.BackingStore, volumePath) {
+			return true
+		}
+	}
+	return false
+}
+
+func diskUsesVolume(source volumeDiskSource, backing *volumeBacking, volumePath string) bool {
+	if cleanVolumePath(source.File) == volumePath || cleanVolumePath(source.Dev) == volumePath {
+		return true
+	}
+	for backing != nil {
+		if cleanVolumePath(backing.Source.File) == volumePath || cleanVolumePath(backing.Source.Dev) == volumePath {
+			return true
+		}
+		backing = backing.Next
+	}
+	return false
+}
+
+func cleanVolumePath(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" || value == "-" || !strings.HasPrefix(value, "/") || strings.Contains(value, "..") {
+		return ""
+	}
+	return filepath.Clean(value)
+}
+
+// VolumeReference is one guest that still names a volume path. Target is the
+// disk device when the domain XML has one; a snapshot-only reference leaves
+// it blank.
+type VolumeReference struct {
+	VM     string
+	Target string
+}
+
+// volumeReferences lists guests that still reference any of the given paths.
+// A domain XML that cannot be read, or a snapshot list that cannot be read,
+// fails the whole check. Cancellation stops the scan instead of reporting a
+// volume as unused. Paths that are not absolute files are ignored.
+func volumeReferences(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error)) (map[string][]VolumeReference, error) {
+	wanted := map[string]struct{}{}
+	for _, path := range paths {
+		if cleaned := cleanVolumePath(path); cleaned != "" {
+			wanted[cleaned] = struct{}{}
+		}
+	}
+	if len(wanted) == 0 {
+		return map[string][]VolumeReference{}, nil
+	}
+	domains, err := list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	found := make([]map[string]VolumeReference, len(domains))
+	errs := make([]error, len(domains))
+	forEachIndex(ctx, len(domains), 8, func(i int) {
+		name := domains[i].Name
+		xmlText, xmlErr := domainXML(ctx, name)
+		if xmlErr != nil {
+			errs[i] = xmlErr
+			return
+		}
+		hits := map[string]VolumeReference{}
+		recordVolumeHits(hits, name, xmlText, wanted)
+		xmls, snapErr := snapshots(ctx, name)
+		if snapErr != nil {
+			errs[i] = snapErr
+			return
+		}
+		for _, snapshotXML := range xmls {
+			recordVolumeHits(hits, name, snapshotXML, wanted)
+		}
+		found[i] = hits
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, item := range errs {
+		if item != nil {
+			return nil, item
+		}
+	}
+	out := map[string][]VolumeReference{}
+	for _, hits := range found {
+		paths := make([]string, 0, len(hits))
+		for path := range hits {
+			paths = append(paths, path)
+		}
+		sort.Strings(paths)
+		for _, path := range paths {
+			out[path] = append(out[path], hits[path])
+		}
+	}
+	return out, nil
+}
+
+func recordVolumeHits(hits map[string]VolumeReference, vm, xmlText string, wanted map[string]struct{}) {
+	for path, target := range volumeTargets(xmlText) {
+		if _, ok := wanted[path]; !ok {
+			continue
+		}
+		current, seen := hits[path]
+		if !seen {
+			hits[path] = VolumeReference{VM: vm, Target: target}
+			continue
+		}
+		if current.Target == "" && target != "" {
+			current.Target = target
+			hits[path] = current
+		}
+	}
+}
+
+// volumeTargets returns cleaned disk and backing paths named by domain or
+// snapshot XML. The target device is kept when the XML has one.
+func volumeTargets(xmlText string) map[string]string {
+	out := map[string]string{}
+	if strings.TrimSpace(xmlText) == "" {
+		return out
+	}
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+				Source       volumeDiskSource `xml:"source"`
+				BackingStore *volumeBacking   `xml:"backingStore"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &domain); err == nil {
+		for _, disk := range domain.Devices.Disks {
+			addVolumeTarget(out, disk.Source, disk.BackingStore, disk.Target.Dev)
+		}
+	}
+	var snapshot volumeSnapshot
+	if err := xml.Unmarshal([]byte(xmlText), &snapshot); err != nil {
+		return out
+	}
+	for _, disk := range snapshot.Disks {
+		addVolumeTarget(out, disk.Source, disk.BackingStore, "")
+	}
+	return out
+}
+
+func addVolumeTarget(out map[string]string, source volumeDiskSource, backing *volumeBacking, target string) {
+	target = strings.TrimSpace(target)
+	remember := func(path string) {
+		path = cleanVolumePath(path)
+		if path == "" {
+			return
+		}
+		if current, ok := out[path]; !ok || (current == "" && target != "") {
+			out[path] = target
+		}
+	}
+	remember(source.File)
+	remember(source.Dev)
+	for backing != nil {
+		remember(backing.Source.File)
+		remember(backing.Source.Dev)
+		backing = backing.Next
+	}
+}
+
+// volumeUsers lists guests that still reference volumePath. A domain XML that
+// cannot be read, or a snapshot list that cannot be read, fails the check.
+// Cancellation stops the scan instead of reporting the volume as unused.
+func volumeUsers(ctx context.Context, volumePath string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error)) ([]string, error) {
+	refs, err := volumeReferences(ctx, []string{volumePath}, list, domainXML, snapshots)
+	if err != nil {
+		return nil, err
+	}
+	path := cleanVolumePath(volumePath)
+	if path == "" {
+		return nil, fmt.Errorf("卷路径无效")
+	}
+	out := make([]string, 0, len(refs[path]))
+	for _, ref := range refs[path] {
+		if ref.VM != "" {
+			out = append(out, ref.VM)
+		}
+	}
+	return out, nil
+}

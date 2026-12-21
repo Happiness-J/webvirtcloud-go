@@ -1153,9 +1153,16 @@ func (s *Server) storagePage(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			data["ResizableVolumes"] = resizable
-			data["VolumeUsage"] = s.volumeUsages(r.Context(), host.ID, volumes)
-			data["SharedVolumes"] = sharedVolumePaths(volumes, data["VolumeUsage"].(map[string][]volumeUsage))
-			data["Unreferenced"] = unreferencedVolumes(volumes, data["VolumeUsage"].(map[string][]volumeUsage))
+			usage, usageErr := s.volumeUsages(r.Context(), host.ID, volumes)
+			if usageErr != nil {
+				s.logRequestError(r, "load volume usage", usageErr)
+				page.Flash, page.FlashType = "无法确认存储卷是否仍被虚拟机使用，未列出未引用卷。", "error"
+				usage = map[string][]volumeUsage{}
+				data["UsageUnknown"] = true
+			}
+			data["VolumeUsage"] = usage
+			data["SharedVolumes"] = sharedVolumePaths(volumes, usage)
+			data["Unreferenced"] = unreferencedVolumes(volumes, usage, data["UsageUnknown"] == true)
 		}
 	}
 	otherPools := 0
