@@ -1261,7 +1261,7 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 	con, err := s.libvirt.Console(r.Context(), host.ID, vmName)
 	if err != nil {
 		if con.Type == "spice" {
-			s.renderError(w, r, http.StatusConflict, "当前是 SPICE 控制台", "网页不能代理 SPICE。请返回虚拟机详情，下载 SPICE 连接文件并用 remote-viewer 打开。关机后才能把图形设备改成 VNC。")
+			s.renderError(w, r, http.StatusConflict, "当前是 SPICE 控制台", "网页不能代理 SPICE，浏览器里没有 SPICE 客户端。请返回虚拟机详情，下载连接文件并用本机 remote-viewer 打开。运行中不能改图形协议；先关机再用 virt-xml 替换图形设备。本页没有一键切换。")
 			return
 		}
 		s.logRequestError(r, "read console configuration", err)

@@ -14,6 +14,21 @@
   <a href="#vm-devices">设备</a>
   <a href="#vm-network">网络</a>
 </nav>
+{{if .Data.SPICEOnly}}<section class="panel" id="spice-guide">
+  {{if consoleAvailable .Data.Detail.Domain.State}}
+  <div class="flash warn"><strong>网页不能打开 SPICE。</strong>浏览器里没有 SPICE 客户端。请下载连接文件，在本机用 remote-viewer 打开；不要把文件内容贴进网页。</div>
+  <ol class="plain-list">
+    <li>本机安装 virt-viewer。Debian/Ubuntu 用 <code>sudo apt install virt-viewer</code>，装好后命令是 <code>remote-viewer</code>。</li>
+    <li>点本页「下载 SPICE 连接文件」。文件只在虚拟机运行、且当前账号有这台机器的桌面授权时提供。</li>
+    <li>用 <code>remote-viewer 下载的文件.vv</code> 打开。若浏览器已把 .vv 关联到 virt-viewer，直接打开即可。</li>
+  </ol>
+  <p class="hint">连接文件含当前地址、端口和口令（若已设置）。口令只在这个文件里，不进面板日志。文件带 delete-this-file=1：remote-viewer 打开后会尝试删除它，打不开时请重新下载。它不是一次性令牌，虚拟机仍在运行且口令未改时，未删除的副本仍可连接。面板不代管 SPICE TLS 证书；明文远程 SPICE 不会生成文件。</p>
+  {{else if consoleAvailable .Data.Detail.Domain.State}}
+  <p class="hint">网页控制台只代理 VNC。本页同时有 VNC 时提供网页入口；只有 SPICE 时才提供 remote-viewer 连接文件，浏览器里不能打开 SPICE。运行中不能改图形协议，先关机再用 virt-xml 替换图形设备。本页没有一键切换。</p>
+  {{else}}
+  <p class="hint">虚拟机未运行，不能打开网页控制台，也不能下载 SPICE 连接文件。先启动。若要改成 VNC，保持关机，再用 virt-xml 替换图形设备。本页没有一键切换，浏览器里也不能打开 SPICE。</p>
+  {{end}}
+</section>{{end}}
 {{range .Data.ConsoleWarnings}}<div class="flash error"><strong>控制台安全：</strong>{{.}}</div>{{end}}
 {{if .Data.Detail.PowerRequest}}<div class="flash warn"><strong>电源请求：</strong>{{.Data.Detail.PowerRequest}}。如果长时间没有关机，请检查 guest 内的 ACPI 响应，或由运维人员确认后强制断电。</div>{{end}}
 {{if .Data.ScreenshotAllowed}}<section class="panel">
@@ -816,7 +831,6 @@
   </form>
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改显卡或显存。</span></div>{{end}}
 
-  <p class="hint">网页控制台代理 VNC。只有 SPICE 时，已授权用户可以下载 remote-viewer 连接文件；文件里的地址和密码不会写进面板日志。改成 VNC 仍要先关机，再用 virt-xml 替换图形设备，本页不提供一键切换。</p>
   {{if .Data.Graphics}}<table><thead><tr><th>协议</th><th>地址</th><th>端口</th><th>密码</th></tr></thead><tbody>{{range .Data.Graphics}}<tr><td>{{.Type}}</td><td><code>{{if .Address}}{{.Address}}{{else}}127.0.0.1{{end}}</code></td><td>{{if gt .Port 0}}{{.Port}}{{else}}启动后分配{{end}}</td><td>{{if .Password}}已设置{{else}}未设置{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>没有图形控制台</strong><span>创建虚拟机时可以选择 VNC 或 SPICE。</span></div>{{end}}
 </section>
 <section class="panel">
