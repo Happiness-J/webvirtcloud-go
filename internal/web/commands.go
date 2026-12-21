@@ -711,6 +711,15 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if action == "undefine" {
+		detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
+		if detailErr != nil {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "无法确认虚拟机状态，已拒绝删除")
+			return
+		}
+		if !vmStoppedForDelete(detail.Domain.State) {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "请先关闭虚拟机再删除定义。运行中删除只会卸掉持久配置，虚拟机仍会继续运行。")
+			return
+		}
 		protected, protectErr := s.vmDeleteProtected(r.Context(), host.ID, vmName)
 		if protectErr != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "无法确认防删锁")

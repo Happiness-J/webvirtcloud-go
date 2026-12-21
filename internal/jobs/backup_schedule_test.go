@@ -75,14 +75,32 @@ func join(values []string) string {
 }
 
 func TestSnapshotRevertFailureNote(t *testing.T) {
-	got := snapshotRevertFailureNote([]string{"snapshot-revert", "web", "base"}, "error: An error occurred, but the cause is unknown")
+	got := commandFailureNote("virsh", []string{"snapshot-revert", "web", "base"}, "error: An error occurred, but the cause is unknown")
 	if !strings.Contains(got, "检查点") || !strings.Contains(got, "保持恢复前") {
 		t.Fatalf("note = %q", got)
 	}
-	if snapshotRevertFailureNote([]string{"snapshot-delete", "web", "base"}, "cause is unknown") != "" {
+	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "cause is unknown") != "" {
 		t.Fatal("note applied to a different action")
 	}
-	if snapshotRevertFailureNote([]string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
+	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
+	}
+	memory := commandFailureNote("virsh", []string{"setmem", "web", "2097152", "--live", "--config"}, "error: invalid argument: cannot set memory higher than max memory")
+	if !strings.Contains(memory, "最大内存") || !strings.Contains(memory, "关机") {
+		t.Fatalf("memory note = %q", memory)
+	}
+	cpu := commandFailureNote("virsh", []string{"setvcpus", "web", "2", "--maximum", "--config"}, "error: invalid argument: CPU topology doesn't match the desired vcpu count")
+	if !strings.Contains(cpu, "拓扑") || !strings.Contains(cpu, "上限") {
+		t.Fatalf("cpu note = %q", cpu)
+	}
+	duplicate := commandFailureNote("virt-install", []string{"--name", "web"}, "ERROR Domain 'web' already exists")
+	if !strings.Contains(duplicate, "同名") {
+		t.Fatalf("duplicate note = %q", duplicate)
+	}
+	if commandFailureNote("virsh", []string{"--name", "web"}, "already exists") != "" {
+		t.Fatal("duplicate note applied without virt-install")
+	}
+	if commandFailureNote("virt-install", []string{"--name", "web"}, "ERROR internal error: something else") != "" {
+		t.Fatal("unrelated virt-install error was replaced")
 	}
 }
