@@ -60,7 +60,26 @@ func DecryptURI(cipher *secret.Cipher, host store.Host) (string, error) {
 }
 
 func (s *Service) run(ctx context.Context, hostID string, args []string, timeout time.Duration) (command.Result, error) {
+	if err := ctx.Err(); err != nil {
+		return command.Result{}, err
+	}
+	if deadline, ok := ctx.Deadline(); ok {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return command.Result{}, context.DeadlineExceeded
+		}
+		if timeout <= 0 || remaining < timeout {
+			timeout = remaining
+		}
+	}
 	return s.runWithAccess(ctx, hostID, args, timeout, true)
+}
+
+// runBounded keeps a caller's deadline. The per-command timeout is only a
+// ceiling: an overview that already gave up must not start another virsh read
+// with a fresh, longer timeout.
+func (s *Service) runBounded(ctx context.Context, hostID string, args []string, timeout time.Duration) (command.Result, error) {
+	return s.run(ctx, hostID, args, timeout)
 }
 
 func (s *Service) runWithAccess(ctx context.Context, hostID string, args []string, timeout time.Duration, readOnly bool) (command.Result, error) {
@@ -126,9 +145,12 @@ func (s *Service) Capabilities(ctx context.Context, hostID string) (string, erro
 }
 
 func (s *Service) ListDomains(ctx context.Context, hostID string) ([]Domain, error) {
-	res, err := s.run(ctx, hostID, []string{"list", "--all", "--name"}, 15*time.Second)
+	res, err := s.runBounded(ctx, hostID, []string{"list", "--all", "--name"}, 15*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	names := nonEmptyLines(res.Stdout)
 	validNames := make([]string, 0, len(names))
@@ -165,7 +187,7 @@ func (s *Service) DomainInfo(ctx context.Context, hostID, name string) (map[stri
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
-	res, err := s.run(ctx, hostID, []string{"dominfo", name}, 10*time.Second)
+	res, err := s.runBounded(ctx, hostID, []string{"dominfo", name}, 10*time.Second)
 	if err != nil {
 		output := strings.TrimSpace(res.Output())
 		if strings.Contains(output, "failed to get domain") {
@@ -696,9 +718,12 @@ func detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErr
 }
 
 func (s *Service) ListPools(ctx context.Context, hostID string) ([]Pool, error) {
-	res, err := s.run(ctx, hostID, []string{"pool-list", "--all", "--name"}, 10*time.Second)
+	res, err := s.runBounded(ctx, hostID, []string{"pool-list", "--all", "--name"}, 10*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	names := nonEmptyLines(res.Stdout)
 	out := make([]Pool, 0, len(names))
@@ -727,7 +752,7 @@ func (s *Service) PoolInfo(ctx context.Context, hostID, pool string) (map[string
 	if err := ValidateName(pool); err != nil {
 		return nil, err
 	}
-	res, err := s.run(ctx, hostID, []string{"pool-info", pool}, 10*time.Second)
+	res, err := s.runBounded(ctx, hostID, []string{"pool-info", pool}, 10*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
@@ -1136,7 +1161,7 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 		wg.Add(1)
 		go func(item query) {
 			defer wg.Done()
-			res, err := s.run(ctx, hostID, item.args, item.timeout)
+			res, err := s.runBounded(ctx, hostID, item.args, item.timeout)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
@@ -1161,7 +1186,7 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 // their persistent state and autostart policy.
 func (s *Service) DomainStats(ctx context.Context, hostID string) ([]DomainResourceStats, error) {
 	args := []string{"domstats", "--state", "--cpu-total", "--balloon", "--block", "--list-active"}
-	res, err := s.run(ctx, hostID, args, 20*time.Second)
+	res, err := s.runBounded(ctx, hostID, args, 20*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}

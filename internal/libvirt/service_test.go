@@ -477,3 +477,18 @@ func TestSPICEReadsSecureDisplay(t *testing.T) {
 		t.Fatalf("displays = %+v", displays)
 	}
 }
+
+func TestRunBoundedKeepsCallerDeadline(t *testing.T) {
+	svc := &Service{}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	time.Sleep(40 * time.Millisecond)
+	started := time.Now()
+	_, err := svc.runBounded(ctx, "missing", []string{"list"}, 15*time.Second)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want deadline exceeded", err)
+	}
+	if time.Since(started) > time.Second {
+		t.Fatal("expired caller deadline still started a long libvirt read")
+	}
+}

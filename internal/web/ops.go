@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"sort"
@@ -33,12 +34,14 @@ func (s *Server) hostOpsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	probeCtx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+	defer cancel()
 	hostStatsCh := make(chan libvirt.HostResourceStats, 1)
 	go func() {
-		hostStatsCh <- s.libvirt.HostResourceStats(r.Context(), host.ID)
+		hostStatsCh <- s.libvirt.HostResourceStats(probeCtx, host.ID)
 	}()
 
-	domains, domainsErr := s.libvirt.ListDomains(r.Context(), host.ID)
+	domains, domainsErr := s.libvirt.ListDomains(probeCtx, host.ID)
 	hostStats := <-hostStatsCh
 	warnings := append([]string(nil), hostStats.Warnings...)
 	rules, ruleErr := s.db.ListAlertRules(r.Context(), host.ID)
@@ -58,7 +61,7 @@ func (s *Server) hostOpsPage(w http.ResponseWriter, r *http.Request) {
 		page.Flash = "部分运维数据读取失败，请检查主机连接或查看服务日志。"
 		page.FlashType = "warn"
 	} else {
-		stats, statsErr := s.libvirt.DomainStats(r.Context(), host.ID)
+		stats, statsErr := s.libvirt.DomainStats(probeCtx, host.ID)
 		if statsErr != nil {
 			s.logRequestError(r, "load operations domain stats", statsErr)
 			warnings = append(warnings, "虚拟机资源统计读取失败")
