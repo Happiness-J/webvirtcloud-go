@@ -9,16 +9,20 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
 type libraryImage struct {
-	Name     string
-	Path     string
-	Kind     string
-	Category string
-	Size     string
-	SHA256   string
+	Name      string
+	Path      string
+	Kind      string
+	Category  string
+	Size      string
+	Apparent  string
+	Allocated string
+	Sparse    bool
+	SHA256    string
 }
 
 func listLibraryImages(dir, query, category string) ([]libraryImage, error) {
@@ -46,7 +50,13 @@ func listLibraryImages(dir, query, category string) ([]libraryImage, error) {
 			size = 0
 		}
 		// #nosec G115 -- regular file size was clamped to >= 0 above, so the conversion cannot overflow.
-		item := libraryImage{Name: entry.Name(), Path: path, Kind: libraryKind(entry.Name()), Category: libraryCategory(entry.Name()), Size: formatBytes(uint64(size))}
+		apparent := uint64(size)
+		allocated := libraryAllocated(info)
+		item := libraryImage{
+			Name: entry.Name(), Path: path, Kind: libraryKind(entry.Name()), Category: libraryCategory(entry.Name()),
+			Size: formatBytes(apparent), Apparent: formatLibraryBytes(apparent), Allocated: formatLibraryBytes(allocated),
+			Sparse: allocated < apparent,
+		}
 		if category != "" && category != "all" && item.Category != category {
 			continue
 		}
@@ -56,6 +66,25 @@ func listLibraryImages(dir, query, category string) ([]libraryImage, error) {
 		out = append(out, item)
 	}
 	return out, nil
+}
+
+func formatLibraryBytes(value uint64) string {
+	if value == 0 {
+		return "0 B"
+	}
+	return formatBytes(value)
+}
+
+func libraryAllocated(info os.FileInfo) uint64 {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || stat == nil || stat.Blocks < 0 {
+		size := info.Size()
+		if size < 0 {
+			return 0
+		}
+		return uint64(size)
+	}
+	return uint64(stat.Blocks) * 512
 }
 
 func libraryKind(name string) string {

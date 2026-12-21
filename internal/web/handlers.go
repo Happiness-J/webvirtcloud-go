@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -2661,6 +2662,44 @@ func (s *Server) mountedInstallers(r *http.Request) ([]cdromMedia, int) {
 	return mounted, failed
 }
 
+// libraryReferences lists image file names attached as a disk or optical
+// drive on a visible VM. A host or domain that cannot be read counts as
+// incomplete so deletion is refused instead of treating silence as unused.
+func (s *Server) libraryReferences(r *http.Request) (names []string, incomplete bool) {
+	hosts, err := s.visibleHosts(r)
+	if err != nil {
+		return nil, true
+	}
+	seen := map[string]bool{}
+	for _, host := range hosts {
+		domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
+		if err != nil {
+			incomplete = true
+			continue
+		}
+		for _, domain := range domains {
+			output, err := s.libvirt.BlockDevices(r.Context(), host.ID, domain.Name)
+			if err != nil {
+				incomplete = true
+				continue
+			}
+			for _, device := range libvirt.ParseBlockDevices(output) {
+				source := strings.TrimSpace(device.Source)
+				if source == "" || source == "-" {
+					continue
+				}
+				name := filepath.Base(strings.ReplaceAll(source, "\\", "/"))
+				if !validLibraryName(name) || seen[name] {
+					continue
+				}
+				seen[name] = true
+				names = append(names, name)
+			}
+		}
+	}
+	return names, incomplete
+}
+
 func (s *Server) imageLibraryUpload(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(64 << 20); err != nil {
 		s.logRequestError(r, "parse image upload", err)
@@ -2678,6 +2717,12 @@ func (s *Server) imageLibraryUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+	// ParseMultipartForm keeps only the base name, so "../x.iso" arrives as
+	// "x.iso". Reject the raw Content-Disposition filename before that.
+	if !validLibraryName(multipartFileName(r, "file")) {
+		s.redirectError(w, r, "/images", "文件名只允许字母、数字、点和短横线")
+		return
+	}
 	if err := saveLibraryUpload(s.cfg.ImageDir, header.Filename, file, 512<<20); err != nil {
 		s.redirectError(w, r, "/images", err.Error())
 		return
@@ -2685,9 +2730,40 @@ func (s *Server) imageLibraryUpload(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/images", http.StatusSeeOther)
 }
 
+func multipartFileName(r *http.Request, field string) string {
+	if r.MultipartForm == nil {
+		return ""
+	}
+	files := r.MultipartForm.File[field]
+	if len(files) == 0 || files[0] == nil {
+		return ""
+	}
+	return contentDispositionFileName(files[0].Header)
+}
+
+func contentDispositionFileName(header map[string][]string) string {
+	disposition := ""
+	for key, values := range header {
+		if strings.EqualFold(key, "Content-Disposition") && len(values) > 0 {
+			disposition = values[0]
+			break
+		}
+	}
+	_, params, err := mime.ParseMediaType(disposition)
+	if err != nil {
+		return ""
+	}
+	return params["filename"]
+}
+
 func (s *Server) imageLibraryDelete(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.Form.Get("name"))
-	if err := deleteLibraryImage(s.cfg.ImageDir, name); err != nil {
+	referenced, incomplete := s.libraryReferences(r)
+	if incomplete {
+		s.redirectError(w, r, "/images", "有主机暂时读不到磁盘，已阻止删除")
+		return
+	}
+	if err := deleteLibraryImage(s.cfg.ImageDir, name, referenced); err != nil {
 		s.redirectError(w, r, "/images", err.Error())
 		return
 	}
@@ -2698,12 +2774,13 @@ func (s *Server) imageLibraryDelete(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) imageLibraryChecksum(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.Form.Get("name"))
-	if _, err := libraryChecksum(s.cfg.ImageDir, name); err != nil {
+	sum, err := libraryChecksum(s.cfg.ImageDir, name)
+	if err != nil {
 		s.redirectError(w, r, "/images", err.Error())
 		return
 	}
 	// 校验完成后回到镜像库。目标只使用固定路径，镜像名和校验值不进入重定向地址。
-	http.Redirect(w, r, flashURL("/images", "SHA256 已计算", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/images", "SHA256 "+sum, "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) imageLibraryFetch(w http.ResponseWriter, r *http.Request) {
