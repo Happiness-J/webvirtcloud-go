@@ -1,6 +1,9 @@
 package libvirt
 
-import "encoding/xml"
+import (
+	"encoding/xml"
+	"strings"
+)
 
 type GraphicsDisplay struct {
 	Type     string
@@ -10,7 +13,20 @@ type GraphicsDisplay struct {
 }
 
 func ParseGraphics(xmlText string) []GraphicsDisplay {
-	var doc domainXML
+	var doc struct {
+		Devices struct {
+			Graphics []struct {
+				Type      string `xml:"type,attr"`
+				Port      int    `xml:"port,attr"`
+				TLSPort   int    `xml:"tlsPort,attr"`
+				Listen    string `xml:"listen,attr"`
+				Passwd    string `xml:"passwd,attr"`
+				Listeners []struct {
+					Address string `xml:"address,attr"`
+				} `xml:"listen"`
+			} `xml:"graphics"`
+		} `xml:"devices"`
+	}
 	if err := xml.Unmarshal([]byte(xmlText), &doc); err != nil {
 		return nil
 	}
@@ -30,7 +46,19 @@ func ParseGraphics(xmlText string) []GraphicsDisplay {
 		if port <= 0 {
 			port = item.TLSPort
 		}
-		out = append(out, GraphicsDisplay{Type: item.Type, Address: address, Port: port, Password: item.Passwd != ""})
+		out = append(out, GraphicsDisplay{
+			Type: item.Type, Address: address, Port: port,
+			Password: strings.TrimSpace(item.Passwd) != "",
+		})
 	}
 	return out
+}
+
+// ParseGraphicsPresence reports whether each VNC or SPICE display has a
+// non-empty password without returning that password. libvirt omits passwd
+// unless the caller asked for security-sensitive XML, so a redacted
+// definition cannot answer this. A definition that cannot be parsed reports
+// nothing, so a lookup failure is not shown as a missing password.
+func ParseGraphicsPresence(xmlText string) []GraphicsDisplay {
+	return ParseGraphics(xmlText)
 }

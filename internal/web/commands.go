@@ -1264,7 +1264,7 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !consoleAvailable(state) {
-		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+state+"”，请先启动虚拟机再打开控制台。")
+		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+consoleStateName(state)+"”，请先启动虚拟机再打开控制台。")
 		return
 	}
 	con, err := s.libvirt.Console(r.Context(), host.ID, vmName)
@@ -1322,7 +1322,7 @@ func (s *Server) spiceViewerFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !consoleAvailable(info["State"]) {
-		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+info["State"]+"”，请先启动虚拟机再下载 SPICE 连接文件。")
+		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+consoleStateName(info["State"])+"”，请先启动虚拟机再下载 SPICE 连接文件。")
 		return
 	}
 	con, err := s.libvirt.SPICE(r.Context(), host.ID, vmName)

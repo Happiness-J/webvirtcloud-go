@@ -23,6 +23,10 @@ func TestGraphicsWithoutPassword(t *testing.T) {
 	if graphicsWithoutPassword(`<domain><devices><graphics type="vnc" passwd="set"></graphics></devices></domain>`) {
 		t.Fatal("filled password was marked")
 	}
+	redacted := `<domain><devices><graphics type="vnc" passwd="do-not-copy"></graphics></devices></domain>`
+	if graphicsWithoutPassword(redacted) {
+		t.Fatal("redacted but present password was marked missing")
+	}
 	if !graphicsWithoutPassword(`<domain><devices><graphics type="vnc" passwd="set"></graphics><graphics type="spice"></graphics></devices></domain>`) {
 		t.Fatal("one missing password among filled passwords was not marked")
 	}
