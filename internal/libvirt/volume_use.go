@@ -246,3 +246,56 @@ func volumeUsers(ctx context.Context, volumePath string, list func(context.Conte
 	}
 	return out, nil
 }
+
+// volumeDiskPaths lists absolute file disks in domain XML. Block devices are
+// not qcow2 files, so they are not probed for a backing chain.
+func volumeDiskPaths(xmlText string) []string {
+	out := map[string]struct{}{}
+	if strings.TrimSpace(xmlText) == "" {
+		return nil
+	}
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Source volumeDiskSource `xml:"source"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &domain); err != nil {
+		return nil
+	}
+	for _, disk := range domain.Devices.Disks {
+		if path := cleanVolumePath(disk.Source.File); path != "" {
+			out[path] = struct{}{}
+		}
+	}
+	paths := make([]string, 0, len(out))
+	for path := range out {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	return paths
+}
+
+// backingFilesFromInfo reads the backing file lines printed by
+// qemu-img info --backing-chain. The image being inspected is not included.
+func backingFilesFromInfo(text string) []string {
+	var out []string
+	seen := map[string]struct{}{}
+	for _, line := range strings.Split(text, "\n") {
+		key, value, ok := strings.Cut(line, ":")
+		if !ok || strings.TrimSpace(key) != "backing file" {
+			continue
+		}
+		path := cleanVolumePath(strings.TrimSpace(value))
+		if path == "" {
+			continue
+		}
+		if _, ok := seen[path]; ok {
+			continue
+		}
+		seen[path] = struct{}{}
+		out = append(out, path)
+	}
+	return out
+}

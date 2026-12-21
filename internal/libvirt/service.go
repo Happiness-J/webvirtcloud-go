@@ -944,21 +944,106 @@ func (s *Service) VolumeUsers(ctx context.Context, hostID, pool, volume string) 
 			break
 		}
 	}
-	if cleanVolumePath(path) == "" {
+	path = cleanVolumePath(path)
+	if path == "" {
 		return nil, fmt.Errorf("卷路径无效")
 	}
 	refs, err := s.VolumeReferences(ctx, hostID, []string{path})
 	if err != nil {
 		return nil, err
 	}
-	users := refs[cleanVolumePath(path)]
+	seen := map[string]struct{}{}
+	out := make([]string, 0, len(refs[path]))
+	for _, item := range refs[path] {
+		if item.VM == "" {
+			continue
+		}
+		if _, ok := seen[item.VM]; ok {
+			continue
+		}
+		seen[item.VM] = struct{}{}
+		out = append(out, item.VM)
+	}
+	chainUsers, err := s.backingChainUsers(ctx, hostID, path)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range chainUsers {
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		out = append(out, name)
+	}
+	return out, nil
+}
+
+// backingChainUsers reports guests whose active disk image names this file in
+// its qcow2 backing chain. Domain XML only records the top image, so a base
+// volume would otherwise look unused and vol-delete would remove it.
+func (s *Service) backingChainUsers(ctx context.Context, hostID, volumePath string) ([]string, error) {
+	domains, err := s.ListDomains(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	users := make([]string, len(domains))
+	errs := make([]error, len(domains))
+	forEachIndex(ctx, len(domains), 4, func(i int) {
+		name := domains[i].Name
+		xmlText, xmlErr := s.domainNetworkXML(ctx, hostID, name)
+		if xmlErr != nil {
+			errs[i] = xmlErr
+			return
+		}
+		for _, disk := range volumeDiskPaths(xmlText) {
+			chain, chainErr := s.imageBackingChain(ctx, hostID, disk)
+			if chainErr != nil {
+				errs[i] = chainErr
+				return
+			}
+			for _, item := range chain {
+				if item == volumePath {
+					users[i] = name
+					return
+				}
+			}
+		}
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, item := range errs {
+		if item != nil {
+			return nil, item
+		}
+	}
 	out := make([]string, 0, len(users))
-	for _, item := range users {
-		if item.VM != "" {
-			out = append(out, item.VM)
+	for _, name := range users {
+		if name != "" {
+			out = append(out, name)
 		}
 	}
 	return out, nil
+}
+
+func (s *Service) imageBackingChain(ctx context.Context, hostID, imagePath string) ([]string, error) {
+	imagePath = cleanVolumePath(imagePath)
+	if imagePath == "" {
+		return nil, nil
+	}
+	host, err := s.store.GetHost(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	request, err := hostToolRequest(s.cipher, host, "qemu-img", []string{"info", "--backing-chain", imagePath}, true, 15*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.runner.Run(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	return backingFilesFromInfo(res.Stdout), nil
 }
 
 // VolumeReferences maps each absolute volume path to the guests that still
