@@ -600,14 +600,23 @@ func validateVMActionArgs(args []string) error {
 	case "attach-device", "detach-device":
 		return validateHostdevArgs(args)
 	case "attach-disk":
-		if !(len(args) == 7 && args[4] == "--targetbus" && args[5] == "usb" && args[6] == "--live") && !(len(args) == 8 && args[4] == "--targetbus" && args[5] == "virtio" && args[6] == "--live" && args[7] == "--config") {
-			return fmt.Errorf("USB 挂载参数不正确")
+		usb := len(args) == 7 && args[4] == "--targetbus" && args[5] == "usb" && args[6] == "--live"
+		virtio := len(args) == 8 && args[4] == "--targetbus" && args[5] == "virtio" && args[6] == "--live" && args[7] == "--config"
+		if !usb && !virtio {
+			return fmt.Errorf("磁盘挂载参数不正确")
 		}
-		if err := ValidateDevicePathPublic(args[2]); err != nil {
+		if usb {
+			if err := ValidateDevicePathPublic(args[2]); err != nil {
+				return err
+			}
+		} else if err := ValidateHotplugDiskSourcePublic(args[2]); err != nil {
 			return err
 		}
 		if err := ValidateDiskTargetPublic(args[3]); err != nil {
 			return err
+		}
+		if virtio && !strings.HasPrefix(strings.ToLower(args[3]), "vd") {
+			return fmt.Errorf("virtio 磁盘目标无效")
 		}
 	case "detach-disk":
 		if !((len(args) == 4 && args[3] == "--live") || (len(args) == 5 && args[3] == "--live" && args[4] == "--config")) {
@@ -629,7 +638,9 @@ func validateVMActionArgs(args []string) error {
 		}
 		switch {
 		case len(args) == 6 && args[3] == "--eject" && args[4] == "--live" && args[5] == "--config":
-		case len(args) == 7 && args[3] == "--insert" && strings.HasPrefix(args[4], "/") && strings.HasSuffix(strings.ToLower(args[4]), ".iso") && !strings.Contains(args[4], "..") && args[5] == "--live" && args[6] == "--config":
+		case len(args) == 5 && args[3] == "--eject" && args[4] == "--config":
+		case len(args) == 7 && args[3] == "--insert" && validISOPath(args[4]) && args[5] == "--live" && args[6] == "--config":
+		case len(args) == 6 && args[3] == "--insert" && validISOPath(args[4]) && args[5] == "--config":
 		default:
 			return fmt.Errorf("光盘更换参数不正确")
 		}
@@ -743,6 +754,18 @@ func ValidateHostdevXML(value string) error {
 		return nil
 	}
 	return fmt.Errorf("主机设备描述无效")
+}
+
+// ValidateHotplugDiskSourcePublic accepts a host block device or a file-backed
+// disk image. The path cannot climb out of its directory.
+func ValidateHotplugDiskSourcePublic(value string) error {
+	if err := ValidateDevicePathPublic(value); err == nil {
+		return nil
+	}
+	if value == "" || !strings.HasPrefix(value, "/") || strings.Contains(value, "..") || strings.ContainsAny(value, " \t\r\n") {
+		return fmt.Errorf("热添加磁盘只接受存储卷或 /dev 设备")
+	}
+	return nil
 }
 
 func ValidateDevicePathPublic(value string) error {
@@ -1335,4 +1358,8 @@ func validExternalSnapshotFile(path, snapshot, target string) bool {
 	}
 	base := snapshot + "-" + target + ".qcow2"
 	return strings.HasSuffix(path, "/"+base) && len(path) > len(base)+1
+}
+
+func validISOPath(value string) bool {
+	return strings.HasPrefix(value, "/") && strings.HasSuffix(strings.ToLower(value), ".iso") && !strings.Contains(value, "..") && !strings.ContainsAny(value, " \t\r\n")
 }

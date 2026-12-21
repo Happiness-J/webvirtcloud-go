@@ -588,7 +588,12 @@ func ParseBlockDevices(output string) []BlockDevice {
 			continue
 		}
 		device := BlockDevice{Type: row[0], Device: row[1], Target: row[2], Source: row[3]}
-		if device.Target == "" || device.Source == "-" {
+		if device.Target == "" {
+			continue
+		}
+		// An empty optical drive reports "-" and still has to stay visible.
+		// Other devices without a source are not attached media.
+		if device.Source == "-" && !strings.EqualFold(device.Device, "cdrom") {
 			continue
 		}
 		out = append(out, device)
