@@ -88,6 +88,10 @@ type pageData struct {
 }
 
 func New(cfg config.Config, db *store.Store, cipher *secret.Cipher, runner *command.Runner, recorder *audit.Recorder, log *slog.Logger) (*Server, error) {
+	return NewWithHooks(cfg, db, cipher, runner, recorder, webhook.NewWithSecret(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log), log)
+}
+
+func NewWithHooks(cfg config.Config, db *store.Store, cipher *secret.Cipher, runner *command.Runner, recorder *audit.Recorder, hooks *webhook.Client, log *slog.Logger) (*Server, error) {
 	if cfg.ConsoleMaxSessions <= 0 {
 		cfg.ConsoleMaxSessions = config.DefaultMaxConsoleSessions
 	}
@@ -124,7 +128,6 @@ func New(cfg config.Config, db *store.Store, cipher *secret.Cipher, runner *comm
 	if err != nil {
 		return nil, err
 	}
-	hooks := webhook.NewWithSecret(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log)
 	trustedNets, err := parseTrustedNets(cfg.TrustedProxyCIDRs)
 	if err != nil {
 		return nil, err
@@ -242,13 +245,14 @@ func parseTemplates() (map[string]*template.Template, error) {
 			}
 			return "缺失"
 		},
-		"jobHostLabel":     jobHostLabel,
-		"pathEscape":       func(s string) string { return url.PathEscape(s) },
-		"add":              func(a, b int) int { return a + b },
-		"sub":              func(a, b int) int { return a - b },
-		"consoleAvailable": consoleAvailable,
-		"auditDetail":      auditDetailText,
-		"auditActionName":  auditActionName,
+		"jobHostLabel":      jobHostLabel,
+		"pathEscape":        func(s string) string { return url.PathEscape(s) },
+		"add":               func(a, b int) int { return a + b },
+		"sub":               func(a, b int) int { return a - b },
+		"consoleAvailable":  consoleAvailable,
+		"auditDetail":       auditDetailText,
+		"auditActionName":   auditActionName,
+		"webhookStatusName": webhookStatusName,
 		"imageCategoryName": func(category string) string {
 			switch category {
 			case "disk":
@@ -459,6 +463,8 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("GET /api/v1/resources", s.protect("viewer", s.apiResources))
 	mux.Handle("GET /audit", s.protect("operator", s.auditPage))
 	mux.Handle("GET /audit/export", s.protect("operator", s.auditExport))
+	mux.Handle("GET /webhooks", s.protect("operator", s.webhookPage))
+	mux.Handle("GET /api/v1/webhooks", s.protect("operator", s.webhookAPI))
 	mux.Handle("GET /users", s.protect("admin", s.usersPage))
 	mux.Handle("GET /platform", s.protect("admin", s.platformPage))
 	mux.Handle("POST /platform/export", s.protect("admin", s.platformExport))

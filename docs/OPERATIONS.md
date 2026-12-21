@@ -225,7 +225,10 @@ Set `WVC_LDAP_ENABLED=true` with `WVC_LDAP_URL`, `WVC_LDAP_BASE_DN`, and `WVC_LD
 
 `WVC_WEBHOOK_URL` receives JSON when a mutating job is accepted and when a user logs in. The payload contains the action, actor, host, VM, and job identifiers. It does not contain passwords, session tokens, VNC passwords, or host connection URIs. Use HTTPS and `WVC_WEBHOOK_TOKEN` outside a trusted network.
 
-Set `WVC_WEBHOOK_SECRET` (32–512 printable ASCII bytes) to sign each request. The panel adds `X-WVC-Timestamp` (Unix seconds of the event) and `X-WVC-Signature: sha256=<hex>`, where the hex is HMAC-SHA256 of `<timestamp>.<raw JSON body>` using that secret. Receivers should recompute the HMAC over the exact body and reject a mismatch. An empty secret keeps the previous unsigned request. The secret is not written to logs or shown in the panel. A failed or rejected delivery is logged once and is not retried; the panel action is still accepted.
+Set `WVC_WEBHOOK_SECRET` (32–512 printable ASCII bytes) to sign each request. The panel adds `X-WVC-Timestamp` (Unix seconds of the event) and `X-WVC-Signature: sha256=<hex>`, where the hex is HMAC-SHA256 of `<timestamp>.<raw JSON body>` using that secret. Receivers should recompute the HMAC over the exact body and reject a mismatch. An empty secret keeps the previous unsigned request. The secret is not written to logs or shown in the panel. The panel action is still accepted when delivery fails.
+
+Each delivery is recorded without the bearer token, HMAC secret, or raw JSON body. The record stores the event name, receiver hostname, payload SHA-256, HTTP status or error class, attempt count, and timestamps. Operators and administrators can read the latest 50 rows at `/webhooks` and `GET /api/v1/webhooks`; viewers cannot. A 4xx response is not retried. A 5xx response, HTTP 429, timeout, or network error is retried up to three attempts total, with about one second before the second attempt and about five seconds before the third. Retries do not block the request that triggered the event. A retry signs the same body with a new `X-WVC-Timestamp`. If the process stops before a retry is finished, the body is not on disk, so startup marks that row `abandoned` instead of posting it again. Finished rows follow `WVC_AUDIT_RETENTION`.
+
 
 
 ## Clone, migration, USB, and API

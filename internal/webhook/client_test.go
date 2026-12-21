@@ -2,10 +2,12 @@ package webhook
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,6 +17,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"webvirtcloud-go/internal/store"
 )
 
 func TestSendPostsJSONWithBearerAndSurvivesRejection(t *testing.T) {
@@ -277,4 +281,243 @@ type recordedDelivery struct {
 	timestamp string
 	signature string
 	body      []byte
+}
+
+type memoryRecorder struct {
+	mu    sync.Mutex
+	items map[string]store.WebhookDelivery
+}
+
+func newMemoryRecorder() *memoryRecorder {
+	return &memoryRecorder{items: map[string]store.WebhookDelivery{}}
+}
+
+func (m *memoryRecorder) InsertWebhookDelivery(_ context.Context, item store.WebhookDelivery) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item.CreatedAt = time.Unix(1, 0).UTC()
+	item.UpdatedAt = item.CreatedAt
+	m.items[item.ID] = item
+	return nil
+}
+
+func (m *memoryRecorder) UpdateWebhookDelivery(_ context.Context, item store.WebhookDelivery) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	current, ok := m.items[item.ID]
+	if !ok {
+		return errors.New("missing delivery")
+	}
+	current.Status = item.Status
+	current.StatusCode = item.StatusCode
+	current.ErrorClass = item.ErrorClass
+	current.Attempts = item.Attempts
+	current.NextAttemptAt = item.NextAttemptAt
+	current.UpdatedAt = time.Unix(2, 0).UTC()
+	m.items[item.ID] = current
+	return nil
+}
+
+func (m *memoryRecorder) ClaimDueWebhookDeliveries(_ context.Context, now time.Time, limit int) ([]store.WebhookDelivery, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var items []store.WebhookDelivery
+	for _, item := range m.items {
+		if item.Status == "pending" && !item.NextAttemptAt.After(now) {
+			items = append(items, item)
+		}
+	}
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	return items, nil
+}
+
+func (m *memoryRecorder) list() []store.WebhookDelivery {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	items := make([]store.WebhookDelivery, 0, len(m.items))
+	for _, item := range m.items {
+		items = append(items, item)
+	}
+	return items
+}
+
+func (m *memoryRecorder) only() store.WebhookDelivery {
+	items := m.list()
+	if len(items) != 1 {
+		panic(len(items))
+	}
+	return items[0]
+}
+
+func TestSendRetriesServerErrorThenRecordsSuccess(t *testing.T) {
+	var mu sync.Mutex
+	var hits int
+	var stamps []string
+	var signatures []string
+	var bodies [][]byte
+	const secret = "webhook-test-secret-value-32-bytes"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		hits++
+		stamps = append(stamps, r.Header.Get("X-WVC-Timestamp"))
+		signatures = append(signatures, r.Header.Get("X-WVC-Signature"))
+		bodies = append(bodies, append([]byte(nil), body...))
+		status := http.StatusInternalServerError
+		if hits >= 2 {
+			status = http.StatusOK
+		}
+		mu.Unlock()
+		w.WriteHeader(status)
+	}))
+	defer server.Close()
+
+	records := newMemoryRecorder()
+	client := NewWithStore(server.URL+"/hooks", "webhook-test-token", secret, time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	start := time.Unix(1_700_000_000, 0).UTC()
+	var nowMu sync.Mutex
+	current := start
+	client.now = func() time.Time {
+		nowMu.Lock()
+		defer nowMu.Unlock()
+		return current
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go client.Run(ctx)
+	client.Send(Event{Action: "auth.login", Actor: "operator", Occurred: start})
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		item := records.list()
+		if len(item) == 1 && item[0].Status == "delivered" {
+			break
+		}
+		nowMu.Lock()
+		current = current.Add(time.Second)
+		nowMu.Unlock()
+		time.Sleep(20 * time.Millisecond)
+	}
+	item := records.only()
+	if item.Status != "delivered" || item.Attempts != 2 || item.StatusCode != http.StatusOK {
+		t.Fatalf("delivery = %+v", item)
+	}
+	if item.Action != "auth.login" || item.ErrorClass != "" || item.TargetHost == "" {
+		t.Fatalf("record fields = %+v", item)
+	}
+	if strings.Contains(item.PayloadSHA256, secret) || len(item.PayloadSHA256) != 64 {
+		t.Fatalf("digest = %q", item.PayloadSHA256)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if hits != 2 {
+		t.Fatalf("hits = %d, want 2", hits)
+	}
+	if stamps[0] == stamps[1] {
+		t.Fatal("retry reused the first signature timestamp")
+	}
+	for i := range bodies {
+		if signatures[i] != "sha256="+signWebhook(secret, stamps[i], bodies[i]) {
+			t.Fatalf("attempt %d signature mismatch", i)
+		}
+		if bytes.Contains(bodies[i], []byte(secret)) {
+			t.Fatal("secret leaked into the body")
+		}
+	}
+}
+
+func TestSendStopsAfterThreeServerErrors(t *testing.T) {
+	var mu sync.Mutex
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits++
+		mu.Unlock()
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer server.Close()
+	records := newMemoryRecorder()
+	client := NewWithStore(server.URL, "", "", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	start := time.Unix(1_800_000_000, 0).UTC()
+	var nowMu sync.Mutex
+	current := start
+	client.now = func() time.Time {
+		nowMu.Lock()
+		defer nowMu.Unlock()
+		return current
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go client.Run(ctx)
+	client.Send(Event{Action: "job.accepted", Occurred: start})
+	deadline := time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) {
+		items := records.list()
+		if len(items) == 1 && items[0].Status == "failed" {
+			break
+		}
+		nowMu.Lock()
+		current = current.Add(5 * time.Second)
+		nowMu.Unlock()
+		time.Sleep(15 * time.Millisecond)
+	}
+	item := records.only()
+	if item.Status != "failed" || item.Attempts != 3 || item.StatusCode != http.StatusBadGateway || item.ErrorClass != "http_5xx" {
+		t.Fatalf("delivery = %+v", item)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if hits != 3 {
+		t.Fatalf("hits = %d, want 3", hits)
+	}
+}
+
+func TestSendDoesNotRetryClientError(t *testing.T) {
+	var mu sync.Mutex
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits++
+		mu.Unlock()
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+	records := newMemoryRecorder()
+	client := NewWithStore(server.URL, "", "", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	client.Send(Event{Action: "auth.login", Occurred: time.Unix(10, 0).UTC()})
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		items := records.list()
+		if len(items) == 1 && items[0].Status == "rejected" {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	time.Sleep(100 * time.Millisecond)
+	item := records.only()
+	if item.Status != "rejected" || item.Attempts != 1 || item.ErrorClass != "http_4xx" || item.StatusCode != http.StatusBadRequest {
+		t.Fatalf("delivery = %+v", item)
+	}
+	mu.Lock()
+	if hits != 1 {
+		t.Fatalf("hits = %d, want 1", hits)
+	}
+	mu.Unlock()
+}
+
+func TestRecoverAbandonsDeliveryWithoutBody(t *testing.T) {
+	records := newMemoryRecorder()
+	if err := records.InsertWebhookDelivery(context.Background(), store.WebhookDelivery{
+		ID: "whd_restart", Action: "auth.login", Status: "pending", Attempts: 1, OccurredAt: time.Unix(3, 0).UTC(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	client := NewWithStore("http://127.0.0.1:9/hook", "", "", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	client.recover(context.Background())
+	item := records.only()
+	if item.Status != "abandoned" || item.ErrorClass != "abandoned" || item.Attempts != 1 {
+		t.Fatalf("delivery = %+v", item)
+	}
 }
