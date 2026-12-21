@@ -337,17 +337,6 @@ func (c *Client) postOnce(body []byte, signedAt time.Time) (int, error) {
 	return res.StatusCode, nil
 }
 
-func (c *Client) signedAt(recordID string) time.Time {
-	if recordID == "" {
-		return c.now()
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if stamp, ok := c.signed[recordID]; ok {
-		return stamp
-	}
-	return c.now()
-}
 func (c *Client) remember(id string, body []byte) {
 	if id == "" {
 		return
