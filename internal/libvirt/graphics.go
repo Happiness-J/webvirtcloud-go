@@ -26,7 +26,11 @@ func ParseGraphics(xmlText string) []GraphicsDisplay {
 				break
 			}
 		}
-		out = append(out, GraphicsDisplay{Type: item.Type, Address: address, Port: item.Port, Password: item.Passwd != ""})
+		port := item.Port
+		if port <= 0 {
+			port = item.TLSPort
+		}
+		out = append(out, GraphicsDisplay{Type: item.Type, Address: address, Port: port, Password: item.Passwd != ""})
 	}
 	return out
 }

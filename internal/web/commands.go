@@ -1260,6 +1260,10 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 	}
 	con, err := s.libvirt.Console(r.Context(), host.ID, vmName)
 	if err != nil {
+		if con.Type == "spice" {
+			s.renderError(w, r, http.StatusConflict, "当前是 SPICE 控制台", "网页不能代理 SPICE。请返回虚拟机详情，下载 SPICE 连接文件并用 remote-viewer 打开。关机后才能把图形设备改成 VNC。")
+			return
+		}
 		s.logRequestError(r, "read console configuration", err)
 		s.renderError(w, r, http.StatusBadGateway, "无法打开控制台", "无法读取虚拟机控制台配置，请检查主机连接或查看服务日志。")
 		return
@@ -1281,6 +1285,65 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 		"HostID": host.ID, "HostName": host.Name, "VM": vmName, "WSURL": wsPath, "PasswordURL": passwordURL,
 		"AllowInsecureConsole": s.cfg.AllowInsecureConsole, "ConsoleWarnings": consoleSecurityWarnings(con),
 	}})
+}
+
+func (s *Server) spiceViewerFile(w http.ResponseWriter, r *http.Request) {
+	host, err := s.db.GetHost(r.Context(), r.PathValue("host"))
+	if err != nil {
+		s.hostLookupError(w, r, err)
+		return
+	}
+	vmName := r.PathValue("vm")
+	if err := libvirt.ValidateName(vmName); err != nil {
+		s.renderError(w, r, http.StatusBadRequest, "名称无效", err.Error())
+		return
+	}
+	if !host.Enabled {
+		s.renderError(w, r, http.StatusBadGateway, "无法下载连接文件", "主机当前不可用。")
+		return
+	}
+	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, vmName)
+	if err != nil {
+		s.logRequestError(r, "read spice viewer VM state", err)
+		s.renderError(w, r, http.StatusBadGateway, "无法下载连接文件", "无法读取虚拟机状态，请检查主机连接或查看服务日志。")
+		return
+	}
+	if allowed, accessErr := s.canUseConsole(r, host.ID, vmName); accessErr != nil || !allowed {
+		s.renderError(w, r, http.StatusForbidden, "无权下载连接文件", "当前账号没有该虚拟机的桌面授权。")
+		return
+	}
+	if !consoleAvailable(info["State"]) {
+		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+info["State"]+"”，请先启动虚拟机再下载 SPICE 连接文件。")
+		return
+	}
+	con, err := s.libvirt.SPICE(r.Context(), host.ID, vmName)
+	if err != nil {
+		s.logRequestError(r, "read spice viewer configuration", consolepkg.RedactError(err))
+		s.renderError(w, r, http.StatusConflict, "没有可用的 SPICE 控制台", "这台虚拟机没有已分配端口的 SPICE 图形设备。")
+		return
+	}
+	uri, err := libvirt.DecryptURI(s.cipher, host)
+	if err != nil {
+		s.logRequestError(r, "decrypt spice viewer host", err)
+		s.renderError(w, r, http.StatusBadGateway, "无法下载连接文件", "无法读取主机连接地址。")
+		return
+	}
+	body, err := consolepkg.SPICEViewerFile(vmName, uri, con)
+	if err != nil {
+		s.logRequestError(r, "build spice viewer file", err)
+		s.renderError(w, r, http.StatusConflict, "无法生成连接文件", err.Error())
+		return
+	}
+	if sess, ok := sessionFrom(r.Context()); ok {
+		s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username,
+			Action: "console.spice_viewer", HostID: host.ID, VMName: vmName, RemoteIP: s.clientIP(r)})
+	}
+	w.Header().Set("Content-Type", "application/x-virt-viewer")
+	w.Header().Set("Content-Disposition", "attachment; filename="+consolepkg.ViewerFilename(vmName))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_, _ = w.Write([]byte(body))
 }
 
 func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {

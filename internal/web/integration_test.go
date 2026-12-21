@@ -314,6 +314,29 @@ func TestWebIntegration(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, "电源与生命周期") {
 		t.Fatalf("VM detail status=%d", status)
 	}
+
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/web-prod", nil)
+	if status != http.StatusOK || !strings.Contains(body, "noVNC") {
+		t.Fatalf("VNC console status=%d", status)
+	}
+	spicePath := "/console/" + url.PathEscape(host.ID) + "/spice-desk/spice.vv"
+	status, body, _ = client.request(http.MethodGet, spicePath, nil)
+	if status != http.StatusOK || !strings.Contains(body, "type=spice") || !strings.Contains(body, "password=spice-secret") || !strings.Contains(body, "port=5901") {
+		t.Fatalf("spice viewer status=%d body=%s", status, body)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk", nil)
+	if status != http.StatusConflict || !strings.Contains(body, "SPICE") || strings.Contains(body, "spice-secret") {
+		t.Fatalf("spice web console status=%d body=%s", status, body)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-off/spice.vv", nil)
+	if status != http.StatusConflict || !strings.Contains(body, "shut off") || strings.Contains(body, "spice-secret") {
+		t.Fatalf("stopped spice viewer status=%d body=%s", status, body)
+	}
+	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
+	status, body, _ = viewer.request(http.MethodGet, spicePath, nil)
+	if status != http.StatusForbidden || strings.Contains(body, "spice-secret") {
+		t.Fatalf("viewer spice download status=%d body=%s", status, body)
+	}
 	opsPath := "/hosts/" + host.ID + "/ops"
 	status, body, _ = client.request(http.MethodGet, opsPath, nil)
 	if status != http.StatusOK || !strings.Contains(body, "运维工作台") ||
@@ -442,7 +465,7 @@ func TestWebIntegration(t *testing.T) {
 		t.Fatalf("cancelled job status=%s error=%q", job.Status, job.Error)
 	}
 
-	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
+	viewer = loginTestUser(t, ts.URL, viewerName, viewerPassword)
 	status, _, _ = viewer.request(http.MethodGet, commandPath, nil)
 	if status != http.StatusForbidden {
 		t.Fatalf("viewer command center status=%d", status)

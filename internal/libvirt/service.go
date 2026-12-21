@@ -1171,10 +1171,12 @@ type domainXML struct {
 type graphicsXML struct {
 	Type      string `xml:"type,attr"`
 	Port      int    `xml:"port,attr"`
+	TLSPort   int    `xml:"tlsPort,attr"`
 	Autoport  string `xml:"autoport,attr"`
 	Listen    string `xml:"listen,attr"`
 	Passwd    string `xml:"passwd,attr"`
 	Listeners []struct {
+		Type    string `xml:"type,attr"`
 		Address string `xml:"address,attr"`
 	} `xml:"listen"`
 }
@@ -1201,6 +1203,38 @@ func (s *Service) Console(ctx context.Context, hostID, name string) (Console, er
 		return Console{}, fmt.Errorf("虚拟机未配置图形控制台")
 	}
 	g := candidates[0]
+	address := graphicsAddress(g)
+	if g.Port <= 0 {
+		return Console{}, fmt.Errorf("VNC 端口尚未分配，请先启动虚拟机")
+	}
+	return Console{Type: "vnc", Address: address, Port: g.Port, Password: g.Passwd}, nil
+}
+
+// SPICE returns the first SPICE display, including its password. Callers must
+// keep that password out of logs and pages unless the user is downloading the
+// virt-viewer connection file.
+func (s *Service) SPICE(ctx context.Context, hostID, name string) (Console, error) {
+	xmlText, err := s.DomainXMLSecure(ctx, hostID, name)
+	if err != nil {
+		return Console{}, err
+	}
+	var doc domainXML
+	if err := xml.Unmarshal([]byte(xmlText), &doc); err != nil {
+		return Console{}, fmt.Errorf("解析虚拟机 XML 失败: %w", err)
+	}
+	for _, g := range doc.Devices.Graphics {
+		if g.Type != "spice" {
+			continue
+		}
+		if g.Port <= 0 && g.TLSPort <= 0 {
+			return Console{Type: "spice"}, fmt.Errorf("SPICE 端口尚未分配，请先启动虚拟机")
+		}
+		return Console{Type: "spice", Address: graphicsAddress(g), Port: g.Port, TLSPort: g.TLSPort, Password: g.Passwd}, nil
+	}
+	return Console{}, fmt.Errorf("虚拟机未配置 SPICE 控制台")
+}
+
+func graphicsAddress(g graphicsXML) string {
 	address := g.Listen
 	for _, l := range g.Listeners {
 		if l.Address != "" {
@@ -1209,12 +1243,9 @@ func (s *Service) Console(ctx context.Context, hostID, name string) (Console, er
 		}
 	}
 	if address == "" {
-		address = "127.0.0.1"
+		return "127.0.0.1"
 	}
-	if g.Port <= 0 {
-		return Console{}, fmt.Errorf("VNC 端口尚未分配，请先启动虚拟机")
-	}
-	return Console{Type: "vnc", Address: address, Port: g.Port, Password: g.Passwd}, nil
+	return address
 }
 
 func (s *Service) Screenshot(ctx context.Context, hostID, name string) ([]byte, error) {

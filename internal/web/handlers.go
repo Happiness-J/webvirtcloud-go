@@ -939,7 +939,7 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 	page := pageData{Title: vmName, Nav: "vms", Data: map[string]any{
 		"Drills": drills, "Schedules": schedules,
 		"Host": host, "VM": vmName, "Detail": detail, "WriteThrough": writeThroughDisks(detail.XML), "DefaultCache": defaultCacheDisks(detail.XML), "MissingDiskCaches": disksWithInvalidCache(detail.XML), "UntunedDisks": untunedDisks(detail.XML), "DiscardOff": discardOffDisks(detail.XML), "MissingDiskDiscards": disksWithInvalidDiscard(detail.XML), "ShareableDisks": shareableDisks(detail.XML), "ReadonlyDisks": readonlyDisks(detail.XML), "MissingDiskReadonly": disksWithoutReadonly(detail.XML), "NoIOThread": noDedicatedIOThread(detail.XML), "NoNUMA": unboundNUMA(detail.Domain.State, detail.XML, capabilitiesXML), "DiskBus": diskBusMismatches(detail.XML), "EmulatedNICs": emulatedNICs(detail.XML), "UnsetMTUNICs": unsetMTUNICs(detail.XML), "BlankHostMTUNICs": nicsWithoutHostMTU(detail.XML), "MissingBandwidthNICs": nicsWithoutBandwidthAverage(detail.XML), "UntrustedGuestRxNICs": nicsWithoutTrustedGuestRx(detail.XML), "BlankTxModeNICs": nicsWithoutTxMode(detail.XML), "OpenIOEventFDNICs": virtioNICsWithoutIOEventFDOff(detail.XML), "EnabledBootROMNICs": nicsWithoutROMDisabled(detail.XML), "SingleQueueNICs": singleQueueVirtioNICs(detail.XML), "OpenOffloadNICs": virtioNICsWithOpenOffload(detail.XML), "BlankLinkNICs": virtioNICsWithoutLinkUp(detail.XML), "LinkDownNICs": nicsWithLinkDown(detail.XML), "MissingNICLinkState": nicsWithoutLinkState(detail.XML), "UserBackendNICs": virtioNICsWithoutVhost(detail.XML), "OpenEventIdxNICs": virtioNICsWithoutEventIdxOff(detail.XML), "DefaultHostNotifyNICs": virtioNICsWithoutHostNotify(detail.XML), "SplitRingNICs": virtioNICsWithoutPackedOn(detail.XML), "UnnumberedIOThreadNICs": virtioNICsWithoutIOThread(detail.XML), "SharedPageNICs": virtioNICsWithoutPagePerVQ(detail.XML), "DefaultDepthNICs": virtioNICsWithoutQueueSize(detail.XML), "DefaultRXDepthNICs": virtioNICsWithoutRXQueueSize(detail.XML), "DefaultTXDepthNICs": virtioNICsWithoutTXQueueSize(detail.XML), "UntranslatedNICs": virtioNICsWithoutIOMMU(detail.XML), "ATSOffNICs": virtioNICsWithoutATS(detail.XML), "RSSOffNICs": virtioNICsWithoutRSS(detail.XML), "OpenMergedRxNICs": virtioNICsWithoutMergedRxOff(detail.XML), "HashReportOffNICs": virtioNICsWithoutHashReport(detail.XML), "MigrationCheck": s.migrationPrecheck(r, host.ID, detail.BlockList), "BackupChainReady": backupChainReady(detail.Backups), "BackupReport": buildBackupReport(detail.Backups, drills, store.BackupPolicy{}), "InfoRows": infoRows, "Actions": actions, "Balloon": balloon,
-		"ConsoleWarnings": consoleWarnings, "ConsoleAllowed": consoleAllowed,
+		"ConsoleWarnings": consoleWarnings, "ConsoleAllowed": consoleAllowed, "SPICEOnly": spiceOnly(detail.XML),
 		"ScreenshotAllowed": consoleAllowed && consoleAvailable(detail.Domain.State),
 		"RemovableTargets":  removableDiskTargets(detail.BlockList),
 		"MaxMemoryBytes":    parseKiBInfo(detail.Info["Max memory"]), "MaxVCPUs": maxVCPUs,
@@ -2770,4 +2770,22 @@ func balloonFromStats(item libvirt.DomainResourceStats) balloonView {
 		}
 	}
 	return view
+}
+
+func spiceOnly(domainXML string) bool {
+	displays := libvirt.ParseGraphics(domainXML)
+	if len(displays) == 0 {
+		return false
+	}
+	for _, display := range displays {
+		if display.Type == "vnc" {
+			return false
+		}
+	}
+	for _, display := range displays {
+		if display.Type == "spice" {
+			return true
+		}
+	}
+	return false
 }

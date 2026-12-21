@@ -2,6 +2,7 @@ package libvirt
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"os"
 	"path/filepath"
@@ -447,5 +448,23 @@ func TestParseCheckpointParentColumns(t *testing.T) {
 	}
 	if rows[1][0] != "cp-b" || rows[1][1] != "2026-12-21 02:27:17 +0800" || rows[1][2] != "cp-a" {
 		t.Fatalf("child row = %#v", rows[1])
+	}
+}
+
+func TestSPICEReadsSecureDisplay(t *testing.T) {
+	xmlText := `<domain><name>desk</name><devices><graphics type="spice" port="5901" tlsPort="5902" listen="0.0.0.0" passwd="spice-secret"><listen type="address" address="127.0.0.1"/></graphics></devices></domain>`
+	var doc domainXML
+	if err := xml.Unmarshal([]byte(xmlText), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Devices.Graphics) != 1 || doc.Devices.Graphics[0].TLSPort != 5902 || doc.Devices.Graphics[0].Passwd != "spice-secret" {
+		t.Fatalf("graphics = %+v", doc.Devices.Graphics)
+	}
+	if got := graphicsAddress(doc.Devices.Graphics[0]); got != "127.0.0.1" {
+		t.Fatalf("address = %s", got)
+	}
+	displays := ParseGraphics(xmlText)
+	if len(displays) != 1 || displays[0].Type != "spice" || displays[0].Port != 5901 || !displays[0].Password {
+		t.Fatalf("displays = %+v", displays)
 	}
 }
