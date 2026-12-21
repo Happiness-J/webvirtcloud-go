@@ -1274,7 +1274,8 @@ func (s *Store) ReserveLoginAttempt(ctx context.Context, keys []string, maxFailu
 	if len(states) != len(ordered) {
 		return false, errors.New("failed to lock all login attempt counters")
 	}
-	for _, state := range states {
+	denied := false
+	for i, state := range states {
 		limit := maxFailures
 		if strings.HasPrefix(state.key, "global:") {
 			// This counter is deliberately not a hard stop. It is still
@@ -1287,13 +1288,18 @@ func (s *Store) ReserveLoginAttempt(ctx context.Context, keys []string, maxFailu
 		if limit < 1 {
 			limit = 1
 		}
-		failures := state.failures
 		if state.expired {
-			failures = 0
+			states[i].failures = 0
+			continue
 		}
-		if failures >= limit {
-			return false, nil
+		if state.failures >= limit {
+			// Leave the stored counters untouched. Incrementing them here would
+			// turn one locked account into progress toward the shared IP limit.
+			denied = true
 		}
+	}
+	if denied {
+		return false, nil
 	}
 	for _, state := range states {
 		if state.expired {

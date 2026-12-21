@@ -1,6 +1,8 @@
 package web
 
 import (
+	"bytes"
+	"os"
 	"testing"
 	"time"
 )
@@ -35,5 +37,18 @@ func TestTokenRoleCannotEscalate(t *testing.T) {
 	}
 	if !allowedTokenRole("operator", "viewer") || !allowedTokenRole("desktop", "desktop") {
 		t.Fatal("expected permitted token role")
+	}
+}
+
+func TestTOTPEnrollmentFlashMatchesManualSecret(t *testing.T) {
+	source, err := os.ReadFile("access.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(source, []byte("扫码")) {
+		t.Fatal("enrollment flash tells the user to scan a code the page does not show")
+	}
+	if !bytes.Contains(source, []byte("手动添加")) {
+		t.Fatal("enrollment flash should tell the user to add the secret manually")
 	}
 }

@@ -185,6 +185,33 @@ func TestReserveLoginAttemptEnforcesLimits(t *testing.T) {
 	})
 }
 
+func TestDeniedLoginAttemptDoesNotConsumeIPSlot(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	keys := []string{"pair:locked", "ip:shared", "global:login"}
+	for i := 0; i < 3; i++ {
+		allowed, err := db.ReserveLoginAttempt(ctx, keys, 3, 100, 100, time.Minute)
+		if err != nil || !allowed {
+			t.Fatalf("reservation %d = %v, %v", i+1, allowed, err)
+		}
+	}
+	allowed, err := db.ReserveLoginAttempt(ctx, keys, 3, 100, 100, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if allowed {
+		t.Fatal("locked pair was allowed")
+	}
+	var ipFailures int
+	if err := db.pool.QueryRow(context.Background(), `SELECT failures FROM login_attempts WHERE key='ip:shared'`).Scan(&ipFailures); err != nil {
+		t.Fatal(err)
+	}
+	if ipFailures != 3 {
+		t.Fatalf("IP failures = %d, want 3 after a denied attempt", ipFailures)
+	}
+}
+
 func TestCompleteLoginAttemptRefundsOnlyReservation(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
