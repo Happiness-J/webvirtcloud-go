@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -154,5 +155,23 @@ func TestExternalSnapshotRevertRequiresShutdown(t *testing.T) {
 	}
 	if snapshotKind(nil, "missing") != "" {
 		t.Fatal("unknown snapshot must not be treated as external")
+	}
+}
+
+func TestExternalSnapshotFileExists(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(dir+"/base-vda.qcow2", []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exists, err := externalSnapshotFileExists(dir, []string{dir + "/base-vda.qcow2"})
+	if err != nil || !exists {
+		t.Fatalf("exists = %v %v", exists, err)
+	}
+	exists, err = externalSnapshotFileExists(dir, []string{dir + "/missing-vda.qcow2"})
+	if err != nil || exists {
+		t.Fatalf("missing = %v %v", exists, err)
+	}
+	if _, err = externalSnapshotFileExists(dir, []string{dir + "/../escape-vda.qcow2"}); err == nil {
+		t.Fatal("path escape was accepted")
 	}
 }

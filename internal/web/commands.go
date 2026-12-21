@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -170,6 +171,30 @@ func externalSnapshotCreateArgs(vm, snapshot string, disks []libvirt.BlockDevice
 		return nil, fmt.Errorf("没有可做外部快照的磁盘")
 	}
 	return args, nil
+}
+
+func externalSnapshotFileExists(directory string, files []string) (bool, error) {
+	directory = filepath.Clean(directory)
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return false, err
+	}
+	defer root.Close()
+	for _, file := range files {
+		name := filepath.Base(file)
+		if name == "." || name == ".." || strings.Contains(name, "/") || filepath.Clean(file) != filepath.Join(directory, name) {
+			return false, fmt.Errorf("外部快照路径无效")
+		}
+		found, openErr := root.Open(name)
+		if openErr == nil {
+			found.Close()
+			return true, nil
+		}
+		if !os.IsNotExist(openErr) {
+			return false, openErr
+		}
+	}
+	return false, nil
 }
 
 func snapshotKind(snapshots []libvirt.Snapshot, name string) string {
@@ -614,14 +639,12 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), fileErr.Error())
 					return
 				}
-				for _, file := range files {
-					if _, statErr := os.Stat(file); statErr == nil {
-						s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部快照文件已存在，请换一个快照名称")
-						return
-					} else if !os.IsNotExist(statErr) {
-						s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认外部快照文件是否已存在")
-						return
-					}
+				if exists, existsErr := externalSnapshotFileExists(directory, files); existsErr != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认外部快照文件是否已存在")
+					return
+				} else if exists {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部快照文件已存在，请换一个快照名称")
+					return
 				}
 				args, err = externalSnapshotCreateArgs(vmName, operand, detail.BlockList, directory)
 				if err != nil {
