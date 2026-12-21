@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"net/netip"
 	"testing"
 )
@@ -25,5 +26,50 @@ func TestNextFreeAddressSkipsUsedAddress(t *testing.T) {
 	}
 	if _, ok := nextFreeAddress(prefix, map[string]bool{"192.0.2.1": true, "192.0.2.2": true}); ok {
 		t.Fatal("full prefix still returned an address")
+	}
+}
+
+func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
+	prefix, err := canonicalPoolPrefix("198.51.100.0/24")
+	if err != nil || prefix.String() != "198.51.100.0/24" {
+		t.Fatalf("network = %s %v", prefix, err)
+	}
+	if _, err = canonicalPoolPrefix("198.51.100.5/24"); err == nil || err.Error() != "请填写网络地址，而不是网段中的主机地址" {
+		t.Fatalf("host address error = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("not-a-cidr"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("invalid error = %v", err)
+	}
+}
+
+func TestPrefixesOverlapSameFamilyOnly(t *testing.T) {
+	left := netip.MustParsePrefix("198.51.100.0/24")
+	if !prefixesOverlap(left, netip.MustParsePrefix("198.51.100.0/25")) {
+		t.Fatal("contained prefix was not overlapping")
+	}
+	if prefixesOverlap(left, netip.MustParsePrefix("203.0.113.0/24")) {
+		t.Fatal("distinct prefixes overlapped")
+	}
+	if prefixesOverlap(left, netip.MustParsePrefix("2001:db8::/64")) {
+		t.Fatal("different address families overlapped")
+	}
+}
+
+func TestCreateIPPoolRejectsHostAndOverlap(t *testing.T) {
+	db := newTestStore(t)
+	host := createTestHost(t, db)
+	ctx := context.Background()
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "lab", CIDR: "198.51.100.0/24"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "hosty", CIDR: "198.51.100.5/24"}); err == nil || err.Error() != "请填写网络地址，而不是网段中的主机地址" {
+		t.Fatalf("host address = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "inside", CIDR: "198.51.100.0/25"}); err == nil || err.Error() != "地址池网段与 lab 重叠" {
+		t.Fatalf("overlap = %v", err)
+	}
+	other := createTestHost(t, db)
+	if err := db.CreateIPPool(ctx, IPPool{HostID: other.ID, Name: "same", CIDR: "198.51.100.0/24"}); err != nil {
+		t.Fatalf("other host = %v", err)
 	}
 }

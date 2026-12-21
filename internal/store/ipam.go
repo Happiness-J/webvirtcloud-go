@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"strings"
 
 	"webvirtcloud-go/internal/id"
 )
@@ -24,17 +25,51 @@ type IPAllocation struct {
 }
 
 func (db *Store) CreateIPPool(ctx context.Context, pool IPPool) error {
-	if _, err := netip.ParsePrefix(pool.CIDR); err != nil {
-		return fmt.Errorf("地址池网段无效")
+	prefix, err := canonicalPoolPrefix(pool.CIDR)
+	if err != nil {
+		return err
 	}
+	pool.CIDR = prefix.String()
 	if pool.Name == "" || len(pool.Name) > 64 {
 		return fmt.Errorf("地址池名称无效")
+	}
+	existing, err := db.ListIPPools(ctx, pool.HostID)
+	if err != nil {
+		return err
+	}
+	for _, item := range existing {
+		other, parseErr := netip.ParsePrefix(item.CIDR)
+		if parseErr != nil {
+			continue
+		}
+		if prefixesOverlap(prefix, other) {
+			return fmt.Errorf("地址池网段与 %s 重叠", item.Name)
+		}
 	}
 	if pool.ID == "" {
 		pool.ID = id.New("pool")
 	}
-	_, err := db.pool.Exec(ctx, `INSERT INTO ip_pools(id,host_id,name,cidr,floating) VALUES($1,$2,$3,$4,$5)`, pool.ID, pool.HostID, pool.Name, pool.CIDR, pool.Floating)
+	_, err = db.pool.Exec(ctx, `INSERT INTO ip_pools(id,host_id,name,cidr,floating) VALUES($1,$2,$3,$4,$5)`, pool.ID, pool.HostID, pool.Name, pool.CIDR, pool.Floating)
 	return err
+}
+
+func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
+	prefix, err := netip.ParsePrefix(strings.TrimSpace(raw))
+	if err != nil || !prefix.IsValid() {
+		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
+	}
+	masked := prefix.Masked()
+	if masked != prefix {
+		return netip.Prefix{}, fmt.Errorf("请填写网络地址，而不是网段中的主机地址")
+	}
+	return masked, nil
+}
+
+func prefixesOverlap(left, right netip.Prefix) bool {
+	if !left.IsValid() || !right.IsValid() || left.Addr().BitLen() != right.Addr().BitLen() {
+		return false
+	}
+	return left.Overlaps(right)
 }
 
 func (db *Store) IPPoolOnHost(ctx context.Context, hostID, poolID string) (bool, error) {

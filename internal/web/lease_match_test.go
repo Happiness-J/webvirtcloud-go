@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -59,5 +60,20 @@ func TestNetworksPageRendersAddressMatch(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}
+	}
+}
+
+func TestPresentDHCPLeasesOmitsEmptyHeader(t *testing.T) {
+	header := "Expiry Time   MAC address   Protocol   IP address   Hostname   Client ID or DUID\n-----------------------------------------------------------------------------------\n"
+	if got := presentDHCPLeases(header, nil); got != "当前没有 DHCP 租约。" {
+		t.Fatalf("empty = %q", got)
+	}
+	row := header + "2026-12-22 02:00:00  52:54:00:00:00:01  ipv4  198.51.100.10/24  guest  01:52:54:00:00:00:01\n"
+	got := presentDHCPLeases(row, nil)
+	if strings.Contains(got, "Expiry Time") || !strings.Contains(got, "198.51.100.10/24") {
+		t.Fatalf("row = %q", got)
+	}
+	if got := presentDHCPLeases("", errors.New("offline")); got != "无法读取 DHCP 租约，请检查主机连接和 libvirt 日志。" {
+		t.Fatalf("error = %q", got)
 	}
 }
