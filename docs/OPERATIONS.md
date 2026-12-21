@@ -102,10 +102,13 @@ Restore the database and key from the same point in time, then start a matching 
 
 ```bash
 sudo systemctl stop webvirtcloud-go
-sudo -u postgres pg_restore --clean --if-exists --create --dbname=postgres /secure-backup/wvc.dump
+sudo -u postgres pg_restore --clean --if-exists --dbname=wvc /secure-backup/wvc.dump
+sudo -u postgres psql -d wvc -c 'ALTER TABLE schema_migrations OWNER TO wvc'
 sudo install -o wvc -g wvc -m 0600 /secure-backup/master.key /var/lib/webvirtcloud-go/data/master.key
 sudo systemctl start webvirtcloud-go
 ```
+
+`pg_dump --format=custom` writes a custom archive. Restore it with `pg_restore`, not by feeding the file to `psql`. `--create` needs a maintenance database and recreates the dump's original database name, so a restore into the existing `wvc` database omits it. A superuser restore leaves `schema_migrations` owned by `postgres`. The application refuses to start until that table belongs to the `wvc` role, because startup has to add its checksum column and record later migrations.
 
 Validate `/readyz`, log in, open a host, and confirm an encrypted host URI and a recent encrypted job can be read. The application verifies the audit hash chain during startup and will refuse a tampered or incompatible chain.
 

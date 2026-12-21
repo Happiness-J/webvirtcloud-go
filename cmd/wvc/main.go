@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"webvirtcloud-go/internal/audit"
 	"webvirtcloud-go/internal/auth"
 	"webvirtcloud-go/internal/command"
@@ -254,6 +256,11 @@ func openDatabase(ctx context.Context, databaseURL string, log *slog.Logger) (*s
 			return db, nil
 		}
 		lastErr = err
+		// A URL that cannot be parsed will not become valid by waiting.
+		// Retrying it for the full startup window only delays the error.
+		if !databaseErrorRetriable(err) {
+			return nil, fmt.Errorf("open database: %w", errors.New(redactDatabaseError(err, databaseURL)))
+		}
 		log.Warn("database not ready", "attempt", attempt, "error", redactDatabaseError(err, databaseURL))
 		select {
 		case <-ctx.Done():
@@ -348,6 +355,11 @@ func writePrivateFile(path string, content []byte) error {
 	}
 	remove = false
 	return nil
+}
+
+func databaseErrorRetriable(err error) bool {
+	var parseErr *pgconn.ParseConfigError
+	return !errors.As(err, &parseErr)
 }
 
 func redactDatabaseError(err error, databaseURL string) string {
