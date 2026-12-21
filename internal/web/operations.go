@@ -783,6 +783,10 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"samples": samples})
 }
 
+func validAlertThreshold(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= 1 && value <= 100
+}
+
 func (s *Server) alertRuleSave(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -805,8 +809,8 @@ func (s *Server) alertRuleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	threshold, err := strconv.ParseFloat(strings.TrimSpace(r.Form.Get("threshold")), 64)
-	if err != nil {
-		s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "阈值必须是数字")
+	if err != nil || !validAlertThreshold(threshold) {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "阈值必须是 1 到 100 的数字")
 		return
 	}
 	if err := s.db.SaveAlertRule(r.Context(), store.AlertRule{HostID: host.ID, VMName: vmName, Metric: metric, Threshold: threshold, Enabled: true}); err != nil {

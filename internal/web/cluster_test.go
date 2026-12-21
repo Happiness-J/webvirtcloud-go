@@ -58,8 +58,8 @@ func TestPlacementSuggestionExplainsNoDestination(t *testing.T) {
 		"offline": {HostID: "offline", Reachable: false, CheckedAt: time.Now()},
 	}
 	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicyBalanced)
-	if got.HostID != "" || got.HostName != "" || got.Reason != "" {
-		t.Fatalf("suggestion = %#v, want no destination", got)
+	if got.HostID != "" || got.HostName != "" || got.Reason != "可达主机不能接收迁移" {
+		t.Fatalf("suggestion = %#v, want the reachable local host explained", got)
 	}
 }
 
@@ -92,6 +92,39 @@ func bytes32(value string) []byte {
 	key := make([]byte, 32)
 	copy(key, value)
 	return key
+}
+
+func TestPlacementSuggestionExplainsReachableLocalHost(t *testing.T) {
+	hosts, server := placementTestServer(t, []placementHost{
+		{id: "local", name: "local", uri: "qemu:///session"},
+		{id: "down", name: "down", uri: "qemu+ssh://down.example/system"},
+	})
+	health := map[string]store.HostHealth{
+		"local": {HostID: "local", Reachable: true, CPUPercent: 20, MemPercent: 30, RunningVMs: 1, CheckedAt: time.Now()},
+		"down":  {HostID: "down", Reachable: false, Failures: 1, CheckedAt: time.Now()},
+	}
+	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicySpread)
+	if got.HostID != "" || got.HostName != "" || got.Reason != "可达主机不能接收迁移" {
+		t.Fatalf("suggestion = %#v", got)
+	}
+}
+
+func TestClusterPageExplainsUnmigratableReachableHost(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Suggestion": cluster.Decision{Reason: "可达主机不能接收迁移"},
+	}}
+	var rendered strings.Builder
+	if err := templates["cluster"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if strings.Contains(body, "还没有可用于建议的可达主机") || !strings.Contains(body, "可达主机不能接收迁移") {
+		t.Fatal("reachable local host was described as unreachable: " + body)
+	}
 }
 
 func TestClusterPagePunctuatesPlacementReason(t *testing.T) {

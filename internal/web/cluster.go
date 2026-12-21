@@ -218,8 +218,25 @@ func (s *Server) placementSuggestion(r *http.Request, hosts []store.Host, health
 	}
 	decision, err := cluster.Place(views, cluster.Request{Policy: policy})
 	if err != nil {
-		return cluster.Decision{}
+		decision.Reason = placementUnavailableReason(views)
+		return decision
 	}
 	decision.URI = ""
 	return decision
+}
+
+// placementUnavailableReason separates a dead cluster from hosts that answered
+// the probe but cannot receive a migration. The page otherwise says there is
+// no reachable host even when a local session host is up.
+func placementUnavailableReason(views []cluster.Host) string {
+	reachable := 0
+	for _, host := range views {
+		if host.Enabled && !host.Maintenance && host.Reachable {
+			reachable++
+		}
+	}
+	if reachable == 0 {
+		return ""
+	}
+	return "可达主机不能接收迁移"
 }
