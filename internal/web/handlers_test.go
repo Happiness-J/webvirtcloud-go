@@ -276,4 +276,16 @@ func TestStoppedCaptureExplainsPowerState(t *testing.T) {
 	if consoleAvailable("shut off") || stoppedCaptureMessage("截图") == "无法获取虚拟机截图" {
 		t.Fatal("stopped VM still looks like a generic capture failure")
 	}
+	if got := consoleStateName("shut off"); got != "已关机" || strings.Contains(got, "shut") {
+		t.Fatalf("stopped console state = %q", got)
+	}
+	if got := consoleStateName("paused"); got != "已挂起" {
+		t.Fatalf("paused console state = %q", got)
+	}
+	if got := consoleStateName("running"); got != "运行中" {
+		t.Fatalf("running console state = %q", got)
+	}
+	if got := consoleStateName("  "); got != "未知" {
+		t.Fatalf("blank console state = %q", got)
+	}
 }
