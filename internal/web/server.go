@@ -253,6 +253,7 @@ func parseTemplates() (map[string]*template.Template, error) {
 		"auditDetail":       auditDetailText,
 		"auditActionName":   auditActionName,
 		"webhookStatusName": webhookStatusName,
+		"webhookStatusNote": webhookStatusNote,
 		"imageCategoryName": func(category string) string {
 			switch category {
 			case "disk":
