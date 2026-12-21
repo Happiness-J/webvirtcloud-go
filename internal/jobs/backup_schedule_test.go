@@ -111,3 +111,25 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 		t.Fatal("unrelated virt-install error was replaced")
 	}
 }
+
+func TestLibvirtCommandFailureNoteIsActionable(t *testing.T) {
+	missing := commandFailureNote("virsh", []string{"dominfo", "missing"}, "error: failed to get domain 'missing'")
+	if !strings.Contains(missing, "没有找到") || !strings.Contains(missing, "没有被修改") {
+		t.Fatalf("missing domain note = %q", missing)
+	}
+	needsName := commandFailureNote("virsh", []string{"domstate", "--reason"}, "error: command 'domstate' requires <domain> option")
+	if !strings.Contains(needsName, "缺少虚拟机名称") || strings.Contains(needsName, "<domain>") {
+		t.Fatalf("missing name note = %q", needsName)
+	}
+	stopped := commandFailureNote("virsh", []string{"shutdown", "web"}, "error: Requested operation is not valid: domain is not running")
+	if !strings.Contains(stopped, "没有在运行") || !strings.Contains(stopped, "先启动") {
+		t.Fatalf("stopped note = %q", stopped)
+	}
+	running := commandFailureNote("virsh", []string{"start", "web"}, "error: domain is already active")
+	if !strings.Contains(running, "已经在运行") {
+		t.Fatalf("running note = %q", running)
+	}
+	if commandFailureNote("virsh", []string{"version"}, "Using library: libvirt 12.0.0") != "" {
+		t.Fatal("successful output was treated as a failure")
+	}
+}
