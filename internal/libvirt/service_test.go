@@ -390,19 +390,19 @@ func TestParseGuestAddresses(t *testing.T) {
 }
 
 func TestReadableCapacity(t *testing.T) {
-	if got := readableCapacity("10737418240 bytes"); got != "10.0 GB" {
+	if got := readableCapacity("10737418240 bytes"); got != "10.0 GiB" {
 		t.Fatalf("readableCapacity(bytes) = %q", got)
 	}
-	if got := readableCapacity("10240 KiB"); got != "10.0 MB" {
+	if got := readableCapacity("10240 KiB"); got != "10.0 MiB" {
 		t.Fatalf("readableCapacity(KiB) = %q", got)
 	}
 	if got := readableCapacity("unknown"); got != "unknown" {
 		t.Fatalf("readableCapacity(unknown) = %q", got)
 	}
-	if got := readableCapacity("1.00 GiB"); got != "1.0 GB" {
+	if got := readableCapacity("1.00 GiB"); got != "1.0 GiB" {
 		t.Fatalf("readableCapacity(GiB) = %q", got)
 	}
-	if got := readableCapacity("196.00 KiB"); got != "196.0 KB" {
+	if got := readableCapacity("196.00 KiB"); got != "196.0 KiB" {
 		t.Fatalf("readableCapacity(KiB three letter) = %q", got)
 	}
 	if got := readableCapacity("0 B"); got != "0 B" {
@@ -415,7 +415,7 @@ func TestFormatMemoryStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got, "当前分配: 8.0 GB") || !strings.Contains(got, "客户机未使用: 1.0 GB") || !strings.Contains(got, "换入页: 4") {
+	if !strings.Contains(got, "当前分配: 8.0 GiB") || !strings.Contains(got, "客户机未使用: 1.0 GiB") || !strings.Contains(got, "换入页: 4") {
 		t.Fatalf("formatMemoryStats() = %q", got)
 	}
 	updated, err := formatMemoryStats("last_update 1764000000\n")

@@ -55,7 +55,7 @@ func listLibraryImages(dir, query, category string) ([]libraryImage, error) {
 		item := libraryImage{
 			Name: entry.Name(), Path: path, Kind: libraryKind(entry.Name()), Category: libraryCategory(entry.Name()),
 			Size: formatBytes(apparent), Apparent: formatLibraryBytes(apparent), Allocated: formatLibraryBytes(allocated),
-			Sparse: allocated < apparent,
+			Sparse: librarySparse(apparent, allocated),
 		}
 		if category != "" && category != "all" && item.Category != category {
 			continue
@@ -84,7 +84,17 @@ func libraryAllocated(info os.FileInfo) uint64 {
 		}
 		return uint64(size)
 	}
+	// st_blocks counts 512-byte units allocated for data and for the file's
+	// own metadata. A small qcow2 is metadata-heavy, so the raw product can
+	// exceed the logical size without the file being dense. Compare against
+	// the logical size before calling it sparse.
 	return uint64(stat.Blocks) * 512
+}
+
+// librarySparse reports a hole-backed file. Allocation above the logical size
+// is metadata overhead, not a sparse disk.
+func librarySparse(apparent, allocated uint64) bool {
+	return allocated+4096 < apparent
 }
 
 func libraryKind(name string) string {

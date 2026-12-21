@@ -102,7 +102,10 @@ func parseReadableBytes(value string) (uint64, bool) {
 	if err != nil || number < 0 {
 		return 0, false
 	}
-	scale := map[string]float64{"B": 1, "KB": 1024, "MB": 1024 * 1024, "GB": 1024 * 1024 * 1024, "TB": 1024 * 1024 * 1024 * 1024, "PB": 1024 * 1024 * 1024 * 1024 * 1024}
+	scale := map[string]float64{
+		"B":   1,
+		"KiB": 1024, "MiB": 1024 * 1024, "GiB": 1024 * 1024 * 1024, "TiB": 1024 * 1024 * 1024 * 1024, "PiB": 1024 * 1024 * 1024 * 1024 * 1024,
+	}
 	unit, ok := scale[fields[1]]
 	if !ok {
 		return 0, false
@@ -111,7 +114,7 @@ func parseReadableBytes(value string) (uint64, bool) {
 }
 
 func humanByteLabel(value uint64) string {
-	units := []string{"B", "KB", "MB", "GB", "TB", "PB"}
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}
 	size := float64(value)
 	index := 0
 	for size >= 1024 && index < len(units)-1 {

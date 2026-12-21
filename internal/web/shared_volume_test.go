@@ -28,12 +28,12 @@ func TestStoragePageRendersSharedPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	volumes := []libvirt.Volume{{Name: "shared.qcow2", Pool: "images", Capacity: "1.0 GB"}}
+	volumes := []libvirt.Volume{{Name: "shared.qcow2", Pool: "images", Capacity: "1.0 GiB"}}
 	page := pageData{Title: "storage", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
-		"Host": store.Host{ID: "host"}, "Pools": []libvirt.Pool{{Name: "images", State: "running", Capacity: "10.0 GB", Available: "9.0 GB"}},
+		"Host": store.Host{ID: "host"}, "Pools": []libvirt.Pool{{Name: "images", State: "running", Capacity: "10.0 GiB", Available: "9.0 GiB"}},
 		"SelectedPool": "images", "PoolInfo": []kvRow{}, "Volumes": volumes,
 		"VolumeUsage":   map[string][]volumeUsage{},
-		"CapacityHints": poolCapacityHints([]libvirt.Pool{{Name: "images", Capacity: "10.0 GB"}}, volumes),
+		"CapacityHints": poolCapacityHints([]libvirt.Pool{{Name: "images", Capacity: "10.0 GiB"}}, volumes),
 		"SharedVolumes": []sharedVolume{{Name: "shared.qcow2", Path: "shared.qcow2", VMs: []string{"web", "db"}}},
 	}}
 	var rendered strings.Builder
