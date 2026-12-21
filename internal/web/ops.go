@@ -379,7 +379,7 @@ func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxVC
 		if kind == "cpu" && !maxVCPUsKnown {
 			return nil, "", fmt.Errorf("无法读取当前最大 vCPU 上限，已拒绝调整，避免超过上限后才失败")
 		}
-		if kind == "cpu" && maxVCPUs > 0 && count > maxVCPUs {
+		if kind == "cpu" && maxVCPUsKnown && maxVCPUs > 0 && count > maxVCPUs {
 			return nil, "", fmt.Errorf("目标 vCPU 数量超过最大上限 %d，请先提高上限（需关机）", maxVCPUs)
 		}
 		if kind == "cpu-max" {
