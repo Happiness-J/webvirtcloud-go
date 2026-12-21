@@ -227,6 +227,22 @@ func checkpointNewer(created string, index int, otherCreated string, otherIndex 
 // reaches the panel as "An error occurred, but the cause is unknown".
 // qemu-img refuses to apply an internal snapshot while a checkpoint bitmap
 // is still active, and libvirt does not copy that reason into virsh output.
+
+func libvirtCommandFailureNote(output string) string {
+	text := strings.ToLower(output)
+	switch {
+	case strings.Contains(text, "failed to get domain"):
+		return "命令失败：没有找到这台虚拟机。请确认名称是否正确，以及它是否还在这台主机上。虚拟机没有被修改。"
+	case strings.Contains(text, "requires <domain> option"):
+		return "命令失败：还缺少虚拟机名称。请补上名称后再提交。没有执行修改。"
+	case strings.Contains(text, "domain is not running"):
+		return "命令失败：虚拟机没有在运行。请先启动，再重试这个操作。当前定义没有被修改。"
+	case strings.Contains(text, "domain is already active") || strings.Contains(text, "already running"):
+		return "命令失败：虚拟机已经在运行。不需要再次启动。"
+	}
+	return ""
+}
+
 func commandFailureNote(tool string, args []string, output string) string {
 	if len(args) == 0 {
 		return ""
@@ -252,5 +268,5 @@ func commandFailureNote(tool string, args []string, output string) string {
 	if tool == "virt-install" && (strings.Contains(output, "already exists") || strings.Contains(output, "Domain already exists")) {
 		return "创建失败：同名虚拟机已存在。请换一个名称，或先删除现有虚拟机。"
 	}
-	return ""
+	return libvirtCommandFailureNote(output)
 }

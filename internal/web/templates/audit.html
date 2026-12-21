@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="page-head"><div><p class="page-kicker">安全审计</p><h1>审计日志</h1><p class="muted">登录、主机、用户、命令和任务结果都会留痕。</p></div></div>
+<div class="page-head"><div><p class="page-kicker">安全审计</p><h1>审计日志</h1><p class="muted">登录、主机、用户、命令和任务结果都会留痕。记录按 WVC_AUDIT_RETENTION 自动清理，默认 180 天；清理时会留下哈希链锚点，已删除的旧记录不能再导出。</p></div></div>
 <section class="panel">
 <div class="panel-head"><h2>记录</h2><a class="btn" href="{{.Data.ExportURL}}">导出 CSV</a></div>
 <p class="hint">用来按时间回看一台主机或虚拟机上的关键事件。筛选和 CSV 导出使用同一组条件；这里不创建告警规则。</p>

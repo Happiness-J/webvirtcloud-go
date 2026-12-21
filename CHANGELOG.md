@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A failed command that names a missing VM, omits the VM name, or targets a VM that is already running or shut off explains what to do next. The original command output stays on the job, and the VM is not changed.
+- The jobs and audit pages state how long finished jobs and audit rows are kept, and that cleanup does not remove a queued or running job.
+
 ## [0.4.17] - 2026-12-22
 
 ### Fixed
