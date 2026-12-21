@@ -1266,7 +1266,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) {
 	}, func(userID string) (store.Usage, error) {
 		return s.db.UserUsage(r.Context(), userID)
 	})
-	s.render(w, r, "users", pageData{Title: "用户", Nav: "users", Data: map[string]any{"Users": rows, "Page": page, "HasNext": hasNext, "LDAP": s.ldap != nil && s.ldap.Enabled(), "Webhook": s.hooks != nil && s.hooks.Enabled(), "NearlyFull": nearlyFull}})
+	s.render(w, r, "users", pageData{Title: "用户", Nav: "users", Data: map[string]any{"Users": rows, "Page": page, "HasNext": hasNext, "LDAP": s.ldap != nil && s.ldap.Enabled(), "Webhook": s.hooks != nil && s.hooks.Enabled(), "WebhookSigned": s.hooks != nil && s.hooks.Signed(), "NearlyFull": nearlyFull}})
 }
 
 func (s *Server) userNewPage(w http.ResponseWriter, r *http.Request) {

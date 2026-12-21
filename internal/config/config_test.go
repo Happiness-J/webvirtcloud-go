@@ -18,7 +18,7 @@ var configEnvKeys = []string{
 	"WVC_LOGIN_GLOBAL_MAX_FAILURES", "WVC_ARGON2_CONCURRENCY", "WVC_JOB_RETENTION",
 	"WVC_AUDIT_RETENTION", "WVC_ALLOW_INSECURE_VNC", "WVC_LOG_LEVEL", "WVC_LOG_FORMAT",
 	"WVC_ALLOW_INSECURE_CONSOLE", "WVC_METRICS_TOKEN", "WVC_API_TOKEN", "WVC_API_ADMIN_TOKEN", "WVC_CONSOLE_LOOPBACK_ADDRESS", "WVC_AUDIT_VERIFY_TIMEOUT",
-	"WVC_LOCAL_IMAGE_DIR",
+	"WVC_LOCAL_IMAGE_DIR", "WVC_WEBHOOK_URL", "WVC_WEBHOOK_TOKEN", "WVC_WEBHOOK_SECRET", "WVC_WEBHOOK_TIMEOUT",
 }
 
 func clearConfigEnv(t *testing.T) {
@@ -55,6 +55,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.AuditVerifyTimeout != 30*time.Minute || cfg.ConsoleLoopbackAddress != "" {
 		t.Fatalf("unexpected audit/console defaults: %+v", cfg)
+	}
+	if cfg.WebhookURL != "" || cfg.WebhookToken != "" || cfg.WebhookSecret != "" || cfg.WebhookTimeout != 3*time.Second {
+		t.Fatalf("unexpected webhook defaults: %+v", cfg)
 	}
 }
 
@@ -149,6 +152,22 @@ func TestLoadValidOverrides(t *testing.T) {
 	}
 }
 
+func TestLoadWebhookSecretRequiresURL(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("WVC_DATABASE_URL", "postgres://wvc:test-only@127.0.0.1:5432/wvc?sslmode=disable")
+	t.Setenv("WVC_WEBHOOK_URL", "https://hooks.example/wvc")
+	t.Setenv("WVC_WEBHOOK_TOKEN", "bearer-token")
+	t.Setenv("WVC_WEBHOOK_SECRET", "webhook-test-secret-value-32-bytes")
+	t.Setenv("WVC_WEBHOOK_TIMEOUT", "4s")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.WebhookURL != "https://hooks.example/wvc" || cfg.WebhookToken != "bearer-token" || cfg.WebhookSecret != "webhook-test-secret-value-32-bytes" || cfg.WebhookTimeout != 4*time.Second {
+		t.Fatal("webhook signing settings were not applied")
+	}
+}
+
 func TestLoadRejectsInvalidEnvironment(t *testing.T) {
 	tests := []struct {
 		key, value, want string
@@ -175,6 +194,9 @@ func TestLoadRejectsInvalidEnvironment(t *testing.T) {
 		{"WVC_AUDIT_VERIFY_TIMEOUT", "10s", "AUDIT_VERIFY_TIMEOUT"},
 		{"WVC_LOCAL_IMAGE_DIR", "relative/images", "WVC_LOCAL_IMAGE_DIR"},
 		{"WVC_LOCAL_IMAGE_DIR", "/srv/\nimages", "WVC_LOCAL_IMAGE_DIR"},
+		{"WVC_WEBHOOK_URL", "ftp://hooks.example", "WVC_WEBHOOK_URL"},
+		{"WVC_WEBHOOK_SECRET", "too-short", "WVC_WEBHOOK_SECRET"},
+		{"WVC_WEBHOOK_SECRET", "webhook-test-secret-value-32-bytes", "WVC_WEBHOOK_SECRET"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.key+"="+tc.value, func(t *testing.T) {

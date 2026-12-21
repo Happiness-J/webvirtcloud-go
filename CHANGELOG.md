@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Optional `WVC_WEBHOOK_SECRET` signs webhook bodies with HMAC-SHA256. An empty secret keeps the previous unsigned delivery. Failures are still logged once and are not retried.
+
 ## [0.4.12] - 2026-12-21
 
 ### Fixed

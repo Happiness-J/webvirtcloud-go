@@ -225,6 +225,8 @@ Set `WVC_LDAP_ENABLED=true` with `WVC_LDAP_URL`, `WVC_LDAP_BASE_DN`, and `WVC_LD
 
 `WVC_WEBHOOK_URL` receives JSON when a mutating job is accepted and when a user logs in. The payload contains the action, actor, host, VM, and job identifiers. It does not contain passwords, session tokens, VNC passwords, or host connection URIs. Use HTTPS and `WVC_WEBHOOK_TOKEN` outside a trusted network.
 
+Set `WVC_WEBHOOK_SECRET` (32–512 printable ASCII bytes) to sign each request. The panel adds `X-WVC-Timestamp` (Unix seconds of the event) and `X-WVC-Signature: sha256=<hex>`, where the hex is HMAC-SHA256 of `<timestamp>.<raw JSON body>` using that secret. Receivers should recompute the HMAC over the exact body and reject a mismatch. An empty secret keeps the previous unsigned request. The secret is not written to logs or shown in the panel. A failed or rejected delivery is logged once and is not retried; the panel action is still accepted.
+
 
 ## Clone, migration, USB, and API
 

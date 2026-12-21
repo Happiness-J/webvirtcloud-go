@@ -124,7 +124,7 @@ func New(cfg config.Config, db *store.Store, cipher *secret.Cipher, runner *comm
 	if err != nil {
 		return nil, err
 	}
-	hooks := webhook.New(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookTimeout, log)
+	hooks := webhook.NewWithSecret(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log)
 	trustedNets, err := parseTrustedNets(cfg.TrustedProxyCIDRs)
 	if err != nil {
 		return nil, err
