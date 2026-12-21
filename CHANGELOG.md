@@ -6,10 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.16] - 2026-12-22
+
 ### Fixed
 
-- Placement advice no longer says every host is unreachable when a reachable host uses a local libvirt connection and cannot receive a migration.
-- A host CPU alert uses the same idle-based percentage as the operations page. A threshold below 1 is rejected before it is saved.
+- An image upload whose original filename contains a path is rejected. The computed SHA256 is shown once, a sparse file that occupies no bytes displays `0 B`, and an image still attached to a visible VM cannot be deleted.
+- Placement advice says a reachable local libvirt host cannot receive a migration instead of claiming that no host is reachable. A host CPU alert uses the same idle-based percentage as the operations page, and a threshold below 1 is rejected before it is saved.
+- Deleting a storage volume is refused while a VM disk or snapshot still names it. A qcow2 backing file that appears only in `qemu-img info --backing-chain` is also protected. An unreadable guest or image fails closed, and the file stays in place.
 
 ## [0.4.15] - 2026-12-21
 
