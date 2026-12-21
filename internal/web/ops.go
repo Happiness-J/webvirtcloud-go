@@ -130,7 +130,7 @@ func formatBytes(value uint64) string {
 		return "-"
 	}
 	const unit = 1024.0
-	units := []string{"B", "KB", "MB", "GB", "TB", "PB"}
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}
 	size := float64(value)
 	index := 0
 	for size >= unit && index < len(units)-1 {

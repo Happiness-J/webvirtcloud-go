@@ -10,13 +10,13 @@ import (
 
 func TestUnreferencedVolumesSkipsAttachedDisks(t *testing.T) {
 	volumes := []libvirt.Volume{
-		{Name: "idle.qcow2", Capacity: "20 GB"},
-		{Name: "web.qcow2", Capacity: "40 GB"},
+		{Name: "idle.qcow2", Capacity: "20 GiB"},
+		{Name: "web.qcow2", Capacity: "40 GiB"},
 		{Name: ""},
 	}
 	usage := map[string][]volumeUsage{"web.qcow2": {{VM: "web", Target: "vda"}}}
 	got := unreferencedVolumes(volumes, usage, false)
-	if len(got) != 1 || got[0].Name != "idle.qcow2" || got[0].Capacity != "20 GB" {
+	if len(got) != 1 || got[0].Name != "idle.qcow2" || got[0].Capacity != "20 GiB" {
 		t.Fatalf("unused = %#v", got)
 	}
 	if unreferencedVolumes(volumes, usage, true) != nil {
@@ -33,14 +33,14 @@ func TestStoragePageRendersUnreferencedVolumes(t *testing.T) {
 		"Host": store.Host{ID: "host", Name: "compute"}, "SelectedPool": "images",
 		"Volumes": []libvirt.Volume{}, "VolumeUsage": map[string][]volumeUsage{},
 		"SharedVolumes": []sharedVolume{}, "CapacityHints": map[string]poolCapacityHint{},
-		"Unreferenced": []unreferencedVolume{{Name: "idle.qcow2", Capacity: "20 GB"}},
+		"Unreferenced": []unreferencedVolume{{Name: "idle.qcow2", Capacity: "20 GiB"}},
 	}}
 	var rendered strings.Builder
 	if err := templates["storage"].ExecuteTemplate(&rendered, "base", page); err != nil {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	for _, want := range []string{"没有虚拟机引用", "idle.qcow2", "20 GB", "不删除"} {
+	for _, want := range []string{"没有虚拟机引用", "idle.qcow2", "20 GiB", "不删除"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}

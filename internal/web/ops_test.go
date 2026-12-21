@@ -130,13 +130,13 @@ func TestBuildOpsVMRows(t *testing.T) {
 	if rows[0].MemoryCurrent != "未报告实际占用" {
 		t.Fatalf("stopped row memory = %#v", rows[0])
 	}
-	if rows[1].VCPU != "4" || rows[1].MemoryCurrent != "2.0 GB" || rows[1].CPUTime != "3m" || rows[1].Autostart != "enable" {
+	if rows[1].VCPU != "4" || rows[1].MemoryCurrent != "2.0 GiB" || rows[1].CPUTime != "3m" || rows[1].Autostart != "enable" {
 		t.Fatalf("unexpected web row: %#v", rows[1])
 	}
 }
 
 func TestReadableStatValue(t *testing.T) {
-	if got := readableStatValue("Memory size", "16301972 KiB"); got != "15.5 GB" {
+	if got := readableStatValue("Memory size", "16301972 KiB"); got != "15.5 GiB" {
 		t.Fatalf("memory = %q", got)
 	}
 	if got := readableStatValue("CPU frequency", "3600 MHz"); got != "3.60 GHz" {
@@ -149,7 +149,7 @@ func TestReadableStatValue(t *testing.T) {
 
 func TestResourceSummary(t *testing.T) {
 	got := resourceSummary(map[string]string{"idle": "75.0"}, map[string]string{"total": "8388608 KiB", "free": "4194304 KiB"})
-	if got[0].Value != "25.0%" || got[1].Value != "4.0 GB / 8.0 GB" {
+	if got[0].Value != "25.0%" || got[1].Value != "4.0 GiB / 8.0 GiB" {
 		t.Fatalf("resource summary = %#v", got)
 	}
 	partial := resourceSummary(nil, map[string]string{"total": "8388608 KiB"})

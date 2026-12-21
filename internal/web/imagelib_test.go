@@ -64,8 +64,11 @@ func TestListLibraryImagesShowsSparseAllocation(t *testing.T) {
 	if len(images) != 1 || images[0].Name != "base.qcow2" || !images[0].Sparse {
 		t.Fatalf("images = %+v", images)
 	}
-	if images[0].Size != "8.0 MB" || images[0].Allocated != "0 B" {
+	if images[0].Size != "8.0 MiB" || images[0].Allocated != "0 B" {
 		t.Fatalf("size=%s allocated=%s", images[0].Size, images[0].Allocated)
+	}
+	if !librarySparse(8<<20, 4096) || librarySparse(196616, 200704) || librarySparse(4096, 4096) {
+		t.Fatal("sparse detection treated metadata overhead as a hole, or ignored a real hole")
 	}
 	if formatLibraryBytes(0) != "0 B" || formatLibraryBytes(512) != "512 B" {
 		t.Fatal("library byte format changed")

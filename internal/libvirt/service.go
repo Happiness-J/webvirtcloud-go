@@ -860,7 +860,9 @@ func readableCapacity(value string) string {
 }
 
 func humanBytes(value uint64) string {
-	units := []string{"B", "KB", "MB", "GB", "TB", "PB"}
+	// virsh and memory stats count 1024-based units. Label them GiB, not GB,
+	// so a 1 GiB volume is not presented as a decimal gigabyte.
+	units := []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}
 	size := float64(value)
 	index := 0
 	for size >= 1024 && index < len(units)-1 {
