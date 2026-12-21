@@ -569,8 +569,8 @@ func validateVMActionArgs(args []string) error {
 			seen[flag] = true
 		}
 	case "snapshot-create-as":
-		if len(args) != 3 && (len(args) != 4 || args[3] != "--quiesce") {
-			return fmt.Errorf("静默快照参数不正确")
+		if err := validateSnapshotCreateArgs(args); err != nil {
+			return err
 		}
 	case "domfsfreeze", "domfsthaw":
 		if len(args) != 2 {
@@ -1293,4 +1293,46 @@ func validateImportedDiskArg(args []string) error {
 		return fmt.Errorf("导入磁盘路径无效")
 	}
 	return nil
+}
+
+func validateSnapshotCreateArgs(args []string) error {
+	if len(args) == 3 || (len(args) == 4 && args[3] == "--quiesce") {
+		return nil
+	}
+	if len(args) < 7 || args[3] != "--disk-only" || args[4] != "--atomic" {
+		return fmt.Errorf("外部快照参数不正确")
+	}
+	if err := validateActionOperand(args[2]); err != nil {
+		return fmt.Errorf("恢复点名称无效: %w", err)
+	}
+	seen := map[string]bool{}
+	for i := 5; i < len(args); i += 2 {
+		if args[i] != "--diskspec" || i+1 >= len(args) {
+			return fmt.Errorf("外部快照参数不正确")
+		}
+		spec := args[i+1]
+		target, rest, ok := strings.Cut(spec, ",snapshot=external,file=")
+		if !ok || strings.Contains(rest, ",") || ValidateDiskTargetPublic(target) != nil {
+			return fmt.Errorf("外部快照磁盘参数不正确")
+		}
+		if seen[target] {
+			return fmt.Errorf("外部快照磁盘参数不正确")
+		}
+		seen[target] = true
+		if !validExternalSnapshotFile(rest, args[2], target) {
+			return fmt.Errorf("外部快照路径不正确")
+		}
+	}
+	if len(seen) == 0 {
+		return fmt.Errorf("外部快照参数不正确")
+	}
+	return nil
+}
+
+func validExternalSnapshotFile(path, snapshot, target string) bool {
+	if !strings.HasPrefix(path, "/") || strings.Contains(path, "..") || strings.ContainsAny(path, "\t\r\n") {
+		return false
+	}
+	base := snapshot + "-" + target + ".qcow2"
+	return strings.HasSuffix(path, "/"+base) && len(path) > len(base)+1
 }
