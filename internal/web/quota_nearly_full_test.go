@@ -45,7 +45,7 @@ func TestUsersPageRendersNearlyFullQuotas(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := pageData{Title: "users", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
-		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": false, "Webhook": false,
+		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": false, "Webhook": true, "WebhookSigned": true,
 		"NearlyFull": []nearlyFullQuota{{UserID: "user-1", Username: "full", Items: []string{"虚拟机", "磁盘"}}},
 	}}
 	var rendered strings.Builder
@@ -53,7 +53,7 @@ func TestUsersPageRendersNearlyFullQuotas(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	for _, want := range []string{"配额快用完", "full", "虚拟机", "磁盘", "不改配额", "/users/user-1/access"} {
+	for _, want := range []string{"配额快用完", "full", "虚拟机", "磁盘", "不改配额", "/users/user-1/access", "已签名", "X-WVC-Signature"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}

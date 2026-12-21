@@ -149,6 +149,7 @@ type Config struct {
 	LDAPTimeout            time.Duration
 	WebhookURL             string
 	WebhookToken           string
+	WebhookSecret          string
 	WebhookTimeout         time.Duration
 }
 
@@ -191,6 +192,7 @@ func Load() (Config, error) {
 	cfg.LDAPUserFilter = env("WVC_LDAP_USER_FILTER", "(uid=%s)")
 	cfg.WebhookURL = env("WVC_WEBHOOK_URL", "")
 	cfg.WebhookToken = os.Getenv("WVC_WEBHOOK_TOKEN")
+	cfg.WebhookSecret = os.Getenv("WVC_WEBHOOK_SECRET")
 
 	if cfg.SessionTTL, err = durationEnv("WVC_SESSION_TTL", DefaultSessionTTL); err != nil {
 		return Config{}, err
@@ -288,6 +290,12 @@ func Load() (Config, error) {
 		if parseErr != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
 			return Config{}, fmt.Errorf("WVC_WEBHOOK_URL 必须是 http 或 https 地址")
 		}
+	}
+	if err := validateBearerToken("WVC_WEBHOOK_SECRET", cfg.WebhookSecret); err != nil {
+		return Config{}, err
+	}
+	if cfg.WebhookSecret != "" && cfg.WebhookURL == "" {
+		return Config{}, fmt.Errorf("WVC_WEBHOOK_SECRET 需要同时设置 WVC_WEBHOOK_URL")
 	}
 	if strings.TrimSpace(cfg.DatabaseURL) == "" {
 		return Config{}, fmt.Errorf("WVC_DATABASE_URL is required")

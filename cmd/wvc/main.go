@@ -194,7 +194,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	worker := jobs.New(cfg, db, cipher, runner, webhook.New(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookTimeout, log), log)
+	worker := jobs.New(cfg, db, cipher, runner, webhook.NewWithSecret(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log), log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
