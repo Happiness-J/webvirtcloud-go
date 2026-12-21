@@ -1,0 +1,134 @@
+package libvirt
+
+import (
+	"context"
+	"errors"
+	"testing"
+)
+
+func TestDomainUsesVolumeIncludesSnapshotBacking(t *testing.T) {
+	domain := `<domain><devices>
+		<disk type="file" device="disk"><source file="/pools/r919/top.qcow2"/><target dev="vda"/>
+			<backingStore type="file"><source file="/pools/r919/base.qcow2"/><backingStore/></backingStore>
+		</disk>
+		<disk type="file" device="cdrom"><source file="/pools/r919/base.qcow2"/></disk>
+	</devices></domain>`
+	if !DomainUsesVolume(domain, "/pools/r919/top.qcow2") {
+		t.Fatal("attached disk was not detected")
+	}
+	if !DomainUsesVolume(domain, "/pools/r919/base.qcow2") {
+		t.Fatal("backing file was not detected")
+	}
+	if DomainUsesVolume(domain, "/pools/r919/other.qcow2") {
+		t.Fatal("unrelated file was reported in use")
+	}
+	if DomainUsesVolume(domain, "/pools/r919/../base.qcow2") {
+		t.Fatal("path traversal was accepted")
+	}
+	snapshot := `<domainsnapshot><disks><disk name="vda" snapshot="external">
+		<source file="/pools/r919/top.qcow2"/>
+		<backingStore type="file"><source file="/pools/r919/base.qcow2"/></backingStore>
+	</disk></disks></domainsnapshot>`
+	if !DomainUsesVolume(snapshot, "/pools/r919/base.qcow2") {
+		t.Fatal("snapshot backing file was not detected")
+	}
+	empty := `<domain><devices><disk device="disk"><backingStore/></disk></devices></domain>`
+	if DomainUsesVolume(empty, "/pools/r919/base.qcow2") {
+		t.Fatal("empty backing store was treated as a reference")
+	}
+}
+
+func TestVolumeUsersKeepsSnapshotChainReferences(t *testing.T) {
+	domains := []Domain{{Name: "current"}, {Name: "chained"}, {Name: "idle"}}
+	got, err := volumeUsers(context.Background(), "/pools/r919/base.qcow2", func(context.Context) ([]Domain, error) {
+		return domains, nil
+	}, func(_ context.Context, name string) (string, error) {
+		if name == "current" {
+			return `<domain><devices><disk device="disk"><source file="/pools/r919/base.qcow2"/></disk></devices></domain>`, nil
+		}
+		return `<domain><devices><disk device="disk"><source file="/pools/r919/other.qcow2"/></disk></devices></domain>`, nil
+	}, func(_ context.Context, name string) ([]string, error) {
+		if name != "chained" {
+			return nil, nil
+		}
+		return []string{`<domainsnapshot><disks><disk name="vda"><backingStore><source file="/pools/r919/base.qcow2"/></backingStore></disk></disks></domainsnapshot>`}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0] != "current" || got[1] != "chained" {
+		t.Fatalf("users = %#v", got)
+	}
+}
+
+func TestVolumeUsersFailsClosed(t *testing.T) {
+	_, err := volumeUsers(context.Background(), "/pools/r919/base.qcow2", func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "unread"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return "", errors.New("dumpxml failed")
+	}, func(context.Context, string) ([]string, error) {
+		t.Fatal("snapshots were read after a domain dump failed")
+		return nil, nil
+	})
+	if err == nil {
+		t.Fatal("unreadable domain was treated as unused")
+	}
+	_, err = volumeUsers(context.Background(), "/pools/r919/base.qcow2", func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk device="disk"><source file="/pools/other.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, errors.New("snapshot list failed")
+	})
+	if err == nil {
+		t.Fatal("unreadable snapshot list was treated as unused")
+	}
+	if _, err = volumeUsers(context.Background(), "../base.qcow2", nil, nil, nil); err == nil {
+		t.Fatal("invalid path was accepted")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err = volumeUsers(ctx, "/pools/r919/base.qcow2", func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "one"}}, nil
+	}, func(context.Context, string) (string, error) {
+		t.Fatal("domain XML was read after cancellation")
+		return "", nil
+	}, nil); err == nil {
+		t.Fatal("cancelled scan reported the volume unused")
+	}
+}
+
+func TestVolumeReferencesKeepsDiskTarget(t *testing.T) {
+	refs, err := volumeReferences(context.Background(), []string{"/pools/r919/top.qcow2", "/pools/r919/base.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk device="disk"><source file="/pools/r919/top.qcow2"/><target dev="vda"/>
+			<backingStore><source file="/pools/r919/base.qcow2"/></backingStore></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	top := refs["/pools/r919/top.qcow2"]
+	base := refs["/pools/r919/base.qcow2"]
+	if len(top) != 1 || top[0].VM != "guest" || top[0].Target != "vda" {
+		t.Fatalf("top = %#v", top)
+	}
+	if len(base) != 1 || base[0].Target != "vda" {
+		t.Fatalf("base = %#v", base)
+	}
+	refs, err = volumeReferences(context.Background(), []string{"/pools/r919/base.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk device="disk"><source file="/pools/other.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return []string{`<domainsnapshot><disks><disk name="vda"><backingStore><source file="/pools/r919/base.qcow2"/></backingStore></disk></disks></domainsnapshot>`}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(refs["/pools/r919/base.qcow2"]) != 1 || refs["/pools/r919/base.qcow2"][0].Target != "" {
+		t.Fatalf("snapshot-only = %#v", refs)
+	}
+}

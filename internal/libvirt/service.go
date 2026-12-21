@@ -376,8 +376,13 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 	for i := range out {
 		xmlRes, xmlErr := s.run(ctx, hostID, []string{"snapshot-dumpxml", name, "--snapshotname", out[i].Name}, 10*time.Second)
 		if xmlErr != nil {
+			out[i].XMLError = strings.TrimSpace(xmlRes.Output())
+			if out[i].XMLError == "" {
+				out[i].XMLError = xmlErr.Error()
+			}
 			continue
 		}
+		out[i].XML = xmlRes.Stdout
 		kind, parent := snapshotMetadata(xmlRes.Stdout)
 		if kind != "" {
 			out[i].Kind = kind
@@ -811,17 +816,22 @@ func readableCapacity(value string) string {
 		return value
 	}
 	number, err := strconv.ParseFloat(strings.ReplaceAll(fields[0], ",", ""), 64)
-	if err != nil {
+	if err != nil || number < 0 {
 		return value
 	}
-	unit := strings.ToLower(fields[1])
-	multiplier := map[string]float64{"bytes": 1, "b": 1, "kib": 1024, "mib": 1024 * 1024, "gib": 1024 * 1024 * 1024, "tib": 1024 * 1024 * 1024 * 1024}
+	// virsh prints both "1.00 GiB" and the shorter "1 GiB". A three-letter
+	// unit used to fall through and the storage page then hid the number.
+	unit := strings.TrimSuffix(strings.ToLower(fields[1]), "ib")
+	multiplier := map[string]float64{"b": 1, "bytes": 1, "k": 1024, "m": 1024 * 1024, "g": 1024 * 1024 * 1024, "t": 1024 * 1024 * 1024 * 1024}
 	scale, ok := multiplier[unit]
 	if !ok {
 		return value
 	}
-	bytes := number * scale
-	return humanBytes(uint64(bytes))
+	scaled := number * scale
+	if scaled > float64(^uint64(0)) {
+		return value
+	}
+	return humanBytes(uint64(scaled))
 }
 
 func humanBytes(value uint64) string {
@@ -913,6 +923,74 @@ func networkUsers(ctx context.Context, networkName string, list func(context.Con
 		}
 	}
 	return out, nil
+}
+
+// VolumeUsers returns virtual machines whose inactive or current disk XML
+// still names this volume. A direct attachment and a snapshot backing file
+// both count. One unreadable domain fails the check so a missing dump is
+// never treated as an unused volume.
+func (s *Service) VolumeUsers(ctx context.Context, hostID, pool, volume string) ([]string, error) {
+	if err := ValidateName(pool); err != nil || ValidateName(volume) != nil {
+		return nil, fmt.Errorf("卷名称无效")
+	}
+	volumes, err := s.ListVolumes(ctx, hostID, pool)
+	if err != nil {
+		return nil, err
+	}
+	path := ""
+	for _, item := range volumes {
+		if item.Name == volume {
+			path = item.Path
+			break
+		}
+	}
+	if cleanVolumePath(path) == "" {
+		return nil, fmt.Errorf("卷路径无效")
+	}
+	refs, err := s.VolumeReferences(ctx, hostID, []string{path})
+	if err != nil {
+		return nil, err
+	}
+	users := refs[cleanVolumePath(path)]
+	out := make([]string, 0, len(users))
+	for _, item := range users {
+		if item.VM != "" {
+			out = append(out, item.VM)
+		}
+	}
+	return out, nil
+}
+
+// VolumeReferences maps each absolute volume path to the guests that still
+// name it in inactive XML, live XML, or a snapshot chain. One unreadable
+// domain or snapshot fails the scan.
+func (s *Service) VolumeReferences(ctx context.Context, hostID string, paths []string) (map[string][]VolumeReference, error) {
+	return volumeReferences(ctx, paths, func(ctx context.Context) ([]Domain, error) {
+		return s.ListDomains(ctx, hostID)
+	}, func(ctx context.Context, name string) (string, error) {
+		return s.domainNetworkXML(ctx, hostID, name)
+	}, func(ctx context.Context, name string) ([]string, error) {
+		return s.snapshotXMLs(ctx, hostID, name)
+	})
+}
+
+func (s *Service) snapshotXMLs(ctx context.Context, hostID, name string) ([]string, error) {
+	snapshots, err := s.ListSnapshots(ctx, hostID, name)
+	if err != nil {
+		return nil, err
+	}
+	xmls := make([]string, 0, len(snapshots))
+	for _, snapshot := range snapshots {
+		if strings.TrimSpace(snapshot.XML) == "" {
+			detail := snapshot.XMLError
+			if detail == "" {
+				detail = "快照定义不可用"
+			}
+			return nil, fmt.Errorf("无法读取快照 %s: %s", snapshot.Name, detail)
+		}
+		xmls = append(xmls, snapshot.XML)
+	}
+	return xmls, nil
 }
 
 func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, error) {

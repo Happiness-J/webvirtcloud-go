@@ -9,7 +9,10 @@ type unreferencedVolume struct {
 	Capacity string
 }
 
-func unreferencedVolumes(volumes []libvirt.Volume, usage map[string][]volumeUsage) []unreferencedVolume {
+func unreferencedVolumes(volumes []libvirt.Volume, usage map[string][]volumeUsage, unknown bool) []unreferencedVolume {
+	if unknown {
+		return nil
+	}
 	var out []unreferencedVolume
 	for _, volume := range volumes {
 		if volume.Name == "" || len(usage[volume.Name]) > 0 {

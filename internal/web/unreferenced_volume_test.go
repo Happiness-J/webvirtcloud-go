@@ -15,9 +15,12 @@ func TestUnreferencedVolumesSkipsAttachedDisks(t *testing.T) {
 		{Name: ""},
 	}
 	usage := map[string][]volumeUsage{"web.qcow2": {{VM: "web", Target: "vda"}}}
-	got := unreferencedVolumes(volumes, usage)
+	got := unreferencedVolumes(volumes, usage, false)
 	if len(got) != 1 || got[0].Name != "idle.qcow2" || got[0].Capacity != "20 GB" {
 		t.Fatalf("unused = %#v", got)
+	}
+	if unreferencedVolumes(volumes, usage, true) != nil {
+		t.Fatal("unknown usage still listed a volume as unreferenced")
 	}
 }
 
@@ -41,5 +44,30 @@ func TestStoragePageRendersUnreferencedVolumes(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}
+	}
+}
+
+func TestStoragePageHidesUnreferencedWhenUsageUnknown(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "storage", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Host": store.Host{ID: "host", Name: "compute"}, "SelectedPool": "images",
+		"Volumes":       []libvirt.Volume{{Name: "idle.qcow2", Path: "/var/lib/libvirt/images/idle.qcow2"}},
+		"VolumeUsage":   map[string][]volumeUsage{},
+		"SharedVolumes": []sharedVolume{}, "CapacityHints": map[string]poolCapacityHint{},
+		"Unreferenced": []unreferencedVolume{}, "UsageUnknown": true,
+	}}
+	var rendered strings.Builder
+	if err := templates["storage"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "无法确认") {
+		t.Fatal("unknown usage was not shown")
+	}
+	if strings.Contains(body, "都有虚拟机引用") {
+		t.Fatal("unknown usage claimed every volume is referenced")
 	}
 }
