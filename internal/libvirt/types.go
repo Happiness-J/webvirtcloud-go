@@ -61,6 +61,7 @@ type Console struct {
 	Type     string
 	Address  string
 	Port     int
+	TLSPort  int
 	Password string
 }
 

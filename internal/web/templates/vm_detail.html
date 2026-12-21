@@ -6,7 +6,7 @@
 </style>
 <div class="page-head detail-hero">
   <div><p class="page-kicker">虚拟机详情</p><h1>{{.Data.VM}}<button type="button" class="help-tip" aria-label="说明" data-tip="集中查看状态、设备和配置。多数配置需要先关机再修改。">?</button></h1><p class="muted">{{.Data.Host.Name}} · 状态 <span class="pill {{statusClass .Data.Detail.Domain.State}}">{{statusName .Data.Detail.Domain.State}}</span></p></div>
-  <div class="actions"><a class="btn" href="/hosts/{{.Data.Host.ID}}/vms">返回列表</a>{{if and (or (eq .User.Role "admin") (eq .User.Role "operator") .Data.ConsoleAllowed) (consoleAvailable .Data.Detail.Domain.State)}}<a class="btn primary" href="/console/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">VNC 控制台</a><a class="btn" href="/serial/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">串口终端</a>{{end}}</div>
+  <div class="actions"><a class="btn" href="/hosts/{{.Data.Host.ID}}/vms">返回列表</a>{{if and (or (eq .User.Role "admin") (eq .User.Role "operator") .Data.ConsoleAllowed) (consoleAvailable .Data.Detail.Domain.State)}}{{if .Data.SPICEOnly}}<a class="btn primary" href="/console/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}/spice.vv">下载 SPICE 连接文件</a>{{else}}<a class="btn primary" href="/console/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">VNC 控制台</a>{{end}}<a class="btn" href="/serial/{{.Data.Host.ID}}/{{pathEscape .Data.VM}}">串口终端</a>{{end}}</div>
 </div>
 <nav class="detail-nav" aria-label="本页区块">
   <a href="#vm-power">电源</a>
@@ -815,7 +815,7 @@
   </form>
   {{else}}<div class="empty-state"><strong>虚拟机正在运行</strong><span>请先关机，再修改显卡或显存。</span></div>{{end}}
 
-  <p class="hint">网页控制台目前代理 VNC。SPICE 使用本机客户端连接，并沿用同一套回环监听和密码检查。</p>
+  <p class="hint">网页控制台代理 VNC。只有 SPICE 时，已授权用户可以下载 remote-viewer 连接文件；文件里的地址和密码不会写进面板日志。改成 VNC 仍要先关机，再用 virt-xml 替换图形设备，本页不提供一键切换。</p>
   {{if .Data.Graphics}}<table><thead><tr><th>协议</th><th>地址</th><th>端口</th><th>密码</th></tr></thead><tbody>{{range .Data.Graphics}}<tr><td>{{.Type}}</td><td><code>{{if .Address}}{{.Address}}{{else}}127.0.0.1{{end}}</code></td><td>{{if gt .Port 0}}{{.Port}}{{else}}启动后分配{{end}}</td><td>{{if .Password}}已设置{{else}}未设置{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>没有图形控制台</strong><span>创建虚拟机时可以选择 VNC 或 SPICE。</span></div>{{end}}
 </section>
 <section class="panel">

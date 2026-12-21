@@ -37,19 +37,38 @@ case "$cmd" in
     esac
     ;;
   dominfo)
-    printf 'Id:             7\nName:           %s\nUUID:           11111111-2222-3333-4444-555555555555\nState:          running\nCPU(s):         4\nMax memory:     4194304 KiB\nUsed memory:    2097152 KiB\nAutostart:      disable\nPersistent:     yes\n' "${1:-vm}"
+    name="${1:-vm}"
+    state="running"
+    if [ "$name" = "spice-off" ]; then
+      state="shut off"
+    fi
+    printf 'Id:             7\nName:           %s\nUUID:           11111111-2222-3333-4444-555555555555\nState:          %s\nCPU(s):         4\nMax memory:     4194304 KiB\nUsed memory:    2097152 KiB\nAutostart:      disable\nPersistent:     yes\n' "$name" "$state"
     ;;
   dumpxml)
+    secure=0
     case " $* " in
-      *" --security-info "*)
-        if [ "$readonly" -eq 0 ]; then
-          printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1" passwd="vnc-secret"/></devices></domain>\n' "${2:-vm}"
-        else
-          printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "${2:-vm}"
-        fi
-        ;;
-      *) printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "${1:-vm}" ;;
+      *" --security-info "*) secure=1 ;;
     esac
+    name=""
+    for arg in "$@"; do
+      case "$arg" in
+        --readonly|--connect|--security-info) continue ;;
+        --connect=*) continue ;;
+        *) name="$arg" ;;
+      esac
+    done
+    [ -n "$name" ] || name="vm"
+    if [ "$name" = "spice-desk" ] || [ "$name" = "spice-off" ]; then
+      if [ "$secure" -eq 1 ] && [ "$readonly" -eq 0 ]; then
+        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" port="5901" autoport="yes" listen="127.0.0.1" passwd="spice-secret"/></devices></domain>\n' "$name"
+      else
+        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" port="5901" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name"
+      fi
+    elif [ "$secure" -eq 1 ] && [ "$readonly" -eq 0 ]; then
+      printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1" passwd="vnc-secret"/></devices></domain>\n' "$name"
+    else
+      printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name"
+    fi
     ;;
   domblklist)
     case " $* " in
