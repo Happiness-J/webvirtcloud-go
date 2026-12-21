@@ -6,10 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.15] - 2026-12-21
+
 ### Added
 
 - A running VM that only has SPICE can download a remote-viewer connection file. The file is limited to users who can open that console, and its password is not written to the panel log. The web console still proxies VNC only.
-
+- The VM device section notes a NIC send buffer that is present but blank or not a non-negative integer. An omitted buffer is not marked, and the notice does not show the size or change the NIC.
 
 ## [0.4.14] - 2026-12-21
 
