@@ -1071,15 +1071,17 @@
   </form>
   <p class="hint">定时策略仍只创建 libvirt 增量检查点，不会把磁盘复制到异地，也不会生成可恢复的整机副本。NFS 与对象存储地址只记录计划中的副本位置，不保存访问密钥。演练记录必须指向这台虚拟机已经存在的快照。</p>
   <h3>恢复校验报告<button type="button" class="help-tip" aria-label="说明" data-tip="报告汇总检查点链、最近演练摘要和备份目标位置。它只用于复核，不会自动恢复虚拟机。">?</button></h3>
-  <p class="hint">报告只核对检查点链和最近一次演练是否指向真实快照。它不会恢复虚拟机。目标位置只显示已保存的目的地，不显示访问密钥。</p>
+  <p class="hint">报告只核对检查点链和最近一次演练是否指向真实快照。摘要由系统根据快照的磁盘和内存标记计算，不是磁盘内容的校验，也不能代替整机恢复。目标位置只显示已保存的目的地，不显示访问密钥。</p>
   <table><tbody><tr><th>检查点链</th><td>{{.Data.BackupReport.Chain}}</td></tr><tr><th>最新检查点</th><td>{{.Data.BackupReport.Checkpoint}}</td></tr><tr><th>最近演练</th><td>{{.Data.BackupReport.Drill}}</td></tr><tr><th>目标位置</th><td>{{.Data.BackupReport.Target}}</td></tr></tbody></table>
   <h3>恢复演练</h3>
+  <p class="hint">摘要由系统按所选快照的磁盘和内存标记计算并保存。留空即可。若填写，必须与当前标记一致，不一致不会保存。检查点名称不能当作恢复点。这份摘要不是磁盘内容校验，记录演练也不会恢复虚拟机。</p>
+  {{if .Data.Detail.Snapshots}}<table><thead><tr><th>快照</th><th>标记摘要</th></tr></thead><tbody>{{range .Data.Detail.Snapshots}}<tr><td>{{.Name}}</td><td>{{if .MarkDigest}}<code>{{.MarkDigest}}</code>{{else}}<span class="muted">快照标记读不到，不能记录演练</span>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">还没有可计算标记摘要的快照。</p>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/backup-drill" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <div class="grid two compact">
       <label>目标<select name="target_kind"><option value="local">本机</option><option value="nfs">NFS</option><option value="s3">对象存储</option></select></label>
       <label>目标地址<input name="target_ref" maxlength="300" placeholder="本机可留空"></label>
-      <label>SHA-256<input name="checksum" required minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}" placeholder="64 位十六进制"></label>
+      <label>SHA-256<input name="checksum" maxlength="64" pattern="[0-9a-fA-F]{0,64}" placeholder="留空则使用系统摘要"></label>
       <label>结果<select name="result"><option value="passed">通过</option><option value="failed">未通过</option></select></label>
     </div>
     <label>快照名称<input name="snapshot" maxlength="128" required placeholder="这台虚拟机已有的快照，不是检查点"></label>
