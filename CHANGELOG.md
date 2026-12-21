@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-21
+
+### Fixed
+
+- Job errors stored as encrypted audit text are decrypted before the panel shows them. A host CPU alert is raised when usage stays at or above the configured threshold.
+
+### Added
+
+- The serial console streams output while the capture is running and explains a stopped capture instead of failing with a generic error.
+- Deleting a host is refused while one of its jobs is still queued or running, and allowed after that job finishes. The host virtual machines are left in place.
+
+### Security
+
+- Updated `golang.org/x/crypto` from 0.61.0 to 0.62.0 and the compatible indirect `golang.org/x/net` dependency from 0.64.0 to 0.65.0.
+
 ## [0.4.11] - 2026-12-21
 
 ### Fixed
