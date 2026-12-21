@@ -86,7 +86,7 @@ func (s *Server) accountTOTPStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setPendingTOTP(w, secret)
-	http.Redirect(w, r, flashURL("/account/security", "验证器密钥已生成，请用验证器扫码后输入 6 位验证码确认", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/account/security", "验证器密钥已生成，请在验证器中手动添加后输入 6 位验证码确认", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) accountTOTPConfirm(w http.ResponseWriter, r *http.Request) {
