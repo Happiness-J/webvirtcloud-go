@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -213,6 +214,7 @@ func parseTemplates() (map[string]*template.Template, error) {
 		"autostartGap":  autostartGapFor,
 		"poolStateName": poolStateName,
 		"hasPrefix":     strings.HasPrefix,
+		"base":          filepath.Base,
 		"statusClass": func(status string) string {
 			switch status {
 			case "succeeded", "running", "active":

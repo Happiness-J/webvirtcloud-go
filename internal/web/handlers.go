@@ -2536,6 +2536,36 @@ func guestMemoryUsedKiB(item libvirt.DomainResourceStats) (uint64, bool) {
 	return 0, false
 }
 
+// insertAfterInstallSource places options immediately after --import or the
+// --cdrom path. The job policy accepts boot and TPM only in that position,
+// before network and cloud-init.
+func insertAfterInstallSource(args, extra []string) []string {
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--import":
+			out := append([]string{}, args[:i+1]...)
+			out = append(out, extra...)
+			return append(out, args[i+1:]...)
+		case "--cdrom":
+			if i+1 < len(args) {
+				out := append([]string{}, args[:i+2]...)
+				out = append(out, extra...)
+				return append(out, args[i+2:]...)
+			}
+		}
+	}
+	return append(append([]string{}, args...), extra...)
+}
+
+func knownCreateGraphics(value string) bool {
+	switch value {
+	case "", "vnc", "spice", "none":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -2629,87 +2659,97 @@ func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(r.Form.Get("firmware")) == "" {
 		r.Form.Set("firmware", profile.Firmware)
 	}
+	if err := cloud.validate(); err != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", err.Error())
+		return
+	}
+	video, videoErr := videoArg(strings.TrimSpace(r.Form.Get("video_model")), videoVRAM(r.Form.Get("video_vram")), strings.TrimSpace(r.Form.Get("graphics")))
+	if videoErr != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", videoErr.Error())
+		return
+	}
+	queues, _ := strconv.Atoi(defaultForm(r, "disk_queues", "1"))
+	bus, busErr := diskBusArg(strings.TrimSpace(r.Form.Get("disk_bus")), queues)
+	if busErr != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", busErr.Error())
+		return
+	}
+	importDisk := strings.TrimSpace(r.Form.Get("import_disk"))
+	if importDisk != "" && !validLibraryDisk(s.cfg.ImageDir, filepath.Join(s.cfg.ImageDir, filepath.Base(importDisk))) {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", "只能导入镜像库中的磁盘")
+		return
+	}
+	graphics := strings.TrimSpace(r.Form.Get("graphics"))
+	boot, bootErr := firmwareBoot(defaultForm(r, "boot_order", "hd"), r.Form.Get("boot_menu"), strings.TrimSpace(r.Form.Get("firmware")), r.Form.Get("secure_boot"))
+	if bootErr != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", bootErr.Error())
+		return
+	}
+	if action := strings.TrimSpace(r.Form.Get("watchdog")); action != "" && !validWatchdogAction(action) {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", "看门狗动作无效")
+		return
+	}
 	args, err := s.vmCreateArgs(r.Context(), host.ID, name, vcpuCount, memoryCount, diskCount, network, cdrom, profile.Variant, cloud)
-	if err == nil {
-		video, videoErr := videoArg(strings.TrimSpace(r.Form.Get("video_model")), videoVRAM(r.Form.Get("video_vram")), strings.TrimSpace(r.Form.Get("graphics")))
-		if videoErr != nil {
-			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", videoErr.Error())
-			return
-		}
-		queues, _ := strconv.Atoi(defaultForm(r, "disk_queues", "1"))
-		bus, busErr := diskBusArg(strings.TrimSpace(r.Form.Get("disk_bus")), queues)
-		if busErr != nil {
-			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", busErr.Error())
-			return
-		}
-		importDisk := strings.TrimSpace(r.Form.Get("import_disk"))
-		if importDisk != "" {
-			if !validLibraryDisk(s.cfg.ImageDir, filepath.Join(s.cfg.ImageDir, filepath.Base(importDisk))) {
-				s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", "只能导入镜像库中的磁盘")
-				return
-			}
-			format := "qcow2"
-			lower := strings.ToLower(importDisk)
-			switch {
-			case strings.HasSuffix(lower, ".raw"):
-				format = "raw"
-			case strings.HasSuffix(lower, ".vmdk"):
-				format = "vmdk"
-			}
-			for i := range args {
-				if args[i] == "--disk" && i+1 < len(args) {
-					args[i+1] = "path=" + filepath.Join(s.cfg.ImageDir, filepath.Base(importDisk)) + ",format=" + format
-				}
-			}
+	if err != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", err.Error())
+		return
+	}
+	if importDisk != "" {
+		format := "qcow2"
+		lower := strings.ToLower(importDisk)
+		switch {
+		case strings.HasSuffix(lower, ".raw"):
+			format = "raw"
+		case strings.HasSuffix(lower, ".vmdk"):
+			format = "vmdk"
 		}
 		for i := range args {
-			if args[i] == "--disk" && i+1 < len(args) && strings.HasPrefix(args[i+1], "size=") {
-				args[i+1] += ",bus=" + bus
-			}
-			if args[i] == "--network" && i+1 < len(args) && !strings.Contains(args[i+1], "model=") {
-				args[i+1] += ",model=" + profile.NIC
+			if args[i] == "--disk" && i+1 < len(args) {
+				args[i+1] = "path=" + filepath.Join(s.cfg.ImageDir, filepath.Base(importDisk)) + ",format=" + format
 			}
 		}
-		graphics := strings.TrimSpace(r.Form.Get("graphics"))
-		if graphics == "none" {
-			for i := 0; i < len(args); i++ {
-				if args[i] == "--graphics" && i+2 < len(args) {
-					args = append(args[:i], args[i+2:]...)
-					break
-				}
+	}
+	for i := range args {
+		if args[i] == "--disk" && i+1 < len(args) && strings.HasPrefix(args[i+1], "size=") {
+			args[i+1] += ",bus=" + bus
+		}
+		if args[i] == "--network" && i+1 < len(args) && !strings.Contains(args[i+1], "model=") {
+			args[i+1] += ",model=" + profile.NIC
+		}
+	}
+	if graphics == "none" {
+		for i := 0; i < len(args); i++ {
+			if args[i] == "--graphics" && i+2 < len(args) {
+				args = append(args[:i], args[i+2:]...)
+				break
 			}
-		} else if graphics == "spice" {
-			for i := range args {
-				if args[i] == "--graphics" && i+1 < len(args) {
-					args[i+1] = "spice,listen=127.0.0.1"
-				}
-			}
 		}
-		boot, bootErr := firmwareBoot(defaultForm(r, "boot_order", "hd"), r.Form.Get("boot_menu"), strings.TrimSpace(r.Form.Get("firmware")), r.Form.Get("secure_boot"))
-		if bootErr != nil {
-			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", bootErr.Error())
-			return
-		}
-		args = append(args, "--boot", boot)
-		if r.Form.Get("vtpm") == "yes" {
-			args = append(args, "--tpm", "backend.type=emulator,model=tpm-crb,version=2.0")
-		}
-		if r.Form.Get("rng") == "yes" {
-			args = append(args, "--rng", "/dev/urandom")
-		}
-		if action := strings.TrimSpace(r.Form.Get("watchdog")); action != "" {
-			if !validWatchdogAction(action) {
-				s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", "看门狗动作无效")
-				return
-			}
-			args = append(args, "--watchdog", "i6300esb,action="+action)
-		}
-		args = appendCPU(args, cpu)
-		args = append(args, "--video", video)
+	} else if graphics == "spice" {
 		for i := range args {
-			if args[i] == "--vcpus" && i+1 < len(args) {
-				args[i+1] = topology
+			if args[i] == "--graphics" && i+1 < len(args) {
+				args[i+1] = "spice,listen=127.0.0.1"
 			}
+		}
+	} else if !knownCreateGraphics(graphics) {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", "图形控制台无效")
+		return
+	}
+	installed := []string{"--boot", boot}
+	if r.Form.Get("vtpm") == "yes" {
+		installed = append(installed, "--tpm", "backend.type=emulator,model=tpm-crb,version=2.0")
+	}
+	args = insertAfterInstallSource(args, installed)
+	if r.Form.Get("rng") == "yes" {
+		args = append(args, "--rng", "/dev/urandom")
+	}
+	if action := strings.TrimSpace(r.Form.Get("watchdog")); action != "" {
+		args = append(args, "--watchdog", "i6300esb,action="+action)
+	}
+	args = appendCPU(args, cpu)
+	args = append(args, "--video", video)
+	for i := range args {
+		if args[i] == "--vcpus" && i+1 < len(args) {
+			args[i+1] = topology
 		}
 	}
 	if err != nil {
