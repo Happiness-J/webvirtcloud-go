@@ -132,3 +132,37 @@ func TestVolumeReferencesKeepsDiskTarget(t *testing.T) {
 		t.Fatalf("snapshot-only = %#v", refs)
 	}
 }
+
+func TestBackingFilesFromInfoKeepsAbsoluteChain(t *testing.T) {
+	got := backingFilesFromInfo(`image: /pools/r923/guest.qcow2
+file format: qcow2
+virtual size: 2 GiB (2147483648 bytes)
+disk size: 196 KiB
+backing file: /pools/r923/base.qcow2
+backing file format: qcow2
+
+image: /pools/r923/base.qcow2
+file format: qcow2
+virtual size: 2 GiB (2147483648 bytes)
+
+image: /tmp/relative.qcow2
+backing file: ../escape.qcow2
+backing file: /pools/r923/base.qcow2
+`)
+	if len(got) != 1 || got[0] != "/pools/r923/base.qcow2" {
+		t.Fatalf("chain = %#v", got)
+	}
+}
+
+func TestVolumeDiskPathsIgnoresBackingAndBlockDevices(t *testing.T) {
+	got := volumeDiskPaths(`<domain><devices>
+		<disk type="file" device="disk"><source file="/pools/r923/guest.qcow2"/><target dev="vda"/>
+			<backingStore type="file"><source file="/pools/r923/base.qcow2"/></backingStore>
+		</disk>
+		<disk type="block" device="disk"><source dev="/dev/disk/by-id/example"/></disk>
+		<disk type="file" device="cdrom"><source file="/pools/r923/guest.iso"/></disk>
+	</devices></domain>`)
+	if len(got) != 2 || got[0] != "/pools/r923/guest.iso" || got[1] != "/pools/r923/guest.qcow2" {
+		t.Fatalf("disks = %#v", got)
+	}
+}
