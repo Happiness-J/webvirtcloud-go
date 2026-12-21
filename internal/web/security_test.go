@@ -20,6 +20,7 @@ func TestSafeNext(t *testing.T) {
 		"/vms",
 		"/jobs/job_1",
 		"/audit?page=3",
+		"/webhooks",
 		"/users",
 		"/account/password",
 		"/console/host_1/vm_1",

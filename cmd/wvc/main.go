@@ -190,11 +190,12 @@ func run() error {
 	}
 
 	recorder := audit.New(db, log)
-	server, err := web.New(cfg, db, cipher, runner, recorder, log)
+	hooks := webhook.NewWithStore(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log, db)
+	server, err := web.NewWithHooks(cfg, db, cipher, runner, recorder, hooks, log)
 	if err != nil {
 		return err
 	}
-	worker := jobs.New(cfg, db, cipher, runner, webhook.NewWithSecret(cfg.WebhookURL, cfg.WebhookToken, cfg.WebhookSecret, cfg.WebhookTimeout, log), log)
+	worker := jobs.New(cfg, db, cipher, runner, hooks, log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -202,10 +203,14 @@ func run() error {
 	defer cancelRun()
 
 	var background sync.WaitGroup
-	background.Add(3)
+	background.Add(4)
 	go func() {
 		defer background.Done()
 		worker.Run(runCtx)
+	}()
+	go func() {
+		defer background.Done()
+		hooks.Run(runCtx)
 	}()
 	go func() {
 		defer background.Done()
@@ -376,6 +381,11 @@ func runMaintenance(ctx context.Context, db *store.Store, cfg config.Config, log
 				log.Error("purge old audit entries", "error", err)
 			} else if n > 0 {
 				log.Info("purged old audit entries", "count", n)
+			}
+			if n, err := db.PurgeOldWebhookDeliveries(workCtx, time.Now().Add(-cfg.AuditRetention)); err != nil {
+				log.Error("purge old webhook deliveries", "error", err)
+			} else if n > 0 {
+				log.Info("purged old webhook deliveries", "count", n)
 			}
 		}
 	}

@@ -292,6 +292,42 @@ paths:
                     items: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/webhooks:
+    get:
+      tags: [Jobs]
+      operationId: listWebhookDeliveries
+      summary: List recent webhook deliveries
+      description: |
+        Operators and administrators only. Rows omit the bearer token, HMAC
+        secret, and raw JSON body. payload_sha256 is the digest of the posted body.
+      responses:
+        '200':
+          description: Newest deliveries first, at most 50
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deliveries]
+                properties:
+                  deliveries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, action, target_host, payload_sha256, status, status_code, error_class, attempts, occurred_at, updated_at]
+                      properties:
+                        id: { type: string }
+                        action: { type: string }
+                        target_host: { type: string }
+                        payload_sha256: { type: string }
+                        status: { type: string, enum: [pending, delivered, rejected, failed, abandoned] }
+                        status_code: { type: integer }
+                        error_class: { type: string }
+                        attempts: { type: integer }
+                        occurred_at: { type: string }
+                        updated_at: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
 components:
   securitySchemes:
     bearerAuth:

@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Optional `WVC_WEBHOOK_SECRET` signs webhook bodies with HMAC-SHA256. An empty secret keeps the previous unsigned delivery. Failures are still logged once and are not retried.
+- Webhook deliveries are recorded without the token, HMAC secret, or raw body. A 5xx or network failure is retried up to three times; a 4xx response is not. Operators can read recent rows at `/webhooks`. A restart abandons a pending retry whose body is no longer in memory.
+- Optional `WVC_WEBHOOK_SECRET` signs webhook bodies with HMAC-SHA256. An empty secret keeps the previous unsigned delivery. Each retry signs the same body with a fresh timestamp.
 
 ## [0.4.12] - 2026-12-21
 
