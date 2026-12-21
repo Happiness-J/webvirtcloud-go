@@ -1293,7 +1293,7 @@ chmod 600 master.key
 tar -C deploy -czf wvc-ssh.tar.gz ssh
 ```
 
-恢复时先停止应用，恢复数据库到同一时间点，再把匹配的主密钥和 SSH 材料放回原路径并修正所有权/权限，最后启动应用。原生 PostgreSQL 可使用 `pg_restore -h 127.0.0.1 -p 5432 -U wvc -d wvc wvc-YYYY-MM-DD.dump`；远程数据库请替换 host/port。恢复前先在测试库演练。
+恢复时先停止应用，把同一时间点的数据库、主密钥和 SSH 材料一起放回，再修正所有权与权限，最后启动应用。自定义格式（`-Fc` / `--format=custom`）必须用 `pg_restore`，不能交给 `psql`。原生 PostgreSQL 恢复到已经存在的 `wvc` 库：`pg_restore --clean --if-exists -h 127.0.0.1 -p 5432 -U wvc -d wvc wvc-YYYY-MM-DD.dump`。用超级用户恢复后，还要把迁移表交回应用角色：`ALTER TABLE schema_migrations OWNER TO wvc`。否则应用无法补 checksum 列，也无法记录之后的 migration。远程库替换 host/port。恢复前先在测试库演练。Compose 恢复示例：`docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < wvc-YYYY-MM-DD.dump`。
 
 ### 升级
 
