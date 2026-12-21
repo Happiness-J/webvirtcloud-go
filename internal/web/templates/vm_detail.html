@@ -1134,7 +1134,7 @@
     <button class="btn danger" data-confirm="恢复会回滚磁盘和内存，未保存的数据会丢失。确定恢复到所选快照吗？">恢复快照</button>
   </form>
   <h3>删除已有快照</h3>
-  <p class="hint">按名称删除一份快照。删除后不能从这个名称恢复。内部快照有子快照时，下面的恢复点也会受影响。外部磁盘快照会把这一层合并回父磁盘并删除快照文件。仍有子快照时，子快照会改接到父磁盘；快照文件缺失时删除会失败并保留现有定义。</p>
+  <p class="hint">按名称删除一份快照。删除后不能从这个名称恢复。内部快照有子快照时，下面的恢复点也会受影响。外部磁盘快照会把这一层合并回父磁盘并删除快照文件。当前磁盘正用着这条链时，子快照会改接到父磁盘。已经切回更早的磁盘后，中间层删不掉，需要先回到子快照或先删子快照。快照文件缺失时删除会失败并保留现有定义。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <input type="hidden" name="action" value="snapshot-delete">
@@ -1144,7 +1144,7 @@
   </form>
   {{if .Data.Detail.Snapshots}}<table><thead><tr><th>快照</th><th>类型</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead><tbody>{{range .Data.Detail.Snapshots}}<tr><td style="padding-left: {{add 12 (add .Depth (add .Depth .Depth))}}em">{{if .Parent}}└ {{end}}{{.Name}}{{if .Current}} <span class="muted">当前</span>{{end}}{{if .Parent}}<div class="muted">父快照 {{.Parent}}</div>{{end}}</td><td>{{if eq .Kind "external"}}外部{{else if eq .Kind "internal"}}内部{{else if eq .Kind "mixed"}}混合{{else}}未识别{{end}}</td><td>{{.CreatedAt}}</td><td>{{.State}}</td><td>
     <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="snapshot-revert"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="{{if eq .Kind "external"}}确定恢复外部磁盘快照 {{.Name}} 吗？磁盘会切回快照时的文件，之后的改动会丢失。虚拟机正在运行时恢复会被拒绝，请先关闭。{{else}}{{if eq $.Data.Detail.Domain.State "running"}}虚拟机正在运行。恢复会回滚磁盘和内存，未保存的数据会丢失。确定恢复到 {{.Name}} 吗？{{else}}确定恢复到快照 {{.Name}} 吗？当前快照之后的改动会被丢弃。{{end}}{{end}}">恢复</button></form>
-    <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="snapshot-delete"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="{{if eq .Kind "external"}}确定删除外部磁盘快照 {{.Name}} 吗？这一层会合并回父磁盘，快照文件随后删除。若仍有子快照，子快照会改接到父磁盘。快照文件缺失时操作会失败。{{else}}确定删除快照 {{.Name}} 吗？删除后无法从这个名称恢复。{{end}}">删除</button></form>
+    <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="snapshot-delete"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="{{if eq .Kind "external"}}确定删除外部磁盘快照 {{.Name}} 吗？这一层会合并回父磁盘，快照文件随后删除。当前磁盘正用着这条链时，子快照会改接到父磁盘。已经切回更早的磁盘后，这一层删不掉。快照文件缺失时操作会失败。{{else}}确定删除快照 {{.Name}} 吗？删除后无法从这个名称恢复。{{end}}">删除</button></form>
   </td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有快照</strong><span>变更系统或升级前先创建一个快照，出问题后可以从这里恢复。</span></div>{{end}}
 </section>
 <section class="panel">

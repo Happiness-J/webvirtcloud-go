@@ -236,6 +236,10 @@ func commandFailureNote(tool string, args []string, output string) string {
 		if strings.Contains(output, "cause is unknown") {
 			return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
 		}
+	case "snapshot-delete":
+		if strings.Contains(output, "deletion of non-leaf external snapshot that is not in active chain is not supported") {
+			return "不能删除这条外部快照。它不是最外层，而且当前磁盘没有用到它。请先恢复到它的子快照，或先删除子快照。现有快照和磁盘都没有被删除。"
+		}
 	case "setmem":
 		if strings.Contains(output, "cannot set memory higher than max memory") {
 			return "内存调整失败：目标超过当前最大内存。请先关机并提高最大内存，再重新设置。"

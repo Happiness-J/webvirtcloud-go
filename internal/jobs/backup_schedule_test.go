@@ -82,6 +82,13 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "cause is unknown") != "" {
 		t.Fatal("note applied to a different action")
 	}
+	inactive := commandFailureNote("virsh", []string{"snapshot-delete", "web", "middle"}, "error: unsupported configuration: deletion of non-leaf external snapshot that is not in active chain is not supported")
+	if !strings.Contains(inactive, "不是最外层") || !strings.Contains(inactive, "没有被删除") {
+		t.Fatalf("inactive external delete note = %q", inactive)
+	}
+	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "middle"}, "deletion of non-leaf external snapshot that is not in active chain is not supported") != "" {
+		t.Fatal("external delete note applied to revert")
+	}
 	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
 	}
