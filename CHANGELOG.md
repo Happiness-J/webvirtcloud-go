@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- An API token that has passed its expiry is labeled expired, and a revoked token is labeled revoked. The two states no longer share one inactive label.
+
 ### Changed
 
 - The VM page explains how to install virt-viewer and open a SPICE connection file, and states that the file is not a one-time token. The browser still does not open SPICE.
