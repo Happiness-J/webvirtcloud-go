@@ -1254,6 +1254,10 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 	}
 	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, vmName)
 	if err != nil {
+		if errors.Is(err, libvirt.ErrDomainNotFound) {
+			s.renderError(w, r, http.StatusNotFound, "虚拟机不存在", "这台主机上没有名为“"+vmName+"”的虚拟机。请回到虚拟机列表核对名称后再打开控制台。")
+			return
+		}
 		s.logRequestError(r, "read console VM state", err)
 		s.renderError(w, r, http.StatusBadGateway, "无法打开控制台", "无法读取虚拟机状态，请检查主机连接或查看服务日志。")
 		return

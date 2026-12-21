@@ -443,9 +443,41 @@ func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	groups := s.loadVMGroups(r.Context(), hosts)
 	groups = s.filterDesktopGroups(r, groups)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
+	groups = filterVMGroups(groups, query)
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Query": query, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
+}
+
+// filterVMGroups keeps domains whose name contains the query. A host with no
+// match is omitted, but a host whose inventory could not be read stays so the
+// failure is not hidden by the search. A blank query returns the groups unchanged.
+func filterVMGroups(groups []vmGroup, query string) []vmGroup {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return groups
+	}
+	needle := strings.ToLower(query)
+	filtered := make([]vmGroup, 0, len(groups))
+	for _, group := range groups {
+		if group.Err != "" {
+			filtered = append(filtered, group)
+			continue
+		}
+		domains := make([]libvirt.Domain, 0, len(group.Domains))
+		for _, domain := range group.Domains {
+			if strings.Contains(strings.ToLower(domain.Name), needle) {
+				domains = append(domains, domain)
+			}
+		}
+		if len(domains) == 0 {
+			continue
+		}
+		group.Domains = domains
+		filtered = append(filtered, group)
+	}
+	return filtered
 }
 
 func (s *Server) exposedConsoles(r *http.Request, groups []vmGroup) map[string]bool {
@@ -905,6 +937,10 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	detail, err := s.libvirt.Detail(r.Context(), host.ID, vmName, true)
 	if err != nil {
+		if errors.Is(err, libvirt.ErrDomainNotFound) {
+			s.renderError(w, r, http.StatusNotFound, "虚拟机不存在", "这台主机上没有名为“"+vmName+"”的虚拟机。请回到虚拟机列表核对名称。")
+			return
+		}
 		s.logRequestError(r, "load VM detail", err)
 		s.renderError(w, r, http.StatusBadGateway, "无法读取虚拟机", "无法从目标主机读取虚拟机信息，请检查主机连接或查看服务日志。")
 		return
@@ -2450,7 +2486,29 @@ func (s *Server) apiResources(w http.ResponseWriter, r *http.Request) {
 		}
 		hosts = hostsWithVMAccess(hosts, access)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"generated_at": time.Now().UTC().Format(time.RFC3339), "hosts": s.dashboardLive(r.Context(), hosts)})
+	writeJSON(w, http.StatusOK, map[string]any{"generated_at": time.Now().UTC().Format(time.RFC3339), "hosts": publicResourceHosts(s.dashboardLive(r.Context(), hosts))})
+}
+
+// publicResourceHost is the resource snapshot the dashboard refreshes.
+// It deliberately omits the stored host, whose exported fields include the
+// encrypted libvirt URI.
+type publicResourceHost struct {
+	ID      string            `json:"id"`
+	Name    string            `json:"name"`
+	Warning string            `json:"warning,omitempty"`
+	Domains []dashboardVMLive `json:"domains"`
+}
+
+func publicResourceHosts(live []dashboardHostLive) []publicResourceHost {
+	out := make([]publicResourceHost, 0, len(live))
+	for _, item := range live {
+		domains := item.Domains
+		if domains == nil {
+			domains = []dashboardVMLive{}
+		}
+		out = append(out, publicResourceHost{ID: item.Host.ID, Name: item.Host.Name, Warning: item.Warning, Domains: domains})
+	}
+	return out
 }
 
 // hostsWithVMAccess keeps hosts that contain at least one VM assigned to the caller.

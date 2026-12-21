@@ -325,7 +325,7 @@ document.addEventListener('change', (event) => {
     const name = card.querySelector('strong a');
     const label = vm.Name || '';
     if (name.textContent !== label) name.textContent = label;
-    const href = host.Host && host.Host.ID && vm.Name ? '/hosts/' + encodeURIComponent(host.Host.ID) + '/vms/' + encodeURIComponent(vm.Name) : '';
+    const href = host.id && vm.Name ? '/hosts/' + encodeURIComponent(host.id) + '/vms/' + encodeURIComponent(vm.Name) : '';
     if ((name.getAttribute('href') || '') !== href) {
       if (href) name.href = href; else name.removeAttribute('href');
     }
@@ -348,7 +348,9 @@ document.addEventListener('change', (event) => {
     const root = board.querySelector('.resource-groups') || board.appendChild(Object.assign(document.createElement('div'), {className:'resource-groups'}));
     const seenHosts = new Set();
     (payload.hosts || []).forEach((host) => {
-      const hostKey = host.Host && host.Host.ID ? host.Host.ID : (host.Host && host.Host.Name ? host.Host.Name : 'host');
+      const hostID = host.id || (host.Host && host.Host.ID) || '';
+      const hostName = host.name || (host.Host && host.Host.Name) || '';
+      const hostKey = hostID || hostName || 'host';
       seenHosts.add(hostKey);
       let section = root.querySelector('section[data-host="' + CSS.escape(hostKey) + '"]');
       if (!section) {
@@ -361,8 +363,8 @@ document.addEventListener('change', (event) => {
         root.appendChild(section);
       }
       const title = section.querySelector('h3');
-      const hostName = host.Host && host.Host.Name ? host.Host.Name : '主机';
-      if (title.textContent !== hostName) title.textContent = hostName;
+      const titleName = hostName || '主机';
+      if (title.textContent !== titleName) title.textContent = titleName;
       let warn = section.querySelector(':scope > .flash.warn');
       if (host.Warning) {
         if (!warn) {
@@ -376,7 +378,8 @@ document.addEventListener('change', (event) => {
       }
       const grid = section.querySelector('.resource-grid');
       const seen = new Set();
-      (host.Domains || []).forEach((vm) => {
+      const domains = host.domains || host.Domains || [];
+      domains.forEach((vm) => {
         const key = hostKey + ':' + vm.Name;
         seen.add(key);
         const values = (history.get(key) || []).concat(vm.Usage || 0).slice(-30);
@@ -414,7 +417,7 @@ document.addEventListener('change', (event) => {
         if (!seen.has(card.dataset.vm)) card.remove();
       });
       let empty = grid.querySelector(':scope > .empty');
-      if (!host.Domains || host.Domains.length === 0) {
+      if (domains.length === 0) {
         if (!empty) {
           empty = document.createElement('p');
           empty.className = 'empty';

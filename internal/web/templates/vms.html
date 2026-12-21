@@ -1,8 +1,9 @@
 {{define "content"}}
 <div class="page-head"><div><p class="page-kicker">计算资源</p><h1>虚拟机<button type="button" class="help-tip" aria-label="说明" data-tip="这里汇总你能管理的虚拟机。点名称进入详情；批量操作会同时作用于勾选的机器，强制关闭可能丢失未保存的数据。">?</button></h1><p class="muted">查看每台主机上的虚拟机，打开控制台或进入详情。删除必须在详情页输入完整名称。</p></div>
-{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}
-  {{if .Data.Groups}}{{with index .Data.Groups 0}}<a class="btn primary" href="/hosts/{{.Host.ID}}/vms/new">创建虚拟机</a>{{end}}{{else}}<a class="btn primary" href="/hosts">先添加主机</a>{{end}}
+{{if and (or (eq .User.Role "admin") (eq .User.Role "operator")) .Data.Groups}}
+  {{with index .Data.Groups 0}}<a class="btn primary" href="/hosts/{{.Host.ID}}/vms/new">创建虚拟机</a>{{end}}
 {{end}}</div>
+<form method="get" action="/vms" class="inline-form"><label>名称<input type="search" name="q" value="{{.Data.Query}}" placeholder="搜索虚拟机名称" maxlength="200"></label><button class="btn">筛选</button>{{if .Data.Query}}<a class="btn" href="/vms">清除</a>{{end}}</form>
 {{if .Data.DeepSnapshots}}<section class="panel">
   <h2>快照链过深 <button type="button" class="help-tip" aria-label="说明" data-tip="快照最深达到五层及以上的虚拟机会列在这里。层数继续增加会让合并和删除更慢。这里只列出，不合并，也不删除。">?</button></h2>
   <ul class="plain-list">{{range .Data.DeepSnapshots}}<li><a href="/hosts/{{.HostID}}/vms/{{pathEscape .Name}}">{{.Name}}</a> <span class="muted">{{.HostName}} · {{.Depth}} 层</span></li>{{end}}</ul>
@@ -17,7 +18,7 @@
   <p class="hint">用来在恢复或关机前看清还有哪几台挂着。连接失败的主机不在这份清单里。</p>
   <ul class="plain-list">{{range .Data.Paused}}<li><a href="/hosts/{{.HostID}}/vms/{{pathEscape .Name}}">{{.Name}}</a> <span class="muted">{{.HostName}}</span></li>{{end}}</ul>
 </section>{{end}}
-{{if not .Data.Groups}}<section class="panel"><div class="empty-state"><strong>还没有可管理的主机</strong><span>先添加 libvirt 连接，然后就能在这里创建和查看虚拟机。</span></div></section>{{end}}
+{{if not .Data.Groups}}<section class="panel"><div class="empty-state">{{if .Data.Query}}<strong>没有符合筛选的虚拟机</strong><span>换个名称再试。清除筛选可以回到全部虚拟机。</span>{{else}}<strong>还没有可管理的主机</strong><span>先添加 libvirt 连接，然后就能在这里创建和查看虚拟机。</span>{{end}}</div></section>{{end}}
 {{range $group := .Data.Groups}}
 <section class="panel">
   <div class="panel-head"><h2><a href="/hosts/{{$group.Host.ID}}">{{$group.Host.Name}}</a></h2><span class="actions">{{if or (eq $.User.Role "admin") (eq $.User.Role "operator")}}<a class="btn small primary" href="/hosts/{{$group.Host.ID}}/vms/new">在此主机创建</a>{{end}}<a href="/hosts/{{$group.Host.ID}}/vms">主机视图</a></span></div>
