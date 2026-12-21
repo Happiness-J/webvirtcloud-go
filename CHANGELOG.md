@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - A recovery drill stores a SHA-256 of the named snapshot's disk and memory marks. An empty field uses that value, and a different value is rejected. The digest is not a hash of the disk contents, and recording a drill still does not restore the VM.
+- The webhook page separates an in-process retry from a delivery abandoned at restart. Restart still does not resend it, because the raw body and signing secret are not stored. Counts show how many of the latest rows are in each state.
+
 
 ## [0.4.16] - 2026-12-22
 

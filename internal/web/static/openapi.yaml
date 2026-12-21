@@ -300,6 +300,10 @@ paths:
       description: |
         Operators and administrators only. Rows omit the bearer token, HMAC
         secret, and raw JSON body. payload_sha256 is the digest of the posted body.
+        pending is an in-process retry and is not resent after a restart.
+        abandoned means startup found a pending row whose body was no longer in
+        memory, so the panel did not post it again. Trigger the original event
+        again if the receiver still needs it. failed means retries are exhausted.
       responses:
         '200':
           description: Newest deliveries first, at most 50
