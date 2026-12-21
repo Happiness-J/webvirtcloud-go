@@ -42,7 +42,7 @@ func TestBootGroupRendersCDROMStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	for _, want := range []string{"光驱与安装介质", "sda", "install.iso", "不会弹出"} {
+	for _, want := range []string{"光驱与安装介质", "sda", "install.iso", "更换光盘"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}

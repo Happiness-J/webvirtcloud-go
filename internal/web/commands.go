@@ -377,7 +377,16 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		destructive = true
 	} else if action == "disk-attach" || action == "disk-detach" || action == "nic-attach" || action == "cdrom-change" {
 		detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
-		if detailErr != nil || detail.Domain.State != "running" {
+		if detailErr != nil {
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取虚拟机当前状态")
+			return
+		}
+		if action == "cdrom-change" {
+			if detail.Domain.State != "running" && detail.Domain.State != "shut off" {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "请在关机或运行中更换光盘")
+				return
+			}
+		} else if detail.Domain.State != "running" {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "热插拔只适用于正在运行的虚拟机")
 			return
 		}
@@ -394,9 +403,22 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		media := strings.TrimSpace(r.Form.Get("media"))
-		args, err = hotplugArgs(action, vmName, operand, network, operand, detail.BlockList)
-		if action == "cdrom-change" {
-			args, err = hotplugArgs(action, vmName, media, "", operand, detail.BlockList)
+		source := operand
+		target := ""
+		live := detail.Domain.State == "running"
+		if action == "cdrom-change" || action == "disk-detach" {
+			source = media
+			target = operand
+		}
+		args, err = hotplugArgs(action, vmName, source, network, target, detail.BlockList)
+		if err == nil && action == "cdrom-change" && !live {
+			filtered := make([]string, 0, len(args))
+			for _, arg := range args {
+				if arg != "--live" {
+					filtered = append(filtered, arg)
+				}
+			}
+			args = filtered
 		}
 		if err != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())

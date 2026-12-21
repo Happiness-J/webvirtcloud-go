@@ -97,10 +97,14 @@ func TestParseBlockDevices(t *testing.T) {
 ------------------------------------------------------------
  file   disk     vda      /var/lib/libvirt/images/vm.qcow2
  file   cdrom    sda      -
+ file   disk     vdb      -
 `
 	devices := ParseBlockDevices(output)
-	if len(devices) != 1 {
-		t.Fatalf("devices = %#v", devices)
+	if len(devices) != 2 {
+		t.Fatalf("empty disk source must be dropped, devices = %#v", devices)
+	}
+	if devices[1].Device != "cdrom" || devices[1].Target != "sda" || devices[1].Source != "-" {
+		t.Fatalf("empty cdrom dropped: %#v", devices[1])
 	}
 	if devices[0].Type != "file" || devices[0].Device != "disk" ||
 		devices[0].Target != "vda" || devices[0].Source != "/var/lib/libvirt/images/vm.qcow2" {

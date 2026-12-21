@@ -11,8 +11,8 @@ import (
 func hotplugArgs(action, vm, source, network, target string, devices []libvirt.BlockDevice) ([]string, error) {
 	switch action {
 	case "disk-attach":
-		if err := command.ValidateDevicePathPublic(source); err != nil && !validVolumePath(source) {
-			return nil, fmt.Errorf("热添加磁盘只接受存储卷或 /dev 设备")
+		if err := command.ValidateHotplugDiskSourcePublic(source); err != nil {
+			return nil, err
 		}
 		if target == "" {
 			var err error
@@ -21,12 +21,15 @@ func hotplugArgs(action, vm, source, network, target string, devices []libvirt.B
 				return nil, err
 			}
 		}
-		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(target, "vd") {
+		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(strings.ToLower(target), "vd") {
 			return nil, fmt.Errorf("virtio 磁盘目标无效")
+		}
+		if diskTargetUsed(devices, target) {
+			return nil, fmt.Errorf("virtio 磁盘目标已被占用")
 		}
 		return []string{"attach-disk", vm, source, target, "--targetbus", "virtio", "--live", "--config"}, nil
 	case "disk-detach":
-		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(target, "vd") {
+		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(strings.ToLower(target), "vd") || strings.EqualFold(target, "vda") || !diskTarget(devices, target) {
 			return nil, fmt.Errorf("只能热卸载 virtio 数据盘")
 		}
 		return []string{"detach-disk", vm, target, "--live", "--config"}, nil
@@ -36,7 +39,7 @@ func hotplugArgs(action, vm, source, network, target string, devices []libvirt.B
 		}
 		return []string{"attach-interface", vm, "network", network, "--model", "virtio", "--live", "--config"}, nil
 	case "cdrom-change":
-		if err := command.ValidateDiskTargetPublic(target); err != nil {
+		if err := command.ValidateDiskTargetPublic(target); err != nil || !opticalTarget(devices, target) {
 			return nil, fmt.Errorf("光盘目标无效")
 		}
 		if source == "" {
@@ -49,6 +52,16 @@ func hotplugArgs(action, vm, source, network, target string, devices []libvirt.B
 	default:
 		return nil, fmt.Errorf("未知热插拔操作")
 	}
+}
+
+func diskTargetUsed(devices []libvirt.BlockDevice, target string) bool {
+	target = strings.ToLower(target)
+	for _, device := range devices {
+		if strings.ToLower(device.Target) == target {
+			return true
+		}
+	}
+	return false
 }
 
 func nextVirtioTarget(devices []libvirt.BlockDevice) (string, error) {
@@ -65,6 +78,22 @@ func nextVirtioTarget(devices []libvirt.BlockDevice) (string, error) {
 	return "", fmt.Errorf("没有可用的 virtio 盘符")
 }
 
-func validVolumePath(value string) bool {
-	return strings.HasPrefix(value, "/") && !strings.Contains(value, "..") && !strings.ContainsAny(value, " \t\r\n")
+func opticalTarget(devices []libvirt.BlockDevice, target string) bool {
+	target = strings.ToLower(target)
+	for _, device := range devices {
+		if strings.EqualFold(device.Device, "cdrom") && strings.ToLower(device.Target) == target {
+			return true
+		}
+	}
+	return false
+}
+
+func diskTarget(devices []libvirt.BlockDevice, target string) bool {
+	target = strings.ToLower(target)
+	for _, device := range devices {
+		if strings.EqualFold(device.Device, "disk") && strings.ToLower(device.Target) == target {
+			return true
+		}
+	}
+	return false
 }
