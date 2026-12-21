@@ -329,7 +329,7 @@ func TestWebIntegration(t *testing.T) {
 		t.Fatalf("spice web console status=%d body=%s", status, body)
 	}
 	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-off/spice.vv", nil)
-	if status != http.StatusConflict || !strings.Contains(body, "shut off") || strings.Contains(body, "spice-secret") {
+	if status != http.StatusConflict || !strings.Contains(body, "已关机") || strings.Contains(body, "shut off") || strings.Contains(body, "spice-secret") {
 		t.Fatalf("stopped spice viewer status=%d body=%s", status, body)
 	}
 	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
