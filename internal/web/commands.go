@@ -375,7 +375,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		destructive = true
-	} else if action == "disk-attach" || action == "disk-detach" || action == "nic-attach" || action == "cdrom-change" {
+	} else if action == "disk-attach" || action == "disk-detach" || action == "nic-attach" || action == "nic-detach" || action == "cdrom-change" {
 		detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
 		if detailErr != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取虚拟机当前状态")
@@ -386,7 +386,11 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				s.redirectError(w, r, vmRedirect(host.ID, vmName), "请在关机或运行中更换光盘")
 				return
 			}
-		} else if detail.Domain.State != "running" {
+		} else if detail.Domain.State != "running" && detail.Domain.State != "shut off" {
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "请在关机或运行中修改网卡和磁盘")
+			return
+		}
+		if detail.Domain.State != "running" && action != "nic-attach" && action != "nic-detach" {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "热插拔只适用于正在运行的虚拟机")
 			return
 		}
@@ -398,8 +402,12 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		network := strings.TrimSpace(r.Form.Get("network"))
-		if action == "nic-attach" && !networkNames[network] {
+		if action == "nic-attach" && network != "user" && detail.Domain.State == "running" && !networkNames[network] {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "只能连接到当前已启动的虚拟网络")
+			return
+		}
+		if action == "nic-attach" && network != "user" && detail.Domain.State != "running" && !networkKnown(r, s, host.ID, network) {
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "虚拟网络不存在")
 			return
 		}
 		media := strings.TrimSpace(r.Form.Get("media"))
@@ -410,21 +418,35 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			source = media
 			target = operand
 		}
-		args, err = hotplugArgs(action, vmName, source, network, target, detail.BlockList)
-		if err == nil && action == "cdrom-change" && !live {
-			filtered := make([]string, 0, len(args))
-			for _, arg := range args {
-				if arg != "--live" {
-					filtered = append(filtered, arg)
-				}
+		if action == "nic-detach" {
+			network = strings.TrimSpace(r.Form.Get("kind"))
+			target = strings.TrimSpace(r.Form.Get("mac"))
+			if target == "" {
+				target = operand
 			}
-			args = filtered
+		}
+		args, err = hotplugArgs(action, vmName, source, network, target, live, detail.BlockList)
+		if err == nil && (action == "nic-attach" || action == "nic-detach") && !live {
+			kind := network
+			name := network
+			mac := ""
+			if action == "nic-detach" {
+				mac = target
+			}
+			if action == "nic-attach" && network != "user" {
+				kind = "network"
+			}
+			if action == "nic-attach" && network == "user" {
+				kind = "user"
+				name = ""
+			}
+			stdin, err = nicDeviceXML(kind, name, mac)
 		}
 		if err != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 			return
 		}
-		destructive = action == "disk-detach"
+		destructive = action == "disk-detach" || action == "nic-detach"
 	} else if action == "nic-advanced" {
 		if detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false); detailErr != nil || detail.Domain.State != "shut off" {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "请先关闭虚拟机再修改网卡")
@@ -1635,4 +1657,17 @@ func (s *Server) claimConsoleToken(w http.ResponseWriter, r *http.Request, token
 		return false
 	}
 	return true
+}
+
+func networkKnown(r *http.Request, s *Server, hostID, networkName string) bool {
+	networks, err := s.libvirt.ListNetworks(r.Context(), hostID)
+	if err != nil {
+		return false
+	}
+	for _, network := range networks {
+		if network.Name == networkName {
+			return true
+		}
+	}
+	return false
 }

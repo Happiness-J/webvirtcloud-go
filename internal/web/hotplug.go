@@ -8,7 +8,7 @@ import (
 	"webvirtcloud-go/internal/libvirt"
 )
 
-func hotplugArgs(action, vm, source, network, target string, devices []libvirt.BlockDevice) ([]string, error) {
+func hotplugArgs(action, vm, source, network, target string, live bool, devices []libvirt.BlockDevice) ([]string, error) {
 	switch action {
 	case "disk-attach":
 		if err := command.ValidateHotplugDiskSourcePublic(source); err != nil {
@@ -27,28 +27,52 @@ func hotplugArgs(action, vm, source, network, target string, devices []libvirt.B
 		if diskTargetUsed(devices, target) {
 			return nil, fmt.Errorf("virtio 磁盘目标已被占用")
 		}
-		return []string{"attach-disk", vm, source, target, "--targetbus", "virtio", "--live", "--config"}, nil
+		return withLive([]string{"attach-disk", vm, source, target, "--targetbus", "virtio", "--config"}, live), nil
 	case "disk-detach":
 		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(strings.ToLower(target), "vd") || strings.EqualFold(target, "vda") || !diskTarget(devices, target) {
 			return nil, fmt.Errorf("只能热卸载 virtio 数据盘")
 		}
-		return []string{"detach-disk", vm, target, "--live", "--config"}, nil
+		return withLive([]string{"detach-disk", vm, target, "--config"}, live), nil
 	case "nic-attach":
+		if network == "user" {
+			if live {
+				return nil, fmt.Errorf("用户态网卡不能热添加，请先关闭虚拟机")
+			}
+			return []string{"attach-device", vm, "/dev/stdin", "--config"}, nil
+		}
 		if err := libvirt.ValidateName(network); err != nil {
 			return nil, fmt.Errorf("虚拟网络名称无效")
 		}
-		return []string{"attach-interface", vm, "network", network, "--model", "virtio", "--live", "--config"}, nil
+		if live {
+			return []string{"attach-interface", vm, "network", network, "--model", "virtio", "--live", "--config"}, nil
+		}
+		return []string{"attach-interface", vm, "--config"}, nil
+	case "nic-detach":
+		kind := network
+		if kind != "network" && kind != "user" {
+			return nil, fmt.Errorf("只能断开虚拟网络或用户态网卡")
+		}
+		if !validMAC(target) {
+			return nil, fmt.Errorf("断开网卡必须指定 MAC")
+		}
+		if live && kind == "user" {
+			return nil, fmt.Errorf("用户态网卡不能热断开，请先关闭虚拟机")
+		}
+		if live {
+			return []string{"detach-interface", vm, kind, "--mac", target, "--live", "--config"}, nil
+		}
+		return []string{"detach-device", vm, "/dev/stdin", "--config"}, nil
 	case "cdrom-change":
 		if err := command.ValidateDiskTargetPublic(target); err != nil || !opticalTarget(devices, target) {
 			return nil, fmt.Errorf("光盘目标无效")
 		}
 		if source == "" {
-			return []string{"change-media", vm, target, "--eject", "--live", "--config"}, nil
+			return withLive([]string{"change-media", vm, target, "--eject", "--config"}, live), nil
 		}
 		if !strings.HasPrefix(source, "/") || strings.Contains(source, "..") || !strings.HasSuffix(strings.ToLower(source), ".iso") {
 			return nil, fmt.Errorf("光盘介质必须是 ISO 路径")
 		}
-		return []string{"change-media", vm, target, "--insert", source, "--live", "--config"}, nil
+		return withLive([]string{"change-media", vm, target, "--insert", source, "--config"}, live), nil
 	default:
 		return nil, fmt.Errorf("未知热插拔操作")
 	}
@@ -96,4 +120,42 @@ func diskTarget(devices []libvirt.BlockDevice, target string) bool {
 		}
 	}
 	return false
+}
+
+func withLive(args []string, live bool) []string {
+	if !live {
+		return args
+	}
+	out := make([]string, 0, len(args)+1)
+	for _, arg := range args {
+		if arg == "--config" {
+			out = append(out, "--live")
+		}
+		out = append(out, arg)
+	}
+	return out
+}
+
+func nicDeviceXML(kind, network, mac string) (string, error) {
+	if kind == "user" {
+		body := "<interface type='user'>"
+		if mac != "" {
+			if !validMAC(mac) {
+				return "", fmt.Errorf("MAC 地址无效")
+			}
+			body += "<mac address='" + strings.ToLower(mac) + "'/>"
+		}
+		return body + "<model type='virtio'/></interface>", nil
+	}
+	if kind != "network" || libvirt.ValidateName(network) != nil {
+		return "", fmt.Errorf("虚拟网络名称无效")
+	}
+	body := "<interface type='network'><source network='" + network + "'/>"
+	if mac != "" {
+		if !validMAC(mac) {
+			return "", fmt.Errorf("MAC 地址无效")
+		}
+		body += "<mac address='" + strings.ToLower(mac) + "'/>"
+	}
+	return body + "<model type='virtio'/></interface>", nil
 }

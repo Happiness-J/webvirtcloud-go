@@ -8,17 +8,17 @@ import (
 
 func TestHotplugDiskAttachUsesFreeVirtioTarget(t *testing.T) {
 	devices := []libvirt.BlockDevice{{Device: "disk", Target: "vda", Source: "/images/boot.qcow2"}}
-	args, err := hotplugArgs("disk-attach", "web", "/images/data.qcow2", "", "", devices)
+	args, err := hotplugArgs("disk-attach", "web", "/images/data.qcow2", "", "", true, devices)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(args) != 8 || args[2] != "/images/data.qcow2" || args[3] != "vdb" || args[5] != "virtio" {
 		t.Fatalf("args = %#v", args)
 	}
-	if _, err = hotplugArgs("disk-attach", "web", "/images/../secret.qcow2", "", "", devices); err == nil {
+	if _, err = hotplugArgs("disk-attach", "web", "/images/../secret.qcow2", "", "", true, devices); err == nil {
 		t.Fatal("path traversal accepted")
 	}
-	if _, err = hotplugArgs("disk-attach", "web", "/images/data.qcow2", "", "/images/data.qcow2", devices); err == nil {
+	if _, err = hotplugArgs("disk-attach", "web", "/images/data.qcow2", "", "/images/data.qcow2", true, devices); err == nil {
 		t.Fatal("source path accepted as a disk target")
 	}
 }
@@ -28,18 +28,18 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 		{Device: "disk", Target: "vda", Source: "/images/boot.qcow2"},
 		{Device: "cdrom", Target: "sda", Source: "-"},
 	}
-	args, err := hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", devices)
+	args, err := hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", true, devices)
 	if err != nil || len(args) < 5 || args[3] != "--insert" || args[4] != "/images/tools.iso" {
 		t.Fatalf("insert args = %#v err=%v", args, err)
 	}
-	eject, err := hotplugArgs("cdrom-change", "web", "", "", "sda", devices)
+	eject, err := hotplugArgs("cdrom-change", "web", "", "", "sda", true, devices)
 	if err != nil || len(eject) < 4 || eject[3] != "--eject" {
 		t.Fatalf("eject args = %#v err=%v", eject, err)
 	}
-	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "vda", devices); err == nil {
+	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "vda", true, devices); err == nil {
 		t.Fatal("disk target accepted as a cdrom")
 	}
-	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.bin", "", "sda", devices); err == nil {
+	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.bin", "", "sda", true, devices); err == nil {
 		t.Fatal("non-iso media accepted")
 	}
 }
@@ -49,14 +49,42 @@ func TestHotplugDiskDetachRejectsBootDisk(t *testing.T) {
 		{Device: "disk", Target: "vda", Source: "/images/boot.qcow2"},
 		{Device: "disk", Target: "vdb", Source: "/images/data.qcow2"},
 	}
-	args, err := hotplugArgs("disk-detach", "web", "", "", "vdb", devices)
+	args, err := hotplugArgs("disk-detach", "web", "", "", "vdb", true, devices)
 	if err != nil || len(args) < 3 || args[2] != "vdb" {
 		t.Fatalf("detach args = %#v err=%v", args, err)
 	}
-	if _, err = hotplugArgs("disk-detach", "web", "", "", "vda", devices); err == nil {
+	if _, err = hotplugArgs("disk-detach", "web", "", "", "vda", true, devices); err == nil {
 		t.Fatal("boot disk detach accepted")
 	}
-	if _, err = hotplugArgs("disk-detach", "web", "", "", "sda", devices); err == nil {
+	if _, err = hotplugArgs("disk-detach", "web", "", "", "sda", true, devices); err == nil {
 		t.Fatal("non-virtio detach accepted")
+	}
+}
+
+func TestHotplugNICAttachAndDetach(t *testing.T) {
+	attach, err := hotplugArgs("nic-attach", "web", "", "lab", "", true, nil)
+	if err != nil || len(attach) != 8 || attach[2] != "network" || attach[3] != "lab" {
+		t.Fatalf("attach = %#v err=%v", attach, err)
+	}
+	user, err := hotplugArgs("nic-attach", "web", "", "user", "", false, nil)
+	if err != nil || len(user) != 4 || user[0] != "attach-device" || user[2] != "/dev/stdin" || user[3] != "--config" {
+		t.Fatalf("user attach = %#v err=%v", user, err)
+	}
+	if _, err = hotplugArgs("nic-attach", "web", "", "user", "", true, nil); err == nil {
+		t.Fatal("live user attach accepted")
+	}
+	xmlText, err := nicDeviceXML("network", "lab", "52:54:00:AA:BB:CC")
+	if err != nil || xmlText != "<interface type='network'><source network='lab'/><mac address='52:54:00:aa:bb:cc'/><model type='virtio'/></interface>" {
+		t.Fatalf("xml=%q err=%v", xmlText, err)
+	}
+	detach, err := hotplugArgs("nic-detach", "web", "", "network", "52:54:00:aa:bb:cc", true, nil)
+	if err != nil || len(detach) != 7 || detach[2] != "network" || detach[4] != "52:54:00:aa:bb:cc" {
+		t.Fatalf("detach = %#v err=%v", detach, err)
+	}
+	if _, err = hotplugArgs("nic-detach", "web", "", "network", "", true, nil); err == nil {
+		t.Fatal("network detach without mac accepted")
+	}
+	if _, err = hotplugArgs("nic-detach", "web", "", "bridge", "52:54:00:aa:bb:cc", false, nil); err == nil {
+		t.Fatal("bridge detach accepted")
 	}
 }

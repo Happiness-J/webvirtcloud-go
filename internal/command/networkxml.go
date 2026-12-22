@@ -17,12 +17,19 @@ type NetworkDefinition struct {
 	Bridge  string
 	Address string
 	Prefix  int
+	DHCP    DHCPRange
+}
+
+// DHCPRange is an inclusive IPv4 address range inside a virtual network.
+type DHCPRange struct {
+	Start string
+	End   string
 }
 
 // NetworkXML returns a persistent libvirt network definition for NAT, an
 // existing host bridge, or an isolated network with no forwarding.
 func NetworkXML(def NetworkDefinition) (string, error) {
-	if err := validateActionOperand(def.Name); err != nil {
+	if err := validateActionOperand(def.Name); err != nil || strings.Contains(def.Name, "-") {
 		return "", fmt.Errorf("虚拟网络名称无效")
 	}
 	prefix := ""
@@ -38,8 +45,12 @@ func NetworkXML(def NetworkDefinition) (string, error) {
 		if network.Addr() != ip {
 			return "", fmt.Errorf("请填写网络地址，而不是网段中的主机地址")
 		}
-		start, end := dhcpRange(network)
-		prefix = fmt.Sprintf("<ip address='%s' prefix='%d'><dhcp><range start='%s' end='%s'/></dhcp></ip>", ip, def.Prefix, start, end)
+		start, end, err := selectedDHCPRange(network, def.DHCP)
+		if err != nil {
+			return "", err
+		}
+		gateway := network.Addr().Next()
+		prefix = fmt.Sprintf("<ip address='%s' prefix='%d'><dhcp><range start='%s' end='%s'/></dhcp></ip>", gateway, def.Prefix, start, end)
 	}
 	var body string
 	switch def.Mode {
@@ -58,12 +69,38 @@ func NetworkXML(def NetworkDefinition) (string, error) {
 	return fmt.Sprintf("<network><name>%s</name>%s</network>", def.Name, body), nil
 }
 
-func dhcpRange(network netip.Prefix) (string, string) {
-	base := network.Addr()
+func selectedDHCPRange(network netip.Prefix, custom DHCPRange) (string, string, error) {
+	if custom.Start == "" && custom.End == "" {
+		start, end := dhcpRange(network)
+		return start, end, nil
+	}
+	start, err := netip.ParseAddr(custom.Start)
+	end, endErr := netip.ParseAddr(custom.End)
+	if err != nil || endErr != nil || !start.Is4() || !end.Is4() || !start.Less(end) {
+		return "", "", fmt.Errorf("DHCP 范围无效")
+	}
+	if !network.Contains(start) || !network.Contains(end) {
+		return "", "", fmt.Errorf("DHCP 范围必须落在网络地址内")
+	}
+	gateway := network.Addr().Next()
+	last := lastAddress(network)
+	if start == gateway || end == gateway || start == last || end == last || start == network.Addr() || end == network.Addr() {
+		return "", "", fmt.Errorf("DHCP 范围不能占用网络地址、网关或广播地址")
+	}
+	return start.String(), end.String(), nil
+}
+
+func lastAddress(network netip.Prefix) netip.Addr {
 	last := network.Masked().Addr()
 	for i := 0; i < (1<<(32-network.Bits()))-1; i++ {
 		last = last.Next()
 	}
+	return last
+}
+
+func dhcpRange(network netip.Prefix) (string, string) {
+	base := network.Addr()
+	last := lastAddress(network)
 	start := base
 	for i := 0; i < 10 && start != last; i++ {
 		start = start.Next()
@@ -95,15 +132,37 @@ func ValidateNetworkXML(value string) error {
 		return fmt.Errorf("虚拟网络定义无效")
 	}
 	network := netip.PrefixFrom(ip, prefix).Masked()
-	if network.Addr() != ip {
+	if network.Addr().Next() != ip {
 		return fmt.Errorf("虚拟网络定义无效")
 	}
-	wantStart, wantEnd := dhcpRange(network)
-	if start != wantStart || end != wantEnd {
+	if _, _, err = selectedDHCPRange(network, DHCPRange{Start: start, End: end}); err != nil {
 		return fmt.Errorf("虚拟网络定义无效")
 	}
 	return nil
 }
+
+// DHCPRangeXML returns one DHCP range element for net-update.
+func DHCPRangeXML(network netip.Prefix, custom DHCPRange) (string, error) {
+	start, end, err := selectedDHCPRange(network, custom)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("<range start='%s' end='%s'/>", start, end), nil
+}
+
+// DHCPHostXML returns one static DHCP host element for net-update.
+func DHCPHostXML(network netip.Prefix, mac, address string) (string, error) {
+	if !macPattern.MatchString(mac) {
+		return "", fmt.Errorf("MAC 地址无效")
+	}
+	ip, err := netip.ParseAddr(address)
+	if err != nil || !ip.Is4() || !network.Contains(ip) || ip == network.Addr() || ip == lastAddress(network) {
+		return "", fmt.Errorf("静态地址无效")
+	}
+	return fmt.Sprintf("<host mac='%s' ip='%s'/>", strings.ToLower(mac), ip), nil
+}
+
+var macPattern = regexp.MustCompile(`(?i)^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$`)
 
 func between(value, start, end string) string {
 	i := strings.Index(value, start)
