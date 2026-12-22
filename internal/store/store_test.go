@@ -1448,6 +1448,19 @@ func TestSearchAuditPage(t *testing.T) {
 	if err != nil || len(matches) != 1 || matches[0].ActorName != "alice" {
 		t.Fatalf("action-filtered matches = %+v, %v", matches, err)
 	}
+	matches, err = db.SearchAuditPage(ctx, AuditFilter{Actor: "alice"}, 10, 0)
+	if err != nil || len(matches) != 3 {
+		t.Fatalf("actor matches = %d, %v; want alice only", len(matches), err)
+	}
+	for _, match := range matches {
+		if match.ActorName != "alice" {
+			t.Fatalf("actor filter leaked %+v", match)
+		}
+	}
+	matches, err = db.SearchAuditPage(ctx, AuditFilter{Actor: "alice", Query: marker}, 10, 0)
+	if err != nil || len(matches) != 1 || matches[0].Action != "test.search.one" {
+		t.Fatalf("actor plus detail query = %+v, %v", matches, err)
+	}
 	matches, err = db.SearchAuditPage(ctx, AuditFilter{Query: "100%_done"}, 10, 0)
 	if err != nil || len(matches) != 1 || matches[0].Action != "test.search.two" {
 		t.Fatalf("literal wildcard matches = %+v, %v", matches, err)
@@ -1463,6 +1476,10 @@ func TestSearchAuditPage(t *testing.T) {
 	actions, err := db.ListAuditActions(ctx)
 	if err != nil || !slices.Contains(actions, "test.search.one") || !slices.Contains(actions, "test.search.two") {
 		t.Fatalf("actions = %v, %v", actions, err)
+	}
+	actors, err := db.ListAuditActors(ctx)
+	if err != nil || !slices.Contains(actors, "alice") || !slices.Contains(actors, "bob") {
+		t.Fatalf("actors = %v, %v", actors, err)
 	}
 }
 

@@ -33,14 +33,17 @@ type auditPageData struct {
 	Audits    []store.Audit
 	HostNames map[string]string
 	Actions   []string
+	Actors    []string
 	Page      int
 	HasNext   bool
 	Query     string
 	Action    string
+	Actor     string
 	HostID    string
 	VMName    string
 	Since     string
 	Until     string
+	Filtered  bool
 	PrevURL   string
 	NextURL   string
 	ExportURL string
@@ -1750,8 +1753,14 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := auditPageData{Audits: audits, HostNames: hostNames, Actions: actions, Page: page, HasNext: hasNext,
-		Query: filter.Query, Action: filter.Action, HostID: filter.HostID, VMName: filter.VMName, ExportURL: auditURL("/audit/export", filter, 0)}
+	actors, err := s.db.ListAuditActors(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data := auditPageData{Audits: audits, HostNames: hostNames, Actions: actions, Actors: actors, Page: page, HasNext: hasNext,
+		Query: filter.Query, Action: filter.Action, Actor: filter.Actor, HostID: filter.HostID, VMName: filter.VMName,
+		Filtered: auditFilterActive(filter), ExportURL: auditURL("/audit/export", filter, 0)}
 	if !filter.Since.IsZero() {
 		data.Since = filter.Since.Format("2006-01-02")
 	}
@@ -1786,7 +1795,7 @@ func (s *Server) auditExport(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, _ := sessionFrom(r.Context())
 	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username,
-		Action: "audit.export", RemoteIP: s.clientIP(r), Detail: map[string]any{"rows": len(audits), "query": filter.Query, "action_filter": filter.Action}})
+		Action: "audit.export", RemoteIP: s.clientIP(r), Detail: map[string]any{"rows": len(audits), "query": filter.Query, "action_filter": filter.Action, "actor_filter": filter.Actor}})
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="audit.csv"`)
 	_, _ = w.Write([]byte{0xef, 0xbb, 0xbf})
@@ -1807,8 +1816,8 @@ func (s *Server) auditExport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) auditFilter(w http.ResponseWriter, r *http.Request) (store.AuditFilter, bool) {
-	filter := store.AuditFilter{Query: strings.TrimSpace(r.URL.Query().Get("q")), Action: strings.TrimSpace(r.URL.Query().Get("action")), HostID: strings.TrimSpace(r.URL.Query().Get("host")), VMName: strings.TrimSpace(r.URL.Query().Get("vm"))}
-	if utf8.RuneCountInString(filter.Query) > 200 || utf8.RuneCountInString(filter.Action) > 200 || utf8.RuneCountInString(filter.VMName) > 200 {
+	filter := store.AuditFilter{Query: strings.TrimSpace(r.URL.Query().Get("q")), Action: strings.TrimSpace(r.URL.Query().Get("action")), Actor: strings.TrimSpace(r.URL.Query().Get("actor")), HostID: strings.TrimSpace(r.URL.Query().Get("host")), VMName: strings.TrimSpace(r.URL.Query().Get("vm"))}
+	if utf8.RuneCountInString(filter.Query) > 200 || utf8.RuneCountInString(filter.Action) > 200 || utf8.RuneCountInString(filter.Actor) > 200 || utf8.RuneCountInString(filter.VMName) > 200 {
 		s.renderError(w, r, http.StatusBadRequest, "筛选条件无效", "搜索词和筛选不能超过 200 个字符。")
 		return store.AuditFilter{}, false
 	}
@@ -1825,6 +1834,10 @@ func (s *Server) auditFilter(w http.ResponseWriter, r *http.Request) (store.Audi
 		filter.Until = filter.Until.Add(24 * time.Hour)
 	}
 	return filter, true
+}
+
+func auditFilterActive(filter store.AuditFilter) bool {
+	return filter.Query != "" || filter.Action != "" || filter.Actor != "" || filter.HostID != "" || filter.VMName != "" || !filter.Since.IsZero() || !filter.Until.IsZero()
 }
 
 func auditDate(value string) (time.Time, error) {
@@ -1846,6 +1859,9 @@ func auditURL(path string, filter store.AuditFilter, page int) string {
 	}
 	if filter.Action != "" {
 		query.Set("action", filter.Action)
+	}
+	if filter.Actor != "" {
+		query.Set("actor", filter.Actor)
 	}
 	if filter.HostID != "" {
 		query.Set("host", filter.HostID)
