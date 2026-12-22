@@ -107,7 +107,7 @@ func TestVMDetailSPICEGuideMatchesState(t *testing.T) {
 			t.Fatalf("stopped spice guide missing %q", want)
 		}
 	}
-	if strings.Contains(stopped, "sudo apt install virt-viewer") || strings.Contains(stopped, "/spice.vv") {
+	if strings.Contains(stopped, "sudo apt install virt-viewer") || strings.Contains(stopped, "/spice.vv") || strings.Contains(stopped, "本页同时有 VNC") {
 		t.Fatalf("stopped VM still offered a SPICE download guide:\n%s", stopped)
 	}
 	vnc := render("running", false)
@@ -116,6 +116,37 @@ func TestVMDetailSPICEGuideMatchesState(t *testing.T) {
 	}
 	if strings.Contains(vnc, "sudo apt install virt-viewer") {
 		t.Fatalf("VNC page offered the SPICE install steps:\n%s", vnc)
+	}
+}
+
+func TestVMDetailSPICEGuideHidesDownloadWithoutConsoleAccess(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "desk", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
+		"Host":           store.Host{ID: "host_1"},
+		"VM":             "spice-desk",
+		"SPICEOnly":      true,
+		"ConsoleAllowed": false,
+		"Detail":         libvirt.DomainDetail{Domain: libvirt.Domain{State: "running"}},
+		"Video":          videoDevice{},
+		"MaxMemoryBytes": uint64(1024),
+		"Balloon":        balloonView{},
+		"Boot":           bootInventory{},
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, forbidden := range []string{"点本页「下载 SPICE 连接文件」", "/spice.vv", ">SPICE 代理<", "sudo apt install virt-viewer"} {
+		if strings.Contains(body, forbidden) {
+			t.Fatalf("viewer without console access was told to download SPICE: %s", forbidden)
+		}
+	}
+	if !strings.Contains(body, "没有这台虚拟机的桌面授权") || !strings.Contains(body, "不渲染桌面") {
+		t.Fatalf("viewer spice guide missing the access explanation:\n%s", body)
 	}
 }
 
