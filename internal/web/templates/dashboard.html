@@ -17,7 +17,7 @@
   <div class="stat"><strong>{{.Data.Stats.Running}}</strong><span>运行任务</span></div>
 </section>
 <section class="panel resource-board" id="resource-board" data-resource-url="/api/v1/resources">
-  <div class="panel-head"><h2>实时资源</h2><span class="muted">内存条表示客户机报告的已用内存。磁盘显示虚拟容量和宿主机上的实际文件大小。CPU 在刷新后显示采样区间占用，并保留本次开机累计时间。</span></div>
+  <div class="panel-head"><h2>实时资源</h2><span class="muted">每 15 秒刷新。内存条表示客户机报告的已用内存。磁盘显示虚拟容量和文件大小，两次刷新后补上读写速率。CPU 在刷新后显示这段时间的占用，并保留本次开机累计时间。网络显示两次刷新之间的收发速率。关机的虚拟机仍列出最近一次统计，不再按运行中的速率计算。</span></div>
   {{if .Data.Live}}<div class="resource-groups">{{range .Data.Live}}
     <section class="resource-group">
       <h3>{{.Host.Name}}</h3>
@@ -29,6 +29,7 @@
             <div><dt>CPU</dt><dd>{{.CPU}}</dd></div>
             <div><dt>内存</dt><dd>{{.Memory}}</dd></div>
             <div><dt>磁盘</dt><dd>{{.Disk}}</dd></div>
+            <div><dt>网络</dt><dd class="net">{{if eq .State "running"}}等待下一次采样{{else}}已关机，不再采样{{end}}</dd></div>
           </dl>
           <div class="meter" aria-label="内存占用 {{.Usage}}%"><span style="width: {{.Usage}}%"></span></div>
         </article>

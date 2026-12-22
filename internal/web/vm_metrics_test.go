@@ -1,0 +1,88 @@
+package web
+
+import (
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/store"
+)
+
+func TestMetricWindowRejectsUnknownRange(t *testing.T) {
+	for _, raw := range []string{"", "24h"} {
+		window, label, ok := metricWindow(raw)
+		if !ok || label != "24h" || window != 24*time.Hour {
+			t.Fatalf("range %q = %s %s %v", raw, window, label, ok)
+		}
+	}
+	if _, _, ok := metricWindow("7d"); ok {
+		t.Fatal("accepted a range the chart does not offer")
+	}
+}
+
+func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
+	if got := metricChartPoints(nil); len(got) != 0 {
+		t.Fatalf("empty history = %#v", got)
+	}
+	base := time.Date(2026, 12, 22, 1, 0, 0, 0, time.UTC)
+	points := metricChartPoints([]store.MetricSample{
+		{CPUTimeNs: 0, DiskReadBps: 100, DiskWriteBps: 0, NetRxBytes: 1000, NetTxBytes: 0, MemoryPercent: 10, SampledAt: base},
+		{CPUTimeNs: 600_000_000, DiskReadBps: 4600, DiskWriteBps: 600, NetRxBytes: 7000, NetTxBytes: 1200, MemoryPercent: 40, SampledAt: base.Add(time.Minute)},
+	})
+	if len(points) != 2 || points[0].DiskReadBps != 0 || points[0].NetRxBps != 0 {
+		t.Fatalf("first point invented a rate: %+v", points)
+	}
+	if points[1].CPUPercent < 0.99 || points[1].CPUPercent > 1.01 || points[1].MemoryPercent != 40 {
+		t.Fatalf("cpu/memory = %+v", points[1])
+	}
+	if points[1].DiskReadBps != 75 || points[1].DiskWriteBps != 10 || points[1].NetRxBps != 100 || points[1].NetTxBps != 20 {
+		t.Fatalf("rates = %+v", points[1])
+	}
+}
+
+func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
+	page, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(page)
+	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("history chart missing %s", want)
+		}
+	}
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	js := string(script)
+	for _, want := range []string{"所选范围没有采样", "已关机，不再采样", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes"} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("history script missing %s", want)
+		}
+	}
+}
+
+func TestShortCPUTimeIsNotBlank(t *testing.T) {
+	if got := formatCPUTime(580_000_000); got == "-" || !strings.Contains(got, "秒") {
+		t.Fatalf("formatCPUTime(580ms) = %q", got)
+	}
+	if got := formatCPUTime(0); got != "-" {
+		t.Fatalf("zero cpu = %q", got)
+	}
+}
+
+func TestShutOffDiskUsesAllocation(t *testing.T) {
+	views := dashboardVMViews("host", []libvirt.DomainResourceStats{{
+		Name: "guest", State: "shut off", CPUTimeNanos: 240_000_000,
+		BalloonMaximum: 1 << 20, BlockCapacity: 1 << 30, BlockAllocation: 324 * 1024, BlockPhysical: (1 << 30) + 393216,
+	}})
+	if len(views) != 1 || !strings.Contains(views[0].Disk, "324.0 KiB") || strings.Contains(views[0].Disk, "1.0 GiB · 文件 1.0") {
+		t.Fatalf("disk = %q", views[0].Disk)
+	}
+	if views[0].CPU != "累计 不足 1 秒" {
+		t.Fatalf("cpu = %q", views[0].CPU)
+	}
+}

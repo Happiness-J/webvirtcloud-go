@@ -78,6 +78,7 @@ func (w *Worker) Run(ctx context.Context) {
 				return
 			case <-ticker.C:
 				w.reconcileCluster(ctx)
+				w.sampleVMMetrics(ctx)
 			}
 		}
 	}()

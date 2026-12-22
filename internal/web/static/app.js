@@ -294,6 +294,7 @@ document.addEventListener('change', (event) => {
   const history = new Map();
   const cpuSamples = new Map();
   const diskSamples = new Map();
+  const netSamples = new Map();
   const rateText = (bytes, elapsedMs) => {
     if (!Number.isFinite(bytes) || bytes < 0 || elapsedMs <= 0) return '';
     const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
@@ -341,6 +342,8 @@ document.addEventListener('change', (event) => {
     if (diskNode.textContent !== diskText) diskNode.textContent = diskText;
     const cpuNode = card.querySelector('.cpu');
     if (cpuNode.textContent !== cpuText) cpuNode.textContent = cpuText;
+    const netNode = card.querySelector('.net');
+    if (netNode && netNode.textContent !== (card.dataset.netText || '-')) netNode.textContent = card.dataset.netText || '-';
     card.querySelector('.meter span').style.width = (vm.Usage || 0) + '%';
     draw(card, values);
   };
@@ -389,28 +392,39 @@ document.addEventListener('change', (event) => {
         cpuSamples.set(key, {time: now, cpu: vm.CPUTimeNanos || 0});
         const previousDisk = diskSamples.get(key);
         diskSamples.set(key, {time: now, read: vm.BlockReadBytes || 0, write: vm.BlockWriteBytes || 0});
+        const previousNet = netSamples.get(key);
+        netSamples.set(key, {time: now, rx: vm.NetRxBytes || 0, tx: vm.NetTxBytes || 0});
         let cpuText = vm.CPU || '-';
-        if (previous && vm.CPUTimeNanos > previous.cpu && now > previous.time) {
+        const running = vm.State === 'running';
+        if (running && previous && vm.CPUTimeNanos > previous.cpu && now > previous.time) {
           const elapsed = (now - previous.time) * 1000000;
           const vcpus = Math.max(1, vm.VCPUs || 1);
           const percent = Math.max(0, Math.min(100 * vcpus, ((vm.CPUTimeNanos - previous.cpu) / elapsed) * 100));
           cpuText = '当前 ' + percent.toFixed(1) + '% · ' + (vm.CPU || '');
         }
         let diskText = vm.Disk || '-';
-        if (previousDisk && now > previousDisk.time && vm.BlockReadBytes >= previousDisk.read && vm.BlockWriteBytes >= previousDisk.write) {
+        if (running && previousDisk && now > previousDisk.time && vm.BlockReadBytes >= previousDisk.read && vm.BlockWriteBytes >= previousDisk.write) {
           const elapsed = now - previousDisk.time;
           const read = rateText(vm.BlockReadBytes - previousDisk.read, elapsed);
           const write = rateText(vm.BlockWriteBytes - previousDisk.write, elapsed);
           if (read && write) diskText += ' · 读 ' + read + ' / 写 ' + write;
+        }
+        let netText = running ? '等待下一次采样' : '已关机，不再采样';
+        if (running && previousNet && now > previousNet.time && vm.NetRxBytes >= previousNet.rx && vm.NetTxBytes >= previousNet.tx) {
+          const elapsed = now - previousNet.time;
+          const rx = rateText(vm.NetRxBytes - previousNet.rx, elapsed);
+          const tx = rateText(vm.NetTxBytes - previousNet.tx, elapsed);
+          if (rx && tx) netText = '收 ' + rx + ' / 发 ' + tx;
         }
         let card = grid.querySelector('article[data-vm="' + CSS.escape(key) + '"]');
         if (!card) {
           card = document.createElement('article');
           card.className = 'resource-card';
           card.dataset.vm = key;
-          card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
+          card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div><div><dt>网络</dt><dd class="net"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
           grid.appendChild(card);
         }
+        card.dataset.netText = netText;
         fillCard(card, host, vm, values, cpuText, diskText);
       });
       [...grid.querySelectorAll('article.resource-card')].forEach((card) => {
@@ -442,15 +456,19 @@ document.addEventListener('change', (event) => {
 })();
 
 (() => {
-  const canvas = document.getElementById('vm-history');
-  if (!canvas) return;
-  const sizeCanvas = () => {
+  const root = document.getElementById('vm-history');
+  if (!root) return;
+  const charts = [...root.querySelectorAll('canvas[data-series]')];
+  if (charts.length === 0) return;
+  const note = root.querySelector('[data-history-note]');
+  const buttons = [...root.querySelectorAll('[data-history-range]')];
+  const sizeCanvas = (canvas) => {
     const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(320, Math.floor(rect.width * devicePixelRatio));
-    canvas.height = Math.floor(120 * devicePixelRatio);
+    canvas.width = Math.max(280, Math.floor(rect.width * devicePixelRatio));
+    canvas.height = Math.floor(96 * devicePixelRatio);
   };
-  const emptyState = (message) => {
-    sizeCanvas();
+  const paintMessage = (canvas, message) => {
+    sizeCanvas(canvas);
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#66758c';
@@ -459,21 +477,60 @@ document.addEventListener('change', (event) => {
     ctx.textBaseline = 'middle';
     ctx.fillText(message, canvas.width / 2, canvas.height / 2);
   };
-  fetch(canvas.dataset.url, {credentials:'same-origin', headers:{'Accept':'application/json'}}).then(r => r.ok ? r.json() : null).then(payload => {
-    const samples = payload && payload.samples || [];
-    if (samples.length === 0) { emptyState('暂无 24 小时历史数据'); return; }
-    const values = samples.map(sample => sample.MemoryPercent || 0);
-    sizeCanvas();
+  const seriesValue = (sample, name) => {
+    if (name === 'cpu') return Number(sample.CPUPercent) || 0;
+    if (name === 'memory') return Number(sample.MemoryPercent) || 0;
+    if (name === 'disk-read') return Number(sample.DiskReadBps) || 0;
+    if (name === 'disk-write') return Number(sample.DiskWriteBps) || 0;
+    if (name === 'net-rx') return Number(sample.NetRxBps) || 0;
+    if (name === 'net-tx') return Number(sample.NetTxBps) || 0;
+    return 0;
+  };
+  const paintSeries = (canvas, samples) => {
+    const name = canvas.dataset.series;
+    const values = samples.map((sample) => seriesValue(sample, name));
+    sizeCanvas(canvas);
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#2f80ed'; ctx.lineWidth = 2 * devicePixelRatio; ctx.beginPath();
+    const percent = name === 'cpu' || name === 'memory';
+    const peak = percent ? 100 : Math.max(1, ...values);
+    ctx.strokeStyle = '#d5e0ea';
+    ctx.beginPath(); ctx.moveTo(0, canvas.height - 1); ctx.lineTo(canvas.width, canvas.height - 1); ctx.stroke();
+    ctx.strokeStyle = canvas.dataset.color || '#2f80ed';
+    ctx.lineWidth = 2 * devicePixelRatio;
+    ctx.beginPath();
     values.forEach((value, index) => {
       const x = values.length < 2 ? 0 : index / (values.length - 1) * canvas.width;
-      const y = canvas.height - Math.max(0, Math.min(100, value)) / 100 * canvas.height;
+      const y = canvas.height - Math.max(0, value) / peak * (canvas.height - 4);
       if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
-  }).catch(() => { emptyState('历史数据暂时不可用'); });
+  };
+  const load = async (range) => {
+    const url = new URL(root.dataset.url, window.location.href);
+    url.searchParams.set('range', range);
+    try {
+      const response = await fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}});
+      if (!response.ok) throw new Error('unavailable');
+      const payload = await response.json();
+      const samples = payload && payload.samples || [];
+      const interval = payload && payload.interval_seconds;
+      if (note) note.textContent = interval ? '采样间隔 ' + interval + ' 秒。关机后不再追加新点，已有采样仍按所选范围显示。' : '';
+      charts.forEach((canvas) => {
+        if (samples.length === 0) paintMessage(canvas, '所选范围没有采样');
+        else paintSeries(canvas, samples);
+      });
+    } catch (_) {
+      charts.forEach((canvas) => paintMessage(canvas, '历史数据暂时不可用'));
+    }
+  };
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      buttons.forEach((item) => item.classList.toggle('primary', item === button));
+      load(button.dataset.historyRange || '24h');
+    });
+  });
+  load('24h');
 })();
 
 (() => {
