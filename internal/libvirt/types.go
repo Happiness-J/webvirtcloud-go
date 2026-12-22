@@ -139,4 +139,6 @@ type DomainResourceStats struct {
 	BlockPhysical    uint64
 	BlockReadBytes   uint64
 	BlockWriteBytes  uint64
+	NetRxBytes       uint64
+	NetTxBytes       uint64
 }

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- VM resource charts include CPU, memory, disk, and network, and the history can be switched between 1 hour, 6 hours, and 24 hours. A shut-off VM keeps its last cumulative CPU time instead of appearing to have none, and an empty range stays blank instead of drawing a zero line. Samples are recorded once a minute.
+
 ## [0.4.19] - 2026-12-22
 
 ### Fixed

@@ -1187,12 +1187,11 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 	return stats
 }
 
-// DomainStats returns resource usage for all active domains in one libvirt
-// query. Querying active domains avoids an argv size proportional to the guest
-// count; stopped domains still appear in the surrounding VM inventory with
-// their persistent state and autostart policy.
+// DomainStats returns resource usage for every domain in one libvirt query.
+// Shut-off domains still report cumulative CPU time, balloon limits, and block
+// capacity. Omitting a state filter keeps that row instead of dropping it.
 func (s *Service) DomainStats(ctx context.Context, hostID string) ([]DomainResourceStats, error) {
-	args := []string{"domstats", "--state", "--cpu-total", "--balloon", "--block", "--list-active"}
+	args := []string{"domstats", "--state", "--cpu-total", "--balloon", "--block", "--interface"}
 	res, err := s.runBounded(ctx, hostID, args, 20*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
@@ -1258,6 +1257,14 @@ func ParseDomainStats(output string) []DomainResourceStats {
 			if strings.HasPrefix(key, "block.") && strings.HasSuffix(key, ".wr.bytes") {
 				parsed, _ := strconv.ParseUint(value, 10, 64)
 				current.BlockWriteBytes += parsed
+			}
+			if strings.HasPrefix(key, "net.") && strings.HasSuffix(key, ".rx.bytes") {
+				parsed, _ := strconv.ParseUint(value, 10, 64)
+				current.NetRxBytes += parsed
+			}
+			if strings.HasPrefix(key, "net.") && strings.HasSuffix(key, ".tx.bytes") {
+				parsed, _ := strconv.ParseUint(value, 10, 64)
+				current.NetTxBytes += parsed
 			}
 		}
 		out = append(out, *current)

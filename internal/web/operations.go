@@ -800,6 +800,19 @@ func (s *Server) backupPolicySave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, vmRedirect(host.ID, vmName), http.StatusSeeOther)
 }
 
+func metricWindow(raw string) (time.Duration, string, bool) {
+	switch strings.TrimSpace(raw) {
+	case "", "24h":
+		return 24 * time.Hour, "24h", true
+	case "1h":
+		return time.Hour, "1h", true
+	case "6h":
+		return 6 * time.Hour, "6h", true
+	default:
+		return 0, "", false
+	}
+}
+
 func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -819,12 +832,71 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not check host access")
 		return
 	}
-	samples, err := s.db.ListMetricSamples(r.Context(), host.ID, vmName, time.Now().Add(-24*time.Hour))
+	allowed, err := s.canReadVM(r, host.ID, vmName)
+	if err != nil {
+		writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not check virtual machine access")
+		return
+	}
+	if !allowed {
+		writeAPIError(w, r, http.StatusForbidden, "vm_forbidden", "This account is not granted this virtual machine")
+		return
+	}
+	window, label, ok := metricWindow(r.URL.Query().Get("range"))
+	if !ok {
+		writeAPIError(w, r, http.StatusBadRequest, "invalid_range", "History range must be 1h, 6h, or 24h")
+		return
+	}
+	samples, err := s.db.ListMetricSamples(r.Context(), host.ID, vmName, time.Now().Add(-window))
 	if err != nil {
 		writeAPIError(w, r, http.StatusInternalServerError, "metrics_unavailable", "Could not read metric history")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"samples": samples})
+	if samples == nil {
+		samples = []store.MetricSample{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"range": label, "interval_seconds": 60, "samples": metricChartPoints(samples)})
+}
+
+type metricChartPoint struct {
+	CPUPercent    float64   `json:"CPUPercent"`
+	MemoryPercent float64   `json:"MemoryPercent"`
+	DiskReadBps   int64     `json:"DiskReadBps"`
+	DiskWriteBps  int64     `json:"DiskWriteBps"`
+	NetRxBps      int64     `json:"NetRxBps"`
+	NetTxBps      int64     `json:"NetTxBps"`
+	SampledAt     time.Time `json:"SampledAt"`
+}
+
+func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
+	out := make([]metricChartPoint, 0, len(samples))
+	var previous *store.MetricSample
+	for i := range samples {
+		sample := samples[i]
+		point := metricChartPoint{CPUPercent: sample.CPUPercent, MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
+		if previous != nil {
+			elapsed := sample.SampledAt.Sub(previous.SampledAt).Seconds()
+			if elapsed > 0 {
+				if sample.NetRxBytes >= previous.NetRxBytes && sample.NetTxBytes >= previous.NetTxBytes {
+					point.NetRxBps = int64(float64(sample.NetRxBytes-previous.NetRxBytes) / elapsed)
+					point.NetTxBps = int64(float64(sample.NetTxBytes-previous.NetTxBytes) / elapsed)
+				}
+				if sample.DiskReadBps >= previous.DiskReadBps && sample.DiskWriteBps >= previous.DiskWriteBps {
+					point.DiskReadBps = int64(float64(sample.DiskReadBps-previous.DiskReadBps) / elapsed)
+					point.DiskWriteBps = int64(float64(sample.DiskWriteBps-previous.DiskWriteBps) / elapsed)
+				}
+				if sample.CPUTimeNs >= previous.CPUTimeNs && sample.CPUPercent == 0 {
+					point.CPUPercent = float64(sample.CPUTimeNs-previous.CPUTimeNs) / (elapsed * 1e9) * 100
+					if point.CPUPercent > 100 {
+						point.CPUPercent = 100
+					}
+				}
+			}
+		}
+		out = append(out, point)
+		copied := sample
+		previous = &copied
+	}
+	return out
 }
 
 func validAlertThreshold(value float64) bool {

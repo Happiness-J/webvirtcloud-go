@@ -155,6 +155,9 @@ func formatCPUTime(nanos uint64) string {
 		return "-"
 	}
 	seconds := nanos / uint64(time.Second)
+	if seconds == 0 {
+		return "不足 1 秒"
+	}
 	days := seconds / 86400
 	hours := (seconds % 86400) / 3600
 	minutes := (seconds % 3600) / 60
@@ -163,6 +166,9 @@ func formatCPUTime(nanos uint64) string {
 	}
 	if hours > 0 {
 		return fmt.Sprintf("%dh %02dm", hours, minutes)
+	}
+	if minutes == 0 {
+		return fmt.Sprintf("%d 秒", seconds)
 	}
 	return fmt.Sprintf("%dm", minutes)
 }

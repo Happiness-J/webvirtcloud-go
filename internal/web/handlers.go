@@ -83,6 +83,8 @@ type dashboardVMLive struct {
 	VCPUs           int    `json:"VCPUs,omitempty"`
 	BlockReadBytes  uint64 `json:"BlockReadBytes,omitempty"`
 	BlockWriteBytes uint64 `json:"BlockWriteBytes,omitempty"`
+	NetRxBytes      uint64 `json:"NetRxBytes,omitempty"`
+	NetTxBytes      uint64 `json:"NetTxBytes,omitempty"`
 }
 
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -2446,15 +2448,20 @@ func dashboardVMViews(hostID string, stats []libvirt.DomainResourceStats) []dash
 		}
 		disk := "磁盘占用不可用"
 		// qcow2 allocation can exceed virtual capacity by a small metadata
-		// overhead. Capacity is still the meaningful virtual size, while
-		// physical is the actual file size on the host.
+		// overhead. Capacity is still the meaningful virtual size. A shut-off
+		// domain can report the sparse file's apparent length as physical, so
+		// the allocated size is the file size that still matches qemu-img.
+		fileBytes := item.BlockPhysical
+		if item.State != "running" && item.BlockAllocation > 0 {
+			fileBytes = item.BlockAllocation
+		}
 		if item.BlockCapacity > 0 {
 			disk = fmt.Sprintf("虚拟容量 %s", formatBytes(item.BlockCapacity))
-			if item.BlockPhysical > 0 {
-				disk += fmt.Sprintf(" · 文件 %s", formatBytes(item.BlockPhysical))
+			if fileBytes > 0 {
+				disk += fmt.Sprintf(" · 文件 %s", formatBytes(fileBytes))
 			}
 		}
-		out = append(out, dashboardVMLive{HostID: hostID, Name: item.Name, State: item.State, CPU: "累计 " + formatCPUTime(item.CPUTimeNanos), Memory: memory, Disk: disk, Usage: usage, CPUTimeNanos: item.CPUTimeNanos, VCPUs: item.VCPUs, BlockReadBytes: item.BlockReadBytes, BlockWriteBytes: item.BlockWriteBytes})
+		out = append(out, dashboardVMLive{HostID: hostID, Name: item.Name, State: item.State, CPU: "累计 " + formatCPUTime(item.CPUTimeNanos), Memory: memory, Disk: disk, Usage: usage, CPUTimeNanos: item.CPUTimeNanos, VCPUs: item.VCPUs, BlockReadBytes: item.BlockReadBytes, BlockWriteBytes: item.BlockWriteBytes, NetRxBytes: item.NetRxBytes, NetTxBytes: item.NetTxBytes})
 	}
 	return out
 }

@@ -1159,7 +1159,6 @@
 </section>
 <section class="panel">
   <h2>磁盘与内存诊断</h2>
-  <section class="panel"><h2>24 小时资源趋势</h2><canvas id="vm-history" style="width:100%;height:120px" data-url="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/metrics" aria-label="虚拟机历史资源趋势"></canvas></section>
 <div class="grid two">
     <div><h3>块设备错误</h3><pre class="output">{{if .Data.Detail.BlockErrors}}{{.Data.Detail.BlockErrors}}{{else}}没有报告块设备错误。{{end}}</pre></div>
     <div><h3>guest 内存统计</h3><pre class="output">{{if .Data.Detail.MemoryStats}}{{.Data.Detail.MemoryStats}}{{else}}guest agent 未返回内存统计。{{end}}</pre></div>
@@ -1173,6 +1172,18 @@
   <pre class="output">{{if .Data.Detail.Events}}{{.Data.Detail.Events}}{{else}}检查窗口内没有新事件。{{end}}</pre>
 </section>
 {{end}}
+  <section class="panel" id="vm-history" data-url="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/metrics">
+    <div class="panel-head"><h2>资源趋势</h2><div class="actions"><button type="button" class="btn small" data-history-range="1h">1 小时</button><button type="button" class="btn small" data-history-range="6h">6 小时</button><button type="button" class="btn small primary" data-history-range="24h">24 小时</button></div></div>
+    <p class="hint" data-history-note>采样间隔 60 秒。没有采样时各图保持空白说明，不会把缺失画成 0。</p>
+    <div class="trend-lines">
+      <figure><canvas data-series="cpu" data-color="#2f80ed" aria-label="CPU 趋势"></canvas><figcaption>CPU</figcaption></figure>
+      <figure><canvas data-series="memory" data-color="#27ae60" aria-label="内存趋势"></canvas><figcaption>内存</figcaption></figure>
+      <figure><canvas data-series="disk-read" data-color="#f2994a" aria-label="磁盘读取趋势"></canvas><figcaption>磁盘读</figcaption></figure>
+      <figure><canvas data-series="disk-write" data-color="#eb5757" aria-label="磁盘写入趋势"></canvas><figcaption>磁盘写</figcaption></figure>
+      <figure><canvas data-series="net-rx" data-color="#9b51e0" aria-label="网络接收趋势"></canvas><figcaption>网络收</figcaption></figure>
+      <figure><canvas data-series="net-tx" data-color="#2d9cdb" aria-label="网络发送趋势"></canvas><figcaption>网络发</figcaption></figure>
+    </div>
+  </section>
 <div class="grid two" style="align-items:start">
   <section class="panel"><h2>摘要</h2><dl class="kv">{{range .Data.InfoRows}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl></section>
   <section class="panel"><h2>客户机代理 <span class="status-pills">{{if .Data.Detail.AgentOnline}}<span class="pill ok">代理在线</span>{{else}}<span class="pill bad">代理离线</span>{{end}}</span><button type="button" class="help-tip" aria-label="说明" data-tip="通过虚拟机内的 QEMU Guest Agent 读取真实主机名、IP 和磁盘。代理在线表示这次打开页面时探活成功，代理离线表示探活没有成功。冻结文件系统只用于备份或快照前让客户机短暂停止写入，不会在客户机里执行任意命令。">?</button></h2>

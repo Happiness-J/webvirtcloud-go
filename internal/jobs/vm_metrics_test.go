@@ -1,0 +1,41 @@
+package jobs
+
+import (
+	"testing"
+	"time"
+
+	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/store"
+)
+
+func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
+	now := time.Date(2026, 12, 22, 1, 0, 0, 0, time.UTC)
+	previous := &store.MetricSample{
+		CPUTimeNs: 1_000_000_000, DiskReadBps: 1000, DiskWriteBps: 2000,
+		NetRxBytes: 4000, NetTxBytes: 8000, SampledAt: now.Add(-time.Minute),
+	}
+	item := libvirt.DomainResourceStats{
+		Name: "guest", State: "running", VCPUs: 1, CPUTimeNanos: 1_600_000_000,
+		BalloonMaximum: 1024, BalloonRSS: 256,
+		BlockReadBytes: 7000, BlockWriteBytes: 2000,
+		NetRxBytes: 10000, NetTxBytes: 8000,
+	}
+	got := metricSampleFromStats("host", item, previous, now)
+	if got.CPUPercent < 0.99 || got.CPUPercent > 1.01 {
+		t.Fatalf("cpu = %v, want 1%% over 60s", got.CPUPercent)
+	}
+	if got.MemoryPercent < 24.9 || got.MemoryPercent > 25.1 {
+		t.Fatalf("memory = %v, want 25", got.MemoryPercent)
+	}
+	if got.DiskReadBps != 7000 || got.DiskWriteBps != 2000 || got.NetRxBytes != 10000 || got.NetTxBytes != 8000 || got.CPUTimeNs != 1_600_000_000 {
+		t.Fatalf("counters = %+v", got)
+	}
+}
+
+func TestMetricSampleSkipsRateWithoutPreviousPoint(t *testing.T) {
+	item := libvirt.DomainResourceStats{Name: "guest", State: "running", CPUTimeNanos: 5_000_000_000, BlockReadBytes: 99, NetRxBytes: 50}
+	got := metricSampleFromStats("host", item, nil, time.Now())
+	if got.CPUPercent != 0 || got.DiskReadBps != 99 || got.NetRxBytes != 50 {
+		t.Fatalf("first sample = %+v", got)
+	}
+}
