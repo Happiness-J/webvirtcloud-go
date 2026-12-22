@@ -216,27 +216,26 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 	})}
 	go server.Serve(listener)
 	defer server.Close()
-	base := "http://127.0.0.1:45959/guest.iso"
-	if err := downloadLibrary(dir, "guest.iso", base, hex.EncodeToString(sum[:])); err != nil {
+	if err := downloadLocalLibrary(dir, "guest.iso", hex.EncodeToString(sum[:])); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := os.ReadFile(filepath.Join(dir, "guest.iso"))
 	if err != nil || !bytes.Equal(saved, body) {
 		t.Fatalf("saved = %q %v", saved, err)
 	}
-	if err := downloadLibrary(dir, "bad name.iso", base, ""); err == nil || !strings.Contains(err.Error(), "文件名") {
+	if err := downloadLocalLibrary(dir, "bad name.iso", ""); err == nil || !strings.Contains(err.Error(), "文件名") {
 		t.Fatalf("name = %v", err)
 	}
-	if err := downloadLibrary(dir, "other.iso", "http://127.0.0.1:45959/missing.iso", ""); err == nil || !strings.Contains(err.Error(), "固定地址") {
+	if err := localFetchAllowed("http://127.0.0.1:45959/missing.iso"); err == nil || !strings.Contains(err.Error(), "固定地址") {
 		t.Fatalf("path = %v", err)
 	}
 	if _, statErr := os.Stat(filepath.Join(dir, "other.iso")); !os.IsNotExist(statErr) {
 		t.Fatal("failed download left a file")
 	}
-	if err := downloadLibrary(dir, "guest.iso", base, strings.Repeat("ab", 32)); err == nil || !strings.Contains(err.Error(), "SHA256") {
+	if err := downloadLocalLibrary(dir, "guest.iso", strings.Repeat("ab", 32)); err == nil || !strings.Contains(err.Error(), "SHA256") {
 		t.Fatalf("checksum = %v", err)
 	}
-	if err := downloadLibrary(dir, "guest.iso", "http://127.0.0.1:1/guest.iso", ""); err == nil || !strings.Contains(err.Error(), "固定地址") {
+	if err := localFetchAllowed("http://127.0.0.1:1/guest.iso"); err == nil || !strings.Contains(err.Error(), "固定地址") {
 		t.Fatalf("port = %v", err)
 	}
 	if err := localFetchAllowed("http://192.168.50.8:45959/guest.iso"); err == nil {

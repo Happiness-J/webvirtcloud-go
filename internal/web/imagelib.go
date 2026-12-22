@@ -204,11 +204,16 @@ func fetchLibraryURL(dir, name, source, rawURL, checksum string) error {
 	if !validLibraryName(name) {
 		return fmt.Errorf("文件名只允许字母、数字、点和短横线")
 	}
-	target, err := libraryFetchTarget(source, rawURL)
-	if err != nil {
+	if strings.TrimSpace(rawURL) == "" {
+		if strings.TrimSpace(source) != "virtio" {
+			return fmt.Errorf("只允许拉取预置镜像")
+		}
+		return downloadPresetLibrary(dir, name, checksum)
+	}
+	if err := localFetchAllowed(rawURL); err != nil {
 		return err
 	}
-	return downloadLibrary(dir, name, target, checksum)
+	return downloadLocalLibrary(dir, name, checksum)
 }
 
 // libraryFetchTarget keeps preset downloads on their fixed HTTPS URL. A typed
@@ -279,32 +284,44 @@ func fetchIPAllowed(ip net.IP, https bool) error {
 	return nil
 }
 
-func downloadLibrary(dir, name, rawURL, checksum string) error {
-	presets := map[string]bool{}
-	for _, preset := range librarySources() {
-		presets[preset] = true
+func localFetchAllowed(rawURL string) error {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Scheme != "http" {
+		return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
 	}
-	requestURL := rawURL
-	if !presets[rawURL] {
-		if err := localFetchAllowed(rawURL); err != nil {
-			return err
+	host := parsed.Hostname()
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		if !strings.EqualFold(host, "localhost") {
+			return fmt.Errorf("HTTP 只允许本机地址")
 		}
-		requestURL = "http://127.0.0.1:45959/guest.iso"
 	}
-	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 3 {
-			return fmt.Errorf("镜像地址重定向过多")
-		}
-		if presets[req.URL.String()] || req.URL.String() == "http://127.0.0.1:45959/guest.iso" {
-			return nil
-		}
-		return fmt.Errorf("镜像地址重定向到了其它网络")
-	}, Transport: &http.Transport{Proxy: nil}}
-	request, err := http.NewRequest(http.MethodGet, requestURL, nil)
-	if err != nil {
-		return fmt.Errorf("镜像地址无效")
+	if (parsed.Host != "127.0.0.1:45959" && parsed.Host != "localhost:45959") || parsed.EscapedPath() != "/guest.iso" || parsed.RawQuery != "" {
+		return fmt.Errorf("本机拉取只接受固定地址")
 	}
-	response, err := client.Do(request)
+	return nil
+}
+
+func downloadPresetLibrary(dir, name, checksum string) error {
+	return readLibraryResponse(dir, name, checksum, func() (*http.Response, error) {
+		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refuseLibraryRedirect, Transport: &http.Transport{Proxy: nil}}).Get("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso")
+	})
+}
+
+func downloadLocalLibrary(dir, name, checksum string) error {
+	return readLibraryResponse(dir, name, checksum, func() (*http.Response, error) {
+		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refuseLibraryRedirect, Transport: &http.Transport{Proxy: nil}}).Get("http://127.0.0.1:45959/guest.iso")
+	})
+}
+
+func refuseLibraryRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 3 {
+		return fmt.Errorf("镜像地址重定向过多")
+	}
+	return fmt.Errorf("镜像地址重定向到了其它网络")
+}
+
+func readLibraryResponse(dir, name, checksum string, get func() (*http.Response, error)) error {
+	response, err := get()
 	if err != nil {
 		return libraryFetchError(err)
 	}
@@ -331,25 +348,6 @@ func downloadLibrary(dir, name, rawURL, checksum string) error {
 			}
 			return fmt.Errorf("SHA256 校验失败")
 		}
-	}
-	return nil
-}
-
-// localFetchAllowed reports whether the typed address is the fixed local
-// receiver. The request URL does not reuse any part of that address.
-func localFetchAllowed(rawURL string) error {
-	parsed, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Scheme != "http" {
-		return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
-	}
-	host := parsed.Hostname()
-	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
-		if !strings.EqualFold(host, "localhost") {
-			return fmt.Errorf("HTTP 只允许本机地址")
-		}
-	}
-	if parsed.Port() != "45959" || parsed.EscapedPath() != "/guest.iso" {
-		return fmt.Errorf("本机拉取只接受固定地址")
 	}
 	return nil
 }
