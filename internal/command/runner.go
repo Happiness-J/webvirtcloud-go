@@ -637,20 +637,36 @@ func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, p
 	stderr := newLimitedBuffer(int64(r.maxOutputBytes))
 	// #nosec G204 -- path is resolved from the fixed tool allowlist; argv is never shell-interpreted.
 	cmd := exec.Command(path, argv...)
-	cmd.Stdin = replica
-	cmd.Stdout = replica
+	// Stdin and stdout need separate descriptors. One shared descriptor lets a
+	// line-oriented child read the bytes it just wrote before the panel's input
+	// arrives.
+	stdin, err := os.Open(replica.Name())
+	if err != nil {
+		_ = replica.Close()
+		return Result{}, fmt.Errorf("open interactive input: %w", err)
+	}
+	stdoutFile, err := os.OpenFile(replica.Name(), os.O_WRONLY, 0)
+	if err != nil {
+		_ = stdin.Close()
+		_ = replica.Close()
+		return Result{}, fmt.Errorf("open interactive output: %w", err)
+	}
+	cmd.Stdin = stdin
+	cmd.Stdout = stdoutFile
 	cmd.Stderr = stderr
 	cmd.Env = runnerEnv()
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	cmd.WaitDelay = 5 * time.Second
 	start := time.Now()
 	if err := cmd.Start(); err != nil {
+		_ = stdin.Close()
+		_ = stdoutFile.Close()
 		_ = replica.Close()
 		return Result{}, err
 	}
-	// Close the replica only after Start has duplicated it onto the child's
-	// standard streams. Closing it earlier leaves the child with a closed tty.
-	if err := replica.Close(); err != nil {
+	// Close every parent copy only after Start has duplicated the descriptors.
+	// Closing them earlier leaves the child with a closed tty.
+	if err := errors.Join(stdin.Close(), stdoutFile.Close(), replica.Close()); err != nil {
 		if cmd.Process != nil {
 			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		}
