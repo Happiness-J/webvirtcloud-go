@@ -440,6 +440,7 @@ func TestInteractiveConsoleStreamsBeforeExit(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "tty-check")
 	if err := os.WriteFile(script, []byte(`#!/bin/sh
 if [ -t 0 ]; then printf 'tty-ready\n'; else printf 'not-a-tty\n' >&2; exit 2; fi
+stty -echo
 IFS= read -r line
 printf 'echo:%s\n' "$line"
 `), 0o755); err != nil {
