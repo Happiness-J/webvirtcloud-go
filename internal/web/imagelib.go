@@ -280,16 +280,38 @@ func fetchIPAllowed(ip net.IP, https bool) error {
 }
 
 func downloadLibrary(dir, name, rawURL, checksum string) error {
+	allowed := map[string]bool{}
+	for _, preset := range librarySources() {
+		allowed[preset] = true
+	}
 	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 3 {
 			return fmt.Errorf("镜像地址重定向过多")
 		}
+		if allowed[req.URL.String()] {
+			return nil
+		}
 		if _, err := libraryFetchTarget("", req.URL.String()); err != nil {
 			return err
 		}
+		if req.URL.Scheme != "http" {
+			return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
+		}
 		return nil
 	}, Transport: &http.Transport{Proxy: nil}}
-	request, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	requestURL := rawURL
+	if !allowed[rawURL] {
+		parsed, err := libraryFetchTarget("", rawURL)
+		if err != nil {
+			return err
+		}
+		checked, err := url.Parse(parsed)
+		if err != nil || checked.Scheme != "http" {
+			return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
+		}
+		requestURL = checked.String()
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL, nil)
 	if err != nil {
 		return fmt.Errorf("镜像地址无效")
 	}
