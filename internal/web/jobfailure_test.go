@@ -45,3 +45,50 @@ func TestFailureGroupsCountAndClip(t *testing.T) {
 		t.Fatalf("hidden group = %#v", groups[1])
 	}
 }
+
+func TestJobRetryPointsBackWithoutResubmitting(t *testing.T) {
+	failed := store.Job{
+		Status: "failed", HostID: "host-1", Kind: "vm-action", Tool: "virsh",
+		ArgsJSON: `["start","web"]`,
+	}
+	got := jobRetry(failed, "operator")
+	if got.Href != "/hosts/host-1/vms/web" || got.Label == "" {
+		t.Fatalf("retry = %#v", got)
+	}
+	if got := jobRetry(failed, "viewer"); got.Href != "" {
+		t.Fatalf("viewer retry = %#v", got)
+	}
+	failed.Sensitive = true
+	if got := jobRetry(failed, "admin"); got.Href != "" {
+		t.Fatalf("sensitive retry = %#v", got)
+	}
+	commandJob := store.Job{Status: "failed", HostID: "host-1", Kind: "command", Tool: "virsh", ArgsJSON: `["start","web"]`}
+	if got := jobRetry(commandJob, "admin"); got.Href != "" {
+		t.Fatalf("free-form command offered a retry: %#v", got)
+	}
+}
+
+func TestJobDetailRendersRetryWithoutAReplayButton(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "job", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Job":         store.Job{ID: "job-1", Status: "failed", Label: "web: start", Tool: "virsh", Error: "没有找到这台虚拟机"},
+		"CommandLine": "virsh start web",
+		"Retry":       jobRetryTarget{Href: "/hosts/host-1/vms/web", Label: "返回虚拟机重新操作"},
+	}}
+	var rendered strings.Builder
+	if err := templates["job_detail"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"没有找到这台虚拟机", "不会自动重做", `href="/hosts/host-1/vms/web"`, "返回虚拟机重新操作"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "重新执行") || strings.Contains(body, "/retry") {
+		t.Fatal("detail offered to replay the failed job")
+	}
+}

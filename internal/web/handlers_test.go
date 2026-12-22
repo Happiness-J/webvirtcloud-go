@@ -84,7 +84,7 @@ func TestAuditActionName(t *testing.T) {
 		t.Fatal("unexpected audit action label")
 	}
 	want := map[string]string{
-		"job.finished": "任务完成", "image.deleted": "删除镜像", "ip_pool.deleted": "删除地址池",
+		"job.finished": "任务完成", "job.recovered": "恢复失联任务", "image.deleted": "删除镜像", "ip_pool.deleted": "删除地址池",
 		"user.deleted": "删除用户", "bootstrap.admin_created": "创建初始管理员", "bootstrap.password_reset": "重置初始密码",
 	}
 	for action, label := range want {

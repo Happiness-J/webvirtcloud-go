@@ -2034,6 +2034,7 @@ func auditActionLabels() map[string]string {
 		"job.enqueue_deduped", "复用已有任务",
 		"job.cancel", "取消任务",
 		"job.finished", "任务完成",
+		"job.recovered", "恢复失联任务",
 		"console.open", "打开控制台",
 		"console.close", "关闭控制台",
 		"console.spice_open", "打开 SPICE 代理",

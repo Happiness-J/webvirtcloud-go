@@ -1,9 +1,13 @@
 package web
 
 import (
+	"encoding/json"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 
+	"webvirtcloud-go/internal/command"
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -94,4 +98,46 @@ func clipFailure(text string, limit int) string {
 	}
 	runes := []rune(text)
 	return string(runes[:limit]) + "…"
+}
+
+// jobRetry is the page a failed job can return to. It never resubmits the
+// stored command. Sensitive and free-form commands stay on the detail page.
+type jobRetryTarget struct {
+	Href  string
+	Label string
+}
+
+func jobRetry(job store.Job, role string) jobRetryTarget {
+	if job.Status != "failed" || job.Sensitive || strings.TrimSpace(job.HostID) == "" {
+		return jobRetryTarget{}
+	}
+	var args []string
+	if json.Unmarshal([]byte(job.ArgsJSON), &args) != nil {
+		return jobRetryTarget{}
+	}
+	minimum, err := command.JobMinimumRole(job.Kind, job.Tool, args)
+	if err != nil || !command.RoleAllows(role, minimum) {
+		return jobRetryTarget{}
+	}
+	switch job.Kind {
+	case "vm-action", "vm-clone", "vm-resource", "vm-nic", "vm-firewall", "vm-video", "vm-disk-controller", "vm-profile", "vm-device", "vm-performance", "vm-boot", "disk-action":
+		if len(args) < 2 {
+			return jobRetryTarget{}
+		}
+		name := args[1]
+		if err := libvirt.ValidateName(name); err != nil {
+			return jobRetryTarget{}
+		}
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID) + "/vms/" + url.PathEscape(name), Label: "返回虚拟机重新操作"}
+	case "vm-create":
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID) + "/vms/new", Label: "返回创建页重新填写"}
+	case "storage-action":
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID) + "/storage", Label: "返回存储页重新操作"}
+	case "network-action":
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID) + "/networks", Label: "返回网络页重新操作"}
+	case "host-test":
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID), Label: "返回主机重新测试"}
+	default:
+		return jobRetryTarget{}
+	}
 }
