@@ -105,13 +105,6 @@ func metricMemoryPercent(item libvirt.DomainResourceStats) float64 {
 		}
 		return percent
 	}
-	if item.BalloonRSS > 0 && item.BalloonMaximum > 0 {
-		percent := float64(item.BalloonRSS) * 100 / float64(item.BalloonMaximum)
-		if percent > 100 {
-			return 100
-		}
-		return percent
-	}
 	return 0
 }
 

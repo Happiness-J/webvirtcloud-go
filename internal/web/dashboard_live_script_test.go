@@ -35,3 +35,14 @@ func TestLiveResourceScriptKeepsSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveResourceScriptDoesNotHideReadFailure(t *testing.T) {
+	data, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	if !strings.Contains(script, "domains.length === 0 && !host.Warning") {
+		t.Fatal("live refresh still says a failed read has no running VMs")
+	}
+}

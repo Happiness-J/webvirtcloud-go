@@ -36,3 +36,40 @@ func TestDashboardLiveCardLinksToVM(t *testing.T) {
 		t.Fatalf("live card did not link the VM name: %s", body)
 	}
 }
+
+func TestDashboardMemoryRequiresGuestReport(t *testing.T) {
+	got := dashboardVMViews("host-1", []libvirt.DomainResourceStats{{
+		Name: "guest", State: "running", BalloonMaximum: 128 << 10, BalloonRSS: 45 << 10,
+	}})
+	if len(got) != 1 || got[0].Memory != "客户机未报告实际内存" || got[0].Usage != 0 {
+		t.Fatalf("rss treated as guest memory: %+v", got)
+	}
+	reported := dashboardVMViews("host-1", []libvirt.DomainResourceStats{{
+		Name: "guest", State: "running", BalloonMaximum: 128 << 10,
+		BalloonAvailable: 128 << 10, BalloonUnused: 83 << 10,
+	}})
+	if len(reported) != 1 || reported[0].Usage != 35 || !strings.Contains(reported[0].Memory, "35%") {
+		t.Fatalf("guest report = %+v", reported)
+	}
+}
+
+func TestDashboardReadFailureDoesNotClaimNoVMs(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "dash", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: dashboardData{
+		Live: []dashboardHostLive{{
+			Host:    store.Host{ID: "host-1", Name: "compute"},
+			Warning: "实时资源读取失败",
+		}},
+	}}
+	var rendered strings.Builder
+	if err := templates["dashboard"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "实时资源读取失败") || strings.Contains(body, "没有正在运行的虚拟机") {
+		t.Fatalf("failed read still looks empty: %s", body)
+	}
+}
