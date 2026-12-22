@@ -286,23 +286,16 @@ func downloadLibrary(dir, name, rawURL, checksum string) error {
 	}
 	requestURL := rawURL
 	if !presets[rawURL] {
-		local, err := localFetchPath(rawURL)
-		if err != nil {
+		if err := localFetchAllowed(rawURL); err != nil {
 			return err
 		}
-		requestURL = "http://127.0.0.1:45959" + local
+		requestURL = "http://127.0.0.1:45959/guest.iso"
 	}
 	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 3 {
 			return fmt.Errorf("镜像地址重定向过多")
 		}
-		if presets[req.URL.String()] {
-			return nil
-		}
-		if req.URL.Scheme == "http" && req.URL.Host == "127.0.0.1:45959" {
-			if _, err := localFetchPath(req.URL.String()); err != nil {
-				return err
-			}
+		if presets[req.URL.String()] || req.URL.String() == "http://127.0.0.1:45959/guest.iso" {
 			return nil
 		}
 		return fmt.Errorf("镜像地址重定向到了其它网络")
@@ -342,26 +335,23 @@ func downloadLibrary(dir, name, rawURL, checksum string) error {
 	return nil
 }
 
-// localFetchPath accepts only a loopback HTTP URL and returns its path.
-// The request itself always uses the fixed local receiver.
-func localFetchPath(rawURL string) (string, error) {
+// localFetchAllowed reports whether the typed address is the fixed local
+// receiver. The request URL does not reuse any part of that address.
+func localFetchAllowed(rawURL string) error {
 	parsed, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Scheme != "http" {
-		return "", fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
+		return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
 	}
 	host := parsed.Hostname()
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
 		if !strings.EqualFold(host, "localhost") {
-			return "", fmt.Errorf("HTTP 只允许本机地址")
+			return fmt.Errorf("HTTP 只允许本机地址")
 		}
 	}
-	if parsed.Port() != "45959" {
-		return "", fmt.Errorf("本机拉取只接受固定端口")
+	if parsed.Port() != "45959" || parsed.EscapedPath() != "/guest.iso" {
+		return fmt.Errorf("本机拉取只接受固定地址")
 	}
-	if !strings.HasPrefix(parsed.EscapedPath(), "/") || strings.Contains(parsed.EscapedPath(), "..") {
-		return "", fmt.Errorf("镜像地址无效")
-	}
-	return parsed.EscapedPath(), nil
+	return nil
 }
 
 func libraryFetchError(err error) error {
