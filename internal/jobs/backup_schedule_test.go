@@ -133,3 +133,17 @@ func TestLibvirtCommandFailureNoteIsActionable(t *testing.T) {
 		t.Fatal("successful output was treated as a failure")
 	}
 }
+
+func TestCloneFailureNotesNameAndSpace(t *testing.T) {
+	duplicate := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    Invalid name for new guest: Guest name 'web-2' is already in use.")
+	if !strings.Contains(duplicate, "这个名称已经有虚拟机") || !strings.Contains(duplicate, "没有被修改") {
+		t.Fatalf("duplicate = %q", duplicate)
+	}
+	space := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    No space left on device")
+	if !strings.Contains(space, "磁盘空间不足") || !strings.Contains(space, "原虚拟机没有被修改") {
+		t.Fatalf("space = %q", space)
+	}
+	if commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR internal error: something else") != "" {
+		t.Fatal("unrelated clone failure was rewritten")
+	}
+}

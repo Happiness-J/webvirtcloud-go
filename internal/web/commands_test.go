@@ -81,8 +81,8 @@ func TestCommandArgsFromForm(t *testing.T) {
 }
 
 func TestCloneAndSnapshotNamesAcceptSpaces(t *testing.T) {
-	args, err := cloneArgs("web prod", "web copy", true)
-	if err != nil || strings.Join(args, " ") != "--original web prod --name web copy --auto-clone --reflink" {
+	args, err := cloneArgs("web prod", "web copy", false)
+	if err != nil || strings.Join(args, " ") != "--original web prod --name web copy --auto-clone" {
 		t.Fatalf("clone args = %#v err=%v", args, err)
 	}
 	args, destructive, err := actionArgs("snapshot-create", "web prod", "before upgrade")
@@ -173,5 +173,25 @@ func TestExternalSnapshotFileExists(t *testing.T) {
 	}
 	if _, err = externalSnapshotFileExists(dir, []string{dir + "/../escape-vda.qcow2"}); err == nil {
 		t.Fatal("path escape was accepted")
+	}
+}
+
+func TestCloneRejectsSameName(t *testing.T) {
+	_, err := cloneArgs("web", "web", false)
+	if err == nil || err.Error() != "克隆名称不能与源虚拟机相同" {
+		t.Fatalf("same name err = %v", err)
+	}
+}
+
+func TestCloneRejectsLinked(t *testing.T) {
+	if _, err := cloneArgs("web", "web-2", true); err == nil || !strings.Contains(err.Error(), "链接克隆不可用") {
+		t.Fatalf("linked clone err = %v", err)
+	}
+	args, err := cloneArgs("web", "web-2", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(args) != 5 || args[4] != "--auto-clone" {
+		t.Fatalf("args = %#v", args)
 	}
 }

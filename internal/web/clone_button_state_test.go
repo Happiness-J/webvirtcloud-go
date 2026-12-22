@@ -23,7 +23,7 @@ func TestVMDetailCloneButtonFollowsPowerState(t *testing.T) {
 			t.Fatal(err)
 		}
 		body := rendered.String()
-		if !strings.Contains(body, `data-confirm="完整克隆会复制磁盘；链接克隆会创建 qcow2 backing file，继续吗？" disabled>克隆</button>`) {
+		if !strings.Contains(body, `data-confirm="完整克隆会复制整块磁盘，继续吗？" disabled>克隆</button>`) {
 			t.Fatalf("%s clone button stayed enabled", state)
 		}
 		if !strings.Contains(body, "请先关机，再填写新名称并克隆。") {
@@ -43,7 +43,13 @@ func TestVMDetailCloneButtonFollowsPowerState(t *testing.T) {
 	if strings.Contains(body, "请先关机，再填写新名称并克隆。") {
 		t.Fatal("shut off guest still showed the running clone hint")
 	}
-	if !strings.Contains(body, `data-confirm="完整克隆会复制磁盘；链接克隆会创建 qcow2 backing file，继续吗？">克隆</button>`) {
+	if !strings.Contains(body, `data-confirm="完整克隆会复制整块磁盘，继续吗？">克隆</button>`) {
 		t.Fatal("shut off clone button was not enabled")
+	}
+	if strings.Contains(body, `name="linked"`) || strings.Contains(body, "qcow2 backing file") {
+		t.Fatal("clone form still offered a linked clone")
+	}
+	if !strings.Contains(body, "这里只做完整复制") {
+		t.Fatal("full copy limitation was not shown")
 	}
 }
