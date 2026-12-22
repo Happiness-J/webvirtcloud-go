@@ -48,6 +48,30 @@ func TestHostAccessAndAPITokenLifecycle(t *testing.T) {
 	if _, _, err := db.LookupAPIToken(ctx, "hash-1"); !IsNotFound(err) {
 		t.Fatalf("revoked token still resolved: %v", err)
 	}
+	past := time.Now().Add(-time.Minute)
+	expired := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "expired", TokenHash: "hash-expired", Role: "viewer", ExpiresAt: &past}
+	if err := db.CreateAPIToken(ctx, expired); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.LookupAPIToken(ctx, "hash-expired"); !IsNotFound(err) {
+		t.Fatalf("expired token resolved: %v", err)
+	}
+	listed, err := db.ListAPITokens(ctx, user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawExpired bool
+	for _, item := range listed {
+		if item.ID == expired.ID {
+			sawExpired = true
+			if item.TokenHash != "" || item.Active() {
+				t.Fatalf("expired token leaked its secret or stayed active: %+v", item)
+			}
+		}
+	}
+	if !sawExpired {
+		t.Fatal("expired token disappeared from the account list")
+	}
 	if err := db.SetTOTPSecret(ctx, user.ID, "SECRET"); err != nil {
 		t.Fatal(err)
 	}
