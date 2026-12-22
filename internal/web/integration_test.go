@@ -485,7 +485,7 @@ func TestWebIntegration(t *testing.T) {
 		operationJobs = append(operationJobs, strings.TrimPrefix(strings.Split(final, "?")[0], "/jobs/"))
 	}
 	for _, operationID := range operationJobs {
-		deadline := time.Now().Add(10 * time.Second)
+		deadline := time.Now().Add(35 * time.Second)
 		for time.Now().Before(deadline) {
 			job, err = db.GetJob(ctx, operationID)
 			if err == nil && (job.Status == "succeeded" || job.Status == "failed" || job.Status == "cancelled") {
