@@ -270,8 +270,10 @@ func parseTemplates() (map[string]*template.Template, error) {
 				return category
 			}
 		},
-		"bytes":        formatBytes,
-		"memoryAmount": memoryAmount,
+		"bytes":                  formatBytes,
+		"memoryAmount":           memoryAmount,
+		"checkpointRestoreMatch": checkpointRestoreMatch,
+		"snapshotNamed":          snapshotNamed,
 	}
 	out := make(map[string]*template.Template)
 	for _, page := range pages {

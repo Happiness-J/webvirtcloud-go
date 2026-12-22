@@ -38,3 +38,42 @@ func summarizeSnapshots(items []libvirt.Snapshot) snapshotSummary {
 	}
 	return summary
 }
+
+// checkpointRestore is the only recovery path a checkpoint page can offer.
+// A checkpoint is not restorable. The guide may point at a snapshot only when
+// that snapshot was created separately and carries the same name. It never
+// turns the checkpoint into a disk rollback.
+type checkpointRestore struct {
+	Checkpoint string
+	Snapshot   *libvirt.Snapshot
+}
+
+func checkpointRestoreMatch(backups []libvirt.Backup, snapshots []libvirt.Snapshot) checkpointRestore {
+	byName := map[string]libvirt.Snapshot{}
+	for _, snapshot := range snapshots {
+		if snapshot.Name == "" {
+			continue
+		}
+		if _, seen := byName[snapshot.Name]; !seen {
+			byName[snapshot.Name] = snapshot
+		}
+	}
+	for _, backup := range backups {
+		snapshot, ok := byName[backup.Name]
+		if !ok {
+			continue
+		}
+		found := snapshot
+		return checkpointRestore{Checkpoint: backup.Name, Snapshot: &found}
+	}
+	return checkpointRestore{}
+}
+
+func snapshotNamed(snapshots []libvirt.Snapshot, name string) bool {
+	for _, snapshot := range snapshots {
+		if snapshot.Name == name {
+			return true
+		}
+	}
+	return false
+}
