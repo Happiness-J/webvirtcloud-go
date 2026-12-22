@@ -169,7 +169,7 @@ func TestVolumeDiskPathsIgnoresBackingAndBlockDevices(t *testing.T) {
 
 func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 	paths := []string{"/pools/r953/base.qcow2", "/pools/r953/idle.qcow2"}
-	probes := 0
+	probed := make([]string, 2)
 	got, err := poolReferenceUsers(context.Background(), paths, func(context.Context) ([]Domain, error) {
 		return []Domain{{Name: "guest"}, {Name: "other"}}, nil
 	}, func(_ context.Context, name string) (string, error) {
@@ -180,9 +180,14 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 	}, func(context.Context, string) ([]string, error) {
 		return nil, nil
 	}, func(_ context.Context, name, disk string) ([]string, error) {
-		probes++
-		if name == "guest" && disk == "/pools/r953/top.qcow2" {
-			return []string{"/pools/r953/base.qcow2"}, nil
+		if name == "guest" {
+			probed[0] = disk
+			if disk == "/pools/r953/top.qcow2" {
+				return []string{"/pools/r953/base.qcow2"}, nil
+			}
+		}
+		if name == "other" {
+			probed[1] = disk
 		}
 		return nil, nil
 	})
@@ -192,8 +197,8 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 	if len(got) != 1 || got[0] != "guest" {
 		t.Fatalf("users = %#v", got)
 	}
-	if probes != 2 {
-		t.Fatalf("image probes = %d, want one per guest disk", probes)
+	if probed[0] != "/pools/r953/top.qcow2" || probed[1] != "/pools/r953/other.qcow2" {
+		t.Fatalf("image probes = %#v", probed)
 	}
 
 	_, err = poolReferenceUsers(context.Background(), paths, func(context.Context) ([]Domain, error) {
