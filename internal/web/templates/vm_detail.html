@@ -38,7 +38,8 @@
   <div class="preview-meta"><span id="preview-size">正在读取画面尺寸</span><button id="preview-refresh" class="btn small" type="button">刷新画面</button></div>
 </section>{{end}}
 {{if .Data.Actions}}<section class="panel" id="vm-power">
-  <h2>电源与生命周期<button type="button" class="help-tip" aria-label="说明" data-tip="优先使用正常关机。强制关闭和删除可能造成数据丢失，删除默认仍保留磁盘。">?</button></h2>
+  <h2>电源与生命周期<button type="button" class="help-tip" aria-label="说明" data-tip="优先使用正常关机。正常关机只发出 ACPI 请求；任务成功表示域已经关机，任务失败表示请求已发出但域仍在运行。强制关闭和删除可能造成数据丢失，删除默认仍保留磁盘。">?</button></h2>
+  <p class="hint">正常关机后请看任务结果和这里的状态。任务失败并写明域仍在运行时，客户机没有完成关机，可以由运维人员强制断电。</p>
   <div class="action-row">
   {{range .Data.Actions}}
     <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline action-form">
@@ -59,18 +60,20 @@
   <h2>删除虚拟机</h2>
   {{if .Data.DeleteProtected}}<p class="hint">防删锁已开启，删除已被阻止。</p>{{end}}
   {{if or (eq .Data.Detail.Domain.State "shut off") (eq .Data.Detail.Domain.State "crashed")}}
-  <p class="hint">删除会移除 libvirt 中的虚拟机定义、快照/检查点元数据和 NVRAM，默认保留磁盘文件。磁盘容量可在存储页单独清理。</p>
+  <p class="hint">删除会移除 libvirt 中的虚拟机定义、快照/检查点元数据和 NVRAM。默认保留磁盘文件，也可以同时删除关联磁盘。没有勾选时磁盘仍留在存储里，可在存储页单独清理。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
     <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required></label>
-    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>我了解磁盘不会随定义一起删除</label>
-    <button class="btn danger" data-confirm="确定永久删除虚拟机定义吗？">删除虚拟机定义</button>
+    <label>磁盘<select name="remove_storage"><option value="no" selected>保留磁盘</option><option value="yes">同时删除关联磁盘</option></select></label>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>我确认删除方式</label>
+    <button class="btn danger" data-confirm="确定按所选磁盘方式删除虚拟机吗？保留磁盘不会删除磁盘文件；同时删除关联磁盘不可恢复。">删除虚拟机定义</button>
   </form>
   {{else}}<p class="hint">虚拟机当前为 <strong>{{statusName .Data.Detail.Domain.State}}</strong>。请先正常关机；强制断电只应由运维人员在确认风险后执行。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack" aria-disabled="true">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
     <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required disabled></label>
-    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required disabled>我了解磁盘不会随定义一起删除</label>
+    <label>磁盘<select name="remove_storage" disabled><option value="no" selected>保留磁盘</option><option value="yes">同时删除关联磁盘</option></select></label>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required disabled>我确认删除方式</label>
     <button class="btn danger" disabled>删除虚拟机定义</button>
   </form>{{end}}
 </section>{{end}}

@@ -13,6 +13,7 @@ import (
 	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/config"
 	"webvirtcloud-go/internal/id"
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/secret"
 	"webvirtcloud-go/internal/store"
 	"webvirtcloud-go/internal/webhook"
@@ -22,6 +23,16 @@ const (
 	jobHeartbeatInterval     = 15 * time.Second
 	jobHeartbeatStoreTimeout = 5 * time.Second
 	jobHeartbeatFailureLimit = 3
+	// guestShutdownSettleFor is how long a successful ACPI shutdown may stay
+	// running before the job is failed. virsh shutdown only delivers the
+	// request; a guest without an agent can accept it and keep running.
+	guestShutdownSettleFor = 20 * time.Second
+	guestShutdownPollEvery = time.Second
+)
+
+var (
+	shutdownSettleFor  = guestShutdownSettleFor
+	shutdownSettlePoll = guestShutdownPollEvery
 )
 
 // Worker consumes DB-backed jobs. PostgreSQL's SKIP LOCKED gives safe
@@ -460,13 +471,88 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 		}
 		return "failed", output, message
 	}
-	w.log.Info("job succeeded", "job_id", job.ID, "tool", job.Tool, "target", target.Label, "duration", time.Since(start).String())
+	w.log.Info("job command finished", "job_id", job.ID, "tool", job.Tool, "target", target.Label, "duration", time.Since(start).String())
 	if job.Kind == "backup-policy" {
 		if note := w.pruneScheduledCheckpoints(ctx, job, target); note != "" {
 			output = strings.TrimSpace(output + "\n" + note)
 		}
 	}
+	if note := w.settleGuestShutdown(ctx, job, target, args); note != "" {
+		return "failed", output, note
+	}
 	return "succeeded", output, ""
+}
+
+// settleGuestShutdown checks that an ACPI shutdown actually stopped the
+// domain. The virsh command succeeds when the request is delivered, even if
+// the guest ignores it. The job then fails and names the still-running state
+// so the task result matches virsh dominfo. Reboot is not settled: the domain
+// is expected to be running again. A cancelled job is left to the caller.
+func (w *Worker) settleGuestShutdown(ctx context.Context, job *store.Job, target command.Target, args []string) string {
+	if job.Tool != "virsh" || len(args) != 2 || args[0] != "shutdown" {
+		return ""
+	}
+	if err := libvirt.ValidateName(args[1]); err != nil {
+		return "关机请求已发出，但虚拟机名称无法用于核对真实状态。请用 virsh dominfo 确认是否已经关机。"
+	}
+	deadline := time.Now().Add(shutdownSettleFor)
+	var lastState string
+	var sawState bool
+	for {
+		if ctx.Err() == context.Canceled {
+			return ""
+		}
+		state, err := readDomainState(ctx, w.runner, target, args[1])
+		if err == nil {
+			sawState = true
+			lastState = state
+			if guestPoweredOff(state) {
+				return ""
+			}
+		}
+		if !time.Now().Before(deadline) || ctx.Err() != nil {
+			break
+		}
+		timer := time.NewTimer(shutdownSettlePoll)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+		case <-timer.C:
+		}
+		if ctx.Err() == context.Canceled {
+			return ""
+		}
+	}
+	if !sawState {
+		return "关机请求已发出，但无法读取虚拟机真实状态。请用 virsh dominfo 确认；域仍在运行时可以强制断电。"
+	}
+	if lastState == "" {
+		lastState = "未知"
+	}
+	return "关机请求已发出，但虚拟机仍为" + lastState + "。客户机没有完成 ACPI 关机。可以强制断电。"
+}
+
+func readDomainState(ctx context.Context, runner *command.Runner, target command.Target, name string) (string, error) {
+	probe, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	result, err := runner.Run(probe, target.Request("virsh", []string{"dominfo", name}, "", true, 8*time.Second))
+	if err != nil {
+		return "", err
+	}
+	state := strings.TrimSpace(libvirt.ParseKeyValue(result.Stdout)["State"])
+	if state == "" {
+		return "", fmt.Errorf("dominfo has no state")
+	}
+	return state, nil
+}
+
+func guestPoweredOff(state string) bool {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "shut off", "shutdown", "crashed":
+		return true
+	default:
+		return false
+	}
 }
 
 func validateJobPrincipal(user store.User, kind, tool string, args []string, sensitive bool) error {
