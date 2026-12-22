@@ -2,6 +2,7 @@ package command
 
 import (
 	"fmt"
+	"net/netip"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -375,9 +376,56 @@ func validateNetworkActionArgs(args []string) error {
 			return validateActionOperand(args[2])
 		}
 		return fmt.Errorf("网络自启动参数不正确")
+	case "net-update":
+		return validateNetworkUpdateArgs(args)
 	default:
 		return fmt.Errorf("不支持的网络操作 %q", args[0])
 	}
+}
+
+func validateNetworkUpdateArgs(args []string) error {
+	if len(args) < 5 || validateActionOperand(args[1]) != nil {
+		return fmt.Errorf("网络更新参数不正确")
+	}
+	var flags []string
+	var body []string
+	switch {
+	case len(args) >= 7 && args[len(args)-2] == "--config" && args[len(args)-1] == "--live":
+		flags = args[len(args)-2:]
+		body = args[:len(args)-2]
+	case len(args) >= 6 && args[len(args)-1] == "--config":
+		flags = args[len(args)-1:]
+		body = args[:len(args)-1]
+	default:
+		return fmt.Errorf("网络更新必须写入持久配置")
+	}
+	if len(flags) == 2 && flags[0] != "--config" {
+		return fmt.Errorf("网络更新必须写入持久配置")
+	}
+	switch {
+	case len(body) == 5 && (body[2] == "add" || body[2] == "delete") && body[3] == "ip-dhcp-range" && validDHCPRangeXML(body[4]):
+	case len(body) == 5 && (body[2] == "add" || body[2] == "delete") && body[3] == "ip-dhcp-host" && validDHCPHostXML(body[4]):
+	default:
+		return fmt.Errorf("网络更新参数不正确")
+	}
+	return nil
+}
+
+func validDHCPRangeXML(value string) bool {
+	start := between(value, "start='", "'")
+	end := between(value, "end='", "'")
+	startIP, err := netip.ParseAddr(start)
+	endIP, endErr := netip.ParseAddr(end)
+	return err == nil && endErr == nil && startIP.Is4() && endIP.Is4() && startIP.Less(endIP) &&
+		value == fmt.Sprintf("<range start='%s' end='%s'/>", startIP, endIP)
+}
+
+func validDHCPHostXML(value string) bool {
+	mac := between(value, "mac='", "'")
+	ipText := between(value, "ip='", "'")
+	ip, err := netip.ParseAddr(ipText)
+	return err == nil && ip.Is4() && validMACArg(mac) && mac == strings.ToLower(mac) &&
+		value == fmt.Sprintf("<host mac='%s' ip='%s'/>", mac, ip)
 }
 
 func validateDiskActionArgs(tool string, args []string) error {
@@ -598,6 +646,12 @@ func validateVMActionArgs(args []string) error {
 			return fmt.Errorf("检查点名称无效: %w", err)
 		}
 	case "attach-device", "detach-device":
+		if len(args) == 4 && args[2] == "/dev/stdin" && args[3] == "--config" {
+			if err := validateActionOperand(args[1]); err != nil {
+				return fmt.Errorf("虚拟机名称无效")
+			}
+			return nil
+		}
 		return validateHostdevArgs(args)
 	case "attach-disk":
 		usb := len(args) == 7 && args[4] == "--targetbus" && args[5] == "usb" && args[6] == "--live"
@@ -626,11 +680,22 @@ func validateVMActionArgs(args []string) error {
 			return err
 		}
 	case "attach-interface":
-		if len(args) != 9 || args[2] != "network" || args[5] != "--model" || args[6] != "virtio" || args[7] != "--live" || args[8] != "--config" {
-			return fmt.Errorf("网卡热添加参数不正确")
+		user := len(args) == 8 && args[2] == "user" && args[3] == "user"
+		named := len(args) == 8 && args[2] == "network"
+		if (!user && !named) || args[4] != "--model" || args[5] != "virtio" || args[6] != "--live" || args[7] != "--config" {
+			return fmt.Errorf("网卡挂接参数不正确")
 		}
-		if err := validateActionOperand(args[4]); err != nil {
-			return fmt.Errorf("虚拟网络名称无效")
+		if named {
+			if err := validateActionOperand(args[3]); err != nil {
+				return fmt.Errorf("虚拟网络名称无效")
+			}
+		}
+	case "detach-interface":
+		if len(args) != 7 || args[3] != "--mac" || args[5] != "--live" || args[6] != "--config" || !validMACArg(args[4]) {
+			return fmt.Errorf("网卡断开参数不正确")
+		}
+		if args[2] != "network" && args[2] != "user" {
+			return fmt.Errorf("只能断开虚拟网络或用户态网卡")
 		}
 	case "change-media":
 		if err := ValidateDiskTargetPublic(args[2]); err != nil {
@@ -725,6 +790,17 @@ func RoleAllows(role, minimum string) bool {
 func knownTool(tool string) bool {
 	_, ok := toolNames[tool]
 	return ok
+}
+
+// ValidateNICXML accepts only the interface XML generated for a persistent
+// virtio attachment. It is separate from host-device XML.
+func ValidateNICXML(value string) error {
+	user := regexp.MustCompile(`^<interface type='user'>(<mac address='[0-9a-f]{2}(?::[0-9a-f]{2}){5}'/>)?<model type='virtio'/></interface>$`)
+	named := regexp.MustCompile(`^<interface type='network'><source network='[A-Za-z0-9][A-Za-z0-9._]{0,127}'/>(<mac address='[0-9a-f]{2}(?::[0-9a-f]{2}){5}'/>)?<model type='virtio'/></interface>$`)
+	if user.MatchString(value) || named.MatchString(value) {
+		return nil
+	}
+	return fmt.Errorf("网卡定义无效")
 }
 
 func validateHostdevArgs(args []string) error {

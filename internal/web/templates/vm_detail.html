@@ -115,10 +115,10 @@
   </form>
   <p class="hint">克隆要求虚拟机已关机，使用 virt-clone 复制整块磁盘并生成新的 UUID 和 MAC。它不提供链接克隆。在线迁移只接受运行中或已挂起虚拟机，以及 qemu+ssh 或 qemu+tls 目标，并且源和目标都必须是可达主机、磁盘必须在共享存储上。USB 挂载只接受 /dev 下的主机块设备，并自动选择空闲 sd 盘符；卸载时选择目标盘符，注意不要移除启动盘。</p>
 </section>
-{{if eq .Data.Detail.Domain.State "running"}}
+{{if or (eq .Data.Detail.Domain.State "running") (eq .Data.Detail.Domain.State "shut off")}}
 <section class="panel">
-  <h2>运行中热插拔</h2>
-  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+  <h2>{{if eq .Data.Detail.Domain.State "running"}}运行中热插拔{{else}}关机后的网卡{{end}}</h2>
+  {{if eq .Data.Detail.Domain.State "running"}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="disk-attach">
     <input name="snapshot" placeholder="/var/lib/libvirt/images/data.qcow2" maxlength="256" required>
     <button class="btn" data-confirm="确定热添加这块 virtio 磁盘吗？">热添加磁盘</button>
@@ -129,10 +129,17 @@
     <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label>
     <button class="btn danger">热卸载磁盘</button>
   </form>
-  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+  {{end}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="nic-attach">
-    <select name="network" required><option value="" disabled selected>选择虚拟网络</option>{{range .Data.Networks}}<option value="{{.}}">{{.}}</option>{{end}}</select>
-    <button class="btn">热添加网卡</button>
+    <select name="network" required><option value="" disabled selected>选择虚拟网络</option><option value="user">用户态网络</option>{{range .Data.Networks}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+    <button class="btn">{{if eq .Data.Detail.Domain.State "running"}}热添加网卡{{else}}挂接网卡{{end}}</button>
+  </form>
+  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="nic-detach">
+    <select name="kind" required><option value="network">虚拟网络</option><option value="user">用户态网络</option></select>
+    <select name="mac" required><option value="" disabled selected>选择要断开的 MAC</option>{{range .Data.NICChoices}}<option value="{{.MAC}}">{{.MAC}} · {{.Label}}</option>{{end}}</select>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label>
+    <button class="btn danger" data-confirm="会按 MAC 断开这张网卡，并同时改持久配置。确定继续吗？">{{if eq .Data.Detail.Domain.State "running"}}热断开网卡{{else}}断开网卡{{end}}</button>
   </form>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="cdrom-change">
@@ -140,7 +147,7 @@
     <input name="media" placeholder="ISO 路径，留空表示弹出" maxlength="256">
     <button class="btn">更换光盘</button>
   </form>
-  <p class="hint">热操作会同时写入运行态和持久配置。磁盘使用 virtio，网卡使用 virtio 并连接到已有虚拟网络。更换光盘只接受 ISO 路径，留空表示弹出介质。</p>
+  <p class="hint">运行中的虚拟网络网卡会同时写入运行态和持久配置。用户态网卡以及关机后的网卡只改持久配置，因为 libvirt 的热添加命令不支持用户态网卡，普通 PCI 机器也不能热插拔。磁盘使用 virtio。断开按 MAC 精确匹配。更换光盘只接受 ISO 路径，留空表示弹出介质。</p>
 </section>
 {{end}}
 <section class="panel">

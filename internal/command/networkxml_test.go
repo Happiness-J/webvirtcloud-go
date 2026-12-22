@@ -1,13 +1,17 @@
 package command
 
-import "testing"
+import (
+	"net/netip"
+	"strings"
+	"testing"
+)
 
 func TestNetworkXML(t *testing.T) {
 	xmlText, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "192.0.2.0", Prefix: 24})
 	if err != nil || ValidateNetworkXML(xmlText) != nil {
 		t.Fatalf("nat xml=%q err=%v", xmlText, err)
 	}
-	if xmlText != "<network><name>lab</name><forward mode='nat'/><ip address='192.0.2.0' prefix='24'><dhcp><range start='192.0.2.10' end='192.0.2.254'/></dhcp></ip></network>" {
+	if xmlText != "<network><name>lab</name><forward mode='nat'/><ip address='192.0.2.1' prefix='24'><dhcp><range start='192.0.2.10' end='192.0.2.254'/></dhcp></ip></network>" {
 		t.Fatalf("nat xml=%s", xmlText)
 	}
 	xmlText, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "bridge", Bridge: "br0"})
@@ -20,7 +24,31 @@ func TestNetworkXML(t *testing.T) {
 	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "bridge", Bridge: "../br0"}); err == nil {
 		t.Fatal("invalid bridge accepted")
 	}
+	if _, err = NetworkXML(NetworkDefinition{Name: "lab-net", Mode: "nat", Address: "192.0.2.0", Prefix: 24}); err == nil {
+		t.Fatal("hyphenated network name accepted")
+	}
 	if err = ValidateNetworkXML("<network><name>lab</name><forward mode='nat'/></network>"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestNetworkXMLCustomDHCPAndStaticHost(t *testing.T) {
+	xmlText, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "isolated", Address: "192.0.2.0", Prefix: 24, DHCP: DHCPRange{Start: "192.0.2.20", End: "192.0.2.80"}})
+	if err != nil || ValidateNetworkXML(xmlText) != nil || !strings.Contains(xmlText, "address='192.0.2.1'") || !strings.Contains(xmlText, "start='192.0.2.20'") {
+		t.Fatalf("custom xml=%q err=%v", xmlText, err)
+	}
+	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "192.0.2.0", Prefix: 24, DHCP: DHCPRange{Start: "192.0.2.1", End: "192.0.2.20"}}); err == nil {
+		t.Fatal("gateway accepted inside dhcp range")
+	}
+	network := netip.MustParsePrefix("192.0.2.0/24")
+	host, err := DHCPHostXML(network, "52:54:00:AA:BB:CC", "192.0.2.40")
+	if err != nil || host != "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.40'/>" {
+		t.Fatalf("host=%q err=%v", host, err)
+	}
+	if _, err = DHCPHostXML(network, "not-a-mac", "192.0.2.40"); err == nil {
+		t.Fatal("invalid mac accepted")
+	}
+	if _, err = DHCPHostXML(network, "52:54:00:aa:bb:cc", "198.51.100.40"); err == nil {
+		t.Fatal("address outside network accepted")
 	}
 }

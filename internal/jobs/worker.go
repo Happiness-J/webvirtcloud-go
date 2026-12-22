@@ -387,6 +387,11 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 			return "failed", "", "虚拟网络定义无效"
 		}
 	}
+	if len(args) >= 4 && (args[0] == "attach-device" || args[0] == "detach-device") && args[2] == "/dev/stdin" && args[3] == "--config" && strings.Contains(job.Stdin, "<interface ") {
+		if err := command.ValidateNICXML(job.Stdin); err != nil {
+			return "failed", "", "网卡定义无效"
+		}
+	}
 	if len(args) > 0 && args[0] == "nodedev-define" {
 		if err := command.ValidateMDEVDefine(job.Stdin); err != nil {
 			return "failed", "", "mediated device definition rejected"

@@ -84,6 +84,12 @@ func TestJobMinimumRole(t *testing.T) {
 		{name: "storage rejects unknown action", kind: "storage-action", tool: "virsh", args: []string{"vol-wipe", "disk"}, wantErr: true},
 		{name: "storage rejects invalid amount", kind: "storage-action", tool: "virsh", args: []string{"vol-resize", "--pool", "images", "--delta", "disk.qcow2", "10X"}, wantErr: true},
 		{name: "network rejects option injection", kind: "network-action", tool: "virsh", args: []string{"net-start", "--all"}, wantErr: true},
+		{name: "network dhcp range", kind: "network-action", tool: "virsh", args: []string{"net-update", "lab", "delete", "ip-dhcp-range", "<range start='192.0.2.10' end='192.0.2.50'/>", "--config", "--live"}, want: RoleOperator},
+		{name: "network dhcp host", kind: "network-action", tool: "virsh", args: []string{"net-update", "lab", "add", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.40'/>", "--config"}, want: RoleOperator},
+		{name: "network dhcp rejects partial xml", kind: "network-action", tool: "virsh", args: []string{"net-update", "lab", "add", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc'/>", "--config"}, wantErr: true},
+		{name: "nic detach", kind: "vm-action", tool: "virsh", args: []string{"detach-interface", "vm", "network", "--mac", "52:54:00:aa:bb:cc", "--live", "--config"}, want: RoleOperator},
+		{name: "nic detach rejects missing mac", kind: "vm-action", tool: "virsh", args: []string{"detach-interface", "vm", "network", "--mac", "", "--live", "--config"}, wantErr: true},
+
 		{name: "disk rejects sign mismatch", kind: "disk-action", tool: "qemu-img", args: []string{"resize", "--shrink", "/var/lib/libvirt/images/vm.qcow2", "+10G"}, wantErr: true},
 		{name: "disk rejects relative path", kind: "disk-action", tool: "qemu-img", args: []string{"resize", "vm.qcow2", "+10G"}, wantErr: true},
 		{name: "vm resource rejects option injection", kind: "vm-resource", tool: "virsh", args: []string{"setvcpus", "--connect", "4", "--config"}, wantErr: true},
