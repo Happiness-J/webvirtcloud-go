@@ -737,15 +737,6 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			kind = "vm-clone"
 		}
 	}
-	minimumRole, err := command.JobMinimumRole(kind, tool, args)
-	if err != nil {
-		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), err.Error())
-		return
-	}
-	if !command.RoleAllows(sess.User.Role, minimumRole) {
-		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "当前角色无权执行该操作")
-		return
-	}
 	if destructive && r.Form.Get("confirm") != "yes" {
 		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "该操作需要显式确认")
 		return
@@ -775,9 +766,29 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	label := fmt.Sprintf("%s: %s", vmName, action)
+	if action == "undefine" {
+		switch strings.TrimSpace(r.Form.Get("remove_storage")) {
+		case "", "no":
+		case "yes":
+			args = append(args, "--remove-all-storage")
+			label = fmt.Sprintf("%s: %s（同时删除磁盘）", vmName, action)
+		default:
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "磁盘处理方式无效")
+			return
+		}
+	}
 	timeout := 300
 	if action == "clone" || action == "migrate" {
 		timeout = 3600
+	}
+	minimumRole, err := command.JobMinimumRole(kind, tool, args)
+	if err != nil {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), err.Error())
+		return
+	}
+	if !command.RoleAllows(sess.User.Role, minimumRole) {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "当前角色无权执行该操作")
+		return
 	}
 	jobID, err := s.enqueueCommand(r, sess.User, host.ID, kind, label, tool, args, stdin, timeout)
 	if err != nil {
