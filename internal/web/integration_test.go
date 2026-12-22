@@ -104,8 +104,6 @@ func newIntegrationStore(t *testing.T) *store.Store {
 	if baseURL == "" {
 		t.Skip("WVC_TEST_DATABASE_URL is not set")
 	}
-	stateDir := t.TempDir()
-	t.Setenv("WVC_FAKE_VIRSH_STATE", stateDir)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 
