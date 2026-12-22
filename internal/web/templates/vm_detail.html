@@ -16,15 +16,17 @@
 </nav>
 {{if .Data.SPICEOnly}}<section class="panel" id="spice-guide">
   {{if consoleAvailable .Data.Detail.Domain.State}}
-  <div class="flash warn"><strong>网页不能显示 SPICE 画面。</strong>浏览器里没有 SPICE 客户端。本页的 SPICE 代理只转发已登录的 WebSocket，不渲染桌面、不代管 TLS。要看画面，请下载连接文件并用 remote-viewer 打开；不要把文件内容贴进网页。</div>
+  <div class="flash warn"><strong>网页不能显示 SPICE 画面。</strong>浏览器里没有 SPICE 客户端。本页的 SPICE 代理只转发已登录的 WebSocket，不渲染桌面、不代管 TLS。要看画面，请用 remote-viewer 打开连接文件；不要把文件内容贴进网页。</div>
+  {{if or (eq .User.Role "admin") (eq .User.Role "operator") .Data.ConsoleAllowed}}
   <ol class="plain-list">
     <li>本机安装 virt-viewer。Debian/Ubuntu 用 <code>sudo apt install virt-viewer</code>，装好后命令是 <code>remote-viewer</code>。</li>
     <li>点本页「下载 SPICE 连接文件」。文件只在虚拟机运行、且当前账号有这台机器的桌面授权时提供。「SPICE 代理」只检测转发，不代替这一步。</li>
     <li>用 <code>remote-viewer 下载的文件.vv</code> 打开。若浏览器已把 .vv 关联到 virt-viewer，直接打开即可。</li>
   </ol>
   <p class="hint">连接文件含当前地址、端口和口令（若已设置）。口令只在这个文件里，不进面板日志。文件带 delete-this-file=1：remote-viewer 打开后会尝试删除它，打不开时请重新下载。它不是一次性令牌，虚拟机仍在运行且口令未改时，未删除的副本仍可连接。面板不代管 SPICE TLS 证书；明文远程 SPICE 不会生成文件。</p>
-  {{else if consoleAvailable .Data.Detail.Domain.State}}
-  <p class="hint">网页控制台只代理 VNC。本页同时有 VNC 时提供网页入口；只有 SPICE 时才提供 remote-viewer 连接文件，浏览器里不能打开 SPICE。运行中不能改图形协议，先关机再用 virt-xml 替换图形设备。本页没有一键切换。</p>
+  {{else}}
+  <p class="hint">当前账号没有这台虚拟机的桌面授权，页面不提供 SPICE 代理，也不提供连接文件下载。需要看画面时，请让管理员授予桌面授权。</p>
+  {{end}}
   {{else}}
   <p class="hint">虚拟机未运行，不能打开网页控制台，也不能下载 SPICE 连接文件。先启动。若要改成 VNC，保持关机，再用 virt-xml 替换图形设备。本页没有一键切换，浏览器里也不能打开 SPICE。</p>
   {{end}}
