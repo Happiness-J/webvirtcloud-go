@@ -39,3 +39,18 @@ func TestMetricSampleSkipsRateWithoutPreviousPoint(t *testing.T) {
 		t.Fatalf("first sample = %+v", got)
 	}
 }
+
+func TestMetricCounterAboveSignedRangeIsNotWrapped(t *testing.T) {
+	item := libvirt.DomainResourceStats{
+		Name: "guest", State: "running", VCPUs: 1,
+		CPUTimeNanos: 1<<64 - 1, BlockReadBytes: 1<<64 - 2,
+		BlockWriteBytes: 9, NetRxBytes: 1<<64 - 3, NetTxBytes: 4,
+	}
+	got := metricSampleFromStats("host", item, nil, time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC))
+	if got.CPUTimeNs != 0 || got.DiskReadBps != 0 || got.DiskWriteBps != 9 || got.NetRxBytes != 0 || got.NetTxBytes != 4 {
+		t.Fatalf("wrapped counters = %+v", got)
+	}
+	if vmMetricInterval != time.Minute {
+		t.Fatalf("sample interval = %s", vmMetricInterval)
+	}
+}

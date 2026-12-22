@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"math"
 	"strings"
 	"time"
 
@@ -10,9 +11,13 @@ import (
 	"webvirtcloud-go/internal/store"
 )
 
+// vmMetricInterval matches the worker ticker that calls sampleVMMetrics.
 const vmMetricInterval = time.Minute
 
 func (w *Worker) sampleVMMetrics(ctx context.Context) {
+	if vmMetricInterval <= 0 {
+		return
+	}
 	hosts, err := w.store.ListHosts(ctx)
 	if err != nil {
 		w.log.Warn("list hosts for vm metrics", "error", err)
@@ -63,9 +68,9 @@ func metricSampleFromStats(hostID string, item libvirt.DomainResourceStats, prev
 	sample := store.MetricSample{
 		HostID: hostID, VMName: item.Name, SampledAt: now,
 		MemoryPercent: metricMemoryPercent(item),
-		DiskReadBps:   int64(item.BlockReadBytes), DiskWriteBps: int64(item.BlockWriteBytes),
-		NetRxBytes: int64(item.NetRxBytes), NetTxBytes: int64(item.NetTxBytes),
-		CPUTimeNs: int64(item.CPUTimeNanos),
+		DiskReadBps:   checkedInt64(item.BlockReadBytes), DiskWriteBps: checkedInt64(item.BlockWriteBytes),
+		NetRxBytes: checkedInt64(item.NetRxBytes), NetTxBytes: checkedInt64(item.NetTxBytes),
+		CPUTimeNs: checkedInt64(item.CPUTimeNanos),
 	}
 	if previous == nil {
 		return sample
@@ -74,7 +79,7 @@ func metricSampleFromStats(hostID string, item libvirt.DomainResourceStats, prev
 	if elapsed <= 0 {
 		return sample
 	}
-	if item.CPUTimeNanos >= uint64(previous.CPUTimeNs) {
+	if previous.CPUTimeNs >= 0 && item.CPUTimeNanos >= uint64(previous.CPUTimeNs) {
 		vcpus := item.VCPUs
 		if vcpus < 1 {
 			vcpus = 1
@@ -108,4 +113,13 @@ func metricMemoryPercent(item libvirt.DomainResourceStats) float64 {
 		return percent
 	}
 	return 0
+}
+
+// checkedInt64 keeps a libvirt counter only when it fits the signed sample
+// column. A value above MaxInt64 is stored as zero instead of wrapping.
+func checkedInt64(value uint64) int64 {
+	if value > math.MaxInt64 {
+		return 0
+	}
+	return int64(value)
 }
