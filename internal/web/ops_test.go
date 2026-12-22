@@ -54,20 +54,23 @@ func TestBatchActionCompatibility(t *testing.T) {
 
 func TestVMResourceArgs(t *testing.T) {
 	tests := []struct {
-		name, kind, scope, value, state string
-		maxVCPUs                        int
-		maxVCPUsKnown                   bool
-		maxMemoryKiB                    uint64
-		maxMemoryKnown                  bool
-		wantArgs                        []string
-		wantErr                         bool
+		name, kind, scope, value, state, currentVCPUs string
+		maxVCPUs                                      int
+		maxVCPUsKnown                                 bool
+		maxMemoryKiB                                  uint64
+		maxMemoryKnown                                bool
+		wantArgs                                      []string
+		wantErr                                       bool
 	}{
-		{name: "cpu config", kind: "cpu", scope: "config", value: "4", state: "shut off", maxVCPUsKnown: true, wantArgs: []string{"setvcpus", "vm", "4", "--config"}},
-		{name: "cpu above limit", kind: "cpu", scope: "live", value: "8", state: "running", maxVCPUs: 4, maxVCPUsKnown: true, wantErr: true},
-		{name: "cpu limit unknown", kind: "cpu", scope: "live", value: "2", state: "running", wantErr: true},
+		{name: "cpu config", kind: "cpu", scope: "config", value: "4", state: "shut off", currentVCPUs: "1", maxVCPUsKnown: true, wantArgs: []string{"setvcpus", "vm", "4", "--config"}},
+		{name: "cpu above limit", kind: "cpu", scope: "live", value: "8", state: "running", currentVCPUs: "2", maxVCPUs: 4, maxVCPUsKnown: true, wantErr: true},
+		{name: "cpu limit unknown", kind: "cpu", scope: "live", value: "2", state: "running", currentVCPUs: "1", wantErr: true},
+		{name: "cpu live increase at cap", kind: "cpu", scope: "live", value: "2", state: "running", currentVCPUs: "1", maxVCPUs: 1, maxVCPUsKnown: true, wantErr: true},
+		{name: "cpu live increase under cap", kind: "cpu", scope: "live", value: "2", state: "running", currentVCPUs: "1", maxVCPUs: 4, maxVCPUsKnown: true, wantArgs: []string{"setvcpus", "vm", "2", "--live", "--config"}},
+		{name: "cpu live unknown current", kind: "cpu", scope: "live", value: "1", state: "running", maxVCPUs: 4, maxVCPUsKnown: true, wantErr: true},
 		{name: "memory above limit", kind: "memory", scope: "live", value: "8G", state: "running", maxMemoryKiB: 4 << 20, maxMemoryKnown: true, wantErr: true},
 		{name: "memory limit unknown", kind: "memory", scope: "live", value: "1G", state: "running", wantErr: true},
-		{name: "cpu live", kind: "cpu", scope: "live", value: "8", state: "running", maxVCPUsKnown: true, wantArgs: []string{"setvcpus", "vm", "8", "--live", "--config"}},
+		{name: "cpu live", kind: "cpu", scope: "live", value: "2", state: "running", currentVCPUs: "4", maxVCPUs: 8, maxVCPUsKnown: true, wantArgs: []string{"setvcpus", "vm", "2", "--live", "--config"}},
 		{name: "cpu max", kind: "cpu-max", scope: "live", value: "16", state: "shut off", wantArgs: []string{"setvcpus", "vm", "16", "--maximum", "--config"}},
 		{name: "memory", kind: "memory", scope: "live", value: "8G", state: "paused", maxMemoryKiB: 8 << 20, maxMemoryKnown: true, wantArgs: []string{"setmem", "vm", "8388608", "--live", "--config"}},
 		{name: "live stopped", kind: "memory", scope: "live", value: "8G", state: "shut off", wantErr: true},
@@ -78,7 +81,7 @@ func TestVMResourceArgs(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			args, _, err := vmResourceArgs(tc.kind, "vm", tc.scope, tc.value, tc.state, tc.maxVCPUs, tc.maxVCPUsKnown, tc.maxMemoryKiB, tc.maxMemoryKnown)
+			args, _, err := vmResourceArgs(tc.kind, "vm", tc.scope, tc.value, tc.state, tc.currentVCPUs, tc.maxVCPUs, tc.maxVCPUsKnown, tc.maxMemoryKiB, tc.maxMemoryKnown)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("vmResourceArgs() = %#v, nil; want error", args)

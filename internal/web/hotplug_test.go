@@ -42,6 +42,10 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.bin", "", "sda", true, devices); err == nil {
 		t.Fatal("non-iso media accepted")
 	}
+	occupied := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "/iso/old.iso"}}
+	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", true, occupied); err == nil {
+		t.Fatal("occupied cdrom accepted another insert")
+	}
 }
 
 func TestHotplugDiskDetachRejectsBootDisk(t *testing.T) {

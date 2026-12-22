@@ -355,7 +355,7 @@ func parseMemoryKiB(value string) uint64 {
 	}
 }
 
-func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxVCPUsKnown bool, maxMemoryKiB uint64, maxMemoryKnown bool) ([]string, string, error) {
+func vmResourceArgs(kind, vm, scope, rawValue, state, currentVCPUText string, maxVCPUs int, maxVCPUsKnown bool, maxMemoryKiB uint64, maxMemoryKnown bool) ([]string, string, error) {
 	if err := libvirt.ValidateName(vm); err != nil {
 		return nil, "", fmt.Errorf("虚拟机名称无效")
 	}
@@ -390,6 +390,15 @@ func vmResourceArgs(kind, vm, scope, rawValue, state string, maxVCPUs int, maxVC
 		}
 		if kind == "cpu" && maxVCPUsKnown && maxVCPUs > 0 && count > maxVCPUs {
 			return nil, "", fmt.Errorf("目标 vCPU 数量超过最大上限 %d，请先提高上限（需关机）", maxVCPUs)
+		}
+		if kind == "cpu" && scope == "live" {
+			current, currentKnown := parseCurrentVCPUs(currentVCPUText)
+			if !currentKnown {
+				return nil, "", fmt.Errorf("无法读取当前 vCPU 数量，已拒绝在线调整")
+			}
+			if count > current && maxVCPUsKnown && maxVCPUs > 0 && current >= maxVCPUs {
+				return nil, "", fmt.Errorf("当前 vCPU 已达到上限 %d，在线无法继续增加。请先关机，再提高上限", maxVCPUs)
+			}
 		}
 		if kind == "cpu-max" {
 			return []string{"setvcpus", vm, strconv.Itoa(count), "--maximum", "--config"}, fmt.Sprintf("%s: 设置最大 vCPU 为 %d", vm, count), nil
@@ -453,7 +462,7 @@ func (s *Server) vmResourceAction(w http.ResponseWriter, r *http.Request) {
 	maxVCPUs, maxVCPUErr := s.libvirt.MaxVCPUs(r.Context(), host.ID, vmName)
 	maxMemoryKiB := parseMemoryKiB(info["Max memory"])
 	memoryKnown := strings.TrimSpace(info["Max memory"]) != "" && maxMemoryKiB > 0
-	args, label, err := vmResourceArgs(kind, vmName, r.Form.Get("scope"), rawValue, info["State"], maxVCPUs, maxVCPUErr == nil, maxMemoryKiB, memoryKnown)
+	args, label, err := vmResourceArgs(kind, vmName, r.Form.Get("scope"), rawValue, info["State"], info["CPU(s)"], maxVCPUs, maxVCPUErr == nil, maxMemoryKiB, memoryKnown)
 	if err != nil {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 		return
@@ -595,4 +604,12 @@ func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
 	default:
 		return actionArgs(action, name, "")
 	}
+}
+
+func parseCurrentVCPUs(value string) (int, bool) {
+	count, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil || count < 1 || count > 1024 {
+		return 0, false
+	}
+	return count, true
 }
