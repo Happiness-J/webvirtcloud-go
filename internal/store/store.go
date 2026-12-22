@@ -1993,7 +1993,8 @@ func (s *Store) RecoverStaleJobs(ctx context.Context, olderThan time.Duration) (
 	if s.cipher == nil {
 		return 0, errors.New("job encryption key is not configured")
 	}
-	const message = "worker lost; job was recovered after restart"
+	// Shown on the job page after a restart. Keep it in the same language as the rest of the queue.
+	const message = "执行器失联，任务在重启后被标为失败。请从原操作重新提交，已经写到宿主机的变更不会自动撤销。"
 	var total int64
 	for {
 		tx, err := s.pool.Begin(ctx)

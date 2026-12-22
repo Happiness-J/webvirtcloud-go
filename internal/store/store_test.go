@@ -627,7 +627,7 @@ func TestRecoverStaleJobsAndOwnershipCAS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if job.Status != "failed" || !strings.Contains(job.Error, "worker lost") || job.Output != "" {
+	if job.Status != "failed" || !strings.Contains(job.Error, "执行器失联") || strings.Contains(job.Error, "worker lost") || job.Output != "" {
 		t.Fatalf("recovered job = %#v", job)
 	}
 	var plainError string

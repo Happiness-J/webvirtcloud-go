@@ -1173,7 +1173,7 @@ func (s *Server) jobPage(w http.ResponseWriter, r *http.Request) {
 		commandLine = job.Tool + " [敏感参数已隐藏]"
 	}
 	s.render(w, r, "job_detail", pageData{Title: job.Label, Nav: "jobs", Data: map[string]any{
-		"Job": job, "CommandLine": commandLine,
+		"Job": job, "CommandLine": commandLine, "Retry": jobRetry(job, sess.User.Role),
 	}})
 }
 
