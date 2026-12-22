@@ -650,6 +650,17 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		args, destructive, err = actionArgs(action, vmName, operand)
+		if err == nil && action == "snapshot-delete" {
+			snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, vmName)
+			if snapErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取快照树，已拒绝删除")
+				return
+			}
+			if childErr := snapshotDeleteError(snapshots, operand); childErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), childErr.Error())
+				return
+			}
+		}
 		if err == nil && (action == "snapshot-create" || action == "snapshot-revert") {
 			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
 			if detailErr != nil {
