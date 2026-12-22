@@ -6,9 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-23
+
 ### Fixed
 
+- Deleting a snapshot that still has children is refused before libvirt runs. The default delete does not cascade, so the page says to delete the children first. The snapshots and disk files stay in place.
+- Stopping or deleting a storage pool is refused while a guest disk, snapshot, or qcow2 backing file still uses a volume in that pool. An unreadable guest fails closed, and the pool stays in its current state.
+- The API docs page lists every versioned route from the OpenAPI document.
 - Cluster placement uses the same host CPU and memory readings as the operations page. CPU is the complement of idle, and memory treats cache as available. A host that has not been probed, is disabled, or is unreachable no longer shows 0% load. A disabled host is not probed. A disabled, unreachable, or maintenance host says why it was not suggested. The create page repeats that suggestion. The VM list create action follows it, and a disabled host is not offered.
+- A viewer without desktop access is no longer told to download a SPICE connection file they cannot open. The file and the SPICE proxy stay available only to accounts that can open that console.
+- A failed job links back to the original VM, create, storage, network, or host page. The link does not resubmit the stored command. A job abandoned after its worker disappeared says the executor was lost and that host changes are not rolled back.
+- Image library fetches stay on the preset virtio HTTPS URL or one fixed local receiver. A typed address cannot replace those targets. A failed fetch says whether the address, response, or checksum was rejected.
+- Overview memory uses the guest balloon reading. Host RSS is no longer shown as guest memory when the guest did not report usage. A live refresh that fails says so instead of looking like the host has no virtual machines.
 
 ## [0.4.20] - 2026-12-23
 
