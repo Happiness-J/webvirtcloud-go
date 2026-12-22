@@ -443,6 +443,8 @@ if [ -t 0 ]; then printf 'tty-ready\n'; else printf 'not-a-tty\n' >&2; exit 2; f
 stty -echo
 IFS= read -r line
 printf 'echo:%s\n' "$line"
+# Stay alive briefly so the parent can copy this line before the pty closes.
+sleep 0.2
 `), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -467,16 +469,30 @@ printf 'echo:%s\n' "$line"
 	if _, err := io.WriteString(inputWriter, "panel-line\n"); err != nil {
 		t.Fatal(err)
 	}
+	deadline = time.Now().Add(3 * time.Second)
+	for !bytes.Contains(output.Bytes(), []byte("echo:panel-line")) {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Contains(output.Bytes(), []byte("echo:panel-line")) {
+				t.Fatalf("output = %q", output.String())
+			}
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("output = %q", output.String())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 	select {
 	case err := <-done:
 		if err != nil {
 			t.Fatal(err)
 		}
 	case <-time.After(3 * time.Second):
-		t.Fatal("interactive command did not exit after input")
-	}
-	if !bytes.Contains(output.Bytes(), []byte("echo:panel-line")) {
-		t.Fatalf("output = %q", output.String())
+		t.Fatal("interactive command did not exit after its reply")
 	}
 	if err := r.Validate(Request{Tool: "virsh", Args: []string{"console", "vm"}, ConnectURI: "qemu:///system"}); err == nil {
 		t.Fatal("non-interactive console job was allowed")
