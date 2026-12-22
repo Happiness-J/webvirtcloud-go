@@ -1,6 +1,11 @@
 package web
 
-import "webvirtcloud-go/internal/libvirt"
+import (
+	"fmt"
+	"strings"
+
+	"webvirtcloud-go/internal/libvirt"
+)
 
 // snapshotSummary counts the existing snapshot tree. It never deletes or
 // restores a snapshot.
@@ -76,4 +81,32 @@ func snapshotNamed(snapshots []libvirt.Snapshot, name string) bool {
 		}
 	}
 	return false
+}
+
+// snapshotDeleteError refuses a parent while children still exist.
+// Plain snapshot-delete keeps those children and only merges this layer.
+// The panel does not pass --children, so it must not imply a cascade.
+func snapshotDeleteError(items []libvirt.Snapshot, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil
+	}
+	children := 0
+	for _, item := range items {
+		if item.Parent == name {
+			children++
+		}
+	}
+	if children > 0 {
+		return fmt.Errorf("快照 %s 下面还有 %d 份子快照。默认删除不会级联，请先删除子快照", name, children)
+	}
+	item, ok := findSnapshot(items, name)
+	if !ok || item.Kind != "external" || item.Parent == "" {
+		return nil
+	}
+	parent, found := findSnapshot(items, item.Parent)
+	if found && parent.Kind != "" && parent.Kind != "external" {
+		return fmt.Errorf("外部快照 %s 的父快照 %s 不是外部快照，libvirt 不能删除这一层", name, item.Parent)
+	}
+	return nil
 }

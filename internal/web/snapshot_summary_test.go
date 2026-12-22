@@ -1,6 +1,7 @@
 package web
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -49,6 +50,87 @@ func TestSnapshotTreeRendersSummary(t *testing.T) {
 	for _, want := range []string{"快照摘要", "共 2 份", "child", "base", "不会删除"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
+		}
+	}
+}
+
+func TestSnapshotDeleteRejectsParentWithChildren(t *testing.T) {
+	items := []libvirt.Snapshot{
+		{Name: "base"},
+		{Name: "child", Parent: "base"},
+		{Name: "other"},
+	}
+	err := snapshotDeleteError(items, "base")
+	if err == nil || !strings.Contains(err.Error(), "base") || !strings.Contains(err.Error(), "1") || !strings.Contains(err.Error(), "不会级联") {
+		t.Fatalf("parent delete = %v", err)
+	}
+	if err := snapshotDeleteError(items, "child"); err != nil {
+		t.Fatalf("leaf delete = %v", err)
+	}
+	if err := snapshotDeleteError(items, "missing"); err != nil {
+		t.Fatalf("unknown delete = %v", err)
+	}
+	mixed := []libvirt.Snapshot{
+		{Name: "base", Kind: "internal"},
+		{Name: "overlay", Parent: "base", Kind: "external"},
+	}
+	err = snapshotDeleteError(mixed, "overlay")
+	if err == nil || !strings.Contains(err.Error(), "不是外部快照") || !strings.Contains(err.Error(), "base") {
+		t.Fatalf("mixed parent = %v", err)
+	}
+	external := []libvirt.Snapshot{
+		{Name: "base", Kind: "external"},
+		{Name: "overlay", Parent: "base", Kind: "external"},
+	}
+	if err := snapshotDeleteError(external, "overlay"); err != nil {
+		t.Fatalf("external child of an external parent = %v", err)
+	}
+	if err := snapshotDeleteError([]libvirt.Snapshot{{Name: "only", Kind: "external"}}, "only"); err != nil {
+		t.Fatalf("lone external = %v", err)
+	}
+}
+
+func TestSnapshotDeleteCopyRefusesChildren(t *testing.T) {
+	data, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(data)
+	if strings.Contains(body, "下面的恢复点也会受影响") || strings.Contains(body, "一起受影响") {
+		t.Fatal("snapshot delete still implies children are removed with the parent")
+	}
+	for _, want := range []string{"有子快照时会直接拒绝，不会级联删除", "有子快照时会拒绝，不会级联删除", "父快照不是外部快照时，libvirt 不能删除这一层"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+}
+
+func TestViewerSnapshotTreeHasNoActions(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shots := []libvirt.Snapshot{{Name: "base", Kind: "internal"}, {Name: "child", Parent: "base", Depth: 1, Kind: "external", Current: true}}
+	page := pageData{Title: "vm", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
+		"Host": store.Host{ID: "host"}, "VM": "web", "Video": videoDevice{}, "MaxMemoryBytes": uint64(1024), "Balloon": balloonView{},
+		"Detail":    libvirt.DomainDetail{Domain: libvirt.Domain{Name: "web", State: "shut off"}, Snapshots: shots},
+		"Boot":      bootInventory{},
+		"Snapshots": summarizeSnapshots(shots),
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_detail"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"快照树", "base", "child", "父快照", "链起点"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("viewer tree missing %s", want)
+		}
+	}
+	for _, banned := range []string{`value="snapshot-create"`, `value="snapshot-delete"`, `value="snapshot-revert"`, ">创建快照<", ">删除快照<", ">恢复快照<"} {
+		if strings.Contains(body, banned) {
+			t.Fatalf("viewer tree still offers %s", banned)
 		}
 	}
 }
