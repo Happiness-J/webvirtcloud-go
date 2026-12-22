@@ -431,7 +431,7 @@ document.addEventListener('change', (event) => {
         if (!seen.has(card.dataset.vm)) card.remove();
       });
       let empty = grid.querySelector(':scope > .empty');
-      if (domains.length === 0) {
+      if (domains.length === 0 && !host.Warning) {
         if (!empty) {
           empty = document.createElement('p');
           empty.className = 'empty';

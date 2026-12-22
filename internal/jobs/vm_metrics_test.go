@@ -16,7 +16,7 @@ func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
 	}
 	item := libvirt.DomainResourceStats{
 		Name: "guest", State: "running", VCPUs: 1, CPUTimeNanos: 1_600_000_000,
-		BalloonMaximum: 1024, BalloonRSS: 256,
+		BalloonMaximum: 1024, BalloonAvailable: 1024, BalloonUnused: 768, BalloonRSS: 256,
 		BlockReadBytes: 7000, BlockWriteBytes: 2000,
 		NetRxBytes: 10000, NetTxBytes: 8000,
 	}
@@ -32,6 +32,12 @@ func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
 	}
 }
 
+func TestMetricMemoryIgnoresHostRSS(t *testing.T) {
+	item := libvirt.DomainResourceStats{BalloonMaximum: 1024, BalloonRSS: 256}
+	if got := metricMemoryPercent(item); got != 0 {
+		t.Fatalf("rss-only memory = %v, want 0", got)
+	}
+}
 func TestMetricSampleSkipsRateWithoutPreviousPoint(t *testing.T) {
 	item := libvirt.DomainResourceStats{Name: "guest", State: "running", CPUTimeNanos: 5_000_000_000, BlockReadBytes: 99, NetRxBytes: 50}
 	got := metricSampleFromStats("host", item, nil, time.Now())

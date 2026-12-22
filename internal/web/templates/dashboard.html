@@ -33,7 +33,7 @@
           </dl>
           <div class="meter" aria-label="内存占用 {{.Usage}}%"><span style="width: {{.Usage}}%"></span></div>
         </article>
-      {{end}}</div>{{else}}<p class="empty">没有正在运行的虚拟机。</p>{{end}}
+      {{end}}</div>{{else if not .Warning}}<p class="empty">没有正在运行的虚拟机。</p>{{end}}
     </section>
   {{end}}</div>{{else}}<p class="empty">没有启用的计算主机。</p>{{end}}
 </section>

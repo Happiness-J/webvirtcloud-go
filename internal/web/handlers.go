@@ -2559,11 +2559,10 @@ func hostsWithVMAccess(hosts []store.Host, access []store.VMAccess) []store.Host
 }
 
 func guestMemoryUsedKiB(item libvirt.DomainResourceStats) (uint64, bool) {
+	// available-unused is the guest's own reading. RSS is host process
+	// memory and is not a substitute when the guest did not report usage.
 	if item.BalloonAvailable > 0 && item.BalloonUnused <= item.BalloonAvailable {
 		return item.BalloonAvailable - item.BalloonUnused, true
-	}
-	if item.BalloonRSS > 0 {
-		return item.BalloonRSS, true
 	}
 	return 0, false
 }
