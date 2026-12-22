@@ -18,13 +18,6 @@ func cloneArgs(source, target string, linked bool) ([]string, error) {
 	return []string{"--original", source, "--name", target, "--auto-clone"}, nil
 }
 
-func errOr(err error, fallback string) error {
-	if err != nil {
-		return err
-	}
-	return errorString(fallback)
-}
-
 type errorString string
 
 func (e errorString) Error() string { return string(e) }
