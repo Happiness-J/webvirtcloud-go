@@ -69,6 +69,9 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 		if source == "" {
 			return withLive([]string{"change-media", vm, target, "--eject", "--config"}, live), nil
 		}
+		if opticalHasMedia(devices, target) {
+			return nil, fmt.Errorf("光驱里已有光盘，请先弹出再放入新的 ISO")
+		}
 		if !strings.HasPrefix(source, "/") || strings.Contains(source, "..") || !strings.HasSuffix(strings.ToLower(source), ".iso") {
 			return nil, fmt.Errorf("光盘介质必须是 ISO 路径")
 		}
@@ -158,4 +161,15 @@ func nicDeviceXML(kind, network, mac string) (string, error) {
 		body += "<mac address='" + strings.ToLower(mac) + "'/>"
 	}
 	return body + "<model type='virtio'/></interface>", nil
+}
+
+func opticalHasMedia(devices []libvirt.BlockDevice, target string) bool {
+	target = strings.ToLower(target)
+	for _, device := range devices {
+		if strings.EqualFold(device.Device, "cdrom") && strings.ToLower(device.Target) == target {
+			source := strings.TrimSpace(device.Source)
+			return source != "" && source != "-"
+		}
+	}
+	return false
 }

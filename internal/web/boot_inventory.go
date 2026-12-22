@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/xml"
+	"strconv"
 	"strings"
 )
 
@@ -56,6 +57,23 @@ func parseBootInventory(xmlText string) bootInventory {
 					Version string `xml:"version,attr"`
 				} `xml:"backend"`
 			} `xml:"tpm"`
+			Disks []struct {
+				Device string `xml:"device,attr"`
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+				Boot struct {
+					Order string `xml:"order,attr"`
+				} `xml:"boot"`
+			} `xml:"disk"`
+			Interfaces []struct {
+				MAC struct {
+					Address string `xml:"address,attr"`
+				} `xml:"mac"`
+				Boot struct {
+					Order string `xml:"order,attr"`
+				} `xml:"boot"`
+			} `xml:"interface"`
 		} `xml:"devices"`
 	}
 	item := bootInventory{Firmware: "BIOS", SecureBoot: "未启用", TPM: "未配置", BootOrder: "未设置", BootMenu: "关闭"}
@@ -101,6 +119,31 @@ func parseBootInventory(xmlText string) bootInventory {
 			order = append(order, dev)
 		}
 	}
+	if len(order) == 0 {
+		disks := make([]struct {
+			Device string
+			Target string
+			Order  string
+		}, 0, len(parsed.Devices.Disks))
+		for _, disk := range parsed.Devices.Disks {
+			disks = append(disks, struct {
+				Device string
+				Target string
+				Order  string
+			}{Device: disk.Device, Target: disk.Target.Dev, Order: disk.Boot.Order})
+		}
+		ifaces := make([]struct {
+			MAC   string
+			Order string
+		}, 0, len(parsed.Devices.Interfaces))
+		for _, iface := range parsed.Devices.Interfaces {
+			ifaces = append(ifaces, struct {
+				MAC   string
+				Order string
+			}{MAC: iface.MAC.Address, Order: iface.Boot.Order})
+		}
+		order = perDeviceBootOrder(disks, ifaces)
+	}
 	if len(order) > 0 {
 		item.BootOrder = strings.Join(order, "，然后")
 	}
@@ -108,4 +151,70 @@ func parseBootInventory(xmlText string) bootInventory {
 		item.BootMenu = "开启"
 	}
 	return item
+}
+
+func perDeviceBootOrder(disks []struct {
+	Device string
+	Target string
+	Order  string
+}, interfaces []struct {
+	MAC   string
+	Order string
+}) []string {
+	orders := make([]string, 0, len(disks)+len(interfaces))
+	labels := make([]string, 0, len(disks)+len(interfaces))
+	for _, disk := range disks {
+		target := strings.TrimSpace(disk.Target)
+		if target == "" {
+			target = "未命名设备"
+		}
+		kind := "磁盘"
+		if strings.EqualFold(strings.TrimSpace(disk.Device), "cdrom") {
+			kind = "光驱"
+		}
+		orders = append(orders, strings.TrimSpace(disk.Order))
+		labels = append(labels, kind+" "+target)
+	}
+	for _, iface := range interfaces {
+		label := "网卡"
+		if mac := strings.TrimSpace(iface.MAC); mac != "" {
+			label += " " + mac
+		}
+		orders = append(orders, strings.TrimSpace(iface.Order))
+		labels = append(labels, label)
+	}
+	return deviceBootLabels(orders, labels)
+}
+
+type deviceBootEntry struct {
+	order uint64
+	label string
+}
+
+func deviceBootLabels(orders []string, labels []string) []string {
+	entries := make([]deviceBootEntry, 0, len(orders))
+	for i, order := range orders {
+		if !positiveBootOrder(order) {
+			continue
+		}
+		value, err := strconv.ParseUint(order, 10, 32)
+		if err != nil || value == 0 {
+			continue
+		}
+		entries = append(entries, deviceBootEntry{order: value, label: labels[i]})
+	}
+	for i := 1; i < len(entries); i++ {
+		item := entries[i]
+		j := i
+		for j > 0 && (entries[j-1].order > item.order || (entries[j-1].order == item.order && entries[j-1].label > item.label)) {
+			entries[j] = entries[j-1]
+			j--
+		}
+		entries[j] = item
+	}
+	out := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		out = append(out, entry.label)
+	}
+	return out
 }

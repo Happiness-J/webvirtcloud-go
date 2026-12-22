@@ -6,15 +6,15 @@ import (
 )
 
 func TestVMResourceArgsRejectsMemoryAboveMaximum(t *testing.T) {
-	_, _, err := vmResourceArgs("memory", "web", "live", "2G", "running", 1, true, 1024*1024, true)
+	_, _, err := vmResourceArgs("memory", "web", "live", "2G", "running", "1", 1, true, 1024*1024, true)
 	if err == nil || !strings.Contains(err.Error(), "最大内存") || !strings.Contains(err.Error(), "关机") {
 		t.Fatalf("error = %v", err)
 	}
-	_, _, err = vmResourceArgs("memory", "web", "live", "2G", "running", 1, true, 0, false)
+	_, _, err = vmResourceArgs("memory", "web", "live", "2G", "running", "1", 1, true, 0, false)
 	if err == nil || !strings.Contains(err.Error(), "无法读取") || !strings.Contains(err.Error(), "拒绝") {
 		t.Fatalf("unknown maximum error = %v", err)
 	}
-	args, _, err := vmResourceArgs("memory", "web", "config", "1G", "shut off", 1, true, 2*1024*1024, true)
+	args, _, err := vmResourceArgs("memory", "web", "config", "1G", "shut off", "1", 1, true, 2*1024*1024, true)
 	if err != nil || strings.Join(args, " ") != "setmem web 1048576 --config" {
 		t.Fatalf("args=%v err=%v", args, err)
 	}

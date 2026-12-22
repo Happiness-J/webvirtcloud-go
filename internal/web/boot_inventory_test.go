@@ -26,3 +26,34 @@ func TestParseBootInventoryRejectsGarbage(t *testing.T) {
 		t.Fatalf("garbage = %#v", got)
 	}
 }
+
+func TestParseBootInventoryUsesPerDeviceOrder(t *testing.T) {
+	xmlText := `<domain><os><type arch="x86_64" machine="pc">hvm</type></os><devices>
+		<disk type="file" device="disk"><target dev="vda" bus="virtio"/><boot order="1"/></disk>
+		<disk type="file" device="cdrom"><target dev="sda" bus="sata"/><boot order="2"/></disk>
+		<interface type="user"><mac address="52:54:00:11:22:33"/><boot order="3"/></interface>
+	</devices></domain>`
+	got := parseBootInventory(xmlText)
+	if got.BootOrder != "磁盘 vda，然后光驱 sda，然后网卡 52:54:00:11:22:33" {
+		t.Fatalf("device boot order = %q", got.BootOrder)
+	}
+}
+
+func TestParseBootInventoryKeepsLegacyOrder(t *testing.T) {
+	xmlText := `<domain><os><boot dev="hd"/></os><devices><disk device="disk"><target dev="vda"/><boot order="2"/></disk></devices></domain>`
+	got := parseBootInventory(xmlText)
+	if got.BootOrder != "硬盘" {
+		t.Fatalf("legacy order = %q", got.BootOrder)
+	}
+}
+
+func TestParseBootInventorySkipsInvalidDeviceOrder(t *testing.T) {
+	xmlText := `<domain><os><type>hvm</type></os><devices>
+		<disk device="disk"><target dev="vda"/><boot order="0"/></disk>
+		<disk device="cdrom"><target dev="sda"/><boot order="2"/></disk>
+	</devices></domain>`
+	got := parseBootInventory(xmlText)
+	if got.BootOrder != "光驱 sda" {
+		t.Fatalf("invalid order = %q", got.BootOrder)
+	}
+}
