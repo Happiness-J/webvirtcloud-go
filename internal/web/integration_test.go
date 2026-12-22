@@ -104,7 +104,9 @@ func newIntegrationStore(t *testing.T) *store.Store {
 	if baseURL == "" {
 		t.Skip("WVC_TEST_DATABASE_URL is not set")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	stateDir := t.TempDir()
+	t.Setenv("WVC_FAKE_VIRSH_STATE", stateDir)
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 
 	var suffix [8]byte
@@ -485,7 +487,7 @@ func TestWebIntegration(t *testing.T) {
 		operationJobs = append(operationJobs, strings.TrimPrefix(strings.Split(final, "?")[0], "/jobs/"))
 	}
 	for _, operationID := range operationJobs {
-		deadline := time.Now().Add(35 * time.Second)
+		deadline := time.Now().Add(15 * time.Second)
 		for time.Now().Before(deadline) {
 			job, err = db.GetJob(ctx, operationID)
 			if err == nil && (job.Status == "succeeded" || job.Status == "failed" || job.Status == "cancelled") {

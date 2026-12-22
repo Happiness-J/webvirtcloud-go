@@ -48,6 +48,9 @@ case "$cmd" in
     if [ "$name" = "spice-off" ]; then
       state="shut off"
     fi
+    if [ -n "${WVC_FAKE_VIRSH_STATE:-}" ] && [ -f "$WVC_FAKE_VIRSH_STATE/$name" ]; then
+      state=$(cat "$WVC_FAKE_VIRSH_STATE/$name")
+    fi
     printf 'Id:             7\nName:           %s\nUUID:           11111111-2222-3333-4444-555555555555\nState:          %s\nCPU(s):         4\nMax memory:     4194304 KiB\nUsed memory:    2097152 KiB\nAutostart:      disable\nPersistent:     yes\n' "$name" "$state"
     ;;
   dumpxml)
@@ -138,6 +141,13 @@ case "$cmd" in
     printf 'Name:           default\nUUID:           11111111-2222-3333-4444-555555555555\nActive:         yes\nPersistent:     yes\nAutostart:      yes\nBridge:         virbr0\n'
     ;;
   start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-autostart|pool-info|net-start|net-destroy|net-autostart|net-info|net-dhcp-leases)
+    if [ -n "${WVC_FAKE_VIRSH_STATE:-}" ]; then
+      mkdir -p "$WVC_FAKE_VIRSH_STATE"
+      case "$cmd" in
+        shutdown|destroy) printf 'shut off\n' > "$WVC_FAKE_VIRSH_STATE/${1:-vm}" ;;
+        start) printf 'running\n' > "$WVC_FAKE_VIRSH_STATE/${1:-vm}" ;;
+      esac
+    fi
     printf 'Domain operation accepted: %s\n' "$cmd"
     ;;
   slow)
