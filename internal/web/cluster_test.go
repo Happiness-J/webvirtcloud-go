@@ -144,3 +144,123 @@ func TestClusterPagePunctuatesPlacementReason(t *testing.T) {
 		t.Fatal("placement reason was not separated from the confirmation sentence: " + body)
 	}
 }
+
+func TestClusterPageExplainsExcludedHosts(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := time.Now()
+	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
+		"Suggestion": cluster.Decision{HostID: "live", HostName: "live", Reason: "均衡放置：live 的 CPU 与内存余量最大"},
+		"Hosts": []store.Host{
+			{ID: "live", Name: "live", Enabled: true},
+			{ID: "off", Name: "off", Enabled: false},
+			{ID: "down", Name: "down", Enabled: true},
+			{ID: "hold", Name: "hold", Enabled: true, Maintenance: true},
+		},
+		"Trends": map[string]hostCapacityTrend{},
+		"Health": map[string]store.HostHealth{
+			"live": {HostID: "live", Reachable: true, CPUPercent: 12, MemPercent: 20, RunningVMs: 1, CheckedAt: checked},
+			"off":  {HostID: "off", Reachable: true, CPUPercent: 90, MemPercent: 90, RunningVMs: 4, CheckedAt: checked},
+			"down": {HostID: "down", Reachable: false, CPUPercent: 0, MemPercent: 0, Failures: 2, CheckedAt: checked},
+			"hold": {HostID: "hold", Reachable: true, CPUPercent: 1, MemPercent: 1, CheckedAt: checked},
+		},
+	}}
+	var rendered strings.Builder
+	if err := templates["cluster"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{">建议<", "已禁用", "不探活", "不可达", "维护中", ">12%<"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+	if strings.Contains(body, ">90%<") || strings.Contains(body, ">0%<") {
+		t.Fatal("disabled or unreachable load was shown as a percentage")
+	}
+}
+
+func TestCreatePageRepeatsPlacementAdvice(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "create", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Host":       store.Host{ID: "local", Name: "local", Enabled: true},
+		"Suggestion": cluster.Decision{HostID: "remote", HostName: "remote", Reason: "均衡放置：remote 的 CPU 与内存余量最大"},
+		"OSProfiles": osProfiles(), "Sizes": vmSizes(),
+	}}
+	var rendered strings.Builder
+	if err := templates["vm_create"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"优先使用 remote", "当前页是 local，不是建议主机", "不会自动改到另一台主机"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+}
+
+func TestVMListSkipsCreateOnDisabledHost(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vms", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Groups": []vmGroup{{Host: store.Host{ID: "off", Name: "off", Enabled: false}, Err: "主机已禁用"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vms"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if strings.Contains(body, "/vms/new") {
+		t.Fatal("disabled host still offered create: " + body)
+	}
+}
+
+func TestVMListCreateFollowsPlacement(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vms", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Suggestion": cluster.Decision{HostID: "idle", HostName: "idle"},
+		"Groups": []vmGroup{
+			{Host: store.Host{ID: "down", Name: "down", Enabled: true}, Err: "无法读取虚拟机清单，请检查主机连接或查看服务日志"},
+			{Host: store.Host{ID: "idle", Name: "idle", Enabled: true}},
+		},
+	}}
+	var rendered strings.Builder
+	if err := templates["vms"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if strings.Contains(body, "/hosts/down/vms/new") || strings.Count(body, "/hosts/idle/vms/new") != 2 {
+		t.Fatalf("create links = down %v idle %d", strings.Contains(body, "/hosts/down/vms/new"), strings.Count(body, "/hosts/idle/vms/new"))
+	}
+}
+
+func TestVMListCreateSkipsUnreachableWhenNoSuggestion(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "vms", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Groups": []vmGroup{
+			{Host: store.Host{ID: "down", Name: "down", Enabled: true}, Err: "无法读取虚拟机清单，请检查主机连接或查看服务日志"},
+			{Host: store.Host{ID: "idle", Name: "idle", Enabled: true}},
+		},
+	}}
+	var rendered strings.Builder
+	if err := templates["vms"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if strings.Contains(body, "/hosts/down/vms/new") || strings.Count(body, "/hosts/idle/vms/new") != 2 {
+		t.Fatalf("create links followed an unreachable host")
+	}
+}

@@ -22,6 +22,7 @@ import (
 	"unicode/utf8"
 
 	"webvirtcloud-go/internal/auth"
+	"webvirtcloud-go/internal/cluster"
 	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/id"
 	"webvirtcloud-go/internal/libvirt"
@@ -449,7 +450,7 @@ func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
 	groups := s.loadVMGroups(r.Context(), hosts)
 	groups = s.filterDesktopGroups(r, groups)
 	groups = filterVMGroups(groups, query)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Query": query, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Query": query, "Suggestion": s.createPlacement(r), "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
 }
 
 // filterVMGroups keeps domains whose name contains the query. A host with no
@@ -2596,6 +2597,26 @@ func knownCreateGraphics(value string) bool {
 	}
 }
 
+func (s *Server) createPlacement(r *http.Request) cluster.Decision {
+	hosts, err := s.db.ListHosts(r.Context())
+	if err != nil {
+		return cluster.Decision{}
+	}
+	rows, err := s.db.ListHostHealth(r.Context())
+	if err != nil {
+		return cluster.Decision{}
+	}
+	health := map[string]store.HostHealth{}
+	for _, item := range rows {
+		health[item.HostID] = item
+	}
+	policy, err := s.db.ClusterPolicy(r.Context())
+	if err != nil {
+		policy.Policy = cluster.PolicyBalanced
+	}
+	return s.placeHosts(r, hosts, health, cluster.Request{Policy: policy.Policy})
+}
+
 func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -2603,6 +2624,10 @@ func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.hostVisibleOrDeny(w, r, host.ID) {
+		return
+	}
+	if !host.Enabled {
+		s.renderHostDisabled(w, r)
 		return
 	}
 	networks, netErr := s.libvirt.ListNetworks(r.Context(), host.ID)
@@ -2623,7 +2648,8 @@ func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 	}
 	disks, _ := listImportableDisks(s.cfg.ImageDir)
 	templates, _ := s.db.ListVMTemplates(r.Context())
-	s.render(w, r, "vm_create", pageData{Title: "创建虚拟机", Nav: "vms", Data: map[string]any{"Host": host, "Networks": active, "InactiveNetworks": inactive, "NetworkError": netErr != nil, "ISOs": listInstallISOs(s.cfg.ImageDir), "OSProfiles": osProfiles(), "Sizes": vmSizes(), "Disks": disks, "Templates": templates}})
+	suggestion := s.createPlacement(r)
+	s.render(w, r, "vm_create", pageData{Title: "创建虚拟机", Nav: "vms", Data: map[string]any{"Host": host, "Networks": active, "InactiveNetworks": inactive, "NetworkError": netErr != nil, "ISOs": listInstallISOs(s.cfg.ImageDir), "OSProfiles": osProfiles(), "Sizes": vmSizes(), "Disks": disks, "Templates": templates, "Suggestion": suggestion}})
 }
 
 func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {

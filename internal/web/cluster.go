@@ -202,6 +202,12 @@ func (s *Server) clusterProtect(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) placementSuggestion(r *http.Request, hosts []store.Host, health map[string]store.HostHealth, policy string) cluster.Decision {
+	return s.placeHosts(r, hosts, health, cluster.Request{Policy: policy})
+}
+
+// placeHosts is the cluster page suggestion and the create-page hint. Both
+// pass the same health sample so a recommended host is the one Place would pick.
+func (s *Server) placeHosts(r *http.Request, hosts []store.Host, health map[string]store.HostHealth, req cluster.Request) cluster.Decision {
 	views := make([]cluster.Host, 0, len(hosts))
 	for _, host := range hosts {
 		uri, err := libvirt.DecryptURI(s.cipher, host)
@@ -216,7 +222,7 @@ func (s *Server) placementSuggestion(r *http.Request, hosts []store.Host, health
 			CPUPercent: item.CPUPercent, MemPercent: item.MemPercent, RunningVMs: item.RunningVMs,
 		})
 	}
-	decision, err := cluster.Place(views, cluster.Request{Policy: policy})
+	decision, err := cluster.Place(views, req)
 	if err != nil {
 		decision.Reason = placementUnavailableReason(views)
 		return decision

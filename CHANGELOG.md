@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Cluster placement uses the same host CPU and memory readings as the operations page. CPU is the complement of idle, and memory treats cache as available. A host that has not been probed, is disabled, or is unreachable no longer shows 0% load. A disabled host is not probed. A disabled, unreachable, or maintenance host says why it was not suggested. The create page repeats that suggestion. The VM list create action follows it, and a disabled host is not offered.
+
 ## [0.4.20] - 2026-12-23
 
 ### Added
