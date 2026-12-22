@@ -1072,8 +1072,21 @@
   <h3>备份新旧 <button type="button" class="help-tip" aria-label="说明" data-tip="看最近一次增量检查点距现在有多久。超过两周算过期，从来没有检查点会单独标出。这里只提示，不会创建备份，也不会恢复。">?</button></h3>
   <p class="hint">{{.Data.BackupAge.Label}}{{if .Data.BackupAge.When}}，记录时间 {{.Data.BackupAge.When}}{{end}}。{{if eq .Data.BackupAge.Status "stale"}}建议补一次检查点。{{else if eq .Data.BackupAge.Status "none"}}还没有增量检查点。{{end}}检查点不能把磁盘或内存回到某个时刻，整机恢复请用下方快照。</p>
 {{template "unbackeddisks" .}}
-  <h2>增量备份检查点<button type="button" class="help-tip" aria-label="说明" data-tip="增量检查点记录磁盘变化链，不是一份可以直接开机的整机副本。恢复校验只核对记录的摘要和检查点名称，不会自动恢复虚拟机。">?</button></h2>
-  <p class="hint">这里只核对增量检查点链是否连续。检查点不是可启动的整机副本，也不能把磁盘恢复到检查点时点。要回到某个磁盘和内存状态，请在下方快照树创建快照并恢复。父检查点为空表示这条链的起点。</p>
+  <h2 id="vm-checkpoints">增量备份检查点<button type="button" class="help-tip" aria-label="说明" data-tip="增量检查点记录磁盘变化链，不是一份可以直接开机的整机副本。恢复校验只核对记录的摘要和检查点名称，不会自动恢复虚拟机。">?</button></h2>
+  <p class="hint">这里只核对增量检查点链是否连续。检查点不是可启动的整机副本，也不能把磁盘恢复到检查点时点。要回到某个磁盘和内存状态，请用下面的恢复向导，在快照树创建快照并恢复。父检查点为空表示这条链的起点。</p>
+  <h3 id="checkpoint-restore">整机恢复向导 <button type="button" class="help-tip" aria-label="说明" data-tip="检查点名称不能当作恢复点。向导只说明顺序，并跳到已有的同名快照。它不会从检查点回滚磁盘或内存。">?</button></h3>
+  <ol class="plain-list">
+    <li>在下方快照树创建一份内部或外部快照。这是以后可以恢复的点，检查点名称不会变成快照。</li>
+    <li>需要回到该点时，先删除仍留在磁盘上的增量检查点。检查点位图会挡住内部快照回滚，虚拟机会保持恢复前的状态。</li>
+    <li>回到下方快照树，确认后恢复那份快照。外部磁盘快照没有内存状态，虚拟机正在运行时会被拒绝。</li>
+  </ol>
+  {{$restore := checkpointRestoreMatch $.Data.Detail.Backups $.Data.Detail.Snapshots}}
+  {{if $restore.Snapshot}}<p class="hint">已有同名快照 {{$restore.Snapshot.Name}}。它是独立的快照，不是由检查点 {{$restore.Checkpoint}} 生成的。确认后才会恢复，磁盘改动会被丢弃。</p>
+  <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="snapshot-revert"><input type="hidden" name="snapshot" value="{{$restore.Snapshot.Name}}">
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认恢复快照，而不是检查点</label>
+    <button class="btn danger" data-confirm="{{if eq $restore.Snapshot.Kind "external"}}确定恢复外部磁盘快照 {{$restore.Snapshot.Name}} 吗？这不是从检查点恢复。磁盘会切回快照时的文件，之后的改动会丢失。虚拟机正在运行时恢复会被拒绝，请先关闭。{{else}}确定恢复快照 {{$restore.Snapshot.Name}} 吗？这不是从检查点恢复。磁盘和内存会回到快照时点，未保存的数据会丢失。若磁盘仍有检查点，恢复会失败并保持现状。{{end}}">恢复快照 {{$restore.Snapshot.Name}}</button>
+  </form>{{else if $.Data.Detail.Backups}}<p class="hint">这些检查点都没有同名快照。请先到下方快照树创建快照，再从快照恢复。检查点名称不能填进恢复框。</p>{{else}}<p class="hint">还没有检查点。整机恢复仍然从下方快照树开始，不从检查点开始。</p>{{end}}
   {{if .Data.BackupChainReady}}<p class="hint">当前检查点链完整。</p>{{else}}<p class="hint">当前检查点链缺少父检查点，恢复前需要先核对。</p>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="backup-create">
@@ -1081,7 +1094,7 @@
     <button class="btn" data-confirm="确定创建增量备份检查点吗？这不会立刻生成一份可直接恢复的整机副本。">创建检查点</button>
   </form>
   {{if .Data.Detail.Backups}}<table><thead><tr><th>名称</th><th>父检查点</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead><tbody>{{range .Data.Detail.Backups}}<tr><td>{{.Name}}</td><td>{{if .Parent}}{{.Parent}}{{else}}<span class="muted">链起点</span>{{end}}</td><td>{{.CreatedAt}}</td><td>{{.State}}</td><td>
-    <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="backup-delete"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。">删除</button></form>
+    <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="backup-delete"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。">删除</button></form>{{if snapshotNamed $.Data.Detail.Snapshots .Name}}<a class="btn" href="#checkpoint-restore">用同名快照恢复</a>{{else}}<a class="btn" href="#vm-snapshots">先创建快照</a>{{end}}
   </td></tr>{{end}}</tbody></table>{{else}}<p class="empty">没有增量检查点。</p>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/backup-policy" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
