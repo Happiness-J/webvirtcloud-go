@@ -25,11 +25,13 @@ export WVC_API_TOKEN="至少32字符的运维令牌"</pre></div><div><h3>通用�
     <tr><td><span class="api-method get">GET</span></td><td><a href="/api/v1/hosts" target="_blank" rel="noopener"><code>/api/v1/hosts</code></a></td><td><span class="api-scope read">只读</span></td><td>列出主机 ID、名称和启用状态</td><td>200 JSON</td></tr>
     <tr><td><span class="api-method get">GET</span></td><td><code>/api/v1/hosts/{hostID}/vms</code></td><td><span class="api-scope read">只读</span></td><td>列出主机上的虚拟机摘要</td><td>200 JSON</td></tr>
     <tr><td><span class="api-method get">GET</span></td><td><code>/api/v1/hosts/{hostID}/vms/{vm}</code></td><td><span class="api-scope read">只读</span></td><td>读取单台虚拟机状态、内存和客户机地址</td><td>200 JSON</td></tr>
+    <tr><td><span class="api-method get">GET</span></td><td><code>/api/v1/hosts/{hostID}/vms/{vm}/snapshots</code></td><td><span class="api-scope read">只读</span></td><td>列出内部快照名称、创建时间和状态；不创建、不恢复</td><td>200 JSON</td></tr>
     <tr><td><span class="api-method post">POST</span></td><td><code>/api/v1/hosts/{hostID}/vms</code></td><td><span class="api-scope operate">运维</span></td><td>创建虚拟机</td><td>202 + job_id</td></tr>
     <tr><td><span class="api-method post">POST</span></td><td><code>/api/v1/hosts/{hostID}/vms/{vm}/actions</code></td><td><span class="api-scope operate">运维</span></td><td>启动、正常关机、重启、强制断电、挂起/恢复、自启动</td><td>202 + job_id</td></tr>
     <tr><td><span class="api-method delete">DELETE</span></td><td><code>/api/v1/hosts/{hostID}/vms/{vm}</code></td><td><span class="api-scope admin">管理员</span></td><td>删除已关机虚拟机定义，可选删除磁盘</td><td>202 + job_id</td></tr>
     <tr><td><span class="api-method get">GET</span></td><td><code>/api/v1/jobs/{jobID}</code></td><td><span class="api-scope operate">同一令牌</span></td><td>轮询创建该任务时使用的同一运维/管理员令牌</td><td>200 JSON</td></tr>
     <tr><td><span class="api-method get">GET</span></td><td><a href="/api/v1/resources" target="_blank" rel="noopener"><code>/api/v1/resources</code></a></td><td><span class="api-scope read">只读</span></td><td>读取看板同款主机和虚拟机资源信息</td><td>200 JSON</td></tr>
+    <tr><td><span class="api-method get">GET</span></td><td><code>/api/v1/webhooks</code></td><td><span class="api-scope operate">运维</span></td><td>最近 50 次投递记录，不含令牌、密钥或原始 JSON</td><td>200 JSON</td></tr>
   </tbody></table></div>
 </section>
 <section class="panel">
@@ -68,6 +70,7 @@ export WVC_API_TOKEN="至少32字符的运维令牌"</pre></div><div><h3>通用�
     <li>重启、强制断电、挂起和删除需要显式确认；删除还要求 <code>confirm_name</code> 与虚拟机名完全一致。</li>
     <li>删除默认只移除 libvirt 定义、快照/检查点元数据和 NVRAM，保留磁盘。只有显式设置 <code>delete_storage=true</code> 才会删除关联卷。</li>
     <li>所有响应带请求 ID；错误不会返回数据库密码、宿主机 URI、SSH 凭据或 VNC 密码。</li>
+    <li>Webhook 投递记录只含目标主机、状态和载荷摘要。重启不会补发未完成投递。</li>
   </ul>
   <p class="hint">机器可读文档：<a href="/static/openapi.yaml" target="_blank" rel="noopener">OpenAPI 3.0.3 YAML</a>。可导入 Postman、Insomnia、Apifox、Swagger Codegen 或内部 API 网关。</p>
 </section>
