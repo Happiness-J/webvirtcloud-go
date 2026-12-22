@@ -208,6 +208,7 @@ type Audit struct {
 type AuditFilter struct {
 	Query  string
 	Action string
+	Actor  string
 	HostID string
 	VMName string
 	Since  time.Time
@@ -2425,6 +2426,10 @@ func (s *Store) SearchAuditPage(ctx context.Context, filter AuditFilter, limit, 
 		args = append(args, filter.Action)
 		where = append(where, fmt.Sprintf("a.action = $%d", len(args)))
 	}
+	if filter.Actor != "" {
+		args = append(args, filter.Actor)
+		where = append(where, fmt.Sprintf("a.actor_name = $%d", len(args)))
+	}
 	if filter.HostID != "" {
 		args = append(args, filter.HostID)
 		where = append(where, fmt.Sprintf("a.host_id = $%d", len(args)))
@@ -2463,6 +2468,23 @@ func (s *Store) SearchAuditPage(ctx context.Context, filter AuditFilter, limit, 
 		out = append(out, a)
 	}
 	return out, rows.Err()
+}
+
+func (s *Store) ListAuditActors(ctx context.Context) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT actor_name FROM audit_logs WHERE actor_name <> '' ORDER BY actor_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var actors []string
+	for rows.Next() {
+		var actor string
+		if err := rows.Scan(&actor); err != nil {
+			return nil, err
+		}
+		actors = append(actors, actor)
+	}
+	return actors, rows.Err()
 }
 
 func (s *Store) ListAuditActions(ctx context.Context) ([]string, error) {
