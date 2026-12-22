@@ -6,14 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.20] - 2026-12-23
+
 ### Added
 
 - A signed-in SPICE WebSocket proxy forwards bytes to a plain SPICE port. The page states that it does not render a desktop, negotiate the password, or proxy SPICE TLS. The remote-viewer connection file remains the way to see the display.
 - Console proxy frames keep an independent copy of each backend read, so a later read cannot overwrite bytes still queued for the browser.
+- VM resource charts include CPU, memory, disk, and network. The history can be switched between 1 hour, 6 hours, and 24 hours, and samples are recorded once a minute.
+- A virtual network can set its DHCP range and static leases. Addresses outside the network are rejected. A shut-off VM can attach or detach a virtio NIC by MAC address.
+- The checkpoint page explains recovery through a separately created snapshot: create the snapshot, remove the checkpoint bitmaps that block an internal rollback, then restore that snapshot. A checkpoint still cannot roll a disk back by itself.
 
 ### Fixed
 
-- VM resource charts include CPU, memory, disk, and network, and the history can be switched between 1 hour, 6 hours, and 24 hours. A shut-off VM keeps its last cumulative CPU time instead of appearing to have none, and an empty range stays blank instead of drawing a zero line. Samples are recorded once a minute.
+- A locked account no longer consumes the shared source-IP login limit. Repeated rejections of that account cannot lock other accounts from the same address.
+- A disabled webhook still shows whether its deliveries are signed.
+- A linked clone that does not copy a disk is rejected. A duplicate name or a full disk says the source VM was left unchanged.
+- A shut-off VM keeps its last cumulative CPU time and allocated disk size instead of looking empty. An empty chart range stays blank instead of drawing a zero line. A libvirt counter that does not fit a signed sample is stored as zero instead of wrapping.
+- A disabled host returns a conflict for VM detail and API reads. The request does not reach libvirt, and an expired API token stays unusable.
+- An ACPI shutdown is successful only after the domain actually stops. If the guest is still running, the job fails and says the current state, so a forced power-off remains available. Deleting a VM can keep its disks or delete them; disks are kept unless deletion is selected.
 
 ## [0.4.19] - 2026-12-22
 
