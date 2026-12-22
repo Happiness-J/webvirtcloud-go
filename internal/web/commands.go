@@ -125,7 +125,7 @@ func (s *Server) commandTarget(ctx context.Context, hostID string) (store.Host, 
 		return store.Host{}, command.Target{}, fmt.Errorf("读取主机连接信息失败: %w", err)
 	}
 	if !host.Enabled {
-		return store.Host{}, command.Target{}, fmt.Errorf("主机 %s 已禁用", host.Name)
+		return store.Host{}, command.Target{}, fmt.Errorf("%w: %s", libvirt.ErrHostDisabled, host.Name)
 	}
 	uri, err := libvirt.DecryptURI(s.cipher, host)
 	if err != nil {

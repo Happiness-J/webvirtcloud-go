@@ -110,7 +110,7 @@ func (s *Service) runWithAccess(ctx context.Context, hostID string, args []strin
 // machine instead of passing qemu+ssh://... to virsh on the panel host.
 func hostToolRequest(cipher *secret.Cipher, host store.Host, tool string, args []string, readOnly bool, timeout time.Duration) (command.Request, error) {
 	if !host.Enabled {
-		return command.Request{}, fmt.Errorf("主机 %s 已禁用", host.Name)
+		return command.Request{}, fmt.Errorf("%w: %s", ErrHostDisabled, host.Name)
 	}
 	uri, err := DecryptURI(cipher, host)
 	if err != nil {
@@ -181,7 +181,10 @@ func domainFromInfo(name string, info map[string]string) Domain {
 	return domain
 }
 
-var ErrDomainNotFound = errors.New("virtual machine not found")
+var (
+	ErrDomainNotFound = errors.New("virtual machine not found")
+	ErrHostDisabled   = errors.New("host disabled")
+)
 
 func (s *Service) DomainInfo(ctx context.Context, hostID, name string) (map[string]string, error) {
 	if err := ValidateName(name); err != nil {

@@ -943,6 +943,10 @@ func (s *Server) vmPage(w http.ResponseWriter, r *http.Request) {
 			s.renderError(w, r, http.StatusNotFound, "虚拟机不存在", "这台主机上没有名为“"+vmName+"”的虚拟机。请回到虚拟机列表核对名称。")
 			return
 		}
+		if hostDisabled(err) {
+			s.renderHostDisabled(w, r)
+			return
+		}
 		s.logRequestError(r, "load VM detail", err)
 		s.renderError(w, r, http.StatusBadGateway, "无法读取虚拟机", "无法从目标主机读取虚拟机信息，请检查主机连接或查看服务日志。")
 		return
@@ -2320,6 +2324,10 @@ func (s *Server) apiHostVMs(w http.ResponseWriter, r *http.Request) {
 	}
 	domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
 	if err != nil {
+		if hostDisabled(err) {
+			s.writeHostDisabledAPI(w, r)
+			return
+		}
 		s.logRequestError(r, "list API host virtual machines", err)
 		writeAPIError(w, r, http.StatusBadGateway, "libvirt_unavailable", "Could not query libvirt on the selected host")
 		return
@@ -2367,6 +2375,10 @@ func (s *Server) apiVM(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, r, http.StatusNotFound, "vm_not_found", "Virtual machine not found")
 			return
 		}
+		if hostDisabled(err) {
+			s.writeHostDisabledAPI(w, r)
+			return
+		}
 		s.logRequestError(r, "read API virtual machine", err)
 		writeAPIError(w, r, http.StatusBadGateway, "libvirt_unavailable", "Could not read the virtual machine from libvirt")
 		return
@@ -2408,6 +2420,10 @@ func (s *Server) apiVMSnapshots(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.libvirt.DomainInfo(r.Context(), host.ID, name); err != nil {
 		if errors.Is(err, libvirt.ErrDomainNotFound) {
 			writeAPIError(w, r, http.StatusNotFound, "vm_not_found", "Virtual machine not found")
+			return
+		}
+		if hostDisabled(err) {
+			s.writeHostDisabledAPI(w, r)
 			return
 		}
 		s.logRequestError(r, "read API VM before snapshots", err)

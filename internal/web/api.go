@@ -206,6 +206,10 @@ func (s *Server) apiVMAction(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, r, http.StatusNotFound, "vm_not_found", "Virtual machine not found")
 			return
 		}
+		if hostDisabled(err) {
+			s.writeHostDisabledAPI(w, r)
+			return
+		}
 		s.logRequestError(r, "read API VM state", err)
 		writeAPIError(w, r, http.StatusBadGateway, "libvirt_unavailable", "Could not read the virtual machine state")
 		return
@@ -302,6 +306,10 @@ func (s *Server) apiVMDelete(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, libvirt.ErrDomainNotFound) {
 			writeAPIError(w, r, http.StatusNotFound, "vm_not_found", "Virtual machine not found")
+			return
+		}
+		if hostDisabled(err) {
+			s.writeHostDisabledAPI(w, r)
 			return
 		}
 		s.logRequestError(r, "read API VM state before delete", err)

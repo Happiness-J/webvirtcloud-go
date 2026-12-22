@@ -297,8 +297,9 @@ func TestHostToolRequestRejectsDisabledHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := hostToolRequest(cipher, store.Host{ID: "host-1", Name: "disabled", Enabled: false}, "virsh", []string{"list"}, true, time.Second); err == nil {
-		t.Fatal("disabled host was accepted")
+	_, err = hostToolRequest(cipher, store.Host{ID: "host-1", Name: "disabled", Enabled: false}, "virsh", []string{"list"}, true, time.Second)
+	if !errors.Is(err, ErrHostDisabled) {
+		t.Fatalf("disabled host error = %v", err)
 	}
 }
 
