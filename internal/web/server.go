@@ -493,6 +493,8 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /account/security/tokens", s.protect("viewer", s.accountTokenCreate))
 	mux.Handle("POST /account/security/tokens/{id}/revoke", s.protect("viewer", s.accountTokenRevoke))
 	mux.Handle("GET /console/{host}/{vm}", s.protect("viewer", s.consolePage))
+	mux.Handle("GET /console/{host}/{vm}/spice", s.protect("viewer", s.spiceProxyPage))
+	mux.Handle("GET /console/{host}/{vm}/spice/ws", s.protect("viewer", s.spiceProxyWS))
 	mux.Handle("GET /serial/{host}/{vm}", s.protect("viewer", s.serialPage))
 	mux.Handle("GET /serial/{host}/{vm}/ws", s.protect("viewer", s.serialWS))
 	mux.Handle("GET /console/{host}/{vm}/ws", s.protect("viewer", s.consoleWS))
@@ -818,7 +820,8 @@ func (s *Server) redirectLogin(w http.ResponseWriter, r *http.Request) {
 		(strings.HasSuffix(r.URL.Path, "/ws") || strings.HasSuffix(r.URL.Path, "/password")) {
 		// Console tokens are bearer capabilities in the query string. Redirect
 		// back to the console page instead of preserving the token in a login URL.
-		requestURI = strings.TrimSuffix(strings.TrimSuffix(r.URL.Path, "/ws"), "/password")
+		requestURI = strings.TrimSuffix(r.URL.Path, "/password")
+		requestURI = strings.TrimSuffix(requestURI, "/ws")
 	}
 	next := safeNext(requestURI)
 	if next == "" {

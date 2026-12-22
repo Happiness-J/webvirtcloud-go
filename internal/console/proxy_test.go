@@ -1,15 +1,18 @@
 package console
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -299,6 +302,147 @@ func TestDialValidatesURI(t *testing.T) {
 	}
 	if _, err := Dial(context.Background(), "qemu+tcp://example/system", con, DialOptions{}); err == nil {
 		t.Fatal("insecure remote VNC was accepted by default")
+	}
+}
+
+func TestProxyCopiesBackendReads(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		buf := make([]byte, 4)
+		if _, err := io.ReadFull(conn, buf); err != nil || string(buf) != "ping" {
+			return
+		}
+		chunks := [][]byte{bytes.Repeat([]byte("A"), 64*1024), []byte("REDQ")}
+		for _, chunk := range chunks {
+			if _, err := conn.Write(chunk); err != nil {
+				return
+			}
+		}
+	}()
+	backend, err := dialTCP(context.Background(), listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens, err := NewTokens(make([]byte, 32), time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxy := NewProxy(tokens, false, nil)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = proxy.Upgrade(w, r, backend)
+	}))
+	defer srv.Close()
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, http.Header{"Origin": []string{srv.URL}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := conn.WriteMessage(websocket.BinaryMessage, []byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	var got []byte
+	for len(got) < 64*1024+4 {
+		_, payload, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, payload...)
+	}
+	if !bytes.HasPrefix(got, bytes.Repeat([]byte("A"), 64*1024)) || !bytes.HasSuffix(got, []byte("REDQ")) {
+		t.Fatalf("backend bytes were overwritten before the websocket write")
+	}
+}
+
+func TestDialSPICERejectsTLSAndUnknownProtocol(t *testing.T) {
+	tlsOnly := libvirt.Console{Type: "spice", Address: "127.0.0.1", TLSPort: 5901}
+	if _, err := Dial(context.Background(), "qemu:///system", tlsOnly, DialOptions{}); err == nil || !strings.Contains(err.Error(), "TLS") {
+		t.Fatalf("tls-only spice dial error = %v", err)
+	}
+	unknown := libvirt.Console{Type: "rdp", Address: "127.0.0.1", Port: 3389}
+	if _, err := Dial(context.Background(), "qemu:///system", unknown, DialOptions{}); err == nil {
+		t.Fatal("unknown graphics protocol was accepted")
+	}
+}
+
+func TestDialSPICEForwardsPlainTCP(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		buf := make([]byte, 4)
+		if _, err := io.ReadFull(conn, buf); err != nil || string(buf) != "ping" {
+			accepted <- nil
+			return
+		}
+		_, _ = conn.Write([]byte("REDQ"))
+		accepted <- conn
+	}()
+	_, portText, err := net.SplitHostPort(listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend, err := Dial(context.Background(), "qemu:///system", libvirt.Console{
+		Type: "spice", Address: "127.0.0.1", Port: port,
+	}, DialOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens, err := NewTokens(make([]byte, 32), time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxy := NewProxy(tokens, false, nil)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = proxy.Upgrade(w, r, backend)
+	}))
+	defer srv.Close()
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, http.Header{"Origin": []string{srv.URL}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := conn.WriteMessage(websocket.BinaryMessage, []byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_, got, err := conn.ReadMessage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "REDQ" {
+		t.Fatalf("proxied spice bytes = %q", got)
+	}
+	select {
+	case conn := <-accepted:
+		if conn == nil {
+			t.Fatal("spice backend did not receive the proxied bytes")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("spice tcp listener was not reached")
 	}
 }
 

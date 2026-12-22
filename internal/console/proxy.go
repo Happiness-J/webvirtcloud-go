@@ -161,7 +161,10 @@ func (p *Proxy) Upgrade(w http.ResponseWriter, r *http.Request, backend *Backend
 		for {
 			n, err := backend.conn.Read(buf)
 			if n > 0 {
-				if err := writeMessage(websocket.BinaryMessage, buf[:n]); err != nil {
+				// Copy before the next read reuses buf. WriteMessage queues the
+				// frame and returns before its write syscall finishes.
+				payload := append([]byte(nil), buf[:n]...)
+				if err := writeMessage(websocket.BinaryMessage, payload); err != nil {
 					errCh <- err
 					closeBoth()
 					return
