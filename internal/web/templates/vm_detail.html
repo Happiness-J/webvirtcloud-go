@@ -79,6 +79,7 @@
   <section class="panel"><h2>配置清单<button type="button" class="help-tip" aria-label="说明" data-tip="导出一份用于复核和复制的虚拟机配置清单。清单不包含连接地址、密码或密钥。">?</button></h2><p class="hint">用来在变更前保存可读配置。下载只包含名称、状态、资源、磁盘和地址摘要。</p><a class="btn" href="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/manifest">下载配置清单</a></section><h2>名称</h2><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/rename" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input name="new_name" placeholder="新名称" maxlength="128" required><button class="btn">重命名</button></form><h2>克隆、迁移和 USB</h2>
 {{template "vmcloneform" .}}
   <p class="hint">迁移前检查只读取磁盘路径、主机探活和活动任务。它不会启动迁移。本地镜像目录中的磁盘会被视为不共享。</p>
+  <p class="hint">同机没有第二台可达主机，也没有共享存储时，在线迁移保持禁用。这不是同机复制；跨机迁移仍要另一台物理机和双方都能访问的共享磁盘，本页不能代替这两项。</p>
   {{if .Data.MigrationCheck.OK}}<p class="hint">当前只读检查没有发现阻断项。</p>{{else}}<ul class="hint">{{range .Data.MigrationCheck.Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}
   <section class="panel"><h2>在线迁移向导<button type="button" class="help-tip" aria-label="说明" data-tip="向导只在迁移前检查通过后允许手动提交。它不会自动选择目标或自动迁移。">?</button></h2><p class="hint">用来在确认共享存储、目标可达和没有任务锁冲突后，手动发起一次迁移。检查未通过时按钮保持禁用。</p>
   {{if and (or (eq .Data.Detail.Domain.State "running") (eq .Data.Detail.Domain.State "paused")) .Data.MigrationCheck.OK}}
@@ -112,7 +113,7 @@
     <input name="snapshot" placeholder="/var/lib/libvirt/exports" maxlength="256" required>
     <button class="btn">从目录导入</button>
   </form>
-  <p class="hint">克隆要求虚拟机已关机，使用 virt-clone 自动生成新磁盘、UUID 和 MAC。在线迁移只接受运行中或已挂起虚拟机，以及 qemu+ssh 或 qemu+tls 目标。USB 挂载只接受 /dev 下的主机块设备，并自动选择空闲 sd 盘符；卸载时选择目标盘符，注意不要移除启动盘。</p>
+  <p class="hint">克隆要求虚拟机已关机，使用 virt-clone 复制整块磁盘并生成新的 UUID 和 MAC。它不提供链接克隆。在线迁移只接受运行中或已挂起虚拟机，以及 qemu+ssh 或 qemu+tls 目标，并且源和目标都必须是可达主机、磁盘必须在共享存储上。USB 挂载只接受 /dev 下的主机块设备，并自动选择空闲 sd 盘符；卸载时选择目标盘符，注意不要移除启动盘。</p>
 </section>
 {{if eq .Data.Detail.Domain.State "running"}}
 <section class="panel">
@@ -1452,9 +1453,9 @@
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="clone">
     <input name="snapshot" placeholder="新虚拟机名称" maxlength="128" required>
-    <label class="confirm"><input type="checkbox" name="linked" value="yes">链接克隆</label>
-    <button class="btn" data-confirm="完整克隆会复制磁盘；链接克隆会创建 qcow2 backing file，继续吗？"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}>克隆</button>
+    <button class="btn" data-confirm="完整克隆会复制整块磁盘，继续吗？"{{if ne .Data.Detail.Domain.State "shut off"}} disabled{{end}}>克隆</button>
   </form>
+  <p class="hint">这里只做完整复制。链接克隆不会提交：virt-clone 的轻量复制不会给 qcow2 建后端镜像，raw 磁盘也只有底层文件系统支持时才是引用，不能当成独立副本。</p>
   {{if ne .Data.Detail.Domain.State "shut off"}}<p class="hint">虚拟机当前为 {{statusName .Data.Detail.Domain.State}}。请先关机，再填写新名称并克隆。</p>{{end}}
 {{end}}
 {{define "missingaudiotype"}}  <h3>没有写明音频设备类型 <button type="button" class="help-tip" aria-label="说明" data-tip="已有 audio 但没有填写 type 时，音频设备仍按默认类型输出。声卡上的 audio id 不能代替类型。这和「声卡没有写明音频后端」不是同一项。这里只标出，不改设备。">?</button></h3>

@@ -238,7 +238,7 @@ A 4xx response is not retried. A 5xx response, HTTP 429, timeout, or network err
 
 ## Clone, migration, USB, and API
 
-Operators can clone a shut-off VM with `virt-clone`, migrate a running VM to a `qemu+ssh` or `qemu+tls` destination, and attach or detach a host USB disk by its `/dev` path. These actions are asynchronous jobs and appear in the audit log.
+Operators can clone a shut-off VM with `virt-clone`. The clone copies the whole disk and does not offer a linked clone: `virt-clone --reflink` does not create a qcow2 backing file, and a raw reflink is only a filesystem lightweight copy when the filesystem supports it. A duplicate name or a destination that runs out of space fails the job and leaves the source VM unchanged. Live migration accepts a running or paused VM and a `qemu+ssh` or `qemu+tls` destination only after the precheck sees another reachable host and a shared disk. A single host with a local disk keeps the migration button disabled; that is not a same-host copy, and it does not stand in for a second physical machine plus storage both hosts can reach. Operators can also attach or detach a host USB disk by its `/dev` path. These actions are asynchronous jobs and appear in the audit log.
 
 `GET /api/v1/hosts`, `GET /api/v1/hosts/{id}/vms`, and `GET /api/v1/hosts/{id}/vms/{vm}` provide inventory for external automation. They use session authentication or a Bearer token and do not return host URIs, passwords, or VNC credentials.
 
