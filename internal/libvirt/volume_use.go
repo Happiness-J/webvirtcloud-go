@@ -226,6 +226,88 @@ func addVolumeTarget(out map[string]string, source volumeDiskSource, backing *vo
 	}
 }
 
+// poolReferenceUsers lists guests that name any of the pool paths as a disk,
+// block device, snapshot backing file, or qcow2 backing chain. The image
+// probe receives each guest's top-level disk files and returns their backing
+// files. One unreadable domain, snapshot, or image fails the scan.
+func poolReferenceUsers(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error), backing func(context.Context, string, string) ([]string, error)) ([]string, error) {
+	wanted := map[string]struct{}{}
+	for _, path := range paths {
+		if cleaned := cleanVolumePath(path); cleaned != "" {
+			wanted[cleaned] = struct{}{}
+		}
+	}
+	if len(wanted) == 0 {
+		return nil, nil
+	}
+	domains, err := list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	found := make([]map[string]struct{}, len(domains))
+	errs := make([]error, len(domains))
+	forEachIndex(ctx, len(domains), 4, func(i int) {
+		name := domains[i].Name
+		xmlText, xmlErr := domainXML(ctx, name)
+		if xmlErr != nil {
+			errs[i] = xmlErr
+			return
+		}
+		hits := map[string]struct{}{}
+		for path := range volumeTargets(xmlText) {
+			if _, ok := wanted[path]; ok {
+				hits[name] = struct{}{}
+			}
+		}
+		xmls, snapErr := snapshots(ctx, name)
+		if snapErr != nil {
+			errs[i] = snapErr
+			return
+		}
+		for _, snapshotXML := range xmls {
+			for path := range volumeTargets(snapshotXML) {
+				if _, ok := wanted[path]; ok {
+					hits[name] = struct{}{}
+				}
+			}
+		}
+		for _, disk := range volumeDiskPaths(xmlText) {
+			chain, chainErr := backing(ctx, name, disk)
+			if chainErr != nil {
+				errs[i] = chainErr
+				return
+			}
+			for _, item := range chain {
+				if _, ok := wanted[item]; ok {
+					hits[name] = struct{}{}
+				}
+			}
+		}
+		found[i] = hits
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, item := range errs {
+		if item != nil {
+			return nil, item
+		}
+	}
+	seen := map[string]struct{}{}
+	var out []string
+	for _, hits := range found {
+		for name := range hits {
+			if _, ok := seen[name]; ok {
+				continue
+			}
+			seen[name] = struct{}{}
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
 // volumeUsers lists guests that still reference volumePath. A domain XML that
 // cannot be read, or a snapshot list that cannot be read, fails the check.
 // Cancellation stops the scan instead of reporting the volume as unused.
