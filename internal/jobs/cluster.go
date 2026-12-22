@@ -90,6 +90,11 @@ func (w *Worker) reconcileCluster(ctx context.Context) {
 
 func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.HostHealth) cluster.Host {
 	view := cluster.Host{ID: host.ID, Name: host.Name, Enabled: host.Enabled, Maintenance: host.Maintenance}
+	if !host.Enabled {
+		// A disabled host is an operator choice, not an outage. Probing it would
+		// still show a live load and could mark the host unreachable.
+		return view
+	}
 	uri, err := w.cipher.OpenFor("host:"+host.ID, host.URICiphertext)
 	if err != nil {
 		return view
@@ -103,18 +108,14 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 		result, runErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"list", "--name"}, "", true, 4*time.Second))
 		reachable = runErr == nil
 		if reachable {
-			view.RunningVMs = countLines(result.Stdout)
+			view.RunningVMs = countRunning(result.Stdout)
 			cpu, cpuErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodecpustats", "--percent"}, "", true, 4*time.Second))
 			mem, memErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodememstats"}, "", true, 4*time.Second))
 			if cpuErr == nil {
-				view.CPUPercent = percent(field(cpu.Stdout, "usage"))
+				view.CPUPercent = cpuUsedPercent(cpu.Stdout)
 			}
 			if memErr == nil {
-				total := numberField(mem.Stdout, "total")
-				free := numberField(mem.Stdout, "free")
-				if total > 0 && free >= 0 && free <= total {
-					view.MemPercent = (total - free) / total * 100
-				}
+				view.MemPercent = memoryUsedPercent(mem.Stdout)
 			}
 		}
 	}
@@ -143,7 +144,7 @@ func findView(views []cluster.Host, id string) cluster.Host {
 	return cluster.Host{}
 }
 
-func countLines(value string) int {
+func countRunning(value string) int {
 	count := 0
 	for _, line := range strings.Split(value, "\n") {
 		if strings.TrimSpace(line) != "" {
@@ -151,6 +152,43 @@ func countLines(value string) int {
 		}
 	}
 	return count
+}
+
+// cpuUsedPercent matches the operations page: instantaneous use is the
+// complement of idle. nodecpustats "usage" also folds in iowait and guest
+// time, so the two readings disagree on the same sample.
+func cpuUsedPercent(output string) float64 {
+	raw := field(output, "idle")
+	if raw == "" {
+		return 0
+	}
+	idle := percent(raw)
+	if strings.TrimSpace(raw) != "" && idle == 0 && !strings.HasPrefix(strings.TrimSpace(raw), "0") {
+		return 0
+	}
+	used := 100 - idle
+	if used < 0 {
+		return 0
+	}
+	if used > 100 {
+		return 100
+	}
+	return used
+}
+
+// memoryUsedPercent matches the operations page. Free alone treats cache as
+// used; buffers and cache are still available to the host.
+func memoryUsedPercent(output string) float64 {
+	total := numberField(output, "total")
+	free := numberField(output, "free")
+	if total <= 0 || free < 0 || free > total {
+		return 0
+	}
+	available := free + numberField(output, "buffers") + numberField(output, "cached")
+	if available > total {
+		available = total
+	}
+	return (total - available) / total * 100
 }
 
 func field(output, name string) string {
