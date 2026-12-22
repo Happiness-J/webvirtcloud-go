@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The user page shows directory settings without echoing the service bind password. A failed directory connection is distinct from a rejected local password. Saved loopback settings survive a restart unless environment variables override them. Local and directory accounts are labeled separately.
+
 ## [0.4.21] - 2026-12-23
 
 ### Fixed

@@ -38,6 +38,7 @@ type User struct {
 	Role         string
 	Disabled     bool
 	TOTPSecret   string
+	AuthSource   string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
@@ -714,8 +715,15 @@ func (s *Store) CreateUser(ctx context.Context, u User) error {
 	if !validUserRole(u.Role) {
 		return fmt.Errorf("invalid user role %q", u.Role)
 	}
-	_, err := s.pool.Exec(ctx, `INSERT INTO users(id, username, password_hash, role, disabled)
-		VALUES($1,$2,$3,$4,$5)`, u.ID, u.Username, u.PasswordHash, u.Role, u.Disabled)
+	source := u.AuthSource
+	if source == "" {
+		source = "local"
+	}
+	if source != "local" && source != "ldap" {
+		return fmt.Errorf("invalid auth source %q", source)
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO users(id, username, password_hash, role, disabled, auth_source)
+		VALUES($1,$2,$3,$4,$5,$6)`, u.ID, u.Username, u.PasswordHash, u.Role, u.Disabled, source)
 	return err
 }
 
@@ -764,12 +772,12 @@ func (s *Store) EnsureInitialAdmin(ctx context.Context, u User) (bool, error) {
 }
 
 func (s *Store) GetUserByUsername(ctx context.Context, username string) (User, error) {
-	return s.scanUser(s.pool.QueryRow(ctx, `SELECT id, username, password_hash, role, disabled, totp_secret, created_at, updated_at
+	return s.scanUser(s.pool.QueryRow(ctx, `SELECT id, username, password_hash, role, disabled, totp_secret, auth_source, created_at, updated_at
 		FROM users WHERE username=$1`, username))
 }
 
 func (s *Store) GetUserByID(ctx context.Context, id string) (User, error) {
-	return s.scanUser(s.pool.QueryRow(ctx, `SELECT id, username, password_hash, role, disabled, totp_secret, created_at, updated_at
+	return s.scanUser(s.pool.QueryRow(ctx, `SELECT id, username, password_hash, role, disabled, totp_secret, auth_source, created_at, updated_at
 		FROM users WHERE id=$1`, id))
 }
 
@@ -780,7 +788,7 @@ type rowScanner interface {
 func (s *Store) scanUser(row rowScanner) (User, error) {
 	var u User
 	var secret *string
-	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Role, &u.Disabled, &secret, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Role, &u.Disabled, &secret, &u.AuthSource, &u.CreatedAt, &u.UpdatedAt)
 	if secret != nil {
 		u.TOTPSecret = *secret
 	}
@@ -798,7 +806,7 @@ func (s *Store) ListUsersPage(ctx context.Context, offset, limit int) ([]User, e
 	if offset < 0 {
 		offset = 0
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, username, '' AS password_hash, role, disabled, '' AS totp_secret, created_at, updated_at
+	rows, err := s.pool.Query(ctx, `SELECT id, username, '' AS password_hash, role, disabled, '' AS totp_secret, auth_source, created_at, updated_at
 		FROM users WHERE id NOT LIKE 'system:%' ORDER BY username LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, err
@@ -983,12 +991,12 @@ func (s *Store) GetSession(ctx context.Context, tokenHash string) (Session, erro
 	var sess Session
 	var secret *string
 	err := s.pool.QueryRow(ctx, `SELECT s.token_hash,s.csrf_token,s.expires_at,s.last_seen,
-		u.id,u.username,u.password_hash,u.role,u.disabled,u.totp_secret,u.created_at,u.updated_at
+		u.id,u.username,u.password_hash,u.role,u.disabled,u.totp_secret,u.auth_source,u.created_at,u.updated_at
 		FROM sessions s JOIN users u ON u.id=s.user_id
 		WHERE s.token_hash=$1 AND s.expires_at > now() AND u.disabled=false`, tokenHash).
 		Scan(&sess.TokenHash, &sess.CSRFToken, &sess.ExpiresAt, &sess.LastSeen,
 			&sess.User.ID, &sess.User.Username, &sess.User.PasswordHash, &sess.User.Role,
-			&sess.User.Disabled, &secret, &sess.User.CreatedAt, &sess.User.UpdatedAt)
+			&sess.User.Disabled, &secret, &sess.User.AuthSource, &sess.User.CreatedAt, &sess.User.UpdatedAt)
 	if err == nil {
 		// Password hashes and TOTP secrets stay out of the request context.
 		// The secret is reduced to a presence flag so handlers can tell that
@@ -2621,4 +2629,69 @@ func validJobKind(kind string) bool {
 	default:
 		return false
 	}
+}
+
+// LDAPSettings is the administrator-managed directory configuration.
+// The bind password is stored encrypted and is not returned in clear text by List methods.
+type LDAPSettings struct {
+	Enabled      bool
+	URL          string
+	BindDN       string
+	BindPassword string
+	HasSecret    bool
+	BaseDN       string
+	UserFilter   string
+	StartTLS     bool
+	Timeout      time.Duration
+}
+
+func (s *Store) GetLDAPSettings(ctx context.Context) (LDAPSettings, error) {
+	var row LDAPSettings
+	var timeoutMS int
+	var ciphertext string
+	err := s.pool.QueryRow(ctx, `SELECT enabled, url, bind_dn, bind_password_ciphertext, base_dn, user_filter, starttls, timeout_ms
+		FROM ldap_settings WHERE id=1`).Scan(&row.Enabled, &row.URL, &row.BindDN, &ciphertext, &row.BaseDN, &row.UserFilter, &row.StartTLS, &timeoutMS)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return LDAPSettings{UserFilter: "(uid=%s)", Timeout: 5 * time.Second}, nil
+	}
+	if err != nil {
+		return LDAPSettings{}, err
+	}
+	if ciphertext != "" {
+		secret, decErr := s.cipher.Open(ciphertext)
+		if decErr != nil {
+			return LDAPSettings{}, decErr
+		}
+		row.BindPassword = secret
+		row.HasSecret = true
+	}
+	if timeoutMS <= 0 {
+		timeoutMS = 5000
+	}
+	row.Timeout = time.Duration(timeoutMS) * time.Millisecond
+	return row, nil
+}
+
+func (s *Store) SaveLDAPSettings(ctx context.Context, row LDAPSettings) error {
+	if row.UserFilter == "" {
+		row.UserFilter = "(uid=%s)"
+	}
+	if row.Timeout <= 0 {
+		row.Timeout = 5 * time.Second
+	}
+	ciphertext := ""
+	if row.BindPassword != "" {
+		encrypted, err := s.cipher.Seal(row.BindPassword)
+		if err != nil {
+			return err
+		}
+		ciphertext = encrypted
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO ldap_settings(id, enabled, url, bind_dn, bind_password_ciphertext, base_dn, user_filter, starttls, timeout_ms)
+		VALUES(1,$1,$2,$3,$4,$5,$6,$7,$8)
+		ON CONFLICT (id) DO UPDATE SET enabled=EXCLUDED.enabled, url=EXCLUDED.url, bind_dn=EXCLUDED.bind_dn,
+			bind_password_ciphertext=EXCLUDED.bind_password_ciphertext, base_dn=EXCLUDED.base_dn,
+			user_filter=EXCLUDED.user_filter, starttls=EXCLUDED.starttls, timeout_ms=EXCLUDED.timeout_ms, updated_at=now()`,
+		row.Enabled, row.URL, row.BindDN, ciphertext, row.BaseDN, row.UserFilter, row.StartTLS, int(row.Timeout/time.Millisecond))
+	return err
 }

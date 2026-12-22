@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"webvirtcloud-go/internal/auth"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -45,7 +46,7 @@ func TestUsersPageRendersNearlyFullQuotas(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := pageData{Title: "users", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
-		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": false, "Webhook": true, "WebhookSigned": true,
+		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": auth.PublicView{}, "LDAPEditable": false, "Webhook": true, "WebhookSigned": true,
 		"NearlyFull": []nearlyFullQuota{{UserID: "user-1", Username: "full", Items: []string{"虚拟机", "磁盘"}}},
 	}}
 	var rendered strings.Builder
@@ -61,6 +62,9 @@ func TestUsersPageRendersNearlyFullQuotas(t *testing.T) {
 	if strings.Contains(body, "WVC_WEBHOOK_TOKEN") || strings.Contains(body, "WVC_WEBHOOK_SECRET=") {
 		t.Fatal("users page rendered a webhook credential")
 	}
+	if strings.Contains(body, `name="bind_password" type="password" value="`) && !strings.Contains(body, `name="bind_password" type="password" value=""`) {
+		t.Fatal("users page echoed a directory bind password")
+	}
 }
 
 func TestUsersPageShowsUnsignedWebhookWhenDisabled(t *testing.T) {
@@ -69,7 +73,7 @@ func TestUsersPageShowsUnsignedWebhookWhenDisabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := pageData{Title: "users", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
-		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": false, "Webhook": false, "WebhookSigned": false,
+		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": auth.PublicView{}, "LDAPEditable": false, "Webhook": false, "WebhookSigned": false,
 		"NearlyFull": []nearlyFullQuota{},
 	}}
 	var rendered strings.Builder
