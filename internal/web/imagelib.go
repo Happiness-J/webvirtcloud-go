@@ -280,37 +280,33 @@ func fetchIPAllowed(ip net.IP, https bool) error {
 }
 
 func downloadLibrary(dir, name, rawURL, checksum string) error {
-	allowed := map[string]bool{}
+	presets := map[string]bool{}
 	for _, preset := range librarySources() {
-		allowed[preset] = true
+		presets[preset] = true
+	}
+	requestURL := rawURL
+	if !presets[rawURL] {
+		local, err := localFetchPath(rawURL)
+		if err != nil {
+			return err
+		}
+		requestURL = "http://127.0.0.1:45959" + local
 	}
 	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 3 {
 			return fmt.Errorf("镜像地址重定向过多")
 		}
-		if allowed[req.URL.String()] {
+		if presets[req.URL.String()] {
 			return nil
 		}
-		if _, err := libraryFetchTarget("", req.URL.String()); err != nil {
-			return err
+		if req.URL.Scheme == "http" && req.URL.Host == "127.0.0.1:45959" {
+			if _, err := localFetchPath(req.URL.String()); err != nil {
+				return err
+			}
+			return nil
 		}
-		if req.URL.Scheme != "http" {
-			return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
-		}
-		return nil
+		return fmt.Errorf("镜像地址重定向到了其它网络")
 	}, Transport: &http.Transport{Proxy: nil}}
-	requestURL := rawURL
-	if !allowed[rawURL] {
-		parsed, err := libraryFetchTarget("", rawURL)
-		if err != nil {
-			return err
-		}
-		checked, err := url.Parse(parsed)
-		if err != nil || checked.Scheme != "http" {
-			return fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
-		}
-		requestURL = checked.String()
-	}
 	request, err := http.NewRequest(http.MethodGet, requestURL, nil)
 	if err != nil {
 		return fmt.Errorf("镜像地址无效")
@@ -346,9 +342,31 @@ func downloadLibrary(dir, name, rawURL, checksum string) error {
 	return nil
 }
 
+// localFetchPath accepts only a loopback HTTP URL and returns its path.
+// The request itself always uses the fixed local receiver.
+func localFetchPath(rawURL string) (string, error) {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Scheme != "http" {
+		return "", fmt.Errorf("镜像地址只允许 HTTPS 或本机 HTTP")
+	}
+	host := parsed.Hostname()
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		if !strings.EqualFold(host, "localhost") {
+			return "", fmt.Errorf("HTTP 只允许本机地址")
+		}
+	}
+	if parsed.Port() != "45959" {
+		return "", fmt.Errorf("本机拉取只接受固定端口")
+	}
+	if !strings.HasPrefix(parsed.EscapedPath(), "/") || strings.Contains(parsed.EscapedPath(), "..") {
+		return "", fmt.Errorf("镜像地址无效")
+	}
+	return parsed.EscapedPath(), nil
+}
+
 func libraryFetchError(err error) error {
 	message := err.Error()
-	for _, known := range []string{"镜像地址重定向过多", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址"} {
+	for _, known := range []string{"镜像地址重定向过多", "镜像地址重定向到了其它网络", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址"} {
 		if strings.Contains(message, known) {
 			return fmt.Errorf("%s", known)
 		}

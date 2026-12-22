@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"mime"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -183,7 +184,11 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 	dir := t.TempDir()
 	body := []byte("iso-bytes")
 	sum := sha256.Sum256(body)
-	good := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	listener, err := net.Listen("tcp", "127.0.0.1:45959")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/missing":
 			http.NotFound(w, r)
@@ -198,32 +203,28 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 		case "/big":
 			w.Header().Set("Content-Length", "9999999999")
 			w.WriteHeader(http.StatusOK)
+		case "/redir":
+			http.Redirect(w, r, "https://192.168.50.8/guest.iso", http.StatusFound)
 		default:
 			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 			w.Write(body)
 		}
-	}))
-	defer good.Close()
-	if err := downloadLibrary(dir, "guest.iso", good.URL+"/guest.iso", hex.EncodeToString(sum[:])); err != nil {
+	})}
+	go server.Serve(listener)
+	defer server.Close()
+	base := "http://127.0.0.1:45959"
+	if err := downloadLibrary(dir, "guest.iso", base+"/guest.iso", hex.EncodeToString(sum[:])); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := os.ReadFile(filepath.Join(dir, "guest.iso"))
 	if err != nil || !bytes.Equal(saved, body) {
 		t.Fatalf("saved = %q %v", saved, err)
 	}
-	if err := downloadLibrary(dir, "bad name.iso", good.URL+"/guest.iso", ""); err == nil || !strings.Contains(err.Error(), "文件名") {
+	if err := downloadLibrary(dir, "bad name.iso", base+"/guest.iso", ""); err == nil || !strings.Contains(err.Error(), "文件名") {
 		t.Fatalf("name = %v", err)
 	}
-	cases := []struct {
-		path string
-		want string
-	}{
-		{"/missing", "没有返回文件"},
-		{"/unknown", "没有声明大小"},
-		{"/big", "超过大小限制"},
-	}
-	for _, tc := range cases {
-		err := downloadLibrary(dir, "other.iso", good.URL+tc.path, "")
+	for _, tc := range []struct{ path, want string }{{"/missing", "没有返回文件"}, {"/unknown", "没有声明大小"}, {"/big", "超过大小限制"}} {
+		err := downloadLibrary(dir, "other.iso", base+tc.path, "")
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Fatalf("%s = %v", tc.path, err)
 		}
@@ -231,17 +232,16 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 	if _, statErr := os.Stat(filepath.Join(dir, "other.iso")); !os.IsNotExist(statErr) {
 		t.Fatal("failed download left a file")
 	}
-	if err := downloadLibrary(dir, "guest.iso", good.URL+"/guest.iso", strings.Repeat("ab", 32)); err == nil || !strings.Contains(err.Error(), "SHA256") {
+	if err := downloadLibrary(dir, "guest.iso", base+"/guest.iso", strings.Repeat("ab", 32)); err == nil || !strings.Contains(err.Error(), "SHA256") {
 		t.Fatalf("checksum = %v", err)
 	}
-	if err := downloadLibrary(dir, "guest.iso", "http://127.0.0.1:1/guest.iso", ""); err == nil || !strings.Contains(err.Error(), "无法连接") {
-		t.Fatalf("connect = %v", err)
+	if err := downloadLibrary(dir, "guest.iso", "http://127.0.0.1:1/guest.iso", ""); err == nil || !strings.Contains(err.Error(), "固定端口") {
+		t.Fatalf("port = %v", err)
 	}
-	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "https://192.168.50.8/guest.iso", http.StatusFound)
-	}))
-	defer redirect.Close()
-	if err := downloadLibrary(dir, "redir.iso", redirect.URL+"/start", ""); err == nil || !strings.Contains(err.Error(), "本机或内网") {
+	if err := downloadLibrary(dir, "redir.iso", base+"/redir", ""); err == nil || !strings.Contains(err.Error(), "其它网络") {
 		t.Fatalf("redirect = %v", err)
+	}
+	if _, err := localFetchPath("http://192.168.50.8:45959/guest.iso"); err == nil {
+		t.Fatal("private host accepted")
 	}
 }
