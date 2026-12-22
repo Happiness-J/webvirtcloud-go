@@ -1,15 +1,18 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"mime"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -148,5 +151,94 @@ func TestContentDispositionFileNameKeepsTraversal(t *testing.T) {
 	}
 	if _, _, err := mime.ParseMediaType("not a disposition"); err == nil && contentDispositionFileName(map[string][]string{"Content-Disposition": {"not a disposition"}}) != "" {
 		t.Fatal("invalid disposition returned a name")
+	}
+}
+
+func TestLibraryFetchTargetRejectsUnsafeAddresses(t *testing.T) {
+	preset, err := libraryFetchTarget("virtio", "")
+	if err != nil || !strings.HasPrefix(preset, "https://") {
+		t.Fatalf("preset = %s %v", preset, err)
+	}
+	if _, err := libraryFetchTarget("", ""); err == nil || !strings.Contains(err.Error(), "只允许拉取预置镜像") {
+		t.Fatalf("empty source = %v", err)
+	}
+	for _, raw := range []string{
+		"ftp://example.com/guest.iso",
+		"http://example.com/guest.iso",
+		"http://192.168.1.20/guest.iso",
+		"https://127.0.0.1/guest.iso",
+		"https://user:secret@example.com/guest.iso",
+		"not a url",
+	} {
+		if _, err := libraryFetchTarget("", raw); err == nil {
+			t.Fatal("accepted " + raw)
+		}
+	}
+	local, err := libraryFetchTarget("", "http://127.0.0.1:9/guest.iso")
+	if err != nil || local != "http://127.0.0.1:9/guest.iso" {
+		t.Fatalf("loopback http = %s %v", local, err)
+	}
+}
+
+func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
+	dir := t.TempDir()
+	body := []byte("iso-bytes")
+	sum := sha256.Sum256(body)
+	listener, err := net.Listen("tcp", "127.0.0.1:45959")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/guest.iso" {
+			http.NotFound(w, r)
+			return
+		}
+		switch r.URL.RawQuery {
+		case "missing":
+			http.NotFound(w, r)
+		case "unknown":
+			w.Header().Set("Transfer-Encoding", "chunked")
+			w.Header()["Content-Length"] = nil
+			w.WriteHeader(http.StatusOK)
+			if flusher, ok := w.(http.Flusher); ok {
+				flusher.Flush()
+			}
+			w.Write(body)
+		case "big":
+			w.Header().Set("Content-Length", "9999999999")
+			w.WriteHeader(http.StatusOK)
+		case "redir":
+			http.Redirect(w, r, "https://192.168.50.8/guest.iso", http.StatusFound)
+		default:
+			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+			w.Write(body)
+		}
+	})}
+	go server.Serve(listener)
+	defer server.Close()
+	if err := downloadLocalLibrary(dir, "guest.iso", hex.EncodeToString(sum[:])); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := os.ReadFile(filepath.Join(dir, "guest.iso"))
+	if err != nil || !bytes.Equal(saved, body) {
+		t.Fatalf("saved = %q %v", saved, err)
+	}
+	if err := downloadLocalLibrary(dir, "bad name.iso", ""); err == nil || !strings.Contains(err.Error(), "文件名") {
+		t.Fatalf("name = %v", err)
+	}
+	if err := localFetchAllowed("http://127.0.0.1:45959/missing.iso"); err == nil || !strings.Contains(err.Error(), "固定地址") {
+		t.Fatalf("path = %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "other.iso")); !os.IsNotExist(statErr) {
+		t.Fatal("failed download left a file")
+	}
+	if err := downloadLocalLibrary(dir, "guest.iso", strings.Repeat("ab", 32)); err == nil || !strings.Contains(err.Error(), "SHA256") {
+		t.Fatalf("checksum = %v", err)
+	}
+	if err := localFetchAllowed("http://127.0.0.1:1/guest.iso"); err == nil || !strings.Contains(err.Error(), "固定地址") {
+		t.Fatalf("port = %v", err)
+	}
+	if err := localFetchAllowed("http://192.168.50.8:45959/guest.iso"); err == nil {
+		t.Fatal("private host accepted")
 	}
 }
