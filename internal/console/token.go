@@ -34,6 +34,7 @@ type Scope string
 const (
 	ScopeWebSocket Scope = "ws"
 	ScopePassword  Scope = "password"
+	ScopeSPICE     Scope = "spice"
 )
 
 var ErrBindingMismatch = errors.New("控制台令牌绑定不匹配")
@@ -112,7 +113,7 @@ func (t *Tokens) Validate(token string, scope Scope, binding Binding, now time.T
 }
 
 func validScope(scope Scope) bool {
-	return scope == ScopeWebSocket || scope == ScopePassword
+	return scope == ScopeWebSocket || scope == ScopePassword || scope == ScopeSPICE
 }
 
 func (t *Tokens) sign(payload string) string {

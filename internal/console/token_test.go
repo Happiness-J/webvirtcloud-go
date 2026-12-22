@@ -29,6 +29,16 @@ func TestTokenRoundTripAndExpiry(t *testing.T) {
 	if _, err := tokens.Validate(token, ScopePassword, binding, now); err == nil {
 		t.Fatal("expected scope mismatch rejection")
 	}
+	spice, err := tokens.Issue("host", "vm", "user", ScopeSPICE, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tokens.Validate(spice, ScopeWebSocket, binding, now); err == nil {
+		t.Fatal("spice token was accepted for VNC")
+	}
+	if _, err := tokens.Validate(spice, ScopeSPICE, binding, now); err != nil {
+		t.Fatal(err)
+	}
 	wrongBinding := Binding{HostID: "host", VM: "other", UserID: "user"}
 	if _, err := tokens.Validate(token, ScopeWebSocket, wrongBinding, now); err == nil {
 		t.Fatal("expected binding mismatch rejection")

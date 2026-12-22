@@ -24,9 +24,9 @@ type DialOptions struct {
 	// SSHPath is the OpenSSH client executable configured through
 	// WVC_SSH_BIN. An empty value resolves "ssh" from PATH.
 	SSHPath string
-	// AllowInsecureVNC permits direct, unencrypted VNC connections for
+	// AllowInsecureVNC permits direct, unencrypted graphics connections for
 	// qemu+tcp and qemu+tls management URIs. It is off by default because the
-	// current proxy speaks plain VNC after connecting to the host.
+	// current proxy speaks plain TCP after connecting to the host.
 	AllowInsecureVNC bool
 	// LoopbackAddress replaces a VNC listener bound to loopback/unspecified when
 	// the panel runs in a container and the libvirt host is the Docker host.
@@ -110,9 +110,10 @@ func (b *Backend) Error() string {
 	return "控制台连接已关闭"
 }
 
-// Dial connects the panel to the VNC TCP endpoint. qemu+ssh hosts are reached
-// through OpenSSH's -W stream forwarding, with BatchMode and strict host key
-// checking enabled. No shell is involved.
+// Dial connects the panel to a plain VNC or SPICE TCP endpoint. qemu+ssh
+// hosts are reached through OpenSSH's -W stream forwarding, with BatchMode
+// and strict host key checking enabled. No shell is involved. A SPICE TLS
+// port is not a plain TCP stream, so it is rejected before any dial.
 func Dial(ctx context.Context, libvirtURI string, con libvirt.Console, opts DialOptions) (*Backend, error) {
 	if err := command.ValidateURI(libvirtURI); err != nil {
 		return nil, fmt.Errorf("libvirt URI 无效: %w", err)
@@ -121,9 +122,9 @@ func Dial(ctx context.Context, libvirtURI string, con libvirt.Console, opts Dial
 	if err != nil {
 		return nil, fmt.Errorf("解析 libvirt URI 失败: %w", err)
 	}
-	port := strconv.Itoa(con.Port)
-	if port == "0" || con.Port < 1 || con.Port > 65535 {
-		return nil, fmt.Errorf("VNC 端口无效")
+	port, err := graphicsPort(con)
+	if err != nil {
+		return nil, err
 	}
 	switch u.Scheme {
 	case "qemu+ssh":
@@ -134,7 +135,7 @@ func Dial(ctx context.Context, libvirtURI string, con libvirt.Console, opts Dial
 		return dialSSH(ctx, u, con.Address, port, sshBin)
 	case "qemu+tcp", "qemu+tls":
 		if !opts.AllowInsecureVNC {
-			return nil, fmt.Errorf("远程 VNC 未加密；请使用 qemu+ssh 隧道，或显式设置 WVC_ALLOW_INSECURE_VNC=true")
+			return nil, fmt.Errorf("远程%s未加密；请使用 qemu+ssh 隧道，或显式设置 WVC_ALLOW_INSECURE_VNC=true", graphicsName(con))
 		}
 		host := remoteConsoleAddress(u.Hostname(), con.Address)
 		return dialPrivateTCP(ctx, host, port)
@@ -144,6 +145,28 @@ func Dial(ctx context.Context, libvirtURI string, con libvirt.Console, opts Dial
 	default:
 		return nil, fmt.Errorf("不支持的 libvirt URI 类型: %s", u.Scheme)
 	}
+}
+
+func graphicsPort(con libvirt.Console) (string, error) {
+	switch con.Type {
+	case "", "vnc", "spice":
+	default:
+		return "", fmt.Errorf("不支持的图形协议: %s", con.Type)
+	}
+	if con.Type == "spice" && con.TLSPort > 0 && con.Port <= 0 {
+		return "", fmt.Errorf("SPICE TLS 不能通过网页代理，请下载连接文件并用 remote-viewer 打开")
+	}
+	if con.Port < 1 || con.Port > 65535 {
+		return "", fmt.Errorf("%s端口无效", graphicsName(con))
+	}
+	return strconv.Itoa(con.Port), nil
+}
+
+func graphicsName(con libvirt.Console) string {
+	if con.Type == "spice" {
+		return " SPICE "
+	}
+	return " VNC "
 }
 
 // remoteConsoleAddress prefers the address advertised by libvirt when it is
@@ -186,7 +209,7 @@ func dialTCP(ctx context.Context, address string) (*Backend, error) {
 	dialer := net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	conn, err := dialer.DialContext(ctx, "tcp", address)
 	if err != nil {
-		return nil, fmt.Errorf("连接 VNC %s 失败: %w", address, err)
+		return nil, fmt.Errorf("连接图形控制台 %s 失败: %w", address, err)
 	}
 	return &Backend{conn: conn}, nil
 }
@@ -281,10 +304,10 @@ func sshForwardAddress(host string) (string, error) {
 	if ip == nil {
 		// A hostname would be resolved in the remote SSH server's network
 		// namespace, which this process cannot validate for SSRF safety.
-		return "", fmt.Errorf("qemu+ssh 控制台的 VNC 地址必须是私有 IP 或 localhost")
+		return "", fmt.Errorf("qemu+ssh 控制台地址必须是私有 IP 或 localhost")
 	}
 	if err := checkPrivateIP(ip); err != nil {
-		return "", fmt.Errorf("VNC 目标地址不在允许的私有地址范围内: %w", err)
+		return "", fmt.Errorf("控制台目标地址不在允许的私有地址范围内: %w", err)
 	}
 	return ip.String(), nil
 }
@@ -303,7 +326,7 @@ func dialPrivateTCP(ctx context.Context, host, port string) (*Backend, error) {
 		lastErr = err
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("VNC 目标没有可用地址")
+		lastErr = fmt.Errorf("控制台目标没有可用地址")
 	}
 	return nil, lastErr
 }
@@ -311,7 +334,7 @@ func dialPrivateTCP(ctx context.Context, host, port string) (*Backend, error) {
 func resolvePrivateTargets(ctx context.Context, host string) ([]net.IP, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
-		return nil, fmt.Errorf("VNC 目标地址为空")
+		return nil, fmt.Errorf("控制台目标地址为空")
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if err := checkPrivateIP(ip); err != nil {
@@ -326,12 +349,12 @@ func resolvePrivateTargets(ctx context.Context, host string) ([]net.IP, error) {
 	defer cancel()
 	addresses, err := net.DefaultResolver.LookupIPAddr(lookupCtx, host)
 	if err != nil || len(addresses) == 0 {
-		return nil, fmt.Errorf("无法解析 VNC 目标地址 %q", host)
+		return nil, fmt.Errorf("无法解析控制台目标地址 %q", host)
 	}
 	out := make([]net.IP, 0, len(addresses))
 	for _, address := range addresses {
 		if err := checkPrivateIP(address.IP); err != nil {
-			return nil, fmt.Errorf("VNC 目标地址 %q 不在允许的私有地址范围内: %w", host, err)
+			return nil, fmt.Errorf("控制台目标地址 %q 不在允许的私有地址范围内: %w", host, err)
 		}
 		out = append(out, address.IP)
 	}

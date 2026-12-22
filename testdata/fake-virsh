@@ -64,11 +64,15 @@ case "$cmd" in
       esac
     done
     [ -n "$name" ] || name="vm"
-    if [ "$name" = "spice-desk" ] || [ "$name" = "spice-off" ]; then
+    if [ "$name" = "spice-desk" ] || [ "$name" = "spice-off" ] || [ "$name" = "spice-tls" ]; then
+      port='port="5901"'
+      if [ "$name" = "spice-tls" ]; then
+        port='tlsPort="5902"'
+      fi
       if [ "$secure" -eq 1 ] && [ "$readonly" -eq 0 ]; then
-        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" port="5901" autoport="yes" listen="127.0.0.1" passwd="spice-secret"/></devices></domain>\n' "$name"
+        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" %s autoport="yes" listen="127.0.0.1" passwd="spice-secret"/></devices></domain>\n' "$name" "$port"
       else
-        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" port="5901" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name"
+        printf '<domain type="kvm"><name>%s</name><devices><graphics type="spice" %s autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name" "$port"
       fi
     elif [ "$secure" -eq 1 ] && [ "$readonly" -eq 0 ]; then
       printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1" passwd="vnc-secret"/></devices></domain>\n' "$name"

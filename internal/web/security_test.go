@@ -77,6 +77,16 @@ func TestRedirectLoginDropsConsoleBearerToken(t *testing.T) {
 	if strings.Contains(recorder.Header().Get("Location"), "secret") {
 		t.Fatal("console bearer token leaked into login redirect")
 	}
+	spiceRequest := httptest.NewRequest(http.MethodGet, "http://panel.example/console/host_1/vm_1/spice/ws?token=secret", nil)
+	spiceRecorder := httptest.NewRecorder()
+	server.redirectLogin(spiceRecorder, spiceRequest)
+	spiceLocation, err := url.Parse(spiceRecorder.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spiceLocation.Query().Get("next") != "/console/host_1/vm_1/spice" || strings.Contains(spiceRecorder.Header().Get("Location"), "secret") {
+		t.Fatalf("spice redirect = %q", spiceRecorder.Header().Get("Location"))
+	}
 }
 
 func TestEffectiveJobSensitive(t *testing.T) {

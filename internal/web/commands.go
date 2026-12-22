@@ -1296,7 +1296,7 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 	con, err := s.libvirt.Console(r.Context(), host.ID, vmName)
 	if err != nil {
 		if con.Type == "spice" {
-			s.renderError(w, r, http.StatusConflict, "当前是 SPICE 控制台", "网页不能代理 SPICE，浏览器里没有 SPICE 客户端。请返回虚拟机详情，下载连接文件并用本机 remote-viewer 打开。运行中不能改图形协议；先关机再用 virt-xml 替换图形设备。本页没有一键切换。")
+			http.Redirect(w, r, "/console/"+url.PathEscape(host.ID)+"/"+url.PathEscape(vmName)+"/spice", http.StatusSeeOther)
 			return
 		}
 		s.logRequestError(r, "read console configuration", err)
@@ -1431,6 +1431,114 @@ func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {
 		Action: "console.close", HostID: host.ID, VMName: claims.VM, RemoteIP: s.clientIP(r)})
 	if err := s.proxy.Upgrade(w, r, backend); err != nil {
 		s.log.Warn("console proxy closed", "error", err, "host", host.Name, "vm", claims.VM)
+	}
+}
+
+func (s *Server) spiceProxyPage(w http.ResponseWriter, r *http.Request) {
+	host, err := s.db.GetHost(r.Context(), r.PathValue("host"))
+	if err != nil {
+		s.hostLookupError(w, r, err)
+		return
+	}
+	vmName := r.PathValue("vm")
+	if err := libvirt.ValidateName(vmName); err != nil {
+		s.renderError(w, r, http.StatusBadRequest, "名称无效", err.Error())
+		return
+	}
+	if !host.Enabled {
+		s.renderError(w, r, http.StatusBadGateway, "无法打开 SPICE 代理", "主机当前不可用。")
+		return
+	}
+	info, err := s.libvirt.DomainInfo(r.Context(), host.ID, vmName)
+	if err != nil {
+		if errors.Is(err, libvirt.ErrDomainNotFound) {
+			s.renderError(w, r, http.StatusNotFound, "虚拟机不存在", "这台主机上没有名为“"+vmName+"”的虚拟机。")
+			return
+		}
+		s.logRequestError(r, "read spice proxy VM state", err)
+		s.renderError(w, r, http.StatusBadGateway, "无法打开 SPICE 代理", "无法读取虚拟机状态，请检查主机连接或查看服务日志。")
+		return
+	}
+	if allowed, accessErr := s.canUseConsole(r, host.ID, vmName); accessErr != nil || !allowed {
+		s.renderError(w, r, http.StatusForbidden, "无权打开 SPICE 代理", "当前账号没有该虚拟机的桌面授权。")
+		return
+	}
+	if !consoleAvailable(info["State"]) {
+		s.renderError(w, r, http.StatusConflict, "虚拟机未运行", "当前虚拟机状态为“"+consoleStateName(info["State"])+"”，请先启动虚拟机再打开 SPICE 代理。")
+		return
+	}
+	con, err := s.libvirt.SPICE(r.Context(), host.ID, vmName)
+	if err != nil {
+		s.logRequestError(r, "read spice proxy configuration", consolepkg.RedactError(err))
+		s.renderError(w, r, http.StatusConflict, "没有可用的 SPICE 控制台", "这台虚拟机没有已分配端口的 SPICE 图形设备。")
+		return
+	}
+	sess, _ := sessionFrom(r.Context())
+	wsToken, err := s.tokens.Issue(host.ID, vmName, sess.User.ID, consolepkg.ScopeSPICE, time.Now())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	wsPath := "/console/" + url.PathEscape(host.ID) + "/" + url.PathEscape(vmName) + "/spice/ws?token=" + url.QueryEscape(wsToken)
+	viewerPath := "/console/" + url.PathEscape(host.ID) + "/" + url.PathEscape(vmName) + "/spice.vv"
+	s.render(w, r, "spice", pageData{Title: "SPICE 代理 · " + vmName, Nav: "vms", Data: map[string]any{
+		"HostID": host.ID, "HostName": host.Name, "VM": vmName, "WSURL": wsPath, "ViewerURL": viewerPath,
+		"TLSOnly": con.TLSPort > 0 && con.Port <= 0, "HasPassword": strings.TrimSpace(con.Password) != "",
+		"AllowInsecureConsole": s.cfg.AllowInsecureConsole, "ConsoleWarnings": consoleSecurityWarnings(con),
+	}})
+}
+
+func (s *Server) spiceProxyWS(w http.ResponseWriter, r *http.Request) {
+	claims, host, token, ok := s.validateConsoleRequest(w, r, consolepkg.ScopeSPICE)
+	if !ok {
+		return
+	}
+	if !s.acquireConsoleSlot() {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "console capacity exhausted", http.StatusServiceUnavailable)
+		return
+	}
+	defer s.releaseConsoleSlot()
+	uri, err := libvirt.DecryptURI(s.cipher, host)
+	if err != nil {
+		s.logRequestError(r, "decrypt spice proxy host credentials", err)
+		http.Error(w, "host credentials unavailable", http.StatusInternalServerError)
+		return
+	}
+	con, err := s.libvirt.SPICE(r.Context(), host.ID, claims.VM)
+	if err != nil {
+		s.logRequestError(r, "read spice proxy websocket configuration", consolepkg.RedactError(err))
+		http.Error(w, "spice backend unavailable", http.StatusBadGateway)
+		return
+	}
+	if con.TLSPort > 0 && con.Port <= 0 {
+		http.Error(w, "spice tls is not proxied", http.StatusConflict)
+		return
+	}
+	backend, err := consolepkg.Dial(r.Context(), uri, con, consolepkg.DialOptions{
+		SSHPath:          s.cfg.SSHBin,
+		AllowInsecureVNC: s.cfg.AllowInsecureVNC,
+		LoopbackAddress:  s.cfg.ConsoleLoopbackAddress,
+	})
+	if err != nil {
+		s.logRequestError(r, "dial spice proxy backend", err)
+		http.Error(w, "spice backend unavailable", http.StatusBadGateway)
+		return
+	}
+	defer s.trackConsoleBackend(backend)()
+	if !s.claimConsoleToken(w, r, token, claims) {
+		_ = backend.Close()
+		return
+	}
+	s.consoleSessions.Add(1)
+	defer s.consoleSessions.Add(-1)
+	sess, _ := sessionFrom(r.Context())
+	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username,
+		Action: "console.spice_open", HostID: host.ID, VMName: claims.VM, RemoteIP: s.clientIP(r)})
+	defer s.audit.Record(context.Background(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username,
+		Action: "console.spice_close", HostID: host.ID, VMName: claims.VM, RemoteIP: s.clientIP(r)})
+	if err := s.proxy.Upgrade(w, r, backend); err != nil {
+		s.log.Warn("spice proxy closed", "error", err, "host", host.Name, "vm", claims.VM)
 	}
 }
 

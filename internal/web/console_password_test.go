@@ -60,10 +60,15 @@ func TestVMDetailOffersSPICEDownloadWithoutVNC(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	if !strings.Contains(body, "/console/host_1/spice-desk/spice.vv") || strings.Contains(body, ">VNC 控制台<") {
-		t.Fatalf("spice download link missing or VNC still offered:\n%s", body)
+	if !strings.Contains(body, "/console/host_1/spice-desk/spice.vv") ||
+		!strings.Contains(body, "/console/host_1/spice-desk/spice") ||
+		strings.Contains(body, ">VNC 控制台<") {
+		t.Fatalf("spice links missing or VNC still offered:\n%s", body)
 	}
-	for _, want := range []string{"网页不能打开 SPICE", "sudo apt install virt-viewer", "remote-viewer", "delete-this-file=1", "不是一次性令牌", "不进面板日志"} {
+	if !strings.Contains(body, "不渲染桌面") || strings.Contains(body, "网页里显示 SPICE 画面") {
+		t.Fatalf("spice page claimed an in-browser display:\n%s", body)
+	}
+	for _, want := range []string{"网页不能显示 SPICE 画面", "sudo apt install virt-viewer", "remote-viewer", "delete-this-file=1", "不是一次性令牌", "不进面板日志"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("spice guide missing %q", want)
 		}
@@ -106,7 +111,7 @@ func TestVMDetailSPICEGuideMatchesState(t *testing.T) {
 		t.Fatalf("stopped VM still offered a SPICE download guide:\n%s", stopped)
 	}
 	vnc := render("running", false)
-	if !strings.Contains(vnc, ">VNC 控制台<") || strings.Contains(vnc, "网页不能打开 SPICE") {
+	if !strings.Contains(vnc, ">VNC 控制台<") || strings.Contains(vnc, "网页不能显示 SPICE 画面") {
 		t.Fatalf("running VNC page borrowed the SPICE guide:\n%s", vnc)
 	}
 	if strings.Contains(vnc, "sudo apt install virt-viewer") {

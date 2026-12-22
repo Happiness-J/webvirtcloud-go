@@ -324,9 +324,66 @@ func TestWebIntegration(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, "type=spice") || !strings.Contains(body, "password=spice-secret") || !strings.Contains(body, "port=5901") {
 		t.Fatalf("spice viewer status=%d body=%s", status, body)
 	}
-	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk", nil)
-	if status != http.StatusConflict || !strings.Contains(body, "SPICE") || strings.Contains(body, "spice-secret") {
-		t.Fatalf("spice web console status=%d body=%s", status, body)
+	status, body, final = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk", nil)
+	if status != http.StatusOK || !strings.HasSuffix(final, "/spice") || !strings.Contains(body, "不在网页里显示画面") || strings.Contains(body, "spice-secret") {
+		t.Fatalf("spice proxy page status=%d final=%s body=%s", status, final, body)
+	}
+	vncToken, err := server.tokens.Issue(host.ID, "spice-desk", admin.ID, consolepkg.ScopeWebSocket, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk/spice/ws?token="+url.QueryEscape(vncToken), nil)
+	if status != http.StatusUnauthorized || strings.Contains(body, "spice-secret") {
+		t.Fatalf("vnc token on spice proxy status=%d body=%s", status, body)
+	}
+
+	spiceToken, err := server.tokens.Issue(host.ID, "spice-desk", admin.ID, consolepkg.ScopeSPICE, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	wsReq, err := http.NewRequest(http.MethodGet, ts.URL+"/console/"+url.PathEscape(host.ID)+"/spice-desk/spice/ws?token="+url.QueryEscape(spiceToken), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	panelURL, err := url.Parse(ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cookie := range client.client.Jar.Cookies(panelURL) {
+		wsReq.AddCookie(cookie)
+	}
+	wsReq.Header.Set("Connection", "Upgrade")
+	wsReq.Header.Set("Upgrade", "websocket")
+	wsReq.Header.Set("Sec-WebSocket-Version", "13")
+	wsReq.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	wsReq.Header.Set("Origin", ts.URL)
+	wsResp, err := http.DefaultClient.Do(wsReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wsBody, _ := io.ReadAll(wsResp.Body)
+	_ = wsResp.Body.Close()
+	if wsResp.StatusCode != http.StatusBadGateway || strings.Contains(string(wsBody), "spice-secret") {
+		t.Fatalf("spice websocket without listener status=%d body=%s", wsResp.StatusCode, wsBody)
+	}
+	status, wsText, _ := client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk/spice/ws?token="+url.QueryEscape(spiceToken), nil)
+	if status == http.StatusUnauthorized && strings.Contains(wsText, "already used") {
+		t.Fatalf("failed spice dial consumed the token: %s", wsText)
+	}
+	if status != http.StatusBadGateway || strings.Contains(wsText, "spice-secret") {
+		t.Fatalf("repeated failed spice dial status=%d body=%s", status, wsText)
+	}
+	tlsToken, err := server.tokens.Issue(host.ID, "spice-tls", admin.ID, consolepkg.ScopeSPICE, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-tls/spice", nil)
+	if status != http.StatusOK || !strings.Contains(body, "只有 SPICE TLS") || strings.Contains(body, "spice-secret") {
+		t.Fatalf("tls spice page status=%d body=%s", status, body)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-tls/spice/ws?token="+url.QueryEscape(tlsToken), nil)
+	if status != http.StatusConflict || strings.Contains(body, "spice-secret") {
+		t.Fatalf("tls spice proxy status=%d body=%s", status, body)
 	}
 	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-off/spice.vv", nil)
 	if status != http.StatusConflict || !strings.Contains(body, "已关机") || strings.Contains(body, "shut off") || strings.Contains(body, "spice-secret") {

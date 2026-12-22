@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A signed-in SPICE WebSocket proxy forwards bytes to a plain SPICE port. The page states that it does not render a desktop, negotiate the password, or proxy SPICE TLS. The remote-viewer connection file remains the way to see the display.
+- Console proxy frames keep an independent copy of each backend read, so a later read cannot overwrite bytes still queued for the browser.
+
 ### Fixed
 
 - VM resource charts include CPU, memory, disk, and network, and the history can be switched between 1 hour, 6 hours, and 24 hours. A shut-off VM keeps its last cumulative CPU time instead of appearing to have none, and an empty range stays blank instead of drawing a zero line. Samples are recorded once a minute.
