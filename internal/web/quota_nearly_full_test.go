@@ -58,4 +58,40 @@ func TestUsersPageRendersNearlyFullQuotas(t *testing.T) {
 			t.Fatalf("missing %s", want)
 		}
 	}
+	if strings.Contains(body, "WVC_WEBHOOK_TOKEN") || strings.Contains(body, "WVC_WEBHOOK_SECRET=") {
+		t.Fatal("users page rendered a webhook credential")
+	}
+}
+
+func TestUsersPageShowsUnsignedWebhookWhenDisabled(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "users", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
+		"Users": []userRow{}, "Page": 1, "HasNext": false, "LDAP": false, "Webhook": false, "WebhookSigned": false,
+		"NearlyFull": []nearlyFullQuota{},
+	}}
+	var rendered strings.Builder
+	if err := templates["users"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{"未启用", "未签名", "WVC_WEBHOOK_URL", "页面不保存"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+	if strings.Contains(body, "已启用") || strings.Contains(body, "已签名") {
+		t.Fatal("disabled unsigned webhook was marked enabled or signed")
+	}
+	page.Data.(map[string]any)["Webhook"] = true
+	rendered.Reset()
+	if err := templates["users"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body = rendered.String()
+	if !strings.Contains(body, "已启用") || !strings.Contains(body, "未签名") || strings.Contains(body, "已签名") {
+		t.Fatal("enabled webhook without a signing secret did not stay unsigned")
+	}
 }
