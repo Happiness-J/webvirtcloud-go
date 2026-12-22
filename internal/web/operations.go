@@ -70,11 +70,17 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/storage", "停止存储池需要显式确认")
 			return
 		}
+		if !s.poolStopUnusedOrDeny(w, r, host.ID, pool) {
+			return
+		}
 		args = []string{"pool-destroy", pool}
 		label = "停止存储池 " + pool
 	case "pool-delete":
 		if r.Form.Get("confirm") != "yes" {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/storage", "删除存储池需要显式确认")
+			return
+		}
+		if !s.poolUnusedOrDeny(w, r, host.ID, pool) {
 			return
 		}
 		args = []string{"pool-undefine", pool}
@@ -582,6 +588,40 @@ func networkPrefix(address, prefixText string) (netip.Prefix, error) {
 		return netip.Prefix{}, fmt.Errorf("请填写网络地址，而不是网段中的主机地址")
 	}
 	return network, nil
+}
+
+func (s *Server) poolStopUnusedOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool string) bool {
+	users, err := s.libvirt.PoolVolumeUsers(r.Context(), hostID, pool)
+	return s.poolUsersOrDeny(w, r, hostID, users, err)
+}
+
+func (s *Server) poolUnusedOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool string) bool {
+	users, err := s.libvirt.PoolUsers(r.Context(), hostID, pool)
+	return s.poolUsersOrDeny(w, r, hostID, users, err)
+}
+
+func (s *Server) poolUsersOrDeny(w http.ResponseWriter, r *http.Request, hostID string, users []string, err error) bool {
+	if errors.Is(err, libvirt.ErrPoolActive) {
+		s.redirectError(w, r, "/hosts/"+hostID+"/storage", "存储池仍在运行，请先停止后再删除")
+		return false
+	}
+	if err != nil {
+		s.redirectError(w, r, "/hosts/"+hostID+"/storage", "无法确认存储池是否仍被虚拟机使用")
+		return false
+	}
+	if len(users) == 0 {
+		return true
+	}
+	shown := users
+	if len(shown) > 3 {
+		shown = shown[:3]
+	}
+	message := "存储池仍被 " + strings.Join(shown, "、") + " 使用，请先拆除磁盘或快照链"
+	if len(users) > len(shown) {
+		message += fmt.Sprintf(" 等 %d 台虚拟机", len(users))
+	}
+	s.redirectError(w, r, "/hosts/"+hostID+"/storage", message)
+	return false
 }
 
 func (s *Server) volumeUnusedOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool, volume string) bool {

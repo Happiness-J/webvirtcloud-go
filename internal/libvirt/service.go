@@ -25,6 +25,10 @@ import (
 const maxConcurrentLibvirtReads = 16
 const maxScreenshotBytes = 8 << 20
 
+// ErrPoolActive means pool-undefine was refused because the pool is still
+// running. virsh only undefines an inactive pool; stopping it is separate.
+var ErrPoolActive = errors.New("storage pool is still active")
+
 type Service struct {
 	store  *store.Store
 	cipher *secret.Cipher
@@ -958,6 +962,80 @@ func networkUsers(ctx context.Context, networkName string, list func(context.Con
 		}
 	}
 	return out, nil
+}
+
+// PoolUsers returns virtual machines whose inactive XML, live XML, snapshot
+// chain, or qcow2 backing file still names a volume in this pool. An active
+// pool is refused before the scan: virsh pool-undefine only accepts an
+// inactive pool, and stopping it is a separate action. One unreadable volume
+// or domain fails the check so a missing dump is never treated as an unused
+// pool.
+func (s *Service) PoolUsers(ctx context.Context, hostID, pool string) ([]string, error) {
+	if err := ValidateName(pool); err != nil {
+		return nil, fmt.Errorf("存储池名称无效")
+	}
+	info, err := s.PoolInfo(ctx, hostID, pool)
+	if err != nil {
+		return nil, err
+	}
+	state := strings.ToLower(strings.TrimSpace(info["State"]))
+	if state == "running" || state == "active" {
+		return nil, ErrPoolActive
+	}
+	return s.PoolVolumeUsers(ctx, hostID, pool)
+}
+
+// PoolVolumeUsers returns guests that still reference a volume in the pool.
+// It does not refuse an active pool, so stopping a pool can use the same
+// scan as deleting one. One unreadable volume or domain fails the check.
+// An inactive pool is started only for the scan and stopped again. A pool
+// that was already active stays running.
+func (s *Service) PoolVolumeUsers(ctx context.Context, hostID, pool string) ([]string, error) {
+	if err := ValidateName(pool); err != nil {
+		return nil, fmt.Errorf("存储池名称无效")
+	}
+	info, err := s.PoolInfo(ctx, hostID, pool)
+	if err != nil {
+		return nil, err
+	}
+	state := strings.ToLower(strings.TrimSpace(info["State"]))
+	if state != "running" && state != "active" {
+		if _, err := s.runWithAccess(ctx, hostID, []string{"pool-start", pool}, 30*time.Second, false); err != nil {
+			return nil, err
+		}
+		defer func() {
+			_, _ = s.runWithAccess(context.WithoutCancel(ctx), hostID, []string{"pool-destroy", pool}, 30*time.Second, false)
+		}()
+	}
+	volumes, err := s.ListVolumes(ctx, hostID, pool)
+	if err != nil {
+		return nil, err
+	}
+	paths := make([]string, 0, len(volumes))
+	seenPath := map[string]struct{}{}
+	for _, volume := range volumes {
+		path := cleanVolumePath(volume.Path)
+		if path == "" {
+			continue
+		}
+		if _, ok := seenPath[path]; ok {
+			continue
+		}
+		seenPath[path] = struct{}{}
+		paths = append(paths, path)
+	}
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	return poolReferenceUsers(ctx, paths, func(ctx context.Context) ([]Domain, error) {
+		return s.ListDomains(ctx, hostID)
+	}, func(ctx context.Context, name string) (string, error) {
+		return s.domainNetworkXML(ctx, hostID, name)
+	}, func(ctx context.Context, name string) ([]string, error) {
+		return s.snapshotXMLs(ctx, hostID, name)
+	}, func(ctx context.Context, _ string, disk string) ([]string, error) {
+		return s.imageBackingChain(ctx, hostID, disk)
+	})
 }
 
 // VolumeUsers returns virtual machines whose inactive or current disk XML

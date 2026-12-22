@@ -1218,6 +1218,10 @@ func (s *Server) storagePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pools, err := s.libvirt.ListPools(r.Context(), host.ID)
+	if hostDisabled(err) {
+		s.renderHostDisabled(w, r)
+		return
+	}
 	data := map[string]any{"Host": host, "Pools": pools, "SelectedPool": "", "PoolInfo": []kvRow{}, "Volumes": []libvirt.Volume{}, "ResizableVolumes": []libvirt.Volume{}}
 	page := pageData{Title: "存储", Nav: "hosts", Data: data}
 	if err != nil {

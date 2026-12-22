@@ -166,3 +166,54 @@ func TestVolumeDiskPathsIgnoresBackingAndBlockDevices(t *testing.T) {
 		t.Fatalf("disks = %#v", got)
 	}
 }
+
+func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
+	paths := []string{"/pools/r953/base.qcow2", "/pools/r953/idle.qcow2"}
+	probed := make([]string, 2)
+	got, err := poolReferenceUsers(context.Background(), paths, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}, {Name: "other"}}, nil
+	}, func(_ context.Context, name string) (string, error) {
+		if name == "guest" {
+			return `<domain><devices><disk device="disk"><source file="/pools/r953/top.qcow2"/></disk></devices></domain>`, nil
+		}
+		return `<domain><devices><disk device="disk"><source file="/pools/r953/other.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, func(_ context.Context, name, disk string) ([]string, error) {
+		if name == "guest" {
+			probed[0] = disk
+			if disk == "/pools/r953/top.qcow2" {
+				return []string{"/pools/r953/base.qcow2"}, nil
+			}
+		}
+		if name == "other" {
+			probed[1] = disk
+		}
+		return nil, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != "guest" {
+		t.Fatalf("users = %#v", got)
+	}
+	if probed[0] != "/pools/r953/top.qcow2" || probed[1] != "/pools/r953/other.qcow2" {
+		t.Fatalf("image probes = %#v", probed)
+	}
+
+	_, err = poolReferenceUsers(context.Background(), paths, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk device="disk"><source file="/pools/r953/top.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) ([]string, error) {
+		return nil, errors.New("qemu-img info failed")
+	})
+	if err == nil {
+		t.Fatal("unreadable backing chain was treated as an unused pool")
+	}
+	if _, err = poolReferenceUsers(context.Background(), nil, nil, nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+}
