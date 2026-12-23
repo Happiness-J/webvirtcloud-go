@@ -24,7 +24,7 @@ func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
 	if got.CPUPercent < 0.99 || got.CPUPercent > 1.01 {
 		t.Fatalf("cpu = %v, want 1%% over 60s", got.CPUPercent)
 	}
-	if got.MemoryPercent < 24.9 || got.MemoryPercent > 25.1 {
+	if got.MemoryPercent == nil || *got.MemoryPercent < 24.9 || *got.MemoryPercent > 25.1 {
 		t.Fatalf("memory = %v, want 25", got.MemoryPercent)
 	}
 	if got.DiskReadBps != 7000 || got.DiskWriteBps != 2000 || got.NetRxBytes != 10000 || got.NetTxBytes != 8000 || got.CPUTimeNs != 1_600_000_000 {
@@ -34,8 +34,13 @@ func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
 
 func TestMetricMemoryIgnoresHostRSS(t *testing.T) {
 	item := libvirt.DomainResourceStats{BalloonMaximum: 1024, BalloonRSS: 256}
-	if got := metricMemoryPercent(item); got != 0 {
-		t.Fatalf("rss-only memory = %v, want 0", got)
+	if got := metricMemoryPercent(item); got != nil {
+		t.Fatalf("rss-only memory = %v, want unreported", got)
+	}
+	zero := libvirt.DomainResourceStats{BalloonMaximum: 1024, BalloonAvailable: 1024, BalloonUnused: 1024}
+	reported := metricMemoryPercent(zero)
+	if reported == nil || *reported != 0 {
+		t.Fatalf("measured zero = %v", reported)
 	}
 }
 func TestMetricSampleSkipsRateWithoutPreviousPoint(t *testing.T) {

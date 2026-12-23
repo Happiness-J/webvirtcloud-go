@@ -28,13 +28,13 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 	}
 	base := time.Date(2026, 12, 22, 1, 0, 0, 0, time.UTC)
 	points := metricChartPoints([]store.MetricSample{
-		{CPUTimeNs: 0, DiskReadBps: 100, DiskWriteBps: 0, NetRxBytes: 1000, NetTxBytes: 0, MemoryPercent: 10, SampledAt: base},
-		{CPUTimeNs: 600_000_000, DiskReadBps: 4600, DiskWriteBps: 600, NetRxBytes: 7000, NetTxBytes: 1200, MemoryPercent: 40, SampledAt: base.Add(time.Minute)},
+		{CPUTimeNs: 0, DiskReadBps: 100, DiskWriteBps: 0, NetRxBytes: 1000, NetTxBytes: 0, MemoryPercent: floatPtr(10), SampledAt: base},
+		{CPUTimeNs: 600_000_000, DiskReadBps: 4600, DiskWriteBps: 600, NetRxBytes: 7000, NetTxBytes: 1200, MemoryPercent: floatPtr(40), SampledAt: base.Add(time.Minute)},
 	})
 	if len(points) != 2 || points[0].DiskReadBps != nil || points[0].NetRxBps != nil || points[0].CPUPercent != nil {
 		t.Fatalf("first point invented a rate: %+v", points)
 	}
-	if points[1].CPUPercent == nil || *points[1].CPUPercent < 0.99 || *points[1].CPUPercent > 1.01 || points[1].MemoryPercent != 40 {
+	if points[1].CPUPercent == nil || *points[1].CPUPercent < 0.99 || *points[1].CPUPercent > 1.01 || points[1].MemoryPercent == nil || *points[1].MemoryPercent != 40 {
 		t.Fatalf("cpu/memory = %+v", points[1])
 	}
 	if points[1].DiskReadBps == nil || *points[1].DiskReadBps != 75 || points[1].DiskWriteBps == nil || *points[1].DiskWriteBps != 10 || points[1].NetRxBps == nil || *points[1].NetRxBps != 100 || points[1].NetTxBps == nil || *points[1].NetTxBps != 20 {
@@ -47,7 +47,17 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 	if idle[1].DiskReadBps == nil || *idle[1].DiskReadBps != 0 || idle[1].NetRxBps == nil || *idle[1].NetRxBps != 0 {
 		t.Fatalf("unchanged counters = %+v", idle[1])
 	}
+	missing := metricChartPoints([]store.MetricSample{{CPUTimeNs: 1, SampledAt: base}})
+	if missing[0].MemoryPercent != nil {
+		t.Fatalf("unreported guest memory = %v", missing[0].MemoryPercent)
+	}
+	measured := metricChartPoints([]store.MetricSample{{MemoryPercent: floatPtr(0), SampledAt: base}})
+	if measured[0].MemoryPercent == nil || *measured[0].MemoryPercent != 0 {
+		t.Fatalf("measured zero memory = %v", measured[0].MemoryPercent)
+	}
 }
+
+func floatPtr(value float64) *float64 { return &value }
 
 func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 	page, err := os.ReadFile("templates/vm_detail.html")
@@ -73,7 +83,7 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 	if !strings.Contains(js, "else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');") {
 		t.Fatal("a single baseline sample is painted as a zero line")
 	}
-	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") {
+	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") || !strings.Contains(js, "return sample.MemoryPercent != null;") {
 		t.Fatal("chart treats a measured zero the same as a missing baseline")
 	}
 }

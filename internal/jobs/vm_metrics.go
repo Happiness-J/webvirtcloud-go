@@ -96,20 +96,26 @@ func metricSampleFromStats(hostID string, item libvirt.DomainResourceStats, prev
 	return sample
 }
 
-func metricMemoryPercent(item libvirt.DomainResourceStats) float64 {
+// metricMemoryPercent records the guest's own available-unused reading.
+// Host RSS is not a substitute, and a missing guest report stays NULL so a
+// later chart can tell "not reported" from a measured zero.
+func metricMemoryPercent(item libvirt.DomainResourceStats) *float64 {
 	if item.BalloonAvailable > 0 && item.BalloonUnused <= item.BalloonAvailable && item.BalloonMaximum > 0 {
 		used := item.BalloonAvailable - item.BalloonUnused
 		percent := float64(used) * 100 / float64(item.BalloonMaximum)
 		if percent > 100 {
-			return 100
+			percent = 100
 		}
-		return percent
+		return &percent
 	}
-	return 0
+	return nil
 }
 
 // checkedInt64 keeps a libvirt counter only when it fits the signed sample
 // column. A value above MaxInt64 is stored as zero instead of wrapping.
+// Disk columns store the cumulative byte counters from domstats, not a rate.
+// The first stored point therefore has no disk or network rate until the
+// next sample arrives.
 func checkedInt64(value uint64) int64 {
 	if value > math.MaxInt64 {
 		return 0
