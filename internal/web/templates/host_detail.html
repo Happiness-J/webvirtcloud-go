@@ -47,7 +47,7 @@
 {{if eq .User.Role "admin"}}
 <section class="panel danger-zone">
   <h2>危险操作</h2>
-  <p class="muted">删除只会移除面板中的连接配置，不会在宿主机上删除任何虚拟机。</p>
+  <p class="muted">删除只会移除面板中的连接配置，不会在宿主机上删除任何虚拟机。{{if .Data.Impact.Unavailable}}当前读不到虚拟机清单，删除会被拒绝。{{else if .Data.Impact.DomainCount}}这台主机上还有 {{.Data.Impact.DomainCount}} 台虚拟机，删除会被拒绝。{{else}}虚拟机清单为空，可以删除这条连接配置。{{end}}</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/delete" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="confirm" value="yes">
     <label class="confirm"><input type="checkbox" name="ack" value="yes" required>我确认删除此主机配置</label>

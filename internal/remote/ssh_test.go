@@ -78,7 +78,7 @@ func TestCommandAndStreamArgsAreHardened(t *testing.T) {
 	joined := strings.Join(args, " ")
 	for _, want := range []string{
 		"BatchMode=yes", "StrictHostKeyChecking=yes", "ConnectTimeout=10",
-		"ServerAliveInterval=15", "RequestTTY=no", "ClearAllForwardings=yes",
+		"LogLevel=INFO", "ServerAliveInterval=15", "RequestTTY=no", "ClearAllForwardings=yes",
 		"IdentitiesOnly=yes", "UserKnownHostsFile=/run/known", "-p 2222",
 	} {
 		if !strings.Contains(joined, want) {
@@ -222,4 +222,28 @@ func containsPair(args []string, key, value string) bool {
 		}
 	}
 	return false
+}
+
+func TestSSHInfoLogKeepsConnectionFailure(t *testing.T) {
+	if _, err := exec.LookPath("ssh"); err != nil {
+		t.Skip("no ssh")
+	}
+	target := Target{Host: "127.0.0.1", User: "nobody", Port: 1}
+	args, err := target.CommandArgs("true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("ssh", args...)
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()}
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatal("ssh to a closed port succeeded")
+	}
+	text := string(out)
+	if !strings.Contains(text, "Connection refused") && !strings.Contains(text, "Connection closed") {
+		t.Fatalf("connection failure was not visible: %q", text)
+	}
+	if strings.Contains(text, "debug1:") {
+		t.Fatalf("info log included a debug trace: %q", text)
+	}
 }
