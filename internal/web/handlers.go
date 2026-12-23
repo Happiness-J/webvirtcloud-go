@@ -3048,6 +3048,19 @@ func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/jobs/"+jobID, http.StatusSeeOther)
 }
 
+func openAPISpecVersion() string {
+	data, err := staticFS.ReadFile("static/openapi.yaml")
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, "  version: ") {
+			return strings.TrimSpace(strings.TrimPrefix(line, "  version: "))
+		}
+	}
+	return ""
+}
+
 func (s *Server) apiDocsPage(w http.ResponseWriter, r *http.Request) {
 	hosts, err := s.db.ListHosts(r.Context())
 	exampleHost := ""
@@ -3064,6 +3077,7 @@ func (s *Server) apiDocsPage(w http.ResponseWriter, r *http.Request) {
 		"OperatorConfigured": s.cfg.APIToken != "" || s.cfg.APIAdminToken != "",
 		"AdminConfigured":    s.cfg.APIAdminToken != "",
 		"ExampleHostID":      exampleHost,
+		"SpecVersion":        openAPISpecVersion(),
 	}})
 }
 

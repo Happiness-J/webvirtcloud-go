@@ -50,7 +50,7 @@ func TestAPIDocsPageListsEveryVersionedRoute(t *testing.T) {
 			t.Errorf("docs page omits %s (looked for %s)", route, documented)
 		}
 	}
-	for _, want := range []string{"/api/v1/webhooks", "/snapshots", "不会补发"} {
+	for _, want := range []string{"/api/v1/webhooks", "/snapshots", "不会补发", ".Data.SpecVersion"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("docs page missing %s", want)
 		}
@@ -67,8 +67,9 @@ func TestOpenAPISpecMatchesRoutedPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(spec)
-	if !strings.Contains(text, "version: 0.4.20") {
-		t.Fatal("OpenAPI info.version is not the current release")
+	latest := latestReleaseVersion(t)
+	if !strings.Contains(text, "version: "+latest) {
+		t.Fatalf("OpenAPI info.version = stale, want %s", latest)
 	}
 	for _, line := range strings.Split(string(source), "\n") {
 		if !strings.Contains(line, `"/api/v1/`) {
@@ -103,4 +104,24 @@ func TestOpenAPISpecMatchesRoutedPaths(t *testing.T) {
 			t.Errorf("openapi.yaml missing %s", want)
 		}
 	}
+}
+
+func latestReleaseVersion(t *testing.T) string {
+	t.Helper()
+	changelog, err := os.ReadFile("../../CHANGELOG.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(changelog), "\n") {
+		if !strings.HasPrefix(line, "## [") || strings.HasPrefix(line, "## [Unreleased]") {
+			continue
+		}
+		version, _, ok := strings.Cut(strings.TrimPrefix(line, "## ["), "]")
+		if !ok || version == "" {
+			t.Fatalf("changelog heading %q has no version", line)
+		}
+		return version
+	}
+	t.Fatal("changelog has no released version")
+	return ""
 }
