@@ -51,4 +51,15 @@ func TestDisabledHostStoragePageSaysWhy(t *testing.T) {
 	if !strings.Contains(vm.Body.String(), "虚拟机") || strings.Contains(vm.Body.String(), "存储池和卷") {
 		t.Fatal("VM page lost its disabled-host message")
 	}
+	network := httptest.NewRecorder()
+	server.renderHostDisabled(network, httptest.NewRequest(http.MethodGet, "/hosts/host/networks", nil))
+	body = network.Body.String()
+	for _, want := range []string{"主机已禁用", "启用后才能读取", "虚拟网络", "不是网络连接失败"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+	if strings.Contains(body, "存储池和卷") || strings.Contains(body, "无法读取虚拟网络") {
+		t.Fatal("disabled network page used storage or connection-failure wording")
+	}
 }

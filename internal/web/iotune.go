@@ -64,7 +64,7 @@ func validMAC(value string) bool {
 	return true
 }
 
-type nicChoice struct{ MAC, Label string }
+type nicChoice struct{ MAC, Label, Kind, Source string }
 
 func parseNICChoices(output string) []nicChoice {
 	var out []nicChoice
@@ -73,7 +73,7 @@ func parseNICChoices(output string) []nicChoice {
 		if len(fields) < 5 || !validMAC(fields[4]) {
 			continue
 		}
-		out = append(out, nicChoice{MAC: strings.ToLower(fields[4]), Label: fields[1] + " · " + fields[2]})
+		out = append(out, nicChoice{MAC: strings.ToLower(fields[4]), Label: fields[1] + " · " + fields[2], Kind: fields[1], Source: fields[2]})
 	}
 	return out
 }

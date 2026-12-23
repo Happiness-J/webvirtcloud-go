@@ -46,7 +46,7 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 		if live {
 			return []string{"attach-interface", vm, "network", network, "--model", "virtio", "--live", "--config"}, nil
 		}
-		return []string{"attach-interface", vm, "--config"}, nil
+		return []string{"attach-device", vm, "/dev/stdin", "--config"}, nil
 	case "nic-detach":
 		kind := network
 		if kind != "network" && kind != "user" {

@@ -27,6 +27,9 @@ func disabledHostMessage(r *http.Request) string {
 	if strings.Contains(r.URL.Path, "/storage") {
 		return "这台主机已禁用，启用后才能读取或操作它的存储池和卷。这不是存储连接失败。"
 	}
+	if strings.Contains(r.URL.Path, "/networks") {
+		return "这台主机已禁用，启用后才能读取或操作它的虚拟网络。这不是网络连接失败。"
+	}
 	return "这台主机已禁用，启用后才能读取或操作它上面的虚拟机。"
 }
 

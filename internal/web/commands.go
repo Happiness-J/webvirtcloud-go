@@ -34,6 +34,9 @@ func (s *Server) enqueueCommand(r *http.Request, user store.User, hostID, kind, 
 	host, target, err := s.commandTarget(r.Context(), hostID)
 	if err != nil {
 		s.logRequestError(r, "resolve command target", err)
+		if hostDisabled(err) {
+			return "", err
+		}
 		return "", fmt.Errorf("无法读取主机连接配置，请稍后重试")
 	}
 	if err := target.Supports(tool); err != nil {
@@ -407,7 +410,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if action == "nic-attach" && network != "user" && detail.Domain.State != "running" && !networkKnown(r, s, host.ID, network) {
-			s.redirectError(w, r, vmRedirect(host.ID, vmName), "虚拟网络不存在")
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "虚拟网络不存在，或暂时无法读取网络清单。请到网络页确认后再挂接")
 			return
 		}
 		media := strings.TrimSpace(r.Form.Get("media"))
@@ -432,15 +435,28 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			mac := ""
 			if action == "nic-detach" {
 				mac = target
+				sourceName := ""
+				for _, nic := range parseNICChoices(detail.Ifaces) {
+					if strings.EqualFold(nic.MAC, mac) {
+						kind, sourceName = nic.Kind, nic.Source
+						break
+					}
+				}
+				if sourceName == "" || (kind != "network" && kind != "user") {
+					err = fmt.Errorf("只能断开虚拟网络或用户态网卡")
+				}
+				name = sourceName
 			}
-			if action == "nic-attach" && network != "user" {
+			if err == nil && action == "nic-attach" && network != "user" {
 				kind = "network"
 			}
-			if action == "nic-attach" && network == "user" {
+			if err == nil && action == "nic-attach" && network == "user" {
 				kind = "user"
 				name = ""
 			}
-			stdin, err = nicDeviceXML(kind, name, mac)
+			if err == nil {
+				stdin, err = nicDeviceXML(kind, name, mac)
+			}
 		}
 		if err != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
@@ -466,7 +482,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		}
 		tool = "virt-xml"
 		kind = "vm-firewall"
-		args, err = firewallArgs(vmName, operand, r.Form.Get("direction"), r.Form.Get("protocol"), strings.TrimSpace(r.Form.Get("port")), r.Form.Get("antispoof") == "yes")
+		args, err = firewallArgs(vmName, operand, r.Form.Get("antispoof") == "yes")
 		if err != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 			return
@@ -1706,12 +1722,17 @@ func (s *Server) claimConsoleToken(w http.ResponseWriter, r *http.Request, token
 }
 
 func networkKnown(r *http.Request, s *Server, hostID, networkName string) bool {
-	networks, err := s.libvirt.ListNetworks(r.Context(), hostID)
+	// A VM detail page already holds most of the shared libvirt read slots.
+	// Reusing that request deadline makes a defined but inactive network look
+	// missing. The name check only needs the network list, on its own clock.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 8*time.Second)
+	defer cancel()
+	networks, err := s.libvirt.ListNetworkNames(ctx, hostID)
 	if err != nil {
 		return false
 	}
 	for _, network := range networks {
-		if network.Name == networkName {
+		if network == networkName {
 			return true
 		}
 	}
