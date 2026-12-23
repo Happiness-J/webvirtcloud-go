@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The image library says when the preset virtio download has moved to plain HTTP, instead of calling that an arbitrary redirect. A failed fetch still keeps no file. Listing images no longer waits on an unreachable host beyond the usual host-page limit.
+
 - The OpenAPI document version matches the latest release instead of staying at 0.4.20. The API page shows that same version.
 
 ## [0.4.24] - 2026-12-24

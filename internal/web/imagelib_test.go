@@ -242,3 +242,26 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 		t.Fatal("private host accepted")
 	}
 }
+
+func TestPresetLibraryRejectsPlainHTTPDowngrade(t *testing.T) {
+	req, err := http.NewRequest(http.MethodGet, "http://fedorapeople.org/groups/virt/virtio-win.iso", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	via, err := http.NewRequest(http.MethodGet, "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := refusePresetRedirect(req, []*http.Request{via})
+	if got == nil || !strings.Contains(got.Error(), "不安全") || strings.Contains(got.Error(), "其它网络") {
+		t.Fatalf("preset downgrade = %v", got)
+	}
+	other, err := http.NewRequest(http.MethodGet, "https://192.0.2.50/guest.iso", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = refusePresetRedirect(other, []*http.Request{via})
+	if got == nil || !strings.Contains(got.Error(), "其它网络") {
+		t.Fatalf("other network = %v", got)
+	}
+}

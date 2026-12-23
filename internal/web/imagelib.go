@@ -303,7 +303,7 @@ func localFetchAllowed(rawURL string) error {
 
 func downloadPresetLibrary(dir, name, checksum string) error {
 	return readLibraryResponse(dir, name, checksum, func() (*http.Response, error) {
-		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refuseLibraryRedirect, Transport: &http.Transport{Proxy: nil}}).Get("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso")
+		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refusePresetRedirect, Transport: &http.Transport{Proxy: nil}}).Get("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso")
 	})
 }
 
@@ -316,6 +316,18 @@ func downloadLocalLibrary(dir, name, checksum string) error {
 func refuseLibraryRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 3 {
 		return fmt.Errorf("镜像地址重定向过多")
+	}
+	return fmt.Errorf("镜像地址重定向到了其它网络")
+}
+
+// refusePresetRedirect rejects the stable virtio URL's current downgrade to
+// plain HTTP. That is a publisher change, not a redirect to an arbitrary host.
+func refusePresetRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 3 {
+		return fmt.Errorf("镜像地址重定向过多")
+	}
+	if req != nil && req.URL != nil && req.URL.Scheme == "http" {
+		return fmt.Errorf("预置镜像改成了不安全的地址")
 	}
 	return fmt.Errorf("镜像地址重定向到了其它网络")
 }
@@ -354,7 +366,7 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 
 func libraryFetchError(err error) error {
 	message := err.Error()
-	for _, known := range []string{"镜像地址重定向过多", "镜像地址重定向到了其它网络", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址"} {
+	for _, known := range []string{"镜像地址重定向过多", "镜像地址重定向到了其它网络", "预置镜像改成了不安全的地址", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址"} {
 		if strings.Contains(message, known) {
 			return fmt.Errorf("%s", known)
 		}
