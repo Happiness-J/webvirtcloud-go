@@ -541,15 +541,36 @@ func (s *Server) requestID(next http.Handler) http.Handler {
 	})
 }
 
+type servedRequest struct {
+	current *http.Request
+}
+
+type servedRequestKey struct{}
+
+func noteServedRequest(r *http.Request) {
+	if served, ok := r.Context().Value(servedRequestKey{}).(*servedRequest); ok {
+		served.current = r
+	}
+}
+
 func (s *Server) recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		served := &servedRequest{current: r}
+		r = r.WithContext(context.WithValue(r.Context(), servedRequestKey{}, served))
 		defer func() {
 			if rec := recover(); rec != nil {
 				s.log.Error("panic", "error", rec, "path", r.URL.Path, "request_id", requestIDFrom(r.Context()), "stack", string(debug.Stack()))
 				if responseCommitted(w) {
 					return
 				}
-				s.writeUnexpectedError(w, r)
+				// Middleware inside this boundary replaces *http.Request
+				// after attaching the session. Render against that request
+				// so a signed-in panic keeps the signed-in error page.
+				current := served.current
+				if current == nil {
+					current = r
+				}
+				s.writeUnexpectedError(w, current)
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -717,6 +738,7 @@ func (s *Server) session(next http.Handler) http.Handler {
 			sess, err := s.db.GetSession(r.Context(), tokenHash(token))
 			if err == nil {
 				r = r.WithContext(withSession(r.Context(), sess))
+				noteServedRequest(r)
 				setRequestUser(r, sess.User.ID)
 				if time.Since(sess.LastSeen) > 5*time.Minute {
 					s.touchSessionAsync(sess.TokenHash, s.clientIP(r), r.UserAgent())
@@ -776,7 +798,9 @@ func (s *Server) protect(role string, next http.HandlerFunc) http.Handler {
 				return
 			}
 			ctx := context.WithValue(r.Context(), sessionKey{}, store.Session{User: user})
-			next(w, r.WithContext(ctx))
+			r = r.WithContext(ctx)
+			noteServedRequest(r)
+			next(w, r)
 			return
 		}
 		sess, ok := sessionFrom(r.Context())
