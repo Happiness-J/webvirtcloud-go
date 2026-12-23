@@ -106,6 +106,14 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
 	}
+	freeze := commandFailureNote("virsh", []string{"domfsfreeze", "web"}, "error: Unable to freeze filesystems\nerror: Guest agent is not responding: QEMU guest agent is not connected")
+	if !strings.Contains(freeze, "冻结失败") || !strings.Contains(freeze, "客户机代理没有响应") || strings.Contains(freeze, "解冻失败") {
+		t.Fatalf("freeze note = %q", freeze)
+	}
+	thaw := commandFailureNote("virsh", []string{"domfsthaw", "web"}, "error: Guest agent is not connected")
+	if !strings.Contains(thaw, "解冻失败") || !strings.Contains(thaw, "没有被解冻") {
+		t.Fatalf("thaw note = %q", thaw)
+	}
 	memory := commandFailureNote("virsh", []string{"setmem", "web", "2097152", "--live", "--config"}, "error: invalid argument: cannot set memory higher than max memory")
 	if !strings.Contains(memory, "最大内存") || !strings.Contains(memory, "关机") {
 		t.Fatalf("memory note = %q", memory)
@@ -163,6 +171,10 @@ func TestCloneFailureNotesNameAndSpace(t *testing.T) {
 	pool := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    There is not enough free space on the storage pool to create the volume.")
 	if !strings.Contains(pool, "新磁盘没有创建") || strings.Contains(pool, "没有复制完") {
 		t.Fatalf("pool = %q", pool)
+	}
+	capacity := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    The requested volume capacity will exceed the available pool space when the volume is fully allocated.")
+	if !strings.Contains(capacity, "磁盘空间不足") || !strings.Contains(capacity, "新磁盘没有创建") {
+		t.Fatalf("capacity = %q", capacity)
 	}
 	if commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR internal error: something else") != "" {
 		t.Fatal("unrelated clone failure was rewritten")

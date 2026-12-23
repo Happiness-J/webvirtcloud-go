@@ -264,6 +264,15 @@ func commandFailureNote(tool string, args []string, output string) string {
 		if strings.Contains(output, "cannot create checkpoint for inactive domain") {
 			return "检查点没有创建：虚拟机已关闭，libvirt 不能在关机状态创建检查点。请先启动后再创建。磁盘没有被修改。"
 		}
+	case "domfsfreeze", "domfsthaw":
+		lower := strings.ToLower(output)
+		if strings.Contains(lower, "guest agent is not responding") || strings.Contains(lower, "guest agent is not connected") || strings.Contains(lower, "客户机代理未连接") {
+			action := "冻结"
+			if args[0] == "domfsthaw" {
+				action = "解冻"
+			}
+			return action + "失败：客户机代理没有响应。请先在客户机安装并启动 QEMU Guest Agent。文件系统没有被" + action + "。"
+		}
 	case "setmem":
 		if strings.Contains(output, "cannot set memory higher than max memory") {
 			return "内存调整失败：目标超过当前最大内存。请先关机并提高最大内存，再重新设置。"
@@ -281,7 +290,7 @@ func commandFailureNote(tool string, args []string, output string) string {
 		if strings.Contains(lower, "already in use") || strings.Contains(lower, "already exists") {
 			return "克隆失败：这个名称已经有虚拟机。请换一个名称。原虚拟机和它的磁盘没有被修改。"
 		}
-		if strings.Contains(lower, "no space left") || strings.Contains(lower, "not enough free space") || strings.Contains(lower, "insufficient") {
+		if strings.Contains(lower, "no space left") || strings.Contains(lower, "not enough free space") || strings.Contains(lower, "insufficient") || strings.Contains(lower, "exceed the available pool space") {
 			return "克隆失败：目标磁盘空间不足，新磁盘没有创建。请腾出空间或换一块更大的存储后再克隆。原虚拟机和它的磁盘没有被修改。"
 		}
 	}

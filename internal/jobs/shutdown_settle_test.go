@@ -88,6 +88,38 @@ exit 1
 	}
 }
 
+func TestLiveMemoryDoesNotSucceedWhenBalloonStaysPut(t *testing.T) {
+	runner := shutdownProbeRunner(t, `#!/bin/sh
+while [ "${1#-}" != "$1" ]; do
+  case "$1" in
+    --connect) shift 2 ;;
+    *) shift ;;
+  esac
+done
+printf 'Used memory: 524288 KiB\n'
+exit 0
+`)
+	w := &Worker{runner: runner}
+	note := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "196608", "--live", "--config"})
+	if !strings.Contains(note, "512 MiB") || !strings.Contains(note, "192 MiB") || !strings.Contains(note, "balloon") {
+		t.Fatalf("note = %q", note)
+	}
+	if got := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "196608", "--config"}); got != "" {
+		t.Fatalf("config-only note = %q", got)
+	}
+}
+
+func TestLiveMemorySucceedsWhenUsedMemoryMatches(t *testing.T) {
+	runner := shutdownProbeRunner(t, `#!/bin/sh
+printf 'Used memory: 196608 KiB\n'
+exit 0
+`)
+	w := &Worker{runner: runner}
+	if got := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "196608", "--live", "--config"}); got != "" {
+		t.Fatalf("matched note = %q", got)
+	}
+}
+
 func TestGuestPoweredOffStates(t *testing.T) {
 	for _, state := range []string{"shut off", "shutdown", "crashed", " Shut Off "} {
 		if !guestPoweredOff(state) {
