@@ -225,6 +225,7 @@ The optional Ubuntu installer does not change firewall rules unless `WVC_UFW_ALL
 ## Directory login and operations webhooks
 
 Set `WVC_LDAP_ENABLED=true` with `WVC_LDAP_URL`, `WVC_LDAP_BASE_DN`, and `WVC_LDAP_USER_FILTER` to allow OpenLDAP or Active Directory passwords at the normal login form. The first successful directory login creates a local `viewer` account; an administrator can then assign operator or desktop access. Directory passwords are checked remotely and are not stored.
+When those variables are unset, an administrator can save a loopback directory address on 用户 / LDAP. The service bind password is encrypted in the database and the form never redisplays it. A connection test reports an unreachable directory separately from a rejected password. Environment variables override the saved form and make it read-only until the service restarts without them.
 
 `WVC_WEBHOOK_URL` receives JSON when a mutating job is accepted and when a user logs in. The payload contains the action, actor, host, VM, and job identifiers. It does not contain passwords, session tokens, VNC passwords, or host connection URIs. Use HTTPS and `WVC_WEBHOOK_TOKEN` outside a trusted network.
 

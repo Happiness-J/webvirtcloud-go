@@ -6,14 +6,28 @@
   {{if .Data.NearlyFull}}<ul class="plain-list">{{range .Data.NearlyFull}}<li><a href="/users/{{.UserID}}/access">{{.Username}}</a> <span class="muted">{{range $i, $item := .Items}}{{if $i}}、{{end}}{{$item}}{{end}}</span></li>{{end}}</ul>{{else}}<p class="hint">没有账号达到配额的八成。</p>{{end}}
 </section>
 <section class="panel"><h2>目录登录与通知</h2>
-<p>OpenLDAP：{{if .Data.LDAP}}<span class="pill ok">已启用</span> 登录页会先校验目录密码，首次成功后创建本地只读账号。{{else}}<span class="pill">未启用</span> 在环境变量设置 <code>WVC_LDAP_ENABLED</code>、<code>WVC_LDAP_URL</code>、<code>WVC_LDAP_BASE_DN</code> 和带 <code>%s</code> 的 <code>WVC_LDAP_USER_FILTER</code>。{{end}}</p>
+<p>OpenLDAP：{{if .Data.LDAP.Enabled}}<span class="pill ok">已启用</span> 没有本地账号时才会校验目录密码，首次成功后创建只读账号。{{else}}<span class="pill">未启用</span> 登录只校验本地账号。{{end}}</p>
+<form method="post" action="/users/ldap" class="stack">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <label>目录地址<input name="url" value="{{.Data.LDAP.URL}}" placeholder="ldap://127.0.0.1:389" autocomplete="off"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label>Base DN<input name="base_dn" value="{{.Data.LDAP.BaseDN}}" autocomplete="off"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label>用户过滤器<input name="user_filter" value="{{.Data.LDAP.UserFilter}}" autocomplete="off"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label>服务账号 DN<input name="bind_dn" value="{{.Data.LDAP.BindDN}}" autocomplete="off"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label>服务账号密码<input name="bind_password" type="password" value="" placeholder="{{if .Data.LDAP.BindSecret}}已配置，留空表示保持不变{{else}}未配置{{end}}" autocomplete="new-password"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label>超时<input name="timeout" value="{{.Data.LDAP.Timeout}}" autocomplete="off"{{if not .Data.LDAPEditable}} readonly{{end}}></label>
+  <label class="checkline"><input type="checkbox" name="enabled" value="1" {{if .Data.LDAP.Enabled}}checked{{end}}{{if not .Data.LDAPEditable}} disabled{{end}}> 启用目录登录</label>
+  <label class="checkline"><input type="checkbox" name="starttls" value="1" {{if .Data.LDAP.StartTLS}}checked{{end}}{{if not .Data.LDAPEditable}} disabled{{end}}> 使用 StartTLS</label>
+  <p class="hint">{{if .Data.LDAP.BindSecret}}服务账号密码已配置，页面不回显。{{else}}服务账号密码未配置。{{end}}{{if .Data.LDAPEditable}}保存后立即生效，不需要重启。{{else}}当前由环境变量提供目录配置，页面只读。修改环境变量并重启后才会替换。{{end}}不跳过证书校验。</p>
+  {{if .Data.LDAPEditable}}<span class="actions"><button class="btn primary" name="intent" value="save">保存目录设置</button><button class="btn" name="intent" value="test">测试连接</button></span>{{else}}<button class="btn" name="intent" value="test">测试连接</button>{{end}}
+</form>
 <p>Webhook：{{if .Data.Webhook}}<span class="pill ok">已启用</span> 登录成功和变更任务被接受时发送 JSON，不含密码、会话、VNC 密码或主机 URI。{{else}}<span class="pill">未启用</span> 设置 <code>WVC_WEBHOOK_URL</code> 后，登录和任务接受事件会通知外部系统。{{end}}{{if .Data.WebhookSigned}}<span class="pill ok">已签名</span>{{else}}<span class="pill">未签名</span>{{end}}</p>
-<p class="hint">这两项只通过服务配置开关，页面不保存目录密码、Webhook 令牌或签名密钥。配置 <code>WVC_WEBHOOK_SECRET</code> 后，请求带 <code>X-WVC-Signature</code>（HMAC-SHA256，原文是时间戳、点和原始 JSON）。未配置密钥时不发送签名头。改配置后重启服务即可生效，本地部署和 Docker 使用同一组环境变量。运维和管理员可以在 <a href="/webhooks">Webhook 投递</a> 查看最近结果。</p>
+<p class="hint">Webhook 仍只通过环境变量开关，页面不保存 Webhook 令牌或签名密钥。配置 <code>WVC_WEBHOOK_SECRET</code> 后，请求带 <code>X-WVC-Signature</code>（HMAC-SHA256，原文是时间戳、点和原始 JSON）。未配置密钥时不发送签名头。运维和管理员可以在 <a href="/webhooks">Webhook 投递</a> 查看最近结果。</p>
 </section>
 <section class="panel">
-<table><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+<table><thead><tr><th>用户</th><th>来源</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
 {{range .Data.Users}}<tr>
   <td><strong>{{.User.Username}}</strong>{{if .Self}}<span class="badge">当前</span>{{end}}</td>
+  <td>{{if eq .User.AuthSource "ldap"}}<span class="pill">目录</span>{{else}}<span class="pill">本地</span>{{end}}</td>
   <td>{{if .Self}}{{roleName .User.Role}}{{else}}<form method="post" action="/users/{{.User.ID}}/role" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><select name="role"><option value="viewer" {{if eq .User.Role "viewer"}}selected{{end}}>只读</option><option value="desktop" {{if eq .User.Role "desktop"}}selected{{end}}>桌面用户</option><option value="operator" {{if eq .User.Role "operator"}}selected{{end}}>运维</option><option value="admin" {{if eq .User.Role "admin"}}selected{{end}}>管理员</option></select><button class="btn small">更新</button></form>{{end}}</td>
   <td>{{if .User.Disabled}}<span class="pill bad">禁用</span>{{else}}<span class="pill ok">启用</span>{{end}}</td>
   <td class="muted">{{date .User.CreatedAt}}</td>

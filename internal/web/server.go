@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
@@ -121,11 +122,21 @@ func NewWithHooks(cfg config.Config, db *store.Store, cipher *secret.Cipher, run
 	if err != nil {
 		return nil, err
 	}
-	ldapAuth, err := auth.NewLDAPAuthenticator(auth.LDAPConfig{
+	ldapCfg := auth.LDAPConfig{
 		Enabled: cfg.LDAPEnabled, URL: cfg.LDAPURL, BindDN: cfg.LDAPBindDN, BindPassword: cfg.LDAPBindPassword,
 		BaseDN: cfg.LDAPBaseDN, UserFilter: cfg.LDAPUserFilter, StartTLS: cfg.LDAPStartTLS, InsecureTLS: cfg.LDAPInsecureTLS,
 		Timeout: cfg.LDAPTimeout,
-	})
+	}
+	if !ldapConfigFromEnv() {
+		stored, storedErr := db.GetLDAPSettings(context.Background())
+		if storedErr != nil {
+			return nil, storedErr
+		}
+		if stored.URL != "" || stored.Enabled || stored.BindDN != "" || stored.BaseDN != "" {
+			ldapCfg = auth.LDAPConfig{Enabled: stored.Enabled, URL: stored.URL, BindDN: stored.BindDN, BindPassword: stored.BindPassword, BaseDN: stored.BaseDN, UserFilter: stored.UserFilter, StartTLS: stored.StartTLS, Timeout: stored.Timeout}
+		}
+	}
+	ldapAuth, err := auth.NewLDAPAuthenticator(ldapCfg)
 	if err != nil {
 		return nil, err
 	}
@@ -471,6 +482,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("GET /webhooks", s.protect("operator", s.webhookPage))
 	mux.Handle("GET /api/v1/webhooks", s.protect("operator", s.webhookAPI))
 	mux.Handle("GET /users", s.protect("admin", s.usersPage))
+	mux.Handle("POST /users/ldap", s.protect("admin", s.ldapSettings))
 	mux.Handle("GET /platform", s.protect("admin", s.platformPage))
 	mux.Handle("POST /platform/export", s.protect("admin", s.platformExport))
 	mux.Handle("POST /platform/restore", s.protect("admin", s.platformRestore))
@@ -1102,4 +1114,8 @@ func poolIsActive(state string) bool {
 	default:
 		return false
 	}
+}
+
+func ldapConfigFromEnv() bool {
+	return strings.TrimSpace(os.Getenv("WVC_LDAP_ENABLED")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_URL")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_BASE_DN")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_BIND_DN")) != "" || os.Getenv("WVC_LDAP_BIND_PASSWORD") != ""
 }

@@ -18,7 +18,10 @@ import (
 	"webvirtcloud-go/internal/webhook"
 )
 
-var errLDAPUnavailable = errors.New("ldap unavailable")
+var (
+	errLDAPUnavailable = errors.New("ldap unavailable")
+	errLDAPDirectory   = errors.New("ldap directory unreachable")
+)
 
 const (
 	legacySessionCookie   = "wvc_session"
@@ -225,7 +228,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		user, err = s.loginLDAP(r, username, password, ip)
 		if err != nil {
 			_ = auth.VerifyPasswordContext(r.Context(), password, s.dummy)
-			s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorName: username, RemoteIP: ip})
+			s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorName: username, RemoteIP: ip, Detail: map[string]any{"directory": s.ldap != nil && s.ldap.Enabled()}})
+			if errors.Is(err, errLDAPDirectory) {
+				s.renderDirectoryLoginFailure(w, r)
+				return
+			}
 			s.renderLoginFailure(w, r)
 			return
 		}
@@ -291,13 +298,16 @@ func (s *Server) loginLDAP(r *http.Request, username, password, ip string) (stor
 	identity, err := s.ldap.Authenticate(r.Context(), username, password)
 	if err != nil {
 		s.log.Warn("ldap login failed", "username", username, "ip", ip, "error", err)
+		if ldapDirectoryUnavailable(err) {
+			return store.User{}, errLDAPDirectory
+		}
 		return store.User{}, err
 	}
 	hash, err := auth.HashPasswordContext(r.Context(), mustRandomPassword())
 	if err != nil {
 		return store.User{}, err
 	}
-	user := store.User{ID: id.New("user"), Username: identity.Username, PasswordHash: hash, Role: "viewer"}
+	user := store.User{ID: id.New("user"), Username: identity.Username, PasswordHash: hash, Role: "viewer", AuthSource: "ldap"}
 	if err := s.db.CreateUser(r.Context(), user); err != nil {
 		if store.IsUniqueViolation(err) {
 			return s.db.GetUserByUsername(r.Context(), username)
@@ -317,6 +327,14 @@ func mustRandomPassword() string {
 }
 
 func (s *Server) renderLoginFailure(w http.ResponseWriter, r *http.Request) {
+	s.renderLoginMessage(w, r, "用户名、密码或账号状态不正确。")
+}
+
+func (s *Server) renderDirectoryLoginFailure(w http.ResponseWriter, r *http.Request) {
+	s.renderLoginMessage(w, r, "目录服务器暂时无法验证登录。本地账号不受影响，请稍后再试或联系管理员。")
+}
+
+func (s *Server) renderLoginMessage(w http.ResponseWriter, r *http.Request, message string) {
 	csrf, err := auth.NewToken()
 	if err != nil {
 		s.serverError(w, r, err)
@@ -324,7 +342,7 @@ func (s *Server) renderLoginFailure(w http.ResponseWriter, r *http.Request) {
 	}
 	s.setLoginCSRFCookie(w, csrf, 600)
 	s.renderStatus(w, r, http.StatusUnauthorized, "login", pageData{
-		Title: "登录", CSRF: csrf, Flash: "用户名、密码或账号状态不正确。", FlashType: "error",
+		Title: "登录", CSRF: csrf, Flash: message, FlashType: "error",
 		Data: map[string]any{"Next": safeNext(r.Form.Get("next"))},
 	})
 }
@@ -416,4 +434,12 @@ func (s *Server) purgeSessions(ctx context.Context, log *slog.Logger) {
 			purge()
 		}
 	}
+}
+
+func ldapDirectoryUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+	return strings.Contains(message, "连接 LDAP 失败") || strings.Contains(message, "LDAP StartTLS 失败") || strings.Contains(message, "LDAP 服务账号绑定失败")
 }

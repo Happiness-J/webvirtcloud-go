@@ -1393,7 +1393,139 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request) {
 	}, func(userID string) (store.Usage, error) {
 		return s.db.UserUsage(r.Context(), userID)
 	})
-	s.render(w, r, "users", pageData{Title: "用户", Nav: "users", Data: map[string]any{"Users": rows, "Page": page, "HasNext": hasNext, "LDAP": s.ldap != nil && s.ldap.Enabled(), "Webhook": s.hooks != nil && s.hooks.Enabled(), "WebhookSigned": s.hooks != nil && s.hooks.Signed(), "NearlyFull": nearlyFull}})
+	view := auth.PublicView{UserFilter: "(uid=%s)", Timeout: "5s"}
+	if s.ldap != nil {
+		view = s.ldap.View()
+	}
+	if !s.ldapFromEnv() {
+		if stored, err := s.db.GetLDAPSettings(r.Context()); err == nil {
+			view = auth.PublicView{Enabled: stored.Enabled, URL: stored.URL, BindDN: stored.BindDN, BindSecret: stored.HasSecret, BaseDN: stored.BaseDN, UserFilter: stored.UserFilter, StartTLS: stored.StartTLS, Timeout: stored.Timeout.String()}
+		}
+	}
+	s.render(w, r, "users", pageData{Title: "用户", Nav: "users", Data: map[string]any{"Users": rows, "Page": page, "HasNext": hasNext, "LDAP": view, "LDAPEditable": !s.ldapFromEnv(), "Webhook": s.hooks != nil && s.hooks.Enabled(), "WebhookSigned": s.hooks != nil && s.hooks.Signed(), "NearlyFull": nearlyFull}})
+}
+
+func (s *Server) ldapFromEnv() bool {
+	return strings.TrimSpace(os.Getenv("WVC_LDAP_ENABLED")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_URL")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_BASE_DN")) != "" || strings.TrimSpace(os.Getenv("WVC_LDAP_BIND_DN")) != "" || os.Getenv("WVC_LDAP_BIND_PASSWORD") != ""
+}
+
+func (s *Server) ldapSettings(w http.ResponseWriter, r *http.Request) {
+	if s.ldapFromEnv() && r.Form.Get("intent") != "test" {
+		s.redirectError(w, r, "/users", "目录登录由环境变量提供，页面不能保存。修改环境变量后重启服务。")
+		return
+	}
+	current, err := s.db.GetLDAPSettings(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if r.Form.Get("intent") == "test" {
+		if s.ldap == nil || !s.ldap.Enabled() {
+			s.redirectError(w, r, "/users", "目录登录未启用，不能测试连接。")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), current.Timeout+time.Second)
+		defer cancel()
+		if err := s.ldap.TestServiceBind(ctx); err != nil {
+			sess, _ := sessionFrom(r.Context())
+			s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "auth.ldap_test", RemoteIP: s.clientIP(r), Detail: map[string]any{"ok": false}})
+			message := ldapPublicError(err)
+			if strings.Contains(err.Error(), "未配置服务账号") {
+				message = "目录已连通，但没有服务账号，已跳过绑定"
+			} else {
+				message = "目录连接失败：" + message
+			}
+			s.redirectError(w, r, "/users", message)
+			return
+		}
+		sess, _ := sessionFrom(r.Context())
+		s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "auth.ldap_test", RemoteIP: s.clientIP(r), Detail: map[string]any{"ok": true}})
+		http.Redirect(w, r, flashURL("/users", "目录连接成功", "ok"), http.StatusSeeOther)
+		return
+	}
+	cfg := auth.LDAPConfig{
+		Enabled:    r.Form.Get("enabled") == "1",
+		URL:        strings.TrimSpace(r.Form.Get("url")),
+		BindDN:     strings.TrimSpace(r.Form.Get("bind_dn")),
+		BaseDN:     strings.TrimSpace(r.Form.Get("base_dn")),
+		UserFilter: strings.TrimSpace(r.Form.Get("user_filter")),
+		StartTLS:   r.Form.Get("starttls") == "1",
+		Timeout:    current.Timeout,
+	}
+	if raw := strings.TrimSpace(r.Form.Get("timeout")); raw != "" {
+		parsed, err := time.ParseDuration(raw)
+		if err != nil || parsed < time.Second || parsed > 30*time.Second {
+			s.redirectError(w, r, "/users", "超时需要写成 1s 到 30s")
+			return
+		}
+		cfg.Timeout = parsed
+	}
+	if secret := r.Form.Get("bind_password"); secret != "" {
+		if len(secret) > 4096 {
+			s.redirectError(w, r, "/users", "服务账号密码过长")
+			return
+		}
+		cfg.BindPassword = secret
+	} else {
+		cfg.BindPassword = current.BindPassword
+	}
+	if err := validateLDAPSettings(cfg); err != nil {
+		s.redirectError(w, r, "/users", err.Error())
+		return
+	}
+	next, err := auth.NewLDAPAuthenticator(cfg)
+	if err != nil {
+		s.redirectError(w, r, "/users", err.Error())
+		return
+	}
+	if err := s.db.SaveLDAPSettings(r.Context(), store.LDAPSettings{
+		Enabled: cfg.Enabled, URL: cfg.URL, BindDN: cfg.BindDN, BindPassword: cfg.BindPassword,
+		BaseDN: cfg.BaseDN, UserFilter: cfg.UserFilter, StartTLS: cfg.StartTLS, Timeout: cfg.Timeout,
+	}); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.ldap = next
+	sess, _ := sessionFrom(r.Context())
+	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "auth.ldap_settings", RemoteIP: s.clientIP(r), Detail: map[string]any{"enabled": cfg.Enabled, "url": cfg.URL}})
+	http.Redirect(w, r, flashURL("/users", "目录设置已保存", "ok"), http.StatusSeeOther)
+}
+
+func validateLDAPSettings(cfg auth.LDAPConfig) error {
+	if !cfg.Enabled && cfg.URL == "" && cfg.BaseDN == "" && cfg.BindDN == "" && cfg.BindPassword == "" {
+		return nil
+	}
+	parsed, err := url.Parse(cfg.URL)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "ldap" && parsed.Scheme != "ldaps") || parsed.User != nil {
+		return fmt.Errorf("目录地址必须是不含账号的 ldap 或 ldaps 地址")
+	}
+	host := parsed.Hostname()
+	if host != "127.0.0.1" && host != "::1" && host != "localhost" {
+		return fmt.Errorf("页面只接受本机目录地址。其它地址请用环境变量配置")
+	}
+	if cfg.Enabled && (cfg.BaseDN == "" || !strings.Contains(cfg.UserFilter, "%s") || strings.Count(cfg.UserFilter, "%") != 1) {
+		return fmt.Errorf("启用时必须填写 Base DN，且过滤器只能包含一个 %%s")
+	}
+	return nil
+}
+
+func ldapPublicError(err error) string {
+	if err == nil {
+		return "目录连接失败"
+	}
+	message := err.Error()
+	switch {
+	case strings.Contains(message, "连接 LDAP 失败"):
+		return "无法连接到目录服务器"
+	case strings.Contains(message, "StartTLS"):
+		return "StartTLS 失败"
+	case strings.Contains(message, "服务账号绑定失败"):
+		return "服务账号绑定失败"
+	case strings.Contains(message, "未配置服务账号"):
+		return "未配置服务账号，已跳过绑定"
+	default:
+		return "目录连接失败"
+	}
 }
 
 func (s *Server) userNewPage(w http.ResponseWriter, r *http.Request) {
@@ -2021,6 +2153,8 @@ func auditActionLabels() map[string]string {
 		"auth.login_failed", "登录失败",
 		"auth.logout", "退出登录",
 		"auth.ldap_provision", "创建目录账号",
+		"auth.ldap_settings", "保存目录设置",
+		"auth.ldap_test", "测试目录连接",
 		"auth.totp_enabled", "启用验证器",
 		"auth.totp_disabled", "关闭验证器",
 		"auth.totp_failed", "验证器校验失败",
