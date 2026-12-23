@@ -1191,17 +1191,29 @@ func (s *Service) snapshotXMLs(ctx context.Context, hostID, name string) ([]stri
 	return xmls, nil
 }
 
-func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, error) {
+func (s *Service) ListNetworkNames(ctx context.Context, hostID string) ([]string, error) {
 	res, err := s.run(ctx, hostID, []string{"net-list", "--all", "--name"}, 10*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
 	names := nonEmptyLines(res.Stdout)
-	out := make([]Network, 0, len(names))
+	out := make([]string, 0, len(names))
 	for _, networkName := range names {
 		if ValidateName(networkName) != nil {
 			continue
 		}
+		out = append(out, networkName)
+	}
+	return out, nil
+}
+
+func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, error) {
+	names, err := s.ListNetworkNames(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Network, 0, len(names))
+	for _, networkName := range names {
 		out = append(out, Network{Name: networkName})
 	}
 	forEachIndex(ctx, len(out), 8, func(i int) {
