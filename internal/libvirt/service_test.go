@@ -434,6 +434,10 @@ func TestFormatMemoryStats(t *testing.T) {
 	if _, err := formatMemoryStats("last_update 9223372036854775808\n"); err == nil || !strings.Contains(err.Error(), "超出可表示范围") {
 		t.Fatalf("overflow error = %v", err)
 	}
+	unreported, err := formatMemoryStats("actual 131072\nlast_update 0\nrss 46284\n")
+	if err != nil || strings.Contains(unreported, "1970") || !strings.Contains(unreported, "最近更新时间: 客户机尚未上报") || !strings.Contains(unreported, "当前分配: 128.0 MiB") || !strings.Contains(unreported, "宿主机 RSS: 45.2 MiB") {
+		t.Fatalf("formatMemoryStats(last_update 0) = %q, %v", unreported, err)
+	}
 }
 
 func TestSnapshotMetadataAndOrder(t *testing.T) {

@@ -1144,6 +1144,7 @@
     </div>
   </details>
 </section>
+{{end}}
 <section class="panel">
   <h2>磁盘与内存诊断</h2>
 <div class="grid two">
@@ -1158,7 +1159,6 @@
   <h3>近期事件</h3>
   <pre class="output">{{if .Data.Detail.Events}}{{.Data.Detail.Events}}{{else}}检查窗口内没有新事件。{{end}}</pre>
 </section>
-{{end}}
 <section class="panel">
   <h2 id="vm-snapshots">快照树<button type="button" class="help-tip" aria-label="说明" data-tip="快照是虚拟机某个时刻的恢复点。内部快照保存在原磁盘中，外部快照会生成独立磁盘文件。内部快照可以在运行中恢复；外部磁盘快照必须先关闭虚拟机。">?</button></h2>
   <h3>快照摘要 <button type="button" class="help-tip" aria-label="说明" data-tip="先看一共有多少份、当前用的是哪一份、哪些快照下面还挂着子快照。有子快照时，删除父快照会被拒绝，子快照不会被一起删掉。这里只汇总，不会删除或恢复。">?</button></h3>
@@ -1295,7 +1295,7 @@
 {{template "missingshmemaddress" .}}
 {{template "missingshmemaddressdetail" .}}
 <h3>主机名</h3><pre class="output">{{.Data.GuestHostname}}</pre>
-{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
+{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsfreeze"><input type="hidden" name="confirm" value="yes"><button class="btn" data-confirm="冻结会让客户机文件系统暂停写入。确定现在冻结吗？">冻结文件系统</button></form><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="guest-fsthaw"><button class="btn">解冻文件系统</button></form>{{end}}
 <h3>操作系统</h3><pre class="output">{{.Data.GuestOS}}</pre><h3>内部磁盘</h3><pre class="output">{{.Data.GuestFilesystems}}</pre>
 {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="cdrom-change"><input name="snapshot" placeholder="光驱目标，例如 sda" required><input name="media" placeholder="工具 ISO 路径" required><button class="btn">挂载工具 ISO</button></form>{{end}}
 <h2>客户机 IP</h2>
