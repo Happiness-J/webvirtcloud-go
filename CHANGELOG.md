@@ -6,11 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.22] - 2026-12-23
+
 ### Fixed
+
+- A running job shows that it is in progress, how long it has been running, and a stage label when one is known. The stage is not a percentage, and it is cleared when the job finishes so the saved command output stays the result.
+
+- An expired login form is ready to submit again and keeps a local destination. An external destination is still dropped.
 
 - A signed-out error page links to login. The home link only redirected there and dropped the page the visitor could not open. An unrecovered request uses the same Chinese page, and a versioned API failure stays JSON with a stable code. A job list filtered by status no longer says the queue itself is empty.
 
+- Guest memory that has not been reported is labeled as not yet reported instead of the Unix epoch. Disk, memory, and guest-agent diagnostics stay visible on a read-only page. Freezing a filesystem submits the required confirmation.
+
+- A clone that stops because the storage pool has no free space says the new disk was not created. The previous note claimed the copy was only partial.
+
+- History charts leave CPU, disk, and network empty until a second sample can produce a rate. A later sample of zero is still drawn. Memory stays because it is a point reading.
+
 - The user page shows directory settings without echoing the service bind password. A failed directory connection is distinct from a rejected local password. Saved loopback settings survive a restart unless environment variables override them. Local and directory accounts are labeled separately.
+
+- The audit list and CSV export can filter by the exact operator. A username that appears only in another row's detail no longer matches, and a filter with no rows says so instead of claiming that nothing was ever written.
+
+- The VM page shows per-device boot order when the domain has no legacy boot list. Inserting media into a drive that already has media is rejected before a job is queued. A live vCPU increase is rejected when the current count is already at the configured maximum.
 
 ## [0.4.21] - 2026-12-23
 
