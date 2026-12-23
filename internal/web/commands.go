@@ -1210,6 +1210,8 @@ type jobAPIResponse struct {
 	Status   string `json:"status"`
 	Output   string `json:"output"`
 	Error    string `json:"error"`
+	Progress string `json:"progress,omitempty"`
+	Elapsed  string `json:"elapsed,omitempty"`
 	Created  string `json:"created_at,omitempty"`
 	Started  string `json:"started_at,omitempty"`
 	Finished string `json:"finished_at,omitempty"`
@@ -1246,6 +1248,10 @@ func (s *Server) jobAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	resp := jobAPIResponse{ID: job.ID, Status: job.Status, Output: job.Output, Error: job.Error}
+	if job.Status == "running" {
+		resp.Progress = job.Progress
+		resp.Elapsed = jobElapsedText(job)
+	}
 	if !job.CreatedAt.IsZero() && job.CreatedAt.Unix() > 0 {
 		resp.Created = job.CreatedAt.Format(time.RFC3339)
 	}

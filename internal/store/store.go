@@ -139,13 +139,17 @@ type Job struct {
 	Status                    string
 	Output                    string
 	Error                     string
-	CancelRequested           bool
-	Sensitive                 bool
-	DedupeKey                 string
-	ResourceKey               string
-	CreatedAt                 time.Time
-	StartedAt                 time.Time
-	FinishedAt                time.Time
+	// Progress is a running-job note: what stage the worker is in, never a
+	// percentage. It is cleared when the job finishes so the saved command
+	// output stays the only result.
+	Progress        string
+	CancelRequested bool
+	Sensitive       bool
+	DedupeKey       string
+	ResourceKey     string
+	CreatedAt       time.Time
+	StartedAt       time.Time
+	FinishedAt      time.Time
 
 	argsCiphertext   string
 	stdinCiphertext  string
@@ -1733,6 +1737,24 @@ func (s *Store) HeartbeatJob(ctx context.Context, id, workerID string) (bool, er
 	return tag.RowsAffected() == 1, nil
 }
 
+// RecordJobProgress stores a plain stage note for a job this worker still
+// owns. An empty note is ignored. The note never becomes the finished output.
+func (s *Store) RecordJobProgress(ctx context.Context, id, workerID, note string) (bool, error) {
+	note = strings.TrimSpace(note)
+	if note == "" {
+		return false, nil
+	}
+	if len(note) > 240 {
+		note = note[:240]
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET progress=$3, heartbeat_at=now()
+		WHERE id=$1 AND status='running' AND worker_id=$2`, id, workerID, note)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 func (s *Store) FinishJob(ctx context.Context, id, workerID, status, output, errText string) (bool, error) {
 	if status != "succeeded" && status != "failed" && status != "cancelled" {
 		return false, fmt.Errorf("invalid final job status %q", status)
@@ -1757,7 +1779,7 @@ func (s *Store) FinishJob(ctx context.Context, id, workerID, status, output, err
 	}
 	output, errText = "", ""
 	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET status=$3, output=$4, error=$5, output_ciphertext=$6,
-		error_ciphertext=$7, finished_at=now(), heartbeat_at=now()
+		error_ciphertext=$7, progress='', finished_at=now(), heartbeat_at=now()
 		WHERE id=$1 AND status='running' AND worker_id=$2`, id, workerID, status, output, errText, outputCipher, errorCipher)
 	if err != nil {
 		return false, err
@@ -1769,12 +1791,13 @@ func (s *Store) GetJob(ctx context.Context, id string) (Job, error) {
 	var j Job
 	err := s.pool.QueryRow(ctx, `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
 		j.kind,j.label,j.tool,j.args_json::text,j.stdin,j.read_only,j.timeout_seconds,j.status,j.output,j.error,
+		COALESCE(j.progress,''),
 		j.cancel_requested,j.created_at,COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),
 		j.sensitive,j.dedupe_key,j.resource_key,j.args_ciphertext,j.stdin_ciphertext,j.output_ciphertext,j.error_ciphertext
 		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id WHERE j.id=$1`, id).
 		Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
 			&j.Kind, &j.Label, &j.Tool, &j.ArgsJSON, &j.Stdin, &j.ReadOnly, &j.TimeoutSeconds,
-			&j.Status, &j.Output, &j.Error, &j.CancelRequested, &j.CreatedAt, &j.StartedAt, &j.FinishedAt,
+			&j.Status, &j.Output, &j.Error, &j.Progress, &j.CancelRequested, &j.CreatedAt, &j.StartedAt, &j.FinishedAt,
 			&j.Sensitive, &j.DedupeKey, &j.ResourceKey, &j.argsCiphertext, &j.stdinCiphertext, &j.outputCiphertext, &j.errorCiphertext)
 	if err != nil {
 		return j, err
@@ -1841,7 +1864,7 @@ func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, s
 		offset = 0
 	}
 	query := `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
-		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),j.created_at,
+		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),COALESCE(j.progress,''),j.created_at,
 		COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),j.sensitive
 		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id`
 	args := []any{}
@@ -1867,7 +1890,7 @@ func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, s
 	for rows.Next() {
 		var j Job
 		if err := rows.Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
-			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.Progress, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
 			return nil, err
 		}
 		if err := s.decryptJobError(&j); err != nil {
@@ -1919,7 +1942,7 @@ func (s *Store) ListJobsByHost(ctx context.Context, userID string, isAdmin bool,
 		limit = 10
 	}
 	query := `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
-		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),j.created_at,
+		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),COALESCE(j.progress,''),j.created_at,
 		COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),j.sensitive
 		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id WHERE j.host_id=$1`
 	args := []any{hostID}
@@ -1937,7 +1960,7 @@ func (s *Store) ListJobsByHost(ctx context.Context, userID string, isAdmin bool,
 	for rows.Next() {
 		var j Job
 		if err := rows.Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
-			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.Progress, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
 			return nil, err
 		}
 		if err := s.decryptJobError(&j); err != nil {
