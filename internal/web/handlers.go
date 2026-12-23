@@ -1491,21 +1491,6 @@ func (s *Server) ldapSettings(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, flashURL("/users", "目录设置已保存", "ok"), http.StatusSeeOther)
 }
 
-func sessionActor(r *http.Request) string {
-	sess, ok := sessionFrom(r.Context())
-	if !ok {
-		return ""
-	}
-	return sess.User.Username
-}
-
-func (s *Server) ldapBindPassword() string {
-	if s == nil || s.ldap == nil {
-		return ""
-	}
-	return s.ldap.BindPassword()
-}
-
 func validateLDAPSettings(cfg auth.LDAPConfig) error {
 	if !cfg.Enabled && cfg.URL == "" && cfg.BaseDN == "" && cfg.BindDN == "" && cfg.BindPassword == "" {
 		return nil

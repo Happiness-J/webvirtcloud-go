@@ -83,13 +83,6 @@ func NewLDAPAuthenticator(cfg LDAPConfig) (*LDAPAuthenticator, error) {
 
 func (a *LDAPAuthenticator) Enabled() bool { return a != nil && a.cfg.Enabled }
 
-func (a *LDAPAuthenticator) BindPassword() string {
-	if a == nil {
-		return ""
-	}
-	return a.cfg.BindPassword
-}
-
 // View returns the non-secret directory settings. A nil authenticator is disabled.
 func (a *LDAPAuthenticator) View() PublicView {
 	if a == nil {
