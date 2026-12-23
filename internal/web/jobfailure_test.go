@@ -1,6 +1,7 @@
 package web
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -90,5 +91,32 @@ func TestJobDetailRendersRetryWithoutAReplayButton(t *testing.T) {
 	}
 	if strings.Contains(body, "重新执行") || strings.Contains(body, "/retry") {
 		t.Fatal("detail offered to replay the failed job")
+	}
+}
+
+func TestSafeJobRetryHrefRejectsExternalLinks(t *testing.T) {
+	if !safeJobRetryHref("/hosts/host-1/vms/bad%20name") {
+		t.Fatal("local VM page was rejected")
+	}
+	for _, href := range []string{"https://example.test/hosts/host-1", "//example.test/hosts/host-1", "/hosts/../jobs", "/jobs/job-1", "/hosts/host-1?retry=1"} {
+		if safeJobRetryHref(href) {
+			t.Fatalf("accepted %s", href)
+		}
+	}
+}
+
+func TestJobPollInsertsFailureReturnLinkWithoutReplay(t *testing.T) {
+	data, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	for _, want := range []string{"job.retry_href", "job.retry_label", "getElementById('job-retry')", "这里不会自动重做"} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("poll script missing %s", want)
+		}
+	}
+	if strings.Contains(script, "重新执行") || strings.Contains(script, "/retry") {
+		t.Fatal("poll script offered to replay the failed job")
 	}
 }

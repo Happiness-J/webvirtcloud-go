@@ -1206,15 +1206,17 @@ func (s *Server) jobCancel(w http.ResponseWriter, r *http.Request) {
 }
 
 type jobAPIResponse struct {
-	ID       string `json:"id"`
-	Status   string `json:"status"`
-	Output   string `json:"output"`
-	Error    string `json:"error"`
-	Progress string `json:"progress,omitempty"`
-	Elapsed  string `json:"elapsed,omitempty"`
-	Created  string `json:"created_at,omitempty"`
-	Started  string `json:"started_at,omitempty"`
-	Finished string `json:"finished_at,omitempty"`
+	ID         string `json:"id"`
+	Status     string `json:"status"`
+	Output     string `json:"output"`
+	Error      string `json:"error"`
+	Progress   string `json:"progress,omitempty"`
+	Elapsed    string `json:"elapsed,omitempty"`
+	Created    string `json:"created_at,omitempty"`
+	Started    string `json:"started_at,omitempty"`
+	Finished   string `json:"finished_at,omitempty"`
+	RetryHref  string `json:"retry_href,omitempty"`
+	RetryLabel string `json:"retry_label,omitempty"`
 }
 
 func (s *Server) jobAPI(w http.ResponseWriter, r *http.Request) {
@@ -1265,6 +1267,13 @@ func (s *Server) jobAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	if !job.FinishedAt.IsZero() && job.FinishedAt.Unix() > 0 {
 		resp.Finished = job.FinishedAt.Format(time.RFC3339)
+	}
+	if job.Status == "failed" && !(job.Sensitive && sess.User.Role != "admin") {
+		retry := jobRetry(job, sess.User.Role)
+		if safeJobRetryHref(retry.Href) {
+			resp.RetryHref = retry.Href
+			resp.RetryLabel = retry.Label
+		}
 	}
 	_ = json.NewEncoder(w).Encode(resp)
 }

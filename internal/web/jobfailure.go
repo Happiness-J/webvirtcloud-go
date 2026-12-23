@@ -141,3 +141,19 @@ func jobRetry(job store.Job, role string) jobRetryTarget {
 		return jobRetryTarget{}
 	}
 }
+
+func safeJobRetryHref(href string) bool {
+	parsed, err := url.Parse(href)
+	if err != nil || parsed.IsAbs() || parsed.Host != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return false
+	}
+	if !strings.HasPrefix(parsed.Path, "/hosts/") || strings.Contains(parsed.Path, "\\") || strings.Contains(parsed.Path, "//") {
+		return false
+	}
+	for _, part := range strings.Split(parsed.Path, "/") {
+		if part == "." || part == ".." {
+			return false
+		}
+	}
+	return true
+}

@@ -287,6 +287,17 @@ document.addEventListener('change', (event) => {
       if (!['queued', 'running'].includes(job.status)) {
         if (refresh) refresh.textContent = '已结束';
         if (cancelForm) cancelForm.classList.add('hidden');
+        if (job.status === 'failed' && job.retry_href && job.retry_label && !document.getElementById('job-retry')) {
+          const hint = document.createElement('p');
+          hint.className = 'hint';
+          hint.id = 'job-retry';
+          hint.append('这里不会自动重做。请回到原页面核对后再提交。');
+          const link = document.createElement('a');
+          link.href = job.retry_href;
+          link.textContent = job.retry_label;
+          hint.append(link);
+          error.insertAdjacentElement('afterend', hint);
+        }
         return;
       }
     } catch (err) {
