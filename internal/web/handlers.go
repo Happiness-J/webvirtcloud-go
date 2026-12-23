@@ -3096,16 +3096,18 @@ func (s *Server) mountedInstallers(r *http.Request) ([]cdromMedia, int) {
 	if err != nil {
 		return nil, 1
 	}
+	ctx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+	defer cancel()
 	var mounted []cdromMedia
 	failed := 0
 	for _, host := range hosts {
-		domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
+		domains, err := s.libvirt.ListDomains(ctx, host.ID)
 		if err != nil {
 			failed++
 			continue
 		}
 		for _, domain := range domains {
-			output, err := s.libvirt.BlockDevices(r.Context(), host.ID, domain.Name)
+			output, err := s.libvirt.BlockDevices(ctx, host.ID, domain.Name)
 			if err != nil {
 				failed++
 				continue
@@ -3124,15 +3126,17 @@ func (s *Server) libraryReferences(r *http.Request) (names []string, incomplete 
 	if err != nil {
 		return nil, true
 	}
+	ctx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+	defer cancel()
 	seen := map[string]bool{}
 	for _, host := range hosts {
-		domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
+		domains, err := s.libvirt.ListDomains(ctx, host.ID)
 		if err != nil {
 			incomplete = true
 			continue
 		}
 		for _, domain := range domains {
-			output, err := s.libvirt.BlockDevices(r.Context(), host.ID, domain.Name)
+			output, err := s.libvirt.BlockDevices(ctx, host.ID, domain.Name)
 			if err != nil {
 				incomplete = true
 				continue
