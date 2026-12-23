@@ -477,6 +477,15 @@ document.addEventListener('change', (event) => {
     ctx.textBaseline = 'middle';
     ctx.fillText(message, canvas.width / 2, canvas.height / 2);
   };
+  const seriesHasBaseline = (sample, name) => {
+    if (name === 'cpu') return sample.CPUPercent != null;
+    if (name === 'memory') return true;
+    if (name === 'disk-read') return sample.DiskReadBps != null;
+    if (name === 'disk-write') return sample.DiskWriteBps != null;
+    if (name === 'net-rx') return sample.NetRxBps != null;
+    if (name === 'net-tx') return sample.NetTxBps != null;
+    return false;
+  };
   const seriesValue = (sample, name) => {
     if (name === 'cpu') return Number(sample.CPUPercent) || 0;
     if (name === 'memory') return Number(sample.MemoryPercent) || 0;
@@ -518,6 +527,7 @@ document.addEventListener('change', (event) => {
       if (note) note.textContent = interval ? '采样间隔 ' + interval + ' 秒。关机后不再追加新点，已有采样仍按所选范围显示。' : '';
       charts.forEach((canvas) => {
         if (samples.length === 0) paintMessage(canvas, '所选范围没有采样');
+        else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');
         else paintSeries(canvas, samples);
       });
     } catch (_) {

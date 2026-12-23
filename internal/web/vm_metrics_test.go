@@ -31,14 +31,21 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 		{CPUTimeNs: 0, DiskReadBps: 100, DiskWriteBps: 0, NetRxBytes: 1000, NetTxBytes: 0, MemoryPercent: 10, SampledAt: base},
 		{CPUTimeNs: 600_000_000, DiskReadBps: 4600, DiskWriteBps: 600, NetRxBytes: 7000, NetTxBytes: 1200, MemoryPercent: 40, SampledAt: base.Add(time.Minute)},
 	})
-	if len(points) != 2 || points[0].DiskReadBps != 0 || points[0].NetRxBps != 0 {
+	if len(points) != 2 || points[0].DiskReadBps != nil || points[0].NetRxBps != nil || points[0].CPUPercent != nil {
 		t.Fatalf("first point invented a rate: %+v", points)
 	}
-	if points[1].CPUPercent < 0.99 || points[1].CPUPercent > 1.01 || points[1].MemoryPercent != 40 {
+	if points[1].CPUPercent == nil || *points[1].CPUPercent < 0.99 || *points[1].CPUPercent > 1.01 || points[1].MemoryPercent != 40 {
 		t.Fatalf("cpu/memory = %+v", points[1])
 	}
-	if points[1].DiskReadBps != 75 || points[1].DiskWriteBps != 10 || points[1].NetRxBps != 100 || points[1].NetTxBps != 20 {
+	if points[1].DiskReadBps == nil || *points[1].DiskReadBps != 75 || points[1].DiskWriteBps == nil || *points[1].DiskWriteBps != 10 || points[1].NetRxBps == nil || *points[1].NetRxBps != 100 || points[1].NetTxBps == nil || *points[1].NetTxBps != 20 {
 		t.Fatalf("rates = %+v", points[1])
+	}
+	idle := metricChartPoints([]store.MetricSample{
+		{DiskReadBps: 512, NetRxBytes: 0, SampledAt: base},
+		{DiskReadBps: 512, NetRxBytes: 0, SampledAt: base.Add(time.Minute)},
+	})
+	if idle[1].DiskReadBps == nil || *idle[1].DiskReadBps != 0 || idle[1].NetRxBps == nil || *idle[1].NetRxBps != 0 {
+		t.Fatalf("unchanged counters = %+v", idle[1])
 	}
 }
 
@@ -58,10 +65,16 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	js := string(script)
-	for _, want := range []string{"所选范围没有采样", "已关机，不再采样", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes"} {
+	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline"} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("history script missing %s", want)
 		}
+	}
+	if !strings.Contains(js, "else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');") {
+		t.Fatal("a single baseline sample is painted as a zero line")
+	}
+	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") {
+		t.Fatal("chart treats a measured zero the same as a missing baseline")
 	}
 }
 
