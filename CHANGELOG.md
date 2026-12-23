@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.24] - 2026-12-24
+
+### Fixed
+
+- A disabled host network page says the host is disabled. It is no longer described as a connection failure or a virtual-machine conflict. An unreachable host says the network list could not be read instead of looking empty.
+
+- Attaching a NIC to a shut-off VM can select a network that is not currently running. Detaching uses the NIC's defined network and MAC. A firewall choice is saved only when it is one of the filters virt-xml accepts, `clean-traffic` or `allow-dhcp`.
+
+- The backup section shows the saved interval, retention, target, and next run. It no longer falls back to the default 24-hour period, seven retained copies, and an unconfigured target after a plan has been saved.
+
+- Creating or deleting a checkpoint while the VM is shut off says to start the VM first. The checkpoint and disk are left unchanged.
+
 ## [0.4.23] - 2026-12-24
 
 ### Fixed
