@@ -548,7 +548,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 				if responseCommitted(w) {
 					return
 				}
-				http.Error(w, "internal server error", http.StatusInternalServerError)
+				s.writeUnexpectedError(w, r)
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -599,6 +599,20 @@ func setRequestUser(r *http.Request, userID string) {
 	if state, ok := r.Context().Value(requestLogStateKey{}).(*requestLogState); ok {
 		state.userID = userID
 	}
+}
+
+func (s *Server) writeUnexpectedError(w http.ResponseWriter, r *http.Request) {
+	if isAPIV1Path(r.URL.Path) {
+		writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "The request could not be completed")
+		return
+	}
+	if s.tmpl != nil {
+		if _, ok := s.tmpl["error"]; ok {
+			s.renderError(w, r, http.StatusInternalServerError, "服务异常", "操作未能完成，请查看服务日志。")
+			return
+		}
+	}
+	http.Error(w, "internal server error", http.StatusInternalServerError)
 }
 
 func responseCommitted(w http.ResponseWriter) bool {
