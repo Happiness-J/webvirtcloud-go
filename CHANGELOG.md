@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The OpenAPI document version matches the latest release instead of staying at 0.4.20. The API page shows that same version.
+
 ## [0.4.24] - 2026-12-24
 
 ### Fixed
