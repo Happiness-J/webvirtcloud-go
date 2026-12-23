@@ -485,12 +485,15 @@ document.addEventListener('change', (event) => {
   const buttons = [...root.querySelectorAll('[data-history-range]')];
   const sizeCanvas = (canvas) => {
     const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(280, Math.floor(rect.width * devicePixelRatio));
-    canvas.height = Math.floor(96 * devicePixelRatio);
+    const width = Math.max(280, Math.floor((rect.width || canvas.clientWidth || 280) * devicePixelRatio));
+    const height = Math.max(96, Math.floor((rect.height || 96) * devicePixelRatio));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
   };
   const paintMessage = (canvas, message) => {
     sizeCanvas(canvas);
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#66758c';
     ctx.font = `${13 * devicePixelRatio}px sans-serif`;
@@ -500,7 +503,7 @@ document.addEventListener('change', (event) => {
   };
   const seriesHasBaseline = (sample, name) => {
     if (name === 'cpu') return sample.CPUPercent != null;
-    if (name === 'memory') return true;
+    if (name === 'memory') return sample.MemoryPercent != null;
     if (name === 'disk-read') return sample.DiskReadBps != null;
     if (name === 'disk-write') return sample.DiskWriteBps != null;
     if (name === 'net-rx') return sample.NetRxBps != null;

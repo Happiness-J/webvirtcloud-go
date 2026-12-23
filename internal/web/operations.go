@@ -1014,7 +1014,7 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 
 type metricChartPoint struct {
 	CPUPercent    *float64  `json:"CPUPercent"`
-	MemoryPercent float64   `json:"MemoryPercent"`
+	MemoryPercent *float64  `json:"MemoryPercent"`
 	DiskReadBps   *int64    `json:"DiskReadBps"`
 	DiskWriteBps  *int64    `json:"DiskWriteBps"`
 	NetRxBps      *int64    `json:"NetRxBps"`
