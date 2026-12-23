@@ -160,7 +160,11 @@ func (t Target) options() []string {
 		"-o", "BatchMode=yes",
 		"-o", "StrictHostKeyChecking=yes",
 		"-o", "ConnectTimeout=10",
-		"-o", "LogLevel=ERROR",
+		// ERROR hides the connection failure itself ("Connection reset by
+		// peer", "Connection refused"). INFO keeps that one line and still
+		// omits the debug trace. The panel merges this client stderr into the
+		// job output.
+		"-o", "LogLevel=INFO",
 		"-o", "ServerAliveInterval=15",
 		"-o", "ServerAliveCountMax=3",
 		"-o", "ClearAllForwardings=yes",

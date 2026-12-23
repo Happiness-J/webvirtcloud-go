@@ -9,11 +9,12 @@ type maintenanceImpact struct {
 	Running     []libvirt.Domain
 	Autostart   []libvirt.Domain
 	OpenJobs    []store.Job
+	DomainCount int
 	Unavailable bool
 }
 
 func buildMaintenanceImpact(domains []libvirt.Domain, jobs []store.Job, unavailable bool) maintenanceImpact {
-	impact := maintenanceImpact{Unavailable: unavailable}
+	impact := maintenanceImpact{Unavailable: unavailable, DomainCount: len(domains)}
 	for _, domain := range domains {
 		if domain.State == "running" || domain.State == "paused" {
 			impact.Running = append(impact.Running, domain)

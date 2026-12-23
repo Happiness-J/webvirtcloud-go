@@ -373,6 +373,10 @@ func (s *Server) hostDelete(w http.ResponseWriter, r *http.Request) {
 		s.hostLookupError(w, r, err)
 		return
 	}
+	if message := s.hostDeleteBlocked(r, host); message != "" {
+		s.redirectError(w, r, "/hosts/"+host.ID, message)
+		return
+	}
 	if err := s.db.DeleteHost(r.Context(), host.ID); err != nil {
 		if errors.Is(err, store.ErrHostHasActiveJobs) {
 			s.redirectError(w, r, "/hosts/"+host.ID, "该主机仍有排队或运行中的任务，请等待任务结束后再删除")
@@ -384,6 +388,26 @@ func (s *Server) hostDelete(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "host.delete", HostID: host.ID, RemoteIP: s.clientIP(r), Detail: map[string]any{"name": host.Name}})
 	http.Redirect(w, r, flashURL("/hosts", "主机配置已删除（不会删除宿主机上的虚拟机）", "ok"), http.StatusSeeOther)
+}
+
+// hostDeleteBlocked refuses to drop a connection while libvirt still has
+// domains, or while the panel cannot check. Deleting the row would not delete
+// those domains, but it would hide them from the panel.
+func (s *Server) hostDeleteBlocked(r *http.Request, host store.Host) string {
+	if !host.Enabled {
+		return "主机已禁用，无法确认上面是否还有虚拟机。请先启用并确认清单为空后再删除"
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), hostPageProbeTimeout)
+	defer cancel()
+	domains, err := s.libvirt.ListDomains(ctx, host.ID)
+	if err != nil {
+		s.logRequestError(r, "count domains before host delete", err)
+		return "无法确认这台主机上是否还有虚拟机，已拒绝删除"
+	}
+	if len(domains) > 0 {
+		return fmt.Sprintf("这台主机上还有 %d 台虚拟机。删除连接配置不会删除它们，请先在宿主机上处理后再删除", len(domains))
+	}
+	return ""
 }
 
 func (s *Server) hostTest(w http.ResponseWriter, r *http.Request) {
