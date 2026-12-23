@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -525,7 +526,88 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 	if note := w.settleGuestShutdown(ctx, job, target, args); note != "" {
 		return "failed", output, note
 	}
+	if note := w.settleLiveMemory(ctx, job, target, args); note != "" {
+		return "failed", output, note
+	}
 	return "succeeded", output, ""
+}
+
+// settleLiveMemory checks a live setmem against dominfo. virsh exits 0 when
+// the request is accepted even if the domain has no balloon device, so the
+// running allocation stays at the previous size. The persistent config may
+// already have changed; the job must not report success while Used memory
+// still differs from the requested size.
+func (w *Worker) settleLiveMemory(ctx context.Context, job *store.Job, target command.Target, args []string) string {
+	if job.Tool != "virsh" || len(args) < 4 || args[0] != "setmem" {
+		return ""
+	}
+	live := false
+	for _, arg := range args[3:] {
+		if arg == "--live" || arg == "--current" {
+			live = true
+		}
+	}
+	if !live {
+		return ""
+	}
+	if err := libvirt.ValidateName(args[1]); err != nil {
+		return "内存调整命令已结束，但虚拟机名称无法用于核对其实际内存。请用 virsh dominfo 确认运行中的内存。"
+	}
+	wantKiB, err := strconv.ParseUint(args[2], 10, 64)
+	if err != nil || wantKiB == 0 {
+		return ""
+	}
+	probe, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	result, err := w.runner.Run(probe, target.Request("virsh", []string{"dominfo", args[1]}, "", true, 8*time.Second))
+	if err != nil {
+		return "内存调整命令已结束，但无法读取运行中的内存。请用 virsh dominfo 确认；没有 balloon 设备时在线调整不会生效。"
+	}
+	got := memoryKiB(libvirt.ParseKeyValue(result.Stdout)["Used memory"])
+	if got == wantKiB {
+		return ""
+	}
+	return fmt.Sprintf("内存调整命令已结束，但运行中的内存仍是 %s，没有变成 %s。虚拟机没有响应 balloon，在线调整未生效。下次启动配置可能已经写入，请关机后再确认。", formatKiB(got), formatKiB(wantKiB))
+}
+
+func memoryKiB(value string) uint64 {
+	fields := strings.Fields(strings.ReplaceAll(value, ",", ""))
+	if len(fields) == 0 {
+		return 0
+	}
+	number, err := strconv.ParseUint(fields[0], 10, 64)
+	if err != nil {
+		return 0
+	}
+	unit := "KiB"
+	if len(fields) > 1 {
+		unit = fields[1]
+	}
+	switch strings.ToLower(unit) {
+	case "b", "bytes":
+		return number / 1024
+	case "kib":
+		return number
+	case "mib":
+		return number * 1024
+	case "gib":
+		return number * 1024 * 1024
+	default:
+		return 0
+	}
+}
+
+func formatKiB(kiB uint64) string {
+	if kiB == 0 {
+		return "未知"
+	}
+	if kiB%(1024*1024) == 0 {
+		return fmt.Sprintf("%d GiB", kiB/(1024*1024))
+	}
+	if kiB%1024 == 0 {
+		return fmt.Sprintf("%d MiB", kiB/1024)
+	}
+	return fmt.Sprintf("%d KiB", kiB)
 }
 
 // settleGuestShutdown checks that an ACPI shutdown actually stopped the

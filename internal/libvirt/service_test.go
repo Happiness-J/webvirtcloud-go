@@ -238,6 +238,19 @@ func TestDetailWarningsReportPartialFailures(t *testing.T) {
 	}
 }
 
+func TestDetailWarningsIgnoreExpectedOfflineQueries(t *testing.T) {
+	offline := errors.New("Requested operation is not valid: domain is not running")
+	warnings := detailWarnings(nil, nil, nil, nil, nil, offline, offline, nil, offline, nil, offline)
+	if len(warnings) != 0 {
+		t.Fatalf("offline queries warned: %#v", warnings)
+	}
+	agent := errors.New("Guest agent is not responding: QEMU guest agent is not connected")
+	warnings = detailWarnings(nil, nil, nil, nil, nil, nil, nil, nil, agent, nil, nil)
+	if len(warnings) != 0 {
+		t.Fatalf("quiet guest agent warned: %#v", warnings)
+	}
+}
+
 func TestHostToolRequestRunsRemoteVirshThroughSSH(t *testing.T) {
 	cipher, err := secret.New([]byte(strings.Repeat("k", 32)))
 	if err != nil {

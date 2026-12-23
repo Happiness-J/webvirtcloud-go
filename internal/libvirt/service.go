@@ -275,7 +275,10 @@ func (s *Service) BlockErrors(ctx context.Context, hostID, name string) (string,
 		return "", err
 	}
 	res, err := s.run(ctx, hostID, []string{"domblkerror", name}, 10*time.Second)
-	return res.Output(), err
+	if err != nil {
+		return res.Output(), fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	return res.Output(), nil
 }
 
 func (s *Service) MemoryStats(ctx context.Context, hostID, name string) (string, error) {
@@ -284,7 +287,7 @@ func (s *Service) MemoryStats(ctx context.Context, hostID, name string) (string,
 	}
 	res, err := s.run(ctx, hostID, []string{"dommemstat", name}, 10*time.Second)
 	if err != nil {
-		return res.Output(), err
+		return res.Output(), fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
 	return formatMemoryStats(res.Stdout)
 }
@@ -687,8 +690,23 @@ func parsePowerRequest(output string) string {
 }
 
 func guestAgentUnavailable(err error) bool {
+	return domainOffline(err) || guestAgentQuiet(err)
+}
+
+func guestAgentQuiet(err error) bool {
+	if err == nil {
+		return false
+	}
 	message := strings.ToLower(err.Error())
 	return strings.Contains(message, "guest agent is not connected") || strings.Contains(message, "客户机代理未连接") || strings.Contains(message, "guest agent is not responding")
+}
+
+func domainOffline(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "domain is not running") || strings.Contains(message, "域未运行")
 }
 
 func detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErrorErr, memoryErr, eventErr, guestErr, powerErr, addressErr error) []string {
@@ -708,10 +726,10 @@ func detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErr
 	if backupErr != nil {
 		warnings = append(warnings, "备份信息读取失败")
 	}
-	if blockErrorErr != nil {
+	if blockErrorErr != nil && !domainOffline(blockErrorErr) {
 		warnings = append(warnings, "块设备错误状态读取失败")
 	}
-	if memoryErr != nil {
+	if memoryErr != nil && !domainOffline(memoryErr) {
 		warnings = append(warnings, "guest 内存统计读取失败")
 	}
 	if eventErr != nil {
@@ -723,7 +741,7 @@ func detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErr
 	if powerErr != nil {
 		warnings = append(warnings, "电源请求状态读取失败")
 	}
-	if addressErr != nil {
+	if addressErr != nil && !domainOffline(addressErr) {
 		warnings = append(warnings, "客户机 IP 地址读取失败")
 	}
 	return warnings
