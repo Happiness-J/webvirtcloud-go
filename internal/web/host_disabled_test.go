@@ -35,12 +35,20 @@ func TestDisabledHostStoragePageSaysWhy(t *testing.T) {
 		t.Fatalf("status = %d", recorder.Code)
 	}
 	body := recorder.Body.String()
-	for _, want := range []string{"主机已禁用", "启用后才能读取"} {
+	for _, want := range []string{"主机已禁用", "启用后才能读取", "存储池和卷", "不是存储连接失败"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}
 	}
+	if strings.Contains(body, "虚拟机") {
+		t.Fatal("storage page described the disabled host as a VM conflict")
+	}
 	if strings.Contains(body, "无法读取存储池") {
 		t.Fatal("disabled host was presented as a storage connection failure")
+	}
+	vm := httptest.NewRecorder()
+	server.renderHostDisabled(vm, httptest.NewRequest(http.MethodGet, "/hosts/host/vms/web", nil))
+	if !strings.Contains(vm.Body.String(), "虚拟机") || strings.Contains(vm.Body.String(), "存储池和卷") {
+		t.Fatal("VM page lost its disabled-host message")
 	}
 }

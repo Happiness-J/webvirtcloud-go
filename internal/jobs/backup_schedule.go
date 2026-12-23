@@ -277,5 +277,19 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "克隆失败：目标磁盘空间不足，新磁盘没有创建。请腾出空间或换一块更大的存储后再克隆。原虚拟机和它的磁盘没有被修改。"
 		}
 	}
+	if note := storageSpaceFailureNote(args, output); note != "" {
+		return note
+	}
 	return libvirtCommandFailureNote(output)
+}
+
+func storageSpaceFailureNote(args []string, output string) string {
+	if len(args) == 0 || (args[0] != "vol-create" && args[0] != "vol-create-as" && args[0] != "vol-resize" && args[0] != "vol-clone") {
+		return ""
+	}
+	text := strings.ToLower(output)
+	if !strings.Contains(text, "no space left") && !strings.Contains(text, "not enough free space") && !strings.Contains(text, "cannot allocate") {
+		return ""
+	}
+	return "存储空间不足，卷没有创建或调整完成。请腾出这个存储池的空间，或换一个更小的容量后再提交。已有的卷没有被删除。"
 }

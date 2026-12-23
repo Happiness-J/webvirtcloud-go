@@ -154,3 +154,23 @@ func TestCloneFailureNotesNameAndSpace(t *testing.T) {
 		t.Fatal("unrelated clone failure was rewritten")
 	}
 }
+
+func TestVolumeSpaceFailureNote(t *testing.T) {
+	got := commandFailureNote("virsh", []string{"vol-create", "tiny", "/dev/stdin"}, "error: cannot allocate 8388608 bytes in file '/pools/tiny/toobig': No space left on device")
+	if !strings.Contains(got, "存储空间不足") || !strings.Contains(got, "没有被删除") {
+		t.Fatalf("note = %q", got)
+	}
+	if strings.Contains(got, "/pools/tiny/toobig") {
+		t.Fatal("note repeated the volume path")
+	}
+	resize := commandFailureNote("virsh", []string{"vol-resize", "--pool", "tiny", "data", "8M"}, "error: cannot allocate 8388608 bytes: Not enough free space")
+	if !strings.Contains(resize, "没有创建或调整完成") {
+		t.Fatalf("resize = %q", resize)
+	}
+	if commandFailureNote("virsh", []string{"vol-delete", "--pool", "tiny", "data"}, "No space left on device") != "" {
+		t.Fatal("space note applied to volume delete")
+	}
+	if commandFailureNote("virsh", []string{"vol-create", "tiny", "/dev/stdin"}, "error: internal error: something else") != "" {
+		t.Fatal("unrelated volume failure was rewritten")
+	}
+}

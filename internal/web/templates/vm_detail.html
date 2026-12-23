@@ -1,5 +1,6 @@
   {{if .Data.MissingAudioSampleChannels}}<ul class="plain-list">{{range .Data.MissingAudioSampleChannels}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 settings channels，但值为空或不是非负整数。没有 settings 元素或没有 channels 属性时不在这里列出。只写明声道数，不算写明这块设备的采样声道。这里只对照，不改设备。</p>{{else}}<p class="hint">采样声道已写成非负整数，没有填写 settings channels 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{define "content"}}
+{{template "vmwarnings" .}}
 <style>
 /* 虚拟机详情页局部样式：行内表单复选框不被拉宽。 */
 .inline-form input[type="checkbox"]{min-width:0}
@@ -560,7 +561,7 @@
   <p class="hint">留空路径会弹出当前介质。只接受 ISO 路径，关机和运行中都可以更换。</p>
   {{end}}
   <div class="panel-head"><h2>启动顺序与 PXE</h2><span class="pill muted">关机后生效</span></div>
-  <p class="hint">调整下次启动时硬盘、光驱和网络的顺序。选择网络即可从 PXE 安装；启动菜单让控制台在启动时手动选择设备。</p>
+  <p class="hint">调整下次启动时硬盘、光驱和网络的顺序。选择网络即可从 PXE 安装；启动菜单让控制台在启动时手动选择设备。如果磁盘或网卡上已经写了 boot order，这里不能再保存全局顺序，否则两者冲突，配置不会改变。</p>
   {{if eq .Data.Detail.Domain.State "shut off"}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="boot-order">
@@ -3795,3 +3796,4 @@
 {{define "unbackeddisks"}}  <h3>没有进入备份链 <button type="button" class="help-tip" aria-label="说明" data-tip="这些数据盘没有出现在任何增量检查点里。光驱不参与。这里只列出，不创建检查点。">?</button></h3>
   {{if .Data.UnbackedDisks}}<ul class="plain-list">{{range .Data.UnbackedDisks}}<li><code>{{.Target}}</code>{{if .Source}} <span class="muted">{{.Source}}</span>{{end}}</li>{{end}}</ul>{{else}}<p class="hint">数据盘都出现在检查点里，或这台虚拟机没有数据盘。</p>{{end}}
 {{end}}
+{{define "vmwarnings"}}{{if .Data.VMWarnings}}<div class="flash warn">{{.Data.VMWarnings}}</div>{{end}}{{end}}
