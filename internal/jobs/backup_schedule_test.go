@@ -74,6 +74,20 @@ func join(values []string) string {
 	return out
 }
 
+func TestInactiveCheckpointFailureNotes(t *testing.T) {
+	deleteNote := commandFailureNote("virsh", []string{"checkpoint-delete", "web", "cp-keep"}, "error: Operation not supported: cannot delete checkpoint for inactive domain")
+	if !strings.Contains(deleteNote, "已关闭") || !strings.Contains(deleteNote, "保持原样") {
+		t.Fatalf("delete note = %q", deleteNote)
+	}
+	createNote := commandFailureNote("virsh", []string{"checkpoint-create-as", "web", "--name", "cp-a"}, "error: Operation not supported: cannot create checkpoint for inactive domain")
+	if !strings.Contains(createNote, "已关闭") || !strings.Contains(createNote, "没有被修改") {
+		t.Fatalf("create note = %q", createNote)
+	}
+	if commandFailureNote("virsh", []string{"shutdown", "web"}, "cannot delete checkpoint for inactive domain") != "" {
+		t.Fatal("checkpoint wording leaked onto another command")
+	}
+}
+
 func TestSnapshotRevertFailureNote(t *testing.T) {
 	got := commandFailureNote("virsh", []string{"snapshot-revert", "web", "base"}, "error: An error occurred, but the cause is unknown")
 	if !strings.Contains(got, "检查点") || !strings.Contains(got, "保持恢复前") {

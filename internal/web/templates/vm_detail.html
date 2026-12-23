@@ -1109,13 +1109,14 @@
   {{if .Data.Detail.Backups}}<table><thead><tr><th>名称</th><th>父检查点</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead><tbody>{{range .Data.Detail.Backups}}<tr><td>{{.Name}}</td><td>{{if .Parent}}{{.Parent}}{{else}}<span class="muted">链起点</span>{{end}}</td><td>{{.CreatedAt}}</td><td>{{.State}}</td><td>
     <form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/action" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="backup-delete"><input type="hidden" name="snapshot" value="{{.Name}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。">删除</button></form>{{if snapshotNamed $.Data.Detail.Snapshots .Name}}<a class="btn" href="#checkpoint-restore">用同名快照恢复</a>{{else}}<a class="btn" href="#vm-snapshots">先创建快照</a>{{end}}
   </td></tr>{{end}}</tbody></table>{{else}}<p class="empty">没有增量检查点。</p>{{end}}
+  {{if .Data.BackupPolicy.IntervalHours}}<p class="hint">已保存：每 {{.Data.BackupPolicy.IntervalHours}} 小时创建检查点，保留 {{.Data.BackupPolicy.RetainCount}} 份{{if .Data.BackupPolicy.NextRunAt}}，下次 {{date .Data.BackupPolicy.NextRunAt}}{{end}}。到期后由面板创建检查点，并按保留数量删除更旧的检查点。这里不会立刻执行，也不会把磁盘复制到异地。</p>{{else}}<p class="hint">还没有定时备份。保存后按周期创建检查点，并按保留数量删除更旧的检查点。</p>{{end}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/backup-policy" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <div class="grid two compact">
-      <label>周期小时<input name="interval_hours" type="number" min="1" max="168" value="24" required></label>
-      <label>保留数量<input name="retain_count" type="number" min="1" max="100" value="7" required></label>
-      <label>异地目标<select name="target_kind"><option value="local">仅本机检查点</option><option value="nfs">NFS</option><option value="s3">S3 兼容对象存储</option></select></label>
-      <label>目标地址<input name="target_ref" placeholder="主机:/导出路径 或 s3://桶/前缀" maxlength="300"></label>
+      <label>周期小时<input name="interval_hours" type="number" min="1" max="168" value="{{if .Data.BackupPolicy.IntervalHours}}{{.Data.BackupPolicy.IntervalHours}}{{else}}24{{end}}" required></label>
+      <label>保留数量<input name="retain_count" type="number" min="1" max="100" value="{{if .Data.BackupPolicy.RetainCount}}{{.Data.BackupPolicy.RetainCount}}{{else}}7{{end}}" required></label>
+      <label>异地目标<select name="target_kind"><option value="local" {{if or (eq .Data.BackupPolicy.TargetKind "local") (eq .Data.BackupPolicy.TargetKind "")}}selected{{end}}>仅本机检查点</option><option value="nfs" {{if eq .Data.BackupPolicy.TargetKind "nfs"}}selected{{end}}>NFS</option><option value="s3" {{if eq .Data.BackupPolicy.TargetKind "s3"}}selected{{end}}>S3 兼容对象存储</option></select></label>
+      <label>目标地址<input name="target_ref" value="{{.Data.BackupPolicy.TargetRef}}" placeholder="主机:/导出路径 或 s3://桶/前缀" maxlength="300"></label>
     </div>
     <button class="btn">保存定时备份</button>
   </form>
