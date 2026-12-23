@@ -163,4 +163,4 @@ QEMU 官方 Tools 手册中的其余独立程序也已接入命令中心，全�
 - 只有显式设置 `WVC_ALLOW_INSECURE_VNC=true` 时才会直连远程 VNC。启用前必须确认面板到宿主机的网络已由 VPN、隔离网络或其他加密隧道保护。
 - WebSocket 与 VNC 密码使用不同用途的短时令牌；每个令牌绑定当前登录用户、主机和 VM，并且只能消费一次。断线后浏览器不会复用旧令牌，请刷新控制台页面重新签发。
 - 令牌位于 URL query 中。部署示例的 Nginx 使用 `$uri` 记录访问日志以避免泄漏；仍应避免把控制台 URL 复制到工单、聊天或浏览器书签。
-- 当前 Web 控制台代理 VNC。虚拟机只有 SPICE 时，已授权用户下载 remote-viewer 连接文件；页面不代理 SPICE，也不在运行中切换图形类型。
+- 当前 Web 控制台代理 VNC，也转发已登录的明文 SPICE 字节。虚拟机只有 SPICE 时，已授权用户下载 remote-viewer 连接文件。页面不渲染 SPICE：可嵌入的浏览器客户端是 LGPL-3.0 或 AGPL-3.0，QEMU 默认画面是 QUIC 绘制。页面不代理 SPICE TLS，也不在运行中切换图形类型。

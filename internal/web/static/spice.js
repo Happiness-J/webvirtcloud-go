@@ -45,7 +45,7 @@ probe?.addEventListener('click', () => {
   socket.binaryType = 'arraybuffer';
   const stop = window.setTimeout(() => {
     setStatus('代理已接通', 'ok');
-    showWarning('WebSocket 已转到 SPICE 端口。网页仍不能显示画面，请用 remote-viewer 打开连接文件。');
+    showWarning('WebSocket 已转到 SPICE 端口。网页仍不能显示画面：可分发的浏览器客户端受许可证限制，QEMU 默认发送 QUIC 绘制。请用 remote-viewer 打开连接文件。');
     socket.close();
   }, 1500);
   socket.addEventListener('error', () => {

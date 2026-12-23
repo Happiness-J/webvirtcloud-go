@@ -16,7 +16,7 @@
 </nav>
 {{if .Data.SPICEOnly}}<section class="panel" id="spice-guide">
   {{if consoleAvailable .Data.Detail.Domain.State}}
-  <div class="flash warn"><strong>网页不能显示 SPICE 画面。</strong>浏览器里没有 SPICE 客户端。本页的 SPICE 代理只转发已登录的 WebSocket，不渲染桌面、不代管 TLS。要看画面，请用 remote-viewer 打开连接文件；不要把文件内容贴进网页。</div>
+  <div class="flash warn"><strong>网页不能显示 SPICE 画面。</strong>已登录的 WebSocket 只转发明文 SPICE 字节，不渲染桌面，不代管 TLS，也不代填口令。现有浏览器客户端是 LGPL-3.0 或 AGPL-3.0，不能并进 Apache-2.0 产物。QEMU 默认发送 QUIC 绘制，浏览器不能直接画。要看画面，请用 remote-viewer 打开连接文件；不要把文件内容贴进网页。</div>
   {{if or (eq .User.Role "admin") (eq .User.Role "operator") .Data.ConsoleAllowed}}
   <ol class="plain-list">
     <li>本机安装 virt-viewer。Debian/Ubuntu 用 <code>sudo apt install virt-viewer</code>，装好后命令是 <code>remote-viewer</code>。</li>

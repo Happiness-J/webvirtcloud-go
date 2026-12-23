@@ -1,6 +1,6 @@
 {{define "content"}}
 <div class="console-head"><div><p class="page-kicker">SPICE 代理</p><h1>{{.Data.VM}}</h1><p class="muted">{{.Data.HostName}} · 只转发字节，不在网页里显示画面</p></div><div class="actions"><span id="spice-status" class="pill warn">未连接</span><a class="btn" href="/hosts/{{.Data.HostID}}/vms/{{pathEscape .Data.VM}}">返回虚拟机</a></div></div>
-<div class="flash warn"><strong>网页里没有 SPICE 画面。</strong>这个页面只验证已登录的 WebSocket 能否转到虚拟机的明文 SPICE 端口。浏览器不能完成 SPICE 渲染，也不能代管 TLS 证书或口令。</div>
+<div class="flash warn"><strong>网页里没有 SPICE 画面。</strong>这个页面只验证已登录的 WebSocket 能否转到虚拟机的明文 SPICE 端口。浏览器不能完成 SPICE 渲染，也不能代管 TLS 证书或口令。现有完整客户端与 Apache-2.0 不兼容，QEMU 默认绘制也不是浏览器可直接显示的位图。</div>
 {{range .Data.ConsoleWarnings}}<div class="flash error"><strong>控制台安全：</strong>{{.}}</div>{{end}}
 {{if .Data.TLSOnly}}
 <div class="flash error"><strong>不能代理。</strong>这台虚拟机只有 SPICE TLS 端口。网页代理不会发起 TLS，请下载连接文件并用 remote-viewer 打开。</div>
@@ -13,7 +13,7 @@
     <li>{{if .Data.HasPassword}}这台虚拟机设置了 SPICE 口令。网页代理不发送口令，客户端必须自己完成认证。{{else}}这台虚拟机没有设置 SPICE 口令。若监听不是回环地址，同网段客户端可能绕过面板。{{end}}</li>
     <li>要看画面，仍用 <a href="{{.Data.ViewerURL}}">SPICE 连接文件</a>，在本机用 remote-viewer 打开。文件含地址和口令，不要贴进网页。</li>
   </ul>
-  <p class="hint">还缺浏览器内的 SPICE 客户端、口令协商和 TLS。在这三项落地前，本页不会显示桌面，也不提供键盘或鼠标。</p>
+  <p class="hint">本页不会显示桌面，也不提供键盘或鼠标。spice-html5 是 LGPL-3.0，eyeos 源文件是 AGPL-3.0，都不能放进这个 Apache-2.0 程序。自写的最小客户端可以完成明文握手和空口令的 RSA-OAEP 认证，但 QEMU 10.2 仍发送 QUIC 绘制；关闭压缩后也不是 JPEG 或裸位图。QUIC、LZ、GLZ 解码和 SPICE TLS 都还没有可分发的实现。</p>
   <div class="actions"><button id="spice-probe" class="btn" type="button" data-ws="{{.Data.WSURL}}" data-allow-insecure-console="{{if .Data.AllowInsecureConsole}}true{{else}}false{{end}}"{{if .Data.TLSOnly}} disabled{{end}}>检测代理</button></div>
   <p id="spice-security-warning" class="hint" hidden></p>
 </section>

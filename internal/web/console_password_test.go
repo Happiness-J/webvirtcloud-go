@@ -68,12 +68,12 @@ func TestVMDetailOffersSPICEDownloadWithoutVNC(t *testing.T) {
 	if !strings.Contains(body, "不渲染桌面") || strings.Contains(body, "网页里显示 SPICE 画面") {
 		t.Fatalf("spice page claimed an in-browser display:\n%s", body)
 	}
-	for _, want := range []string{"网页不能显示 SPICE 画面", "sudo apt install virt-viewer", "remote-viewer", "delete-this-file=1", "不是一次性令牌", "不进面板日志"} {
+	for _, want := range []string{"网页不能显示 SPICE 画面", "LGPL-3.0", "QUIC", "sudo apt install virt-viewer", "remote-viewer", "delete-this-file=1", "不是一次性令牌", "不进面板日志"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("spice guide missing %q", want)
 		}
 	}
-	if strings.Contains(body, "浏览器里也能打开 SPICE") || strings.Contains(body, "spice-html5") {
+	if strings.Contains(body, "浏览器里也能打开 SPICE") || strings.Contains(body, "本页可以显示 SPICE") {
 		t.Fatalf("guide claimed an in-browser SPICE client:\n%s", body)
 	}
 }
