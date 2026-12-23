@@ -1736,6 +1736,12 @@ func formatMemoryStats(output string) (string, error) {
 		case key == "swap_in" || key == "swap_out" || key == "major_fault" || key == "minor_fault":
 			lines = append(lines, fmt.Sprintf("%s: %d", label, number))
 		case key == "last_update":
+			if number == 0 {
+				// QEMU reports 0 until the guest agent has supplied a statistic.
+				// Formatting that as the Unix epoch looks like a real sample.
+				lines = append(lines, label+": 客户机尚未上报")
+				continue
+			}
 			if number > uint64(maxInt64) {
 				return "", fmt.Errorf("内存统计的更新时间超出可表示范围")
 			}
