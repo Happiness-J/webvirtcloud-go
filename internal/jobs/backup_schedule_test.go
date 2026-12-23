@@ -86,6 +86,13 @@ func TestInactiveCheckpointFailureNotes(t *testing.T) {
 	if commandFailureNote("virsh", []string{"shutdown", "web"}, "cannot delete checkpoint for inactive domain") != "" {
 		t.Fatal("checkpoint wording leaked onto another command")
 	}
+	duplicate := commandFailureNote("virsh", []string{"checkpoint-create-as", "web", "--name", "cp-a"}, "error: operation failed: domain moment cp-a already exists")
+	if !strings.Contains(duplicate, "同名检查点已经存在") || !strings.Contains(duplicate, "没有被修改") {
+		t.Fatalf("duplicate checkpoint note = %q", duplicate)
+	}
+	if commandFailureNote("virsh", []string{"checkpoint-delete", "web", "cp-a"}, "domain moment cp-a already exists") != "" {
+		t.Fatal("duplicate checkpoint note applied to delete")
+	}
 }
 
 func TestSnapshotRevertFailureNote(t *testing.T) {
@@ -105,6 +112,16 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	}
 	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
+	}
+	duplicateSnap := commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: operation failed: domain moment base already exists")
+	if !strings.Contains(duplicateSnap, "同名快照已经存在") || !strings.Contains(duplicateSnap, "没有被修改") {
+		t.Fatalf("duplicate snapshot note = %q", duplicateSnap)
+	}
+	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "domain moment base already exists") != "" {
+		t.Fatal("duplicate snapshot note applied to delete")
+	}
+	if commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: internal error: something else") != "" {
+		t.Fatal("unrelated snapshot create error was replaced")
 	}
 	freeze := commandFailureNote("virsh", []string{"domfsfreeze", "web"}, "error: Unable to freeze filesystems\nerror: Guest agent is not responding: QEMU guest agent is not connected")
 	if !strings.Contains(freeze, "冻结失败") || !strings.Contains(freeze, "客户机代理没有响应") || strings.Contains(freeze, "解冻失败") {
