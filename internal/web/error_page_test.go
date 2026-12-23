@@ -129,6 +129,43 @@ func TestUnexpectedErrorUsesThePublicPageAndAPIShape(t *testing.T) {
 	}
 }
 
+func TestSignedInPanicKeepsTheSignedInErrorPage(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &Server{
+		tmpl: templates,
+		log:  slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	handler := server.recoverer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.WithContext(withSession(r.Context(), store.Session{User: store.User{Username: "operator", Role: "operator"}}))
+		noteServedRequest(r)
+		panic("before commit")
+	}))
+
+	page := httptest.NewRecorder()
+	pageStatus := &statusWriter{ResponseWriter: page, status: http.StatusOK}
+	handler.ServeHTTP(pageStatus, httptest.NewRequest(http.MethodGet, "http://panel.example/hosts", nil))
+	if page.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", page.Code)
+	}
+	body := page.Body.String()
+	for _, want := range []string{"服务异常", "操作未能完成，请查看服务日志。", `href="/"`, "返回首页", ">operator<", "运维"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("signed-in 500 missing %q: %s", want, body)
+		}
+	}
+	if strings.Contains(body, `href="/login"`) || strings.Contains(body, "返回登录") {
+		t.Fatal("signed-in 500 sent the user back to login")
+	}
+	for _, leak := range []string{"before commit", "goroutine", ".go:", "/home/"} {
+		if strings.Contains(body, leak) {
+			t.Fatalf("signed-in 500 leaked %q", leak)
+		}
+	}
+}
+
 func TestJobListEmptyStateDistinguishesStatusFilter(t *testing.T) {
 	templates, err := parseTemplates()
 	if err != nil {
