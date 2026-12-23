@@ -1005,12 +1005,12 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 }
 
 type metricChartPoint struct {
-	CPUPercent    float64   `json:"CPUPercent"`
+	CPUPercent    *float64  `json:"CPUPercent"`
 	MemoryPercent float64   `json:"MemoryPercent"`
-	DiskReadBps   int64     `json:"DiskReadBps"`
-	DiskWriteBps  int64     `json:"DiskWriteBps"`
-	NetRxBps      int64     `json:"NetRxBps"`
-	NetTxBps      int64     `json:"NetTxBps"`
+	DiskReadBps   *int64    `json:"DiskReadBps"`
+	DiskWriteBps  *int64    `json:"DiskWriteBps"`
+	NetRxBps      *int64    `json:"NetRxBps"`
+	NetTxBps      *int64    `json:"NetTxBps"`
 	SampledAt     time.Time `json:"SampledAt"`
 }
 
@@ -1019,23 +1019,24 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 	var previous *store.MetricSample
 	for i := range samples {
 		sample := samples[i]
-		point := metricChartPoint{CPUPercent: sample.CPUPercent, MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
+		point := metricChartPoint{MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
+		if sample.CPUPercent > 0 {
+			percent := sample.CPUPercent
+			point.CPUPercent = &percent
+		}
 		if previous != nil {
 			elapsed := sample.SampledAt.Sub(previous.SampledAt).Seconds()
 			if elapsed > 0 {
-				if sample.NetRxBytes >= previous.NetRxBytes && sample.NetTxBytes >= previous.NetTxBytes {
-					point.NetRxBps = int64(float64(sample.NetRxBytes-previous.NetRxBytes) / elapsed)
-					point.NetTxBps = int64(float64(sample.NetTxBytes-previous.NetTxBytes) / elapsed)
-				}
-				if sample.DiskReadBps >= previous.DiskReadBps && sample.DiskWriteBps >= previous.DiskWriteBps {
-					point.DiskReadBps = int64(float64(sample.DiskReadBps-previous.DiskReadBps) / elapsed)
-					point.DiskWriteBps = int64(float64(sample.DiskWriteBps-previous.DiskWriteBps) / elapsed)
-				}
-				if sample.CPUTimeNs >= previous.CPUTimeNs && sample.CPUPercent == 0 {
-					point.CPUPercent = float64(sample.CPUTimeNs-previous.CPUTimeNs) / (elapsed * 1e9) * 100
-					if point.CPUPercent > 100 {
-						point.CPUPercent = 100
+				point.NetRxBps = metricCounterRate(sample.NetRxBytes, previous.NetRxBytes, elapsed)
+				point.NetTxBps = metricCounterRate(sample.NetTxBytes, previous.NetTxBytes, elapsed)
+				point.DiskReadBps = metricCounterRate(sample.DiskReadBps, previous.DiskReadBps, elapsed)
+				point.DiskWriteBps = metricCounterRate(sample.DiskWriteBps, previous.DiskWriteBps, elapsed)
+				if point.CPUPercent == nil && sample.CPUTimeNs >= previous.CPUTimeNs {
+					percent := float64(sample.CPUTimeNs-previous.CPUTimeNs) / (elapsed * 1e9) * 100
+					if percent > 100 {
+						percent = 100
 					}
+					point.CPUPercent = &percent
 				}
 			}
 		}
@@ -1044,6 +1045,17 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 		previous = &copied
 	}
 	return out
+}
+
+// metricCounterRate returns nil until two samples can be compared. A later
+// sample of zero is a measured rate, not a missing baseline. A counter that
+// moves backwards is left empty instead of being drawn as zero.
+func metricCounterRate(current, previous int64, elapsed float64) *int64 {
+	if elapsed <= 0 || current < previous {
+		return nil
+	}
+	rate := int64(float64(current-previous) / elapsed)
+	return &rate
 }
 
 func validAlertThreshold(value float64) bool {
