@@ -230,6 +230,8 @@ document.addEventListener('change', (event) => {
   const created = document.getElementById('job-created');
   const started = document.getElementById('job-started');
   const finished = document.getElementById('job-finished');
+  const elapsed = document.getElementById('job-elapsed');
+  const progress = document.getElementById('job-progress');
   const cancelForm = document.getElementById('job-cancel-form');
   if (!status || !output) return;
   let failures = 0;
@@ -263,7 +265,15 @@ document.addEventListener('change', (event) => {
       status.dataset.status = job.status;
       status.textContent = labels[job.status] || job.status;
       status.className = 'pill ' + classify(job.status);
-      output.textContent = job.output || '（暂无输出）';
+      if (job.status === 'running' && !job.output) {
+        const ran = job.elapsed || '不到 1 秒';
+        const stage = job.progress ? '阶段：' + job.progress + '。' : '';
+        output.textContent = '正在执行，已运行 ' + ran + '。' + stage + '命令还没有返回输出，这里不显示百分比。';
+      } else {
+        output.textContent = job.output || '（暂无输出）';
+      }
+      if (elapsed) elapsed.textContent = job.elapsed || '不到 1 秒';
+      if (progress) progress.textContent = job.progress || '正在执行，命令还没有返回输出';
       if (created) created.textContent = formatTime(job.created_at);
       if (started) started.textContent = formatTime(job.started_at);
       if (finished) finished.textContent = formatTime(job.finished_at);

@@ -197,6 +197,19 @@ func (w *Worker) execute(parent context.Context, workerID string, job *store.Job
 		defer cancelTicker.Stop()
 		defer heartbeatTicker.Stop()
 		heartbeatFailures := 0
+		noteProgress := func() {
+			note := runningJobProgress(job)
+			if note == "" {
+				return
+			}
+			progressCtx, progressCancel := context.WithTimeout(runCtx, jobHeartbeatStoreTimeout)
+			_, err := w.store.RecordJobProgress(progressCtx, job.ID, workerID, note)
+			progressCancel()
+			if err != nil && runCtx.Err() == nil {
+				w.log.Warn("record job progress", "job_id", job.ID, "error", err)
+			}
+		}
+		noteProgress()
 		for {
 			select {
 			case <-runCtx.Done():
@@ -233,6 +246,7 @@ func (w *Worker) execute(parent context.Context, workerID string, job *store.Job
 					return
 				} else if err == nil {
 					heartbeatFailures = 0
+					noteProgress()
 				}
 			}
 		}
@@ -348,6 +362,37 @@ func releaseUsageAfterJob(ctx context.Context, db *store.Store, job *store.Job) 
 		return nil
 	}
 	return db.ReleaseVMUsage(ctx, job.UserID, job.HostID, args[1])
+}
+
+// runningJobProgress names the stage a still-running job is in. It is a
+// label, not a percentage: the command does not report how much work remains.
+func runningJobProgress(job *store.Job) string {
+	if job == nil {
+		return ""
+	}
+	var args []string
+	_ = json.Unmarshal([]byte(job.ArgsJSON), &args)
+	switch {
+	case job.Tool == "virt-clone":
+		return "正在完整复制磁盘"
+	case job.Kind == "backup-policy" || (len(args) > 0 && (args[0] == "snapshot-create-as" || args[0] == "checkpoint-create-as")):
+		return "正在创建检查点"
+	case job.Tool == "virt-install":
+		return "正在创建虚拟机"
+	case job.Tool == "virt-sparsify" || job.Tool == "virt-resize" || (job.Tool == "qemu-img" && len(args) > 0 && (args[0] == "convert" || args[0] == "commit")):
+		return "正在处理磁盘"
+	case len(args) > 0 && args[0] == "blockpull":
+		return "正在合并磁盘"
+	case len(args) > 0 && (args[0] == "migrate" || args[0] == "migrate-setmaxdowntime"):
+		return "正在迁移"
+	case len(args) > 0 && args[0] == "blockcopy":
+		return "正在复制磁盘"
+	default:
+		if strings.TrimSpace(job.Label) != "" {
+			return "正在执行：" + strings.TrimSpace(job.Label)
+		}
+		return "正在执行"
+	}
 }
 
 func (w *Worker) runJobSafely(ctx context.Context, job *store.Job) (status, output, errText string) {

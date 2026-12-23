@@ -185,6 +185,7 @@ func parseTemplates() (map[string]*template.Template, error) {
 		return nil, err
 	}
 	funcs := template.FuncMap{
+		"jobElapsed": jobElapsedText,
 		"date": func(t time.Time) string {
 			if t.IsZero() || t.Unix() <= 0 {
 				return "-"

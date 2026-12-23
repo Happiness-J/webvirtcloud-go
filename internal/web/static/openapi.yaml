@@ -515,6 +515,8 @@ components:
         status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
         output: { type: string }
         error: { type: string }
+        progress: { type: string, description: Running stage label. Absent after the job finishes. Not a percentage. }
+        elapsed: { type: string, description: How long a running job has been executing. Absent after it finishes. }
         created_at: { type: string, format: date-time }
         started_at: { type: string, format: date-time }
         finished_at: { type: string, format: date-time }
