@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.23] - 2026-12-24
+
+### Fixed
+
+- A failed volume create, resize, or clone caused by no free space says the volume was not created or resized. Existing volumes stay in place, and the command output remains on the job.
+
+- Saving a global boot order is refused before a job is queued when a disk or NIC already has its own boot order. The two settings conflict and the domain is left unchanged. A VM read warning no longer hides that error.
+
+- A disabled host storage page says storage cannot be read until the host is enabled. It is no longer described as a virtual-machine conflict or a storage connection failure.
+
+- Deleting a host is refused while its domain list is non-empty, disabled, or unreadable. An SSH connection failure is shown in the job instead of an empty result.
+
+- A failed job keeps its in-site return link after polling. An external or traversal destination is still rejected.
+
+### Changed
+
+- The console guide states that the browser cannot render SPICE because no distributable decoder is available for the required compression.
+
 ## [0.4.22] - 2026-12-23
 
 ### Fixed
