@@ -140,8 +140,15 @@ func TestCloneFailureNotesNameAndSpace(t *testing.T) {
 		t.Fatalf("duplicate = %q", duplicate)
 	}
 	space := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    No space left on device")
-	if !strings.Contains(space, "磁盘空间不足") || !strings.Contains(space, "原虚拟机没有被修改") {
+	if !strings.Contains(space, "磁盘空间不足") || !strings.Contains(space, "新磁盘没有创建") || !strings.Contains(space, "没有被修改") {
 		t.Fatalf("space = %q", space)
+	}
+	if strings.Contains(space, "没有复制完") {
+		t.Fatal("space note claims a partial copy")
+	}
+	pool := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    There is not enough free space on the storage pool to create the volume.")
+	if !strings.Contains(pool, "新磁盘没有创建") || strings.Contains(pool, "没有复制完") {
+		t.Fatalf("pool = %q", pool)
 	}
 	if commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR internal error: something else") != "" {
 		t.Fatal("unrelated clone failure was rewritten")

@@ -274,7 +274,7 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "克隆失败：这个名称已经有虚拟机。请换一个名称。原虚拟机和它的磁盘没有被修改。"
 		}
 		if strings.Contains(lower, "no space left") || strings.Contains(lower, "not enough free space") || strings.Contains(lower, "insufficient") {
-			return "克隆失败：目标磁盘空间不足，没有复制完。请腾出空间或换一块更大的存储后再克隆。原虚拟机没有被修改。"
+			return "克隆失败：目标磁盘空间不足，新磁盘没有创建。请腾出空间或换一块更大的存储后再克隆。原虚拟机和它的磁盘没有被修改。"
 		}
 	}
 	return libvirtCommandFailureNote(output)
