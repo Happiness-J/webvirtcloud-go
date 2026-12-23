@@ -6,11 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.25] - 2026-12-24
+
 ### Fixed
 
 - The image library says when the preset virtio download has moved to plain HTTP, instead of calling that an arbitrary redirect. A failed fetch still keeps no file. Listing images no longer waits on an unreachable host beyond the usual host-page limit.
 
 - The OpenAPI document version matches the latest release instead of staying at 0.4.20. The API page shows that same version.
+
+- A shut-off VM no longer reports a domain read failure when it is simply not running. An online memory decrease without a balloon, and freeze or unfreeze without a guest agent, say why they cannot be applied.
+
+- Guest memory that was never reported is left off the history chart instead of being drawn as zero. A measured zero is still drawn.
+
+- Restoring PostgreSQL 16 or newer leaves `schema_migrations` owned by the application role. The one-time admin file's password line is the login password.
 
 ## [0.4.24] - 2026-12-24
 
