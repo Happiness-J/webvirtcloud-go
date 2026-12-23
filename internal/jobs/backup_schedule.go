@@ -256,6 +256,14 @@ func commandFailureNote(tool string, args []string, output string) string {
 		if strings.Contains(output, "deletion of non-leaf external snapshot that is not in active chain is not supported") {
 			return "不能删除这条外部快照。它不是最外层，而且当前磁盘没有用到它。请先恢复到它的子快照，或先删除子快照。现有快照和磁盘都没有被删除。"
 		}
+	case "checkpoint-delete":
+		if strings.Contains(output, "cannot delete checkpoint for inactive domain") {
+			return "检查点没有删除：虚拟机已关闭，libvirt 不能在关机状态删除检查点。请先启动，再删除。检查点和磁盘都保持原样。"
+		}
+	case "checkpoint-create-as":
+		if strings.Contains(output, "cannot create checkpoint for inactive domain") {
+			return "检查点没有创建：虚拟机已关闭，libvirt 不能在关机状态创建检查点。请先启动后再创建。磁盘没有被修改。"
+		}
 	case "setmem":
 		if strings.Contains(output, "cannot set memory higher than max memory") {
 			return "内存调整失败：目标超过当前最大内存。请先关机并提高最大内存，再重新设置。"

@@ -35,7 +35,14 @@ func TestDrillChecksumIsShownInFull(t *testing.T) {
 
 func TestBuildBackupReport(t *testing.T) {
 	report := buildBackupReport([]libvirt.Backup{{Name: "base"}, {Name: "next", Parent: "base"}}, []store.BackupDrill{{Result: "passed", TargetKind: "local", Checksum: "0123456789abcdef"}}, store.BackupPolicy{TargetKind: "nfs", TargetRef: "nas:/export"})
-	if report.Chain != "检查点链完整" || report.Checkpoint != "next，父检查点 base" || report.Target != "nfs · nas:/export" {
+	if report.Chain != "检查点链完整" || report.Checkpoint != "next，父检查点 base" || report.Target != "NFS · nas:/export" {
+		t.Fatalf("report = %#v", report)
+	}
+}
+
+func TestBuildBackupReportShowsLocalSchedule(t *testing.T) {
+	report := buildBackupReport(nil, nil, store.BackupPolicy{TargetKind: "local", IntervalHours: 1, RetainCount: 1})
+	if report.Target != "本机检查点 · 每 1 小时 · 保留 1 份" || report.Checkpoint != "没有检查点" {
 		t.Fatalf("report = %#v", report)
 	}
 }
