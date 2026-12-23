@@ -108,7 +108,7 @@ sudo install -o wvc -g wvc -m 0600 /secure-backup/master.key /var/lib/webvirtclo
 sudo systemctl start webvirtcloud-go
 ```
 
-`pg_dump --format=custom` writes a custom archive. Restore it with `pg_restore`, not by feeding the file to `psql`. `--create` needs a maintenance database and recreates the dump's original database name, so a restore into the existing `wvc` database omits it. A superuser restore leaves `schema_migrations` owned by `postgres`. The application refuses to start until that table belongs to the `wvc` role, because startup has to add its checksum column and record later migrations.
+`pg_dump --format=custom` writes a custom archive. Restore it with `pg_restore`, not by feeding the file to `psql`. `--create` needs a maintenance database and recreates the dump's original database name, so a restore into the existing `wvc` database omits it. On PostgreSQL 15 and older, a superuser restore leaves `schema_migrations` owned by `postgres`. Starting with PostgreSQL 16, the `public` schema belongs to `pg_database_owner`, so restoring into an existing database owned by the application role leaves the table owned by that role. Check `pg_get_userbyid(relowner)` before starting. If it is not the application role, run the `ALTER TABLE` above. The application refuses to start until it owns the table, because startup has to add the checksum column and record later migrations.
 
 Validate `/readyz`, log in, open a host, and confirm an encrypted host URI and a recent encrypted job can be read. The application verifies the audit hash chain during startup and will refuse a tampered or incompatible chain.
 
