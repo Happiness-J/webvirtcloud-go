@@ -90,6 +90,19 @@ func TestSnapshotDeleteRejectsParentWithChildren(t *testing.T) {
 	}
 }
 
+func TestKnownSnapshotMatchesExistingName(t *testing.T) {
+	items := []libvirt.Snapshot{{Name: "base"}, {Name: "child", Parent: "base"}}
+	if !knownSnapshot(items, "base") {
+		t.Fatal("existing snapshot was not recognized")
+	}
+	if knownSnapshot(items, "missing") || knownSnapshot(items, "") {
+		t.Fatal("missing name was treated as an existing snapshot")
+	}
+	if !knownSnapshot(items, " base ") {
+		t.Fatal("surrounding spaces hid an existing snapshot")
+	}
+}
+
 func TestSnapshotDeleteCopyRefusesChildren(t *testing.T) {
 	data, err := os.ReadFile("templates/vm_detail.html")
 	if err != nil {

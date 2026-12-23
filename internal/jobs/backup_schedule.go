@@ -248,6 +248,11 @@ func commandFailureNote(tool string, args []string, output string) string {
 		return ""
 	}
 	switch args[0] {
+	case "snapshot-create-as":
+		lower := strings.ToLower(output)
+		if strings.Contains(lower, "already exists") {
+			return "快照没有创建：同名快照已经存在。请换一个名称。现有快照和磁盘都没有被修改。"
+		}
 	case "snapshot-revert":
 		if strings.Contains(output, "cause is unknown") {
 			return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
@@ -263,6 +268,9 @@ func commandFailureNote(tool string, args []string, output string) string {
 	case "checkpoint-create-as":
 		if strings.Contains(output, "cannot create checkpoint for inactive domain") {
 			return "检查点没有创建：虚拟机已关闭，libvirt 不能在关机状态创建检查点。请先启动后再创建。磁盘没有被修改。"
+		}
+		if strings.Contains(strings.ToLower(output), "already exists") {
+			return "检查点没有创建：同名检查点已经存在。请换一个名称。现有检查点和磁盘都没有被修改。"
 		}
 	case "domfsfreeze", "domfsthaw":
 		lower := strings.ToLower(output)

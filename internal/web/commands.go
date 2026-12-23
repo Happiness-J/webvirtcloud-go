@@ -692,6 +692,10 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认虚拟机状态")
 				return
 			}
+			if action == "snapshot-create" && knownSnapshot(detail.Snapshots, operand) {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "同名快照已经存在，请换一个名称。现有快照和磁盘都没有被修改。")
+				return
+			}
 			if action == "snapshot-revert" {
 				kind := snapshotKind(detail.Snapshots, operand)
 				if kind == "external" && (detail.Domain.State == "running" || detail.Domain.State == "paused") {

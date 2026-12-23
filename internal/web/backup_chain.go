@@ -35,7 +35,7 @@ func knownSnapshot(items []libvirt.Snapshot, name string) bool {
 		return false
 	}
 	for _, item := range items {
-		if item.Name == name {
+		if strings.TrimSpace(item.Name) == name {
 			return true
 		}
 	}
