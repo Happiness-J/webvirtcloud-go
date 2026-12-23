@@ -600,6 +600,15 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "请先关闭虚拟机再修改启动顺序")
 			return
 		}
+		inactiveXML, xmlErr := s.libvirt.DomainXML(r.Context(), host.ID, vmName)
+		if xmlErr != nil {
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认启动顺序，本次没有提交")
+			return
+		}
+		if bootOrderConflict(inactiveXML) {
+			s.redirectError(w, r, vmRedirect(host.ID, vmName), "这台虚拟机已经在磁盘或网卡上写了启动顺序。全局启动顺序会和它冲突，本次没有提交。请先去掉设备上的 boot order，再保存。")
+			return
+		}
 		tool = "virt-xml"
 		kind = "vm-boot"
 		args, err = bootEditArgs(vmName, operand, r.Form.Get("menu"))

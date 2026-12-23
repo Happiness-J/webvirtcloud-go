@@ -63,6 +63,16 @@ func TestErrorPageRecoveryStaysOnAUsablePage(t *testing.T) {
 		t.Fatalf("conflict page = %d %s", conflict.Code, conflict.Body.String())
 	}
 
+	var detail strings.Builder
+	page := pageData{Title: "web", Flash: "启动顺序冲突", FlashType: "error", Data: map[string]any{"VMWarnings": "虚拟机基本信息仍可查看"}}
+	if err := templates["vm_detail"].ExecuteTemplate(&detail, "vmwarnings", page); err != nil {
+		t.Fatal(err)
+	}
+	detailBody := detail.String()
+	if !strings.Contains(page.Flash, "启动顺序冲突") || !strings.Contains(detailBody, "虚拟机基本信息仍可查看") || !strings.Contains(detailBody, "flash warn") {
+		t.Fatalf("action error or read warning was hidden: %s", detailBody)
+	}
+
 	bad := httptest.NewRecorder()
 	server.renderError(bad, request, http.StatusBadRequest, "请求无效", "无法解析提交的数据。")
 	if bad.Code != http.StatusBadRequest || !strings.Contains(bad.Body.String(), "请求无效") || !strings.Contains(bad.Body.String(), "无法解析提交的数据。") {

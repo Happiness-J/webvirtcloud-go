@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/xml"
 	"fmt"
 	"strings"
 
@@ -30,6 +31,37 @@ func bootOrderArg(order, menu string) (string, error) {
 		return "", fmt.Errorf("启动菜单参数无效")
 	}
 	return strings.Join(parts, ",") + ",menu=" + menuValue, nil
+}
+
+func bootOrderConflict(domainXML string) bool {
+	var parsed struct {
+		Devices struct {
+			Items []struct {
+				Boot struct {
+					Order string `xml:"order,attr"`
+				} `xml:"boot"`
+			} `xml:"disk"`
+			NICs []struct {
+				Boot struct {
+					Order string `xml:"order,attr"`
+				} `xml:"boot"`
+			} `xml:"interface"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(domainXML), &parsed); err != nil {
+		return false
+	}
+	for _, item := range parsed.Devices.Items {
+		if strings.TrimSpace(item.Boot.Order) != "" {
+			return true
+		}
+	}
+	for _, item := range parsed.Devices.NICs {
+		if strings.TrimSpace(item.Boot.Order) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func bootEditArgs(vm, order, menu string) ([]string, error) {
