@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A signed-out error page links to login. The home link only redirected there and dropped the page the visitor could not open. An unrecovered request uses the same Chinese page, and a versioned API failure stays JSON with a stable code. A job list filtered by status no longer says the queue itself is empty.
+
 - The user page shows directory settings without echoing the service bind password. A failed directory connection is distinct from a rejected local password. Saved loopback settings survive a restart unless environment variables override them. Local and directory accounts are labeled separately.
 
 ## [0.4.21] - 2026-12-23
