@@ -251,6 +251,8 @@ sudo ls -l /var/lib/webvirtcloud-go/data/initial-admin-password-*.txt
 sudo cat /var/lib/webvirtcloud-go/data/initial-admin-password-*.txt
 ```
 
+文件为 `0600`，内容是 `username:`、`password:` 和一行删除提示。登录时只使用 `password:` 后面的值，不要把整文件当作密码。
+
 CLI 排障：
 
 ```bash
@@ -431,7 +433,7 @@ Compose 会启动 PostgreSQL 和应用；数据库 schema 在应用启动时自�
 docker compose exec app sh -c 'cat /app/data/initial-admin-password-*.txt'
 ```
 
-如果已设置 `WVC_ADMIN_PASSWORD`，直接使用该密码登录。
+输出同样包含 `username:` 与 `password:` 两行。只把 `password:` 后面的值填进登录表单。如果已设置 `WVC_ADMIN_PASSWORD`，直接使用该密码登录，不会生成这个文件。
 
 Compose 通过 `WVC_PUBLISH_ADDR` 控制 Web 的宿主机绑定地址，默认 `127.0.0.1:8080`；数据库固定映射到 `127.0.0.1:55433`。因此默认只能从宿主机本机访问；远程访问要么加 Nginx，要么按下节把 `WVC_PUBLISH_ADDR` 改为 `0.0.0.0`。
 
@@ -1293,7 +1295,7 @@ chmod 600 master.key
 tar -C deploy -czf wvc-ssh.tar.gz ssh
 ```
 
-恢复时先停止应用，把同一时间点的数据库、主密钥和 SSH 材料一起放回，再修正所有权与权限，最后启动应用。自定义格式（`-Fc` / `--format=custom`）必须用 `pg_restore`，不能交给 `psql`。原生 PostgreSQL 恢复到已经存在的 `wvc` 库：`pg_restore --clean --if-exists -h 127.0.0.1 -p 5432 -U wvc -d wvc wvc-YYYY-MM-DD.dump`。用超级用户恢复后，还要把迁移表交回应用角色：`ALTER TABLE schema_migrations OWNER TO wvc`。否则应用无法补 checksum 列，也无法记录之后的 migration。远程库替换 host/port。恢复前先在测试库演练。Compose 恢复示例：`docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < wvc-YYYY-MM-DD.dump`。
+恢复时先停止应用，把同一时间点的数据库、主密钥和 SSH 材料一起放回，再修正所有权与权限，最后启动应用。自定义格式（`-Fc` / `--format=custom`）必须用 `pg_restore`，不能交给 `psql`。原生 PostgreSQL 恢复到已经存在的 `wvc` 库：`pg_restore --clean --if-exists -h 127.0.0.1 -p 5432 -U wvc -d wvc wvc-YYYY-MM-DD.dump`。在 PostgreSQL 15 及更早版本，超级用户恢复会让迁移表属于 `postgres`。PostgreSQL 16 起 `public` 模式属于 `pg_database_owner`，恢复到已有且属主为应用角色的库时，迁移表仍属于该角色。启动前确认：`SELECT pg_get_userbyid(relowner) FROM pg_class WHERE relname='schema_migrations';`。若不是应用角色，执行 `ALTER TABLE schema_migrations OWNER TO wvc`。属主不对时应用无法补 checksum 列，也无法记录之后的 migration，并拒绝启动。远程库替换 host/port。恢复前先在测试库演练。Compose 恢复示例：`docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < wvc-YYYY-MM-DD.dump`。
 
 ### 升级
 
