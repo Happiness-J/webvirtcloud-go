@@ -189,7 +189,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	cookieValue, cookieOK := readNamedCookie(r, s.loginCSRFCookieNames()...)
 	if !cookieOK || cookieValue == "" || subtle.ConstantTimeCompare([]byte(cookieValue), []byte(r.Form.Get("_csrf"))) != 1 {
-		s.renderError(w, r, http.StatusForbidden, "登录失败", "表单已过期，请刷新后重试。")
+		// The login form is not behind a session, so the generic error page
+		// cannot refresh it. Render a fresh form and keep the local destination.
+		s.renderLoginMessageStatus(w, r, http.StatusForbidden, "登录表单已过期，请重新填写后提交。")
 		return
 	}
 	username := strings.TrimSpace(r.Form.Get("username"))
@@ -335,13 +337,17 @@ func (s *Server) renderDirectoryLoginFailure(w http.ResponseWriter, r *http.Requ
 }
 
 func (s *Server) renderLoginMessage(w http.ResponseWriter, r *http.Request, message string) {
+	s.renderLoginMessageStatus(w, r, http.StatusUnauthorized, message)
+}
+
+func (s *Server) renderLoginMessageStatus(w http.ResponseWriter, r *http.Request, status int, message string) {
 	csrf, err := auth.NewToken()
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	s.setLoginCSRFCookie(w, csrf, 600)
-	s.renderStatus(w, r, http.StatusUnauthorized, "login", pageData{
+	s.renderStatus(w, r, status, "login", pageData{
 		Title: "登录", CSRF: csrf, Flash: message, FlashType: "error",
 		Data: map[string]any{"Next": safeNext(r.Form.Get("next"))},
 	})
