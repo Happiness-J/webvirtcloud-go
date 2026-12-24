@@ -312,10 +312,33 @@ func commandFailureNote(tool string, args []string, output string) string {
 }
 
 func storageSpaceFailureNote(args []string, output string) string {
-	if len(args) == 0 || (args[0] != "vol-create" && args[0] != "vol-create-as" && args[0] != "vol-resize" && args[0] != "vol-clone") {
+	if len(args) == 0 {
 		return ""
 	}
 	text := strings.ToLower(output)
+	switch args[0] {
+	case "vol-create", "vol-create-as", "vol-clone":
+		if strings.Contains(text, "exists already") || strings.Contains(text, "already exists") {
+			return "卷没有创建：同名卷已经存在。请换一个名称。现有的卷没有被修改。"
+		}
+		if strings.Contains(text, "is not active") {
+			return "卷没有创建：存储池未激活。请先启动存储池后再提交。没有新卷留下。"
+		}
+	case "vol-resize":
+		if strings.Contains(text, "is not active") {
+			return "卷没有调整：存储池未激活。请先启动存储池后再提交。现有的卷没有被修改。"
+		}
+	case "pool-start":
+		if strings.Contains(text, "no such file or directory") {
+			return "存储池没有启动：目标目录不存在。请先创建该目录并确认面板可以访问，再重新启动。存储池定义还在，卷没有被删除。"
+		}
+		if strings.Contains(text, "permission denied") {
+			return "存储池没有启动：目标目录没有权限。请把目录交给运行面板的用户，或换一个可写目录后再启动。存储池定义还在，卷没有被删除。"
+		}
+	}
+	if args[0] != "vol-create" && args[0] != "vol-create-as" && args[0] != "vol-resize" && args[0] != "vol-clone" {
+		return ""
+	}
 	if !strings.Contains(text, "no space left") && !strings.Contains(text, "not enough free space") && !strings.Contains(text, "cannot allocate") {
 		return ""
 	}
