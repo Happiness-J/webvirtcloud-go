@@ -230,4 +230,23 @@ func TestVolumeSpaceFailureNote(t *testing.T) {
 	if commandFailureNote("virsh", []string{"vol-create", "tiny", "/dev/stdin"}, "error: internal error: something else") != "" {
 		t.Fatal("unrelated volume failure was rewritten")
 	}
+	duplicate := commandFailureNote("virsh", []string{"vol-create", "images", "/dev/stdin"}, "error: Failed to create vol from /dev/stdin\nerror: storage volume 'disk' exists already")
+	if !strings.Contains(duplicate, "同名卷已经存在") || !strings.Contains(duplicate, "没有被修改") || strings.Contains(duplicate, "disk") {
+		t.Fatalf("duplicate = %q", duplicate)
+	}
+	inactive := commandFailureNote("virsh", []string{"vol-create", "images", "/dev/stdin"}, "error: Requested operation is not valid: storage pool 'images' is not active")
+	if !strings.Contains(inactive, "存储池未激活") || !strings.Contains(inactive, "没有新卷留下") || strings.Contains(inactive, "images") {
+		t.Fatalf("inactive = %q", inactive)
+	}
+	missing := commandFailureNote("virsh", []string{"pool-start", "images"}, "error: cannot open directory '/var/lib/libvirt/images': No such file or directory")
+	if !strings.Contains(missing, "目标目录不存在") || !strings.Contains(missing, "定义还在") || strings.Contains(missing, "/var/lib") {
+		t.Fatalf("missing = %q", missing)
+	}
+	denied := commandFailureNote("virsh", []string{"pool-start", "images"}, "error: cannot open directory '/var/lib/libvirt/images': Permission denied")
+	if !strings.Contains(denied, "没有权限") || !strings.Contains(denied, "定义还在") || strings.Contains(denied, "/var/lib") {
+		t.Fatalf("denied = %q", denied)
+	}
+	if commandFailureNote("virsh", []string{"pool-start", "images"}, "error: internal error: something else") != "" {
+		t.Fatal("unrelated pool start was rewritten")
+	}
 }
