@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"mime"
 	"net"
 	"net/http"
@@ -40,6 +41,13 @@ func TestSaveLibraryUploadRemovesPartialFile(t *testing.T) {
 	}
 	if _, statErr := os.Stat(dir + "/disk.qcow2"); !os.IsNotExist(statErr) {
 		t.Fatalf("partial upload remains: %v", statErr)
+	}
+	err = saveLibraryBody(dir, "short.iso", io.LimitReader(strings.NewReader("abcdef"), 3), 512, 6)
+	if err == nil || !strings.Contains(err.Error(), "不完整") {
+		t.Fatalf("short download = %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "short.iso")); !os.IsNotExist(statErr) {
+		t.Fatalf("short download remains: %v", statErr)
 	}
 }
 
