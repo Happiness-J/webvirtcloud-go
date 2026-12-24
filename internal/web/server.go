@@ -513,6 +513,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("GET /console/{host}/{vm}/ws", s.protect("viewer", s.consoleWS))
 	mux.Handle("GET /console/{host}/{vm}/password", s.protect("viewer", s.consolePassword))
 	mux.Handle("GET /console/{host}/{vm}/spice.vv", s.protect("viewer", s.spiceViewerFile))
+	mux.Handle("POST /console/{host}/{vm}/spice.vv", s.protect("viewer", s.spiceViewerRejected))
 
 	mux.HandleFunc("/", s.notFound)
 	return s.middleware(mux)

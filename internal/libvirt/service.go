@@ -729,7 +729,7 @@ func domainOffline(err error) bool {
 		return false
 	}
 	message := strings.ToLower(err.Error())
-	return strings.Contains(message, "domain is not running") || strings.Contains(message, "域未运行")
+	return strings.Contains(message, "domain is not running") || strings.Contains(message, "域未运行") || strings.Contains(message, "域没有在运行")
 }
 
 func detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErrorErr, memoryErr, eventErr, guestErr, powerErr, addressErr error) []string {

@@ -1412,6 +1412,10 @@ func (s *Server) consolePage(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
+func (s *Server) spiceViewerRejected(w http.ResponseWriter, r *http.Request) {
+	s.renderError(w, r, http.StatusForbidden, "不能提交连接文件", "SPICE 连接文件只能下载，不能通过 POST 提交或改写。")
+}
+
 func (s *Server) spiceViewerFile(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("host"))
 	if err != nil {
