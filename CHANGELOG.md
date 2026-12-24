@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.26] - 2026-12-25
+
 ### Fixed
 
 - A live memory change that leaves the domain at its maximum says the balloon was unavailable. A guest that stays below the maximum still says the balloon did not respond. Ejecting an empty optical drive is refused before a job is queued.
