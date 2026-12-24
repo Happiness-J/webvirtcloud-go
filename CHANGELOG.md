@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A blank network choice on a new VM stays empty. virt-install no longer adds a default NIC, and a static lease outside the subnet says why it was refused.
 - A duplicate snapshot or checkpoint is refused before a job is queued. The existing snapshot, checkpoint, and disk stay unchanged.
 - A signed-in server error keeps the signed-in navigation and a way back. It no longer sends the operator to the login page.
+- The OpenAPI document version is 0.4.26, matching this release.
 
 ## [0.4.25] - 2026-12-24
 
