@@ -1183,6 +1183,8 @@ func vmStateLabel(state string) string {
 		return "已挂起"
 	case "shut off":
 		return "已关机"
+	case "shutdown":
+		return "正在关机"
 	case "crashed":
 		return "崩溃"
 	case "pmsuspended":
@@ -1218,6 +1220,9 @@ func powerActionAllowed(action, state string) bool {
 	state = strings.ToLower(strings.TrimSpace(state))
 	switch action {
 	case "start", "managed-start":
+		// "shutdown" is libvirt's in-progress ACPI state, not "shut off".
+		// Starting or restoring from managed save while the guest is still
+		// stopping races the power transition, so both stay refused.
 		return state == "shut off" || state == "crashed"
 	case "shutdown":
 		return state == "running"
@@ -1251,7 +1256,7 @@ func powerActionRejection(action, state string) string {
 			label = item.Label
 		}
 	}
-	return fmt.Sprintf("虚拟机当前状态为 %s，不能执行%s", strings.TrimSpace(state), label)
+	return fmt.Sprintf("虚拟机当前状态为%s，不能执行%s", vmStateLabel(state), label)
 }
 
 func consoleAvailable(state string) bool {

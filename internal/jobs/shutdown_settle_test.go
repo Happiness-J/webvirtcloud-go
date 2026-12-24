@@ -155,10 +155,13 @@ exit 0
 }
 
 func TestGuestPoweredOffStates(t *testing.T) {
-	for _, state := range []string{"shut off", "shutdown", "crashed", " Shut Off "} {
+	for _, state := range []string{"shut off", "crashed", " Shut Off "} {
 		if !guestPoweredOff(state) {
 			t.Fatalf("%q should count as powered off", state)
 		}
+	}
+	if guestPoweredOff("shutdown") {
+		t.Fatal("in-progress ACPI shutdown was treated as powered off")
 	}
 	for _, state := range []string{"running", "paused", "blocked", "pmsuspended", ""} {
 		if guestPoweredOff(state) {

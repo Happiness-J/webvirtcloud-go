@@ -245,7 +245,7 @@ func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
 	rejected := []struct{ action, state string }{
 		{"suspend", "shut off"}, {"start", "running"}, {"reboot", "paused"},
 		{"resume", "running"}, {"shutdown", "shut off"}, {"shutdown", "paused"}, {"managed-save", "paused"},
-		{"destroy", "shut off"},
+		{"destroy", "shut off"}, {"start", "shutdown"}, {"managed-start", "shutdown"}, {"suspend", "shutdown"},
 	}
 	for _, tc := range rejected {
 		if powerActionAllowed(tc.action, tc.state) {
@@ -258,11 +258,17 @@ func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
 	if !vmStoppedForDelete("shut off") || !vmStoppedForDelete("crashed") || vmStoppedForDelete("running") || vmStoppedForDelete("paused") || vmStoppedForDelete("") {
 		t.Fatal("delete is only allowed for shut off or crashed VMs")
 	}
-	if got := powerActionRejection("suspend", "shut off"); got != "虚拟机当前状态为 shut off，不能执行挂起" {
+	if got := powerActionRejection("suspend", "shut off"); got != "虚拟机当前状态为已关机，不能执行挂起" {
 		t.Fatalf("rejection = %q", got)
 	}
-	if got := powerActionRejection("start", "running"); got != "虚拟机当前状态为 running，不能执行启动" {
+	if got := powerActionRejection("start", "running"); got != "虚拟机当前状态为运行中，不能执行启动" {
 		t.Fatalf("rejection = %q", got)
+	}
+	if got := powerActionRejection("start", "shutdown"); got != "虚拟机当前状态为正在关机，不能执行启动" {
+		t.Fatalf("shutdown rejection = %q", got)
+	}
+	if got := powerActionRejection("start", "paused"); got != "虚拟机当前状态为已挂起，不能执行启动" {
+		t.Fatalf("paused rejection = %q", got)
 	}
 }
 

@@ -680,9 +680,11 @@ func readDomainState(ctx context.Context, runner *command.Runner, target command
 
 func guestPoweredOff(state string) bool {
 	switch strings.ToLower(strings.TrimSpace(state)) {
-	case "shut off", "shutdown", "crashed":
+	case "shut off", "crashed":
 		return true
 	default:
+		// "shutdown" means ACPI shutdown is still in progress. Treating it
+		// as finished would mark a still-stopping guest as successfully off.
 		return false
 	}
 }

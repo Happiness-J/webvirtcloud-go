@@ -48,6 +48,21 @@ func TestPlacementSuggestionSkipsOfflineAndLocalHosts(t *testing.T) {
 	}
 }
 
+func TestPlacementSuggestionPrefersRecoveredHost(t *testing.T) {
+	hosts, server := placementTestServer(t, []placementHost{
+		{id: "steady", name: "steady", uri: "qemu+ssh://steady.example/system"},
+		{id: "back", name: "back", uri: "qemu+ssh://back.example/system"},
+	})
+	health := map[string]store.HostHealth{
+		"steady": {HostID: "steady", Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1, CheckedAt: time.Now()},
+		"back":   {HostID: "back", Reachable: true, Recovered: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1, CheckedAt: time.Now()},
+	}
+	got := server.placementSuggestion(placementTestRequest(), hosts, health, cluster.PolicyBalanced)
+	if got.HostID != "back" || !strings.Contains(got.Reason, "刚恢复") {
+		t.Fatalf("suggestion = %#v, want the recovered host first", got)
+	}
+}
+
 func TestPlacementSuggestionExplainsNoDestination(t *testing.T) {
 	hosts, server := placementTestServer(t, []placementHost{
 		{id: "local", name: "local", uri: "qemu:///system"},
