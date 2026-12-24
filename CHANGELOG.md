@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.30] - 2026-12-25
+
+### Fixed
+
+- A post-login destination that contains a fragment is dropped. The parser otherwise keeps the fragment in the path or query and opens a different local address.
+- An image download that declares a length of zero is refused before a file is kept. A recovered host is labeled on the cluster page, and first-run setup stays on its own page when no enabled local host exists.
+- A snapshot or checkpoint queued by another user with the same name is refused before the job starts. Filesystem freeze on a shut-off VM, and a clone that repeats an existing name, are refused before they are queued.
+- The OpenAPI document version is 0.4.30, matching this release.
+
 ## [0.4.29] - 2026-12-25
 
 ### Fixed
