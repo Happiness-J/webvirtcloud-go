@@ -156,8 +156,14 @@ func DHCPHostXML(network netip.Prefix, mac, address string) (string, error) {
 		return "", fmt.Errorf("MAC 地址无效")
 	}
 	ip, err := netip.ParseAddr(address)
-	if err != nil || !ip.Is4() || !network.Contains(ip) || ip == network.Addr() || ip == lastAddress(network) {
+	if err != nil || !ip.Is4() {
 		return "", fmt.Errorf("静态地址无效")
+	}
+	if !network.Contains(ip) {
+		return "", fmt.Errorf("静态地址不在该网络内")
+	}
+	if ip == network.Addr() || ip == lastAddress(network) {
+		return "", fmt.Errorf("静态地址不能使用网络地址或广播地址")
 	}
 	return fmt.Sprintf("<host mac='%s' ip='%s'/>", strings.ToLower(mac), ip), nil
 }

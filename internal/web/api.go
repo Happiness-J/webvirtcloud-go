@@ -403,6 +403,10 @@ func (s *Server) vmCreateArgs(ctx context.Context, hostID, name string, vcpus, m
 	}
 	if network != "" {
 		args = append(args, "--network", "network="+network)
+	} else {
+		// virt-install adds a default NIC when --network is omitted.
+		// An empty choice means no network, so suppress that default.
+		args = append(args, "--network", "none")
 	}
 	if cloud.enabled() {
 		if err := cloud.validate(); err != nil {
