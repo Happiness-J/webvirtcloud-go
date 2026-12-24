@@ -204,6 +204,9 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 		switch r.URL.RawQuery {
 		case "missing":
 			http.NotFound(w, r)
+		case "empty":
+			w.Header().Set("Content-Length", "0")
+			w.WriteHeader(http.StatusOK)
 		case "unknown":
 			w.Header().Set("Transfer-Encoding", "chunked")
 			w.Header()["Content-Length"] = nil
@@ -248,6 +251,19 @@ func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 	}
 	if err := localFetchAllowed("http://192.168.50.8:45959/guest.iso"); err == nil {
 		t.Fatal("private host accepted")
+	}
+	before, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := readLibraryResponse(dir, "blank.iso", "", func() (*http.Response, error) {
+		return http.Get("http://127.0.0.1:45959/guest.iso?empty")
+	}); err == nil || !strings.Contains(err.Error(), "没有声明大小") {
+		t.Fatalf("empty declared length = %v", err)
+	}
+	after, err := os.ReadDir(dir)
+	if err != nil || len(after) != len(before) {
+		t.Fatalf("empty download changed the library: before %d after %d %v", len(before), len(after), err)
 	}
 }
 

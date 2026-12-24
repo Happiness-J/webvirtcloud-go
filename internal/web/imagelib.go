@@ -466,7 +466,7 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("镜像地址没有返回文件")
 	}
-	if response.ContentLength < 0 {
+	if response.ContentLength <= 0 {
 		return fmt.Errorf("镜像没有声明大小")
 	}
 	if response.ContentLength > 512<<20 {

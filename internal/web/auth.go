@@ -355,7 +355,10 @@ func (s *Server) renderLoginMessageStatus(w http.ResponseWriter, r *http.Request
 
 func safeNext(raw string) string {
 	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.ContainsAny(raw, "\r\n\t\\") {
+	// ParseRequestURI keeps a fragment inside the path or query, so a later
+	// redirect would land on a different local address than the operator asked
+	// for. Drop the destination instead of preserving that half-parsed value.
+	if raw == "" || strings.ContainsAny(raw, "\r\n\t\\#") {
 		return ""
 	}
 	lower := strings.ToLower(raw)

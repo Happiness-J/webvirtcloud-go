@@ -78,6 +78,18 @@ func TestErrorPageRecoveryStaysOnAUsablePage(t *testing.T) {
 	if bad.Code != http.StatusBadRequest || !strings.Contains(bad.Body.String(), "请求无效") || !strings.Contains(bad.Body.String(), "无法解析提交的数据。") {
 		t.Fatalf("bad request page = %d %s", bad.Code, bad.Body.String())
 	}
+	for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusBadRequest, http.StatusInternalServerError} {
+		signed := httptest.NewRecorder()
+		server.renderError(signed, request, status, "边界", "说明")
+		if !strings.Contains(signed.Body.String(), `href="/"`) || strings.Contains(signed.Body.String(), `href="/login"`) {
+			t.Fatalf("signed-in %d left the signed-in navigation", status)
+		}
+		anon := httptest.NewRecorder()
+		server.renderError(anon, httptest.NewRequest(http.MethodGet, "http://panel.example/missing", nil), status, "边界", "说明")
+		if strings.Contains(anon.Body.String(), `href="/"`) || !strings.Contains(anon.Body.String(), `href="/login"`) {
+			t.Fatalf("signed-out %d offered the protected home page", status)
+		}
+	}
 }
 
 func TestUnexpectedErrorUsesThePublicPageAndAPIShape(t *testing.T) {
