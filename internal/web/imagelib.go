@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -168,6 +169,12 @@ func librarySHA256(dir, name string) (string, error) {
 }
 
 func saveLibraryUpload(dir, name string, body io.Reader, limit int64) error {
+	return saveLibraryBody(dir, name, body, limit, -1)
+}
+
+// saveLibraryBody removes the file unless the whole body is saved. A known
+// size that ends early is a short download, not a successful image.
+func saveLibraryBody(dir, name string, body io.Reader, limit, expected int64) error {
 	if !validLibraryName(name) {
 		return fmt.Errorf("文件名只允许字母、数字、点和短横线")
 	}
@@ -182,14 +189,21 @@ func saveLibraryUpload(dir, name string, body io.Reader, limit int64) error {
 	}
 	written, copyErr := io.Copy(file, io.LimitReader(body, limit+1))
 	closeErr := file.Close()
-	if copyErr != nil || closeErr != nil || written > limit {
+	short := expected >= 0 && written != expected
+	if copyErr != nil || closeErr != nil || written > limit || short {
 		_ = root.Remove(name)
+	}
+	if short && (copyErr == nil || errors.Is(copyErr, io.ErrUnexpectedEOF) || errors.Is(copyErr, io.EOF)) {
+		return fmt.Errorf("镜像下载不完整")
 	}
 	if copyErr != nil || closeErr != nil {
 		return fmt.Errorf("保存镜像失败")
 	}
 	if written > limit {
 		return fmt.Errorf("镜像超过大小限制")
+	}
+	if short {
+		return fmt.Errorf("镜像下载不完整")
 	}
 	return nil
 }
@@ -347,7 +361,7 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 	if response.ContentLength > 512<<20 {
 		return fmt.Errorf("镜像超过大小限制")
 	}
-	if err := saveLibraryUpload(dir, name, response.Body, 512<<20); err != nil {
+	if err := saveLibraryBody(dir, name, response.Body, 512<<20, response.ContentLength); err != nil {
 		return err
 	}
 	if checksum != "" {
