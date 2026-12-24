@@ -87,7 +87,6 @@ func TestR998LoginAndEmptyBoundaries(t *testing.T) {
 	if status != http.StatusTooManyRequests || !strings.Contains(body, "尝试次数过多") {
 		t.Fatalf("sixth attempt status=%d body has lock=%v", status, strings.Contains(body, "尝试次数过多"))
 	}
-	csrf = client.csrf("/login")
 	status, body, _ = client.follow(http.MethodPost, "/login", url.Values{"_csrf": {"stale"}, "username": {"r998"}, "password": {password}, "next": {"/hosts"}})
 	if status != http.StatusForbidden || !strings.Contains(body, "登录表单已过期") || !strings.Contains(body, `value="/hosts"`) {
 		t.Fatalf("expired form status=%d", status)
@@ -218,10 +217,11 @@ func TestR998SessionEmptyAndDisabled(t *testing.T) {
 	}
 	client := newKeepClient(t, ts.URL)
 	csrf := client.csrf("/login?next=" + url.QueryEscape("/cluster"))
-	status, body, final := client.follow(http.MethodPost, "/login", url.Values{"_csrf": {csrf}, "username": {"r998b"}, "password": {password}, "next": {"/cluster"}})
+	status, _, final := client.follow(http.MethodPost, "/login", url.Values{"_csrf": {csrf}, "username": {"r998b"}, "password": {password}, "next": {"/cluster"}})
 	if status != http.StatusSeeOther || final != "/cluster" {
 		t.Fatalf("login redirect status=%d final=%s", status, final)
 	}
+	var body string
 	status, body, _ = client.follow(http.MethodGet, "/", nil)
 	if status != http.StatusOK || !strings.Contains(body, "开始首次运行") {
 		t.Fatalf("empty dashboard missing status=%d has=%v", status, strings.Contains(body, "开始首次运行"))
@@ -272,7 +272,7 @@ func TestR998SessionEmptyAndDisabled(t *testing.T) {
 	if status != http.StatusForbidden || !strings.Contains(body, "权限不足") {
 		t.Fatalf("viewer cluster status=%d", status)
 	}
-	status, body, _ = viewerClient.follow(http.MethodPost, "/hosts/off/vms/demo/action", url.Values{"action": {"start"}})
+	status, _, _ = viewerClient.follow(http.MethodPost, "/hosts/off/vms/demo/action", url.Values{"action": {"start"}})
 	if status != http.StatusForbidden {
 		t.Fatalf("viewer action status=%d", status)
 	}
@@ -295,7 +295,7 @@ func TestR998SessionEmptyAndDisabled(t *testing.T) {
 	}
 	conn.Close(ctx)
 	csrf = "stale"
-	status, body, final = adminClient.follow(http.MethodPost, "/hosts/off/edit", url.Values{"_csrf": {csrf}, "name": {"off"}})
+	status, _, final = adminClient.follow(http.MethodPost, "/hosts/off/edit", url.Values{"_csrf": {csrf}, "name": {"off"}})
 	if status != http.StatusSeeOther || !strings.Contains(final, "/login") {
 		t.Fatalf("expired session write status=%d final=%s", status, final)
 	}
