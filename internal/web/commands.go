@@ -792,7 +792,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !vmStoppedForDelete(detail.Domain.State) {
-			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "请先关闭虚拟机再删除定义。运行中删除只会卸掉持久配置，虚拟机仍会继续运行。")
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "请先关闭虚拟机再删除定义。当前是"+vmStateLabel(detail.Domain.State)+"，这个状态下删除只会卸掉持久配置，虚拟机仍会继续存在。")
 			return
 		}
 		protected, protectErr := s.vmDeleteProtected(r.Context(), host.ID, vmName)
