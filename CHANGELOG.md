@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.27] - 2026-12-25
+
+### Fixed
+
+- Deleting a paused VM says it is paused. The refusal no longer calls that state running. Removing the definition is still refused until the VM is shut off.
+- Creating a VM with a name that is already in use says the name exists. The existing VM and its disk stay unchanged.
+- An image download that ends before the declared size is refused immediately. The short file is not kept.
+
 ## [0.4.26] - 2026-12-25
 
 ### Fixed
