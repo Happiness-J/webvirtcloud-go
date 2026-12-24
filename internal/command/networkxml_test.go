@@ -48,7 +48,13 @@ func TestNetworkXMLCustomDHCPAndStaticHost(t *testing.T) {
 	if _, err = DHCPHostXML(network, "not-a-mac", "192.0.2.40"); err == nil {
 		t.Fatal("invalid mac accepted")
 	}
-	if _, err = DHCPHostXML(network, "52:54:00:aa:bb:cc", "198.51.100.40"); err == nil {
-		t.Fatal("address outside network accepted")
+	if _, err = DHCPHostXML(network, "52:54:00:aa:bb:cc", "198.51.100.40"); err == nil || err.Error() != "静态地址不在该网络内" {
+		t.Fatal("address outside network accepted or message unclear")
+	}
+	if _, err = DHCPHostXML(network, "52:54:00:aa:bb:cc", "192.0.2.0"); err == nil || err.Error() != "静态地址不能使用网络地址或广播地址" {
+		t.Fatal("network address accepted or message unclear")
+	}
+	if _, err = DHCPHostXML(network, "52:54:00:aa:bb:cc", "192.0.2.255"); err == nil || err.Error() != "静态地址不能使用网络地址或广播地址" {
+		t.Fatal("broadcast address accepted or message unclear")
 	}
 }

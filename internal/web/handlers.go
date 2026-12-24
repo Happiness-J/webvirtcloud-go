@@ -2979,7 +2979,7 @@ func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 		if args[i] == "--disk" && i+1 < len(args) && strings.HasPrefix(args[i+1], "size=") {
 			args[i+1] += ",bus=" + bus
 		}
-		if args[i] == "--network" && i+1 < len(args) && !strings.Contains(args[i+1], "model=") {
+		if args[i] == "--network" && i+1 < len(args) && args[i+1] != "none" && !strings.Contains(args[i+1], "model=") {
 			args[i+1] += ",model=" + profile.NIC
 		}
 	}
