@@ -261,6 +261,11 @@ func TestDetailWarningsIgnoreExpectedOfflineQueries(t *testing.T) {
 	if len(warnings) != 0 {
 		t.Fatalf("offline queries warned: %#v", warnings)
 	}
+	zhOffline := errors.New("所需操作无效：域没有在运行")
+	warnings = detailWarnings(nil, nil, nil, nil, nil, zhOffline, zhOffline, nil, zhOffline, nil, zhOffline)
+	if len(warnings) != 0 {
+		t.Fatalf("localized offline queries warned: %#v", warnings)
+	}
 	agent := errors.New("Guest agent is not responding: QEMU guest agent is not connected")
 	warnings = detailWarnings(nil, nil, nil, nil, nil, nil, nil, nil, agent, nil, nil)
 	if len(warnings) != 0 {

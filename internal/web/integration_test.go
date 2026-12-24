@@ -324,6 +324,10 @@ func TestWebIntegration(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, "type=spice") || !strings.Contains(body, "password=spice-secret") || !strings.Contains(body, "port=5901") {
 		t.Fatalf("spice viewer status=%d body=%s", status, body)
 	}
+	status, body, _ = client.request(http.MethodPost, spicePath, url.Values{"_csrf": {csrf}})
+	if status != http.StatusForbidden || !strings.Contains(body, "不能提交连接文件") || strings.Contains(body, "spice-secret") {
+		t.Fatalf("spice viewer POST status=%d body=%s", status, body)
+	}
 	status, body, final = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/spice-desk", nil)
 	if status != http.StatusOK || !strings.HasSuffix(final, "/spice") || !strings.Contains(body, "不在网页里显示画面") || strings.Contains(body, "spice-secret") {
 		t.Fatalf("spice proxy page status=%d final=%s body=%s", status, final, body)
