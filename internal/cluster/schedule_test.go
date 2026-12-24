@@ -1,6 +1,9 @@
 package cluster
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func hosts() []Host {
 	return []Host{
@@ -74,5 +77,19 @@ func TestBalancedTieBreaksByName(t *testing.T) {
 	}
 	if again.HostID != decision.HostID {
 		t.Fatalf("order changed the choice: %s then %s", decision.HostName, again.HostName)
+	}
+}
+
+func TestRecoveredLowLoadWinsTie(t *testing.T) {
+	items := []Host{
+		{ID: "steady", Name: "steady", URI: "qemu+ssh://steady/system", Enabled: true, Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1},
+		{ID: "back", Name: "zeta", URI: "qemu+ssh://zeta/system", Enabled: true, Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1, Recovered: true},
+	}
+	decision, err := Place(items, Request{Policy: PolicyBalanced})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision.HostID != "back" || !strings.Contains(decision.Reason, "刚恢复") {
+		t.Fatalf("decision = %#v", decision)
 	}
 }

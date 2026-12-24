@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -169,29 +170,64 @@ func librarySHA256(dir, name string) (string, error) {
 }
 
 func saveLibraryUpload(dir, name string, body io.Reader, limit int64) error {
-	return saveLibraryBody(dir, name, body, limit, -1)
+	return saveLibraryBody(dir, name, body, limit, -1, nil)
+}
+
+var libraryNameLocks sync.Map
+
+func lockLibraryName(name string) func() {
+	value, _ := libraryNameLocks.LoadOrStore(name, &sync.Mutex{})
+	mu := value.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
 }
 
 // saveLibraryBody removes the file unless the whole body is saved. A known
-// size that ends early is a short download, not a successful image.
-func saveLibraryBody(dir, name string, body io.Reader, limit, expected int64) error {
+// size that ends early is a short download, not a successful image. Downloads
+// land in a sibling temporary name and replace the published name only after
+// the body and checksum succeed, so a second fetch of the same name cannot
+// truncate a file another fetch already finished.
+func saveLibraryBody(dir, name string, body io.Reader, limit, expected int64, deadline <-chan struct{}) error {
+	return saveLibraryBodyChecksum(dir, name, body, limit, expected, "", deadline)
+}
+
+func saveLibraryBodyChecksum(dir, name string, body io.Reader, limit, expected int64, checksum string, deadline <-chan struct{}) error {
 	if !validLibraryName(name) {
 		return fmt.Errorf("文件名只允许字母、数字、点和短横线")
 	}
+	unlock := lockLibraryName(name)
+	defer unlock()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return fmt.Errorf("镜像目录不可用")
 	}
 	defer root.Close()
-	file, err := root.Create(name)
+	temp := libraryTempName(name)
+	file, err := root.OpenFile(temp, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("无法保存镜像")
 	}
-	written, copyErr := io.Copy(file, io.LimitReader(body, limit+1))
+	written, copyErr := copyLibraryBody(file, io.LimitReader(body, limit+1), deadline)
+	sum := ""
+	if copyErr == nil && written <= limit && (expected < 0 || written == expected) {
+		if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
+			copyErr = seekErr
+		} else {
+			hash := sha256.New()
+			if _, hashErr := io.Copy(hash, file); hashErr != nil {
+				copyErr = hashErr
+			} else {
+				sum = hex.EncodeToString(hash.Sum(nil))
+			}
+		}
+	}
 	closeErr := file.Close()
 	short := expected >= 0 && written != expected
 	if copyErr != nil || closeErr != nil || written > limit || short {
-		_ = root.Remove(name)
+		_ = root.Remove(temp)
+	}
+	if errors.Is(copyErr, errLibraryStalled) {
+		return fmt.Errorf("镜像下载超时")
 	}
 	if short && (copyErr == nil || errors.Is(copyErr, io.ErrUnexpectedEOF) || errors.Is(copyErr, io.EOF)) {
 		return fmt.Errorf("镜像下载不完整")
@@ -205,7 +241,76 @@ func saveLibraryBody(dir, name string, body io.Reader, limit, expected int64) er
 	if short {
 		return fmt.Errorf("镜像下载不完整")
 	}
+	if checksum != "" && !strings.EqualFold(sum, checksum) {
+		_ = root.Remove(temp)
+		return fmt.Errorf("SHA256 校验失败")
+	}
+	if err := publishLibraryFile(root, temp, name); err != nil {
+		_ = root.Remove(temp)
+		return err
+	}
 	return nil
+}
+
+func publishLibraryFile(root *os.Root, temp, name string) error {
+	if err := root.Rename(temp, name); err != nil {
+		return fmt.Errorf("无法保存镜像")
+	}
+	return nil
+}
+
+func libraryTempName(name string) string {
+	sum := sha256.Sum256([]byte(name + ":" + time.Now().Format(time.RFC3339Nano)))
+	return "part-" + hex.EncodeToString(sum[:8]) + ".tmp"
+}
+
+var errLibraryStalled = errors.New("library download stalled")
+
+func copyLibraryBody(dst io.Writer, src io.Reader, deadline <-chan struct{}) (int64, error) {
+	type readResult struct {
+		n   int
+		err error
+	}
+	buf := make([]byte, 32*1024)
+	var written int64
+	for {
+		done := make(chan readResult, 1)
+		go func() {
+			n, err := src.Read(buf)
+			done <- readResult{n: n, err: err}
+		}()
+		idle := time.NewTimer(2 * time.Second)
+		var result readResult
+		select {
+		case result = <-done:
+			if !idle.Stop() {
+				<-idle.C
+			}
+		case <-idle.C:
+			return written, errLibraryStalled
+		case <-deadline:
+			if !idle.Stop() {
+				select {
+				case <-idle.C:
+				default:
+				}
+			}
+			return written, errLibraryStalled
+		}
+		if result.n > 0 {
+			nw, writeErr := dst.Write(buf[:result.n])
+			written += int64(nw)
+			if writeErr != nil {
+				return written, writeErr
+			}
+		}
+		if result.err != nil {
+			if errors.Is(result.err, io.EOF) {
+				return written, nil
+			}
+			return written, result.err
+		}
+	}
 }
 
 func librarySources() map[string]string {
@@ -315,15 +420,21 @@ func localFetchAllowed(rawURL string) error {
 	return nil
 }
 
+func libraryHTTPClient(check func(*http.Request, []*http.Request) error) *http.Client {
+	return &http.Client{CheckRedirect: check, Transport: &http.Transport{
+		Proxy: nil, ResponseHeaderTimeout: 30 * time.Second,
+	}}
+}
+
 func downloadPresetLibrary(dir, name, checksum string) error {
 	return readLibraryResponse(dir, name, checksum, func() (*http.Response, error) {
-		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refusePresetRedirect, Transport: &http.Transport{Proxy: nil}}).Get("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso")
+		return libraryHTTPClient(refusePresetRedirect).Get("https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso")
 	})
 }
 
 func downloadLocalLibrary(dir, name, checksum string) error {
 	return readLibraryResponse(dir, name, checksum, func() (*http.Response, error) {
-		return (&http.Client{Timeout: 30 * time.Second, CheckRedirect: refuseLibraryRedirect, Transport: &http.Transport{Proxy: nil}}).Get("http://127.0.0.1:45959/guest.iso")
+		return libraryHTTPClient(refuseLibraryRedirect).Get("http://127.0.0.1:45959/guest.iso")
 	})
 }
 
@@ -361,26 +472,19 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 	if response.ContentLength > 512<<20 {
 		return fmt.Errorf("镜像超过大小限制")
 	}
-	if err := saveLibraryBody(dir, name, response.Body, 512<<20, response.ContentLength); err != nil {
+	if err := saveLibraryDownload(dir, name, response.Body, response.ContentLength, checksum, nil); err != nil {
 		return err
-	}
-	if checksum != "" {
-		sum, err := librarySHA256(dir, name)
-		if err != nil || !strings.EqualFold(sum, checksum) {
-			root, rootErr := os.OpenRoot(dir)
-			if rootErr == nil {
-				_ = root.Remove(name)
-				_ = root.Close()
-			}
-			return fmt.Errorf("SHA256 校验失败")
-		}
 	}
 	return nil
 }
 
+func saveLibraryDownload(dir, name string, body io.Reader, expected int64, checksum string, deadline <-chan struct{}) error {
+	return saveLibraryBodyChecksum(dir, name, body, 512<<20, expected, checksum, deadline)
+}
+
 func libraryFetchError(err error) error {
 	message := err.Error()
-	for _, known := range []string{"镜像地址重定向过多", "镜像地址重定向到了其它网络", "预置镜像改成了不安全的地址", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址"} {
+	for _, known := range []string{"镜像地址重定向过多", "镜像地址重定向到了其它网络", "预置镜像改成了不安全的地址", "只允许拉取预置镜像", "镜像地址无效", "HTTP 只允许本机地址", "HTTPS 不接受本机或内网地址", "镜像地址只允许 HTTPS 或本机 HTTP", "无法解析镜像地址", "镜像下载超时", "镜像下载不完整"} {
 		if strings.Contains(message, known) {
 			return fmt.Errorf("%s", known)
 		}

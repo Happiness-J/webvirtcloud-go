@@ -59,6 +59,7 @@ func (s *Server) clusterPage(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "cluster", pageData{Title: "高可用与调度", Nav: "cluster", Data: map[string]any{
 		"Policy": policy, "Hosts": hosts, "Health": health, "Protected": protected, "Suggestion": suggestion, "Trends": trends, "ProtectionGaps": s.protectionGapLabels(r, protected),
+		"Exclusions": s.placementExclusions(r, hosts, health),
 	}})
 }
 
@@ -201,6 +202,20 @@ func (s *Server) clusterProtect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/cluster", http.StatusSeeOther)
 }
 
+func (s *Server) placementExclusions(r *http.Request, hosts []store.Host, health map[string]store.HostHealth) map[string]string {
+	out := map[string]string{}
+	for _, host := range hosts {
+		uri, err := libvirt.DecryptURI(s.cipher, host)
+		if err != nil {
+			continue
+		}
+		if label := placementExclusion(host, health[host.ID], uri); label != "" {
+			out[host.ID] = label
+		}
+	}
+	return out
+}
+
 func (s *Server) placementSuggestion(r *http.Request, hosts []store.Host, health map[string]store.HostHealth, policy string) cluster.Decision {
 	return s.placeHosts(r, hosts, health, cluster.Request{Policy: policy})
 }
@@ -220,6 +235,7 @@ func (s *Server) placeHosts(r *http.Request, hosts []store.Host, health map[stri
 			ID: host.ID, Name: host.Name, URI: uri,
 			Enabled: host.Enabled, Maintenance: host.Maintenance, Reachable: item.Reachable,
 			CPUPercent: item.CPUPercent, MemPercent: item.MemPercent, RunningVMs: item.RunningVMs,
+			Recovered: item.Reachable && item.Recovered,
 		})
 	}
 	decision, err := cluster.Place(views, req)
@@ -245,4 +261,25 @@ func placementUnavailableReason(views []cluster.Host) string {
 		return ""
 	}
 	return "可达主机不能接收迁移"
+}
+
+// placementExclusion explains why a reachable host is absent from the
+// suggestion. Disabled, unchecked, and unreachable hosts already have their
+// own labels; a live local session otherwise looks like an unnamed dash.
+func placementExclusion(host store.Host, health store.HostHealth, uri string) string {
+	if !host.Enabled || host.Maintenance || health.CheckedAt.IsZero() || !health.Reachable {
+		return ""
+	}
+	if !migratablePlacementURI(uri) {
+		return "不可接收迁移"
+	}
+	return ""
+}
+
+func migratablePlacementURI(uri string) bool {
+	uri = strings.TrimSpace(uri)
+	if strings.ContainsAny(uri, " \t\n\r") {
+		return false
+	}
+	return strings.HasPrefix(uri, "qemu+ssh://") || strings.HasPrefix(uri, "qemu+tls://")
 }

@@ -264,3 +264,28 @@ func TestVMListCreateSkipsUnreachableWhenNoSuggestion(t *testing.T) {
 		t.Fatalf("create links followed an unreachable host")
 	}
 }
+
+func TestClusterPageNamesUnmigratableHost(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := time.Now()
+	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
+		"Suggestion": cluster.Decision{Reason: "可达主机不能接收迁移"},
+		"Hosts":      []store.Host{{ID: "local", Name: "local", Enabled: true}},
+		"Trends":     map[string]hostCapacityTrend{},
+		"Health": map[string]store.HostHealth{
+			"local": {HostID: "local", Reachable: true, CPUPercent: 4, MemPercent: 8, RunningVMs: 1, CheckedAt: checked},
+		},
+		"Exclusions": map[string]string{"local": "不可接收迁移"},
+	}}
+	var rendered strings.Builder
+	if err := templates["cluster"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "不可接收迁移") || strings.Contains(body, ">4%<") && strings.Contains(body, "<span class=\"muted\">-</span>") {
+		t.Fatalf("exclusion missing or unnamed dash remains: %s", body)
+	}
+}

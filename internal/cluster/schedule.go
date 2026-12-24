@@ -24,6 +24,10 @@ type Host struct {
 	CPUPercent  float64
 	MemPercent  float64
 	RunningVMs  int
+	// Recovered marks a host whose latest probe succeeded after earlier
+	// failures. Placement prefers its lower load over an equally loaded host
+	// that never failed, until the next sample clears the flag.
+	Recovered bool
 }
 
 // Request describes one virtual machine that needs a destination.
@@ -72,6 +76,9 @@ func Place(hosts []Host, req Request) (Decision, error) {
 		return Decision{}, fmt.Errorf("没有可接收虚拟机的存活主机")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
+		if candidates[i].Recovered != candidates[j].Recovered {
+			return candidates[i].Recovered
+		}
 		left, right := rank(candidates[i], policy), rank(candidates[j], policy)
 		if left != right {
 			return left < right
@@ -122,13 +129,17 @@ func rank(host Host, policy string) float64 {
 }
 
 func reason(policy string, host Host) string {
+	prefix := ""
+	if host.Recovered {
+		prefix = "刚恢复且负载更低，"
+	}
 	switch policy {
 	case PolicyPack:
-		return fmt.Sprintf("紧凑放置：优先使用已有负载的 %s", host.Name)
+		return prefix + fmt.Sprintf("紧凑放置：优先使用已有负载的 %s", host.Name)
 	case PolicySpread:
-		return fmt.Sprintf("分散放置：%s 当前运行的虚拟机最少", host.Name)
+		return prefix + fmt.Sprintf("分散放置：%s 当前运行的虚拟机最少", host.Name)
 	default:
-		return fmt.Sprintf("均衡放置：%s 的 CPU 与内存余量最大", host.Name)
+		return prefix + fmt.Sprintf("均衡放置：%s 的 CPU 与内存余量最大", host.Name)
 	}
 }
 

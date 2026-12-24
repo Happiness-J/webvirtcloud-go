@@ -120,7 +120,8 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 		}
 	}
 	view.Reachable = reachable
-	health := store.HostHealth{HostID: host.ID, Reachable: reachable, RunningVMs: view.RunningVMs, CPUPercent: view.CPUPercent, MemPercent: view.MemPercent}
+	view.Recovered = reachable && previous.Failures > 0
+	health := store.HostHealth{HostID: host.ID, Reachable: reachable, RunningVMs: view.RunningVMs, CPUPercent: view.CPUPercent, MemPercent: view.MemPercent, Recovered: view.Recovered}
 	if reachable {
 		health.Failures = 0
 	} else {
