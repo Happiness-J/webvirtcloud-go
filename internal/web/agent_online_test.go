@@ -50,6 +50,12 @@ func TestVMDetailRendersAgentOnline(t *testing.T) {
 	if !strings.Contains(body, `pill bad">代理离线`) || strings.Contains(body, `pill ok">代理在线`) {
 		t.Fatal("offline marker missing")
 	}
+	if strings.Contains(body, `value="guest-fsfreeze"`) || strings.Contains(body, `value="guest-fsthaw"`) {
+		t.Fatal("offline guest still offered filesystem freeze")
+	}
+	if !strings.Contains(body, "当前不会排队") {
+		t.Fatal("offline guest did not explain that freeze stays unqueued")
+	}
 }
 
 func TestVMDetailShowsGuestDiagnosticsToViewer(t *testing.T) {
