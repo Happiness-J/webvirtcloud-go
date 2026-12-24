@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Batch live migration is refused while a VM is shut off or still shutting down. The queued command is always `virsh migrate --live`, so those states no longer become a failed job. Running and paused VMs can still be submitted together.
+
 ## [0.4.30] - 2026-12-25
 
 ### Fixed

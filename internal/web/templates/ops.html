@@ -26,7 +26,7 @@
     <label data-batch-field="migrate">迁移目标<input name="target" placeholder="qemu+ssh://迁移目标/system" maxlength="256"></label>
     <label class="confirm"><input type="checkbox" name="confirm" value="yes">关机、重启或挂起时勾选确认</label>
     <button class="btn primary" data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启和挂起会影响业务可用性，确定继续吗？">执行批量任务</button>
-    <span class="hint">单次最多 50 台。启动和自启动可以直接提交；关机、重启、挂起必须勾选确认。状态不匹配时整批不会提交。</span>
+    <span class="hint">单次最多 50 台。启动、自启动和热迁移可以直接提交；关机、重启、挂起必须勾选确认。热迁移只接受运行中或已挂起的虚拟机，已关机或正在关机的不会入队。状态不匹配时整批不会提交。</span>
   </form>
   {{end}}
   <div class="table-wrap"><table class="ops-table"><thead><tr><th><input type="checkbox" data-select-all="vm-batch" aria-label="全选虚拟机"></th><th>名称</th><th>标签</th><th>ID</th><th>状态</th><th>自启动 <button type="button" class="help-tip" aria-label="说明" data-tip="差异只说明电源状态和自启动不一致。要改自启动，用上面的批量操作逐项确认，这里的标记不会自动修改。">?</button></th><th>vCPU</th><th>内存实际占用</th><th>内存上限</th><th>累计 CPU 时间</th></tr></thead><tbody>
