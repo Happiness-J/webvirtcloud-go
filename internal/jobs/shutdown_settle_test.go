@@ -109,6 +109,40 @@ exit 0
 	}
 }
 
+func TestLiveMemoryExplainsCapWhenNoBalloonHoldsMaximum(t *testing.T) {
+	runner := shutdownProbeRunner(t, `#!/bin/sh
+printf 'Max memory: 393216 KiB\nUsed memory: 393216 KiB\n'
+exit 0
+`)
+	w := &Worker{runner: runner}
+	note := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "327680", "--live", "--config"})
+	if !strings.Contains(note, "384 MiB") || !strings.Contains(note, "320 MiB") || !strings.Contains(note, "停在最大内存") || !strings.Contains(note, "没有可用的 balloon") {
+		t.Fatalf("note = %q", note)
+	}
+	if strings.Contains(note, "没有响应 balloon") || strings.Contains(note, "抬到最大内存") {
+		t.Fatalf("cap note reused the old wording: %q", note)
+	}
+	same := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "393216", "--live", "--config"})
+	if same != "" {
+		t.Fatalf("request already at the maximum note = %q", same)
+	}
+}
+
+func TestLiveMemoryKeepsBalloonNoteWhenUsedIsBelowMaximum(t *testing.T) {
+	runner := shutdownProbeRunner(t, `#!/bin/sh
+printf 'Max memory: 524288 KiB\nUsed memory: 393216 KiB\n'
+exit 0
+`)
+	w := &Worker{runner: runner}
+	note := w.settleLiveMemory(context.Background(), &store.Job{Tool: "virsh"}, sessionTarget(t), []string{"setmem", "guest", "327680", "--live", "--config"})
+	if !strings.Contains(note, "384 MiB") || !strings.Contains(note, "320 MiB") || !strings.Contains(note, "没有响应 balloon") {
+		t.Fatalf("note = %q", note)
+	}
+	if strings.Contains(note, "停在最大内存") {
+		t.Fatalf("below-cap balloon miss used the cap note: %q", note)
+	}
+}
+
 func TestLiveMemorySucceedsWhenUsedMemoryMatches(t *testing.T) {
 	runner := shutdownProbeRunner(t, `#!/bin/sh
 printf 'Used memory: 196608 KiB\n'

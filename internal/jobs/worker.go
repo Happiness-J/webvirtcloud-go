@@ -563,9 +563,14 @@ func (w *Worker) settleLiveMemory(ctx context.Context, job *store.Job, target co
 	if err != nil {
 		return "内存调整命令已结束，但无法读取运行中的内存。请用 virsh dominfo 确认；没有 balloon 设备时在线调整不会生效。"
 	}
-	got := memoryKiB(libvirt.ParseKeyValue(result.Stdout)["Used memory"])
+	info := libvirt.ParseKeyValue(result.Stdout)
+	got := memoryKiB(info["Used memory"])
 	if got == wantKiB {
 		return ""
+	}
+	maxKiB := memoryKiB(info["Max memory"])
+	if maxKiB > 0 && got == maxKiB && wantKiB < maxKiB {
+		return fmt.Sprintf("内存调整命令已结束，但运行中的内存停在最大内存 %s，没有变成 %s。没有可用的 balloon 时，libvirt 接受在线调整后仍会保持最大内存。下次启动配置可能已经写入，请关机后再确认。", formatKiB(maxKiB), formatKiB(wantKiB))
 	}
 	return fmt.Sprintf("内存调整命令已结束，但运行中的内存仍是 %s，没有变成 %s。虚拟机没有响应 balloon，在线调整未生效。下次启动配置可能已经写入，请关机后再确认。", formatKiB(got), formatKiB(wantKiB))
 }

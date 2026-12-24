@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A live memory change that leaves the domain at its maximum says the balloon was unavailable. A guest that stays below the maximum still says the balloon did not respond. Ejecting an empty optical drive is refused before a job is queued.
+- An unknown job status filter says it was ignored and still shows the queue. It no longer looks like an unfiltered list.
+- Changing optical media on a shut-off VM is no longer rejected as hotplug. An empty drive still cannot be ejected, and a drive that already has media still cannot take another disc.
+
 ## [0.4.25] - 2026-12-24
 
 ### Fixed

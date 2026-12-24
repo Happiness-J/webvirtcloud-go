@@ -67,6 +67,9 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 			return nil, fmt.Errorf("光盘目标无效")
 		}
 		if source == "" {
+			if !opticalHasMedia(devices, target) {
+				return nil, fmt.Errorf("光驱是空的，没有光盘可以弹出")
+			}
 			return withLive([]string{"change-media", vm, target, "--eject", "--config"}, live), nil
 		}
 		if opticalHasMedia(devices, target) {

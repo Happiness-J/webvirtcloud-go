@@ -195,4 +195,15 @@ func TestJobListEmptyStateDistinguishesStatusFilter(t *testing.T) {
 	if !strings.Contains(rendered.String(), "任务队列是空的") || strings.Contains(rendered.String(), "没有符合筛选的任务") {
 		t.Fatalf("unfiltered empty jobs page used the wrong copy: %s", rendered.String())
 	}
+	ignored := pageData{Title: "任务", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Jobs": []store.Job{{ID: "job-1", Label: "开机", Status: "succeeded"}}, "Stats": store.QueueStats{}, "Page": 1, "StatusIgnored": true,
+	}}
+	rendered.Reset()
+	if err := templates["jobs"].ExecuteTemplate(&rendered, "base", ignored); err != nil {
+		t.Fatal(err)
+	}
+	body = rendered.String()
+	if !strings.Contains(body, "这个任务状态筛选无效") || !strings.Contains(body, "开机") {
+		t.Fatalf("ignored status filter hid the queue or the notice: %s", body)
+	}
 }
