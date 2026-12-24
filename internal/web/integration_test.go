@@ -154,6 +154,12 @@ func newIntegrationStore(t *testing.T) *store.Store {
 }
 
 func TestWebIntegration(t *testing.T) {
+	t.Cleanup(func() {
+		matches, _ := filepath.Glob("/tmp/wvc-fake-virsh-*")
+		for _, match := range matches {
+			_ = os.Remove(match)
+		}
+	})
 	fakeVirsh, err := filepath.Abs("../../testdata/fake-virsh")
 	if err != nil {
 		t.Fatal(err)
@@ -321,7 +327,7 @@ func TestWebIntegration(t *testing.T) {
 	}
 	spicePath := "/console/" + url.PathEscape(host.ID) + "/spice-desk/spice.vv"
 	status, body, _ = client.request(http.MethodGet, spicePath, nil)
-	if status != http.StatusOK || !strings.Contains(body, "type=spice") || !strings.Contains(body, "password=spice-secret") || !strings.Contains(body, "port=5901") {
+	if status != http.StatusOK || !strings.Contains(body, "type=spice") || !strings.Contains(body, "password=spice-secret") || !strings.Contains(body, "port=5910") {
 		t.Fatalf("spice viewer status=%d body=%s", status, body)
 	}
 	status, body, _ = client.request(http.MethodPost, spicePath, url.Values{"_csrf": {csrf}})

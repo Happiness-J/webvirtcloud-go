@@ -1819,3 +1819,39 @@ func TestMigrateRejectsSchemaNewerThanBinary(t *testing.T) {
 		t.Fatalf("Migrate with future schema = %v", err)
 	}
 }
+
+func TestRecoveryPointEnqueueRejectsAnotherUsersName(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	first := createTestUser(t, db, "operator")
+	second := createTestUser(t, db, "operator")
+	host := createTestHost(t, db)
+	queued := id.New("job")
+	if err := db.EnqueueJob(ctx, Job{
+		ID: queued, UserID: first.ID, HostID: host.ID, Kind: "vm-action", Label: "snapshot", Tool: "virsh",
+		ArgsJSON: `["snapshot-create-as","web","before-change"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	err := db.EnqueueJob(ctx, Job{
+		ID: id.New("job"), UserID: second.ID, HostID: host.ID, Kind: "backup-policy", Label: "checkpoint", Tool: "virsh",
+		ArgsJSON: `["checkpoint-create-as","web","--name","before-change"]`, TimeoutSeconds: 30,
+	})
+	var duplicate *DuplicateJobError
+	if !errors.As(err, &duplicate) || duplicate.ExistingID != queued {
+		t.Fatalf("cross-user recovery point = %v, want duplicate of %s", err, queued)
+	}
+	if err := db.EnqueueJob(ctx, Job{
+		ID: id.New("job"), UserID: second.ID, HostID: host.ID, Kind: "vm-action", Label: "other", Tool: "virsh",
+		ArgsJSON: `["snapshot-create-as","web","after-change"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatalf("different recovery point name = %v", err)
+	}
+	if err := db.EnqueueJob(ctx, Job{
+		ID: id.New("job"), UserID: second.ID, HostID: host.ID, Kind: "vm-action", Label: "delete", Tool: "virsh",
+		ArgsJSON: `["snapshot-delete","web","before-change"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatalf("delete of the queued name = %v", err)
+	}
+}

@@ -1580,6 +1580,11 @@ func (s *Store) enqueueJobOnce(ctx context.Context, j Job) error {
 			return err
 		}
 	}
+	if taken, err := s.recoveryPointTaken(ctx, tx, j); err != nil {
+		return err
+	} else if taken != nil {
+		return taken
+	}
 
 	if err := s.checkJobQuota(ctx, tx, j.UserID); err != nil {
 		return err
@@ -1628,6 +1633,60 @@ func (s *Store) enqueueJobOnce(ctx context.Context, j Job) error {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// recoveryPointTaken rejects a second queued snapshot or checkpoint that uses
+// the same virtual machine and name. Ordinary dedupe includes the submitting
+// user, so two operators can otherwise both pass the live-name check before
+// either name exists in libvirt.
+func (s *Store) recoveryPointTaken(ctx context.Context, tx pgx.Tx, j Job) (*DuplicateJobError, error) {
+	vm, name, ok := recoveryPointTarget(j.Tool, j.ArgsJSON)
+	if !ok {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT id, tool, args_ciphertext FROM jobs
+		WHERE host_id=$1 AND status IN ('queued','running') AND tool='virsh'
+		  AND kind IN ('vm-action','backup-policy')`, j.HostID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var existing Job
+		if err := rows.Scan(&existing.ID, &existing.Tool, &existing.argsCiphertext); err != nil {
+			return nil, err
+		}
+		if err := s.decryptJob(&existing); err != nil {
+			return nil, err
+		}
+		otherVM, otherName, match := recoveryPointTarget(existing.Tool, existing.ArgsJSON)
+		if match && otherVM == vm && otherName == name {
+			return &DuplicateJobError{ExistingID: existing.ID}, nil
+		}
+	}
+	return nil, rows.Err()
+}
+
+func recoveryPointTarget(tool, argsJSON string) (string, string, bool) {
+	if tool != "virsh" {
+		return "", "", false
+	}
+	var args []string
+	if json.Unmarshal([]byte(argsJSON), &args) != nil || len(args) < 3 {
+		return "", "", false
+	}
+	switch args[0] {
+	case "snapshot-create-as":
+		if args[1] == "" || args[2] == "" || strings.HasPrefix(args[2], "-") {
+			return "", "", false
+		}
+		return args[1], args[2], true
+	case "checkpoint-create-as":
+		if len(args) == 4 && args[2] == "--name" && args[1] != "" && args[3] != "" && !strings.HasPrefix(args[3], "-") {
+			return args[1], args[3], true
+		}
+	}
+	return "", "", false
 }
 
 func (s *Store) checkJobQuota(ctx context.Context, tx pgx.Tx, userID string) error {
