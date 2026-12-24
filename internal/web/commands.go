@@ -393,7 +393,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "请在关机或运行中修改网卡和磁盘")
 			return
 		}
-		if detail.Domain.State != "running" && action != "nic-attach" && action != "nic-detach" {
+		if detail.Domain.State != "running" && action != "nic-attach" && action != "nic-detach" && action != "cdrom-change" {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), "热插拔只适用于正在运行的虚拟机")
 			return
 		}
@@ -1107,11 +1107,13 @@ func parseRequiredCommandArgs(raw string) ([]string, error) {
 func (s *Server) jobsPage(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	page := parsePage(r.URL.Query().Get("page"))
-	status := r.URL.Query().Get("status")
+	status := strings.TrimSpace(r.URL.Query().Get("status"))
+	statusIgnored := false
 	switch status {
 	case "", "queued", "running", "succeeded", "failed", "cancelled":
 	default:
 		status = ""
+		statusIgnored = true
 	}
 	const pageSize = 100
 	jobs, err := s.db.ListJobsPage(r.Context(), sess.User.ID, sess.User.Role == "admin", status, pageSize+1, (page-1)*pageSize)
@@ -1167,7 +1169,7 @@ func (s *Server) jobsPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.render(w, r, "jobs", pageData{Title: "任务", Nav: "jobs", Data: map[string]any{
-		"Jobs": jobs, "Stats": stats, "Page": page, "HasNext": hasNext, "Status": status, "FailureGroups": groups, "FailureTargets": targets, "FailedStarts": failedStarts, "LongQueued": longQueuedJobs(jobs, time.Now()), "DueSchedules": due, "DisabledSchedules": disabled,
+		"Jobs": jobs, "Stats": stats, "Page": page, "HasNext": hasNext, "Status": status, "StatusIgnored": statusIgnored, "FailureGroups": groups, "FailureTargets": targets, "FailedStarts": failedStarts, "LongQueued": longQueuedJobs(jobs, time.Now()), "DueSchedules": due, "DisabledSchedules": disabled,
 	}})
 }
 

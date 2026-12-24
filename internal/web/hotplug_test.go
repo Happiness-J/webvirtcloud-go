@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strings"
 	"testing"
 
 	"webvirtcloud-go/internal/libvirt"
@@ -32,7 +33,11 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 	if err != nil || len(args) < 5 || args[3] != "--insert" || args[4] != "/images/tools.iso" {
 		t.Fatalf("insert args = %#v err=%v", args, err)
 	}
-	eject, err := hotplugArgs("cdrom-change", "web", "", "", "sda", true, devices)
+	if _, err = hotplugArgs("cdrom-change", "web", "", "", "sda", true, devices); err == nil || !strings.Contains(err.Error(), "没有光盘可以弹出") {
+		t.Fatalf("empty eject err = %v", err)
+	}
+	occupied := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "/iso/old.iso"}}
+	eject, err := hotplugArgs("cdrom-change", "web", "", "", "sda", true, occupied)
 	if err != nil || len(eject) < 4 || eject[3] != "--eject" {
 		t.Fatalf("eject args = %#v err=%v", eject, err)
 	}
@@ -42,9 +47,20 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.bin", "", "sda", true, devices); err == nil {
 		t.Fatal("non-iso media accepted")
 	}
-	occupied := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "/iso/old.iso"}}
-	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", true, occupied); err == nil {
+	occupiedAgain := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "/iso/old.iso"}}
+	if _, err = hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", true, occupiedAgain); err == nil {
 		t.Fatal("occupied cdrom accepted another insert")
+	}
+	blank := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "   "}}
+	if _, err = hotplugArgs("cdrom-change", "web", "", "", "sda", false, blank); err == nil || !strings.Contains(err.Error(), "没有光盘可以弹出") {
+		t.Fatalf("blank source eject err = %v", err)
+	}
+	other := []libvirt.BlockDevice{
+		{Device: "cdrom", Target: "sdb", Source: "/iso/other.iso"},
+		{Device: "cdrom", Target: "sda"},
+	}
+	if _, err = hotplugArgs("cdrom-change", "web", "", "", "sda", true, other); err == nil || !strings.Contains(err.Error(), "没有光盘可以弹出") {
+		t.Fatalf("other drive media counted for empty target: %v", err)
 	}
 }
 
