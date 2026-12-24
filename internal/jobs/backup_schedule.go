@@ -290,8 +290,11 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "最大 vCPU 调整失败：插槽、核心和线程的乘积必须等于新的 vCPU 上限。请先修改 CPU 拓扑，再提高上限。"
 		}
 	}
-	if tool == "virt-install" && (strings.Contains(output, "already exists") || strings.Contains(output, "Domain already exists")) {
-		return "创建失败：同名虚拟机已存在。请换一个名称，或先删除现有虚拟机。"
+	if tool == "virt-install" {
+		lower := strings.ToLower(output)
+		if strings.Contains(lower, "already exists") || strings.Contains(lower, "already in use") {
+			return "创建失败：同名虚拟机已存在。请换一个名称，或先删除现有虚拟机。现有虚拟机和它的磁盘没有被修改。"
+		}
 	}
 	if tool == "virt-clone" {
 		lower := strings.ToLower(output)

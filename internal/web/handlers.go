@@ -1175,6 +1175,27 @@ func vmActions(role, state, autostart string) []vmActionView {
 	return actions
 }
 
+func vmStateLabel(state string) string {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "running":
+		return "运行中"
+	case "paused":
+		return "已挂起"
+	case "shut off":
+		return "已关机"
+	case "crashed":
+		return "崩溃"
+	case "pmsuspended":
+		return "电源管理挂起"
+	default:
+		value := strings.TrimSpace(state)
+		if value == "" {
+			return "未知"
+		}
+		return value
+	}
+}
+
 func vmStoppedForDelete(state string) bool {
 	switch strings.ToLower(strings.TrimSpace(state)) {
 	case "shut off", "crashed":

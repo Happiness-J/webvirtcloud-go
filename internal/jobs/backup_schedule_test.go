@@ -173,6 +173,20 @@ func TestLibvirtCommandFailureNoteIsActionable(t *testing.T) {
 	}
 }
 
+func TestInstallFailureNotesDuplicateName(t *testing.T) {
+	got := commandFailureNote("virt-install", []string{"--name", "web", "--import"}, "ERROR    Guest name 'web' is already in use.\nDomain installation does not appear to have been successful.")
+	if !strings.Contains(got, "同名虚拟机已存在") || !strings.Contains(got, "没有被修改") {
+		t.Fatalf("duplicate install = %q", got)
+	}
+	legacy := commandFailureNote("virt-install", []string{"--name", "web"}, "ERROR    Domain already exists")
+	if !strings.Contains(legacy, "同名虚拟机已存在") {
+		t.Fatalf("legacy install = %q", legacy)
+	}
+	if commandFailureNote("virt-install", []string{"--name", "web"}, "ERROR    internal failure") != "" {
+		t.Fatal("unrelated install failure was rewritten")
+	}
+}
+
 func TestCloneFailureNotesNameAndSpace(t *testing.T) {
 	duplicate := commandFailureNote("virt-clone", []string{"--original", "web", "--name", "web-2", "--auto-clone"}, "ERROR    Invalid name for new guest: Guest name 'web-2' is already in use.")
 	if !strings.Contains(duplicate, "这个名称已经有虚拟机") || !strings.Contains(duplicate, "没有被修改") {
