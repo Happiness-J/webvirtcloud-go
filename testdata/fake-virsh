@@ -69,7 +69,7 @@ case "$cmd" in
     done
     [ -n "$name" ] || name="vm"
     if [ "$name" = "spice-desk" ] || [ "$name" = "spice-off" ] || [ "$name" = "spice-tls" ]; then
-      port='port="5901"'
+      port='port="5910"'
       if [ "$name" = "spice-tls" ]; then
         port='tlsPort="5902"'
       fi
