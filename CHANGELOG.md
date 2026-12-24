@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A live memory change that leaves the domain at its maximum says the balloon was unavailable. A guest that stays below the maximum still says the balloon did not respond. Ejecting an empty optical drive is refused before a job is queued.
 - An unknown job status filter says it was ignored and still shows the queue. It no longer looks like an unfiltered list.
 - Changing optical media on a shut-off VM is no longer rejected as hotplug. An empty drive still cannot be ejected, and a drive that already has media still cannot take another disc.
+- A blank network choice on a new VM stays empty. virt-install no longer adds a default NIC, and a static lease outside the subnet says why it was refused.
+- A duplicate snapshot or checkpoint is refused before a job is queued. The existing snapshot, checkpoint, and disk stay unchanged.
+- A signed-in server error keeps the signed-in navigation and a way back. It no longer sends the operator to the login page.
 
 ## [0.4.25] - 2026-12-24
 
