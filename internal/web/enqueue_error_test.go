@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -39,5 +40,21 @@ func TestEnqueueQuotaFailureUsesFixedMessage(t *testing.T) {
 	message, ok := enqueueFailureMessage(err)
 	if !ok || strings.Contains(message, "job queue") || strings.Contains(message, "最多") {
 		t.Fatalf("message = %q", message)
+	}
+}
+
+func TestEnqueueFailureKeepsDisabledHostReason(t *testing.T) {
+	message, ok := enqueueFailureMessage(errors.New("主机已禁用"))
+	if ok {
+		t.Fatalf("disabled host was classified as a quota failure: %q", message)
+	}
+	if got := disabledEnqueueMessage(errors.New("主机已禁用")); !strings.Contains(got, "主机已禁用") || !strings.Contains(got, "启用后才能") || strings.Contains(got, "稍后重试") {
+		t.Fatalf("disabled enqueue message = %q", got)
+	}
+	if got := disabledEnqueueMessage(fmt.Errorf("%w", libvirt.ErrHostDisabled)); got != "" {
+		t.Fatalf("english sentinel should not be rewritten into a flash, got %q", got)
+	}
+	if got := disabledEnqueueMessage(errors.New("connection reset")); got != "" {
+		t.Fatalf("unrelated enqueue error was rewritten: %q", got)
 	}
 }

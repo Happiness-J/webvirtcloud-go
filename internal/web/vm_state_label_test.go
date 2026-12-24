@@ -15,4 +15,7 @@ func TestVMStateLabelNamesPausedSeparately(t *testing.T) {
 	if got := vmStateLabel("blocked"); got != "blocked" {
 		t.Fatalf("unknown state = %q", got)
 	}
+	if got := vmStateLabel("shutdown"); got != "正在关机" || got == vmStateLabel("shut off") {
+		t.Fatalf("in-progress shutdown = %q", got)
+	}
 }

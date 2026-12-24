@@ -30,6 +30,16 @@ func enqueueFailureMessage(err error) (string, bool) {
 	return "", false
 }
 
+// disabledEnqueueMessage keeps a disabled-host refusal distinct from a queue
+// or database failure. The store returns a plain Chinese error, so matching
+// the stable phrase is the boundary between those two outcomes.
+func disabledEnqueueMessage(err error) string {
+	if err == nil || !strings.Contains(err.Error(), "主机已禁用") {
+		return ""
+	}
+	return "主机已禁用，启用后才能创建或操作虚拟机。这不是任务队列故障。"
+}
+
 func (s *Server) enqueueCommand(r *http.Request, user store.User, hostID, kind, label, tool string, args []string, stdin string, timeoutSeconds int) (string, error) {
 	host, target, err := s.commandTarget(r.Context(), hostID)
 	if err != nil {
@@ -99,6 +109,9 @@ func (s *Server) enqueueCommand(r *http.Request, user store.User, hostID, kind, 
 			})
 			return duplicate.ExistingID, nil
 		}
+		if message := disabledEnqueueMessage(err); message != "" {
+			return "", fmt.Errorf("%s", message)
+		}
 		s.logRequestError(r, "enqueue job", err)
 		return "", fmt.Errorf("无法创建任务，请稍后重试")
 	}
@@ -128,7 +141,7 @@ func (s *Server) commandTarget(ctx context.Context, hostID string) (store.Host, 
 		return store.Host{}, command.Target{}, fmt.Errorf("读取主机连接信息失败: %w", err)
 	}
 	if !host.Enabled {
-		return store.Host{}, command.Target{}, fmt.Errorf("%w: %s", libvirt.ErrHostDisabled, host.Name)
+		return store.Host{}, command.Target{}, fmt.Errorf("主机已禁用，启用后才能创建或操作虚拟机。这不是任务队列故障。")
 	}
 	uri, err := libvirt.DecryptURI(s.cipher, host)
 	if err != nil {
