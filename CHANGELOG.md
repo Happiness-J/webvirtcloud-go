@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.28] - 2026-12-25
+
+### Fixed
+
+- A library download that stalls after the response headers is refused within two idle seconds. The incomplete file is not kept, and a checksum is checked before the name is published.
+- Two downloads of the same image name no longer truncate each other. The name appears only after one download finishes.
+- A host that just recovered is preferred when its load matches another host. A reachable host that cannot receive a migration is labeled instead of an unnamed dash.
+- The OpenAPI document version is 0.4.28, matching this release.
+
 ## [0.4.27] - 2026-12-25
 
 ### Fixed
