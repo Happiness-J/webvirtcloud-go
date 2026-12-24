@@ -716,7 +716,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照只适用于面板本机上的虚拟机")
 					return
 				}
-				directory, dirErr := s.libvirt.PoolTargetPath(r.Context(), host.ID, "default")
+				directory, dirErr := s.libvirt.DefaultPoolPath(r.Context(), host.ID)
 				if dirErr != nil || strings.TrimSpace(directory) == "" {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取默认存储池，不能创建外部快照")
 					return

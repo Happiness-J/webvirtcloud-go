@@ -362,6 +362,38 @@ func TestCreateSessionPrunesExpiredAndCapsPerUser(t *testing.T) {
 	}
 }
 
+func TestUpdateUserRoleDropsSessions(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "operator")
+	if err := db.CreateSession(ctx, "role-session", user.ID, user.PasswordHash, "csrf", time.Now().Add(time.Hour), "127.0.0.1", "test", 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdateUserRole(ctx, user.ID, "viewer"); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE user_id=$1`, user.ID).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("sessions after role change = %d", count)
+	}
+	if err := db.CreateSession(ctx, "same-role", user.ID, user.PasswordHash, "csrf", time.Now().Add(time.Hour), "127.0.0.1", "test", 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdateUserRole(ctx, user.ID, "viewer"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE user_id=$1`, user.ID).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("unchanged role dropped sessions, count = %d", count)
+	}
+}
+
 func TestCreateSessionConcurrentLimit(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

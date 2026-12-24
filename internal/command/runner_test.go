@@ -352,7 +352,7 @@ func TestRunnerEnvDoesNotLeakApplicationSecrets(t *testing.T) {
 			}
 		}
 	}
-	if !containsEnv(env, "LC_ALL=C") || !containsEnv(env, "LANG=C") {
+	if !containsEnv(env, "LC_ALL=C.UTF-8") || !containsEnv(env, "LANG=C.UTF-8") {
 		t.Fatalf("runner environment is missing deterministic locale: %v", env)
 	}
 	for _, want := range []string{"LIBGUESTFS_BACKEND=direct", "GUESTFS_DEBUG=1", "VIRT_V2V_DEBUG=1", "QEMU_AUDIO_DRV=none"} {

@@ -397,7 +397,7 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 		if len(row) > 2 {
 			snapshot.State = row[2]
 		}
-		if len(row) > 3 && row[3] != "-" && ValidateName(row[3]) == nil {
+		if len(row) > 3 && row[3] != "-" && snapshotParentName(row[3]) {
 			snapshot.Parent = row[3]
 		}
 		if snapshot.Name == current {
@@ -419,11 +419,31 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 		if kind != "" {
 			out[i].Kind = kind
 		}
-		if out[i].Parent == "" && parent != "" && ValidateName(parent) == nil {
+		if out[i].Parent == "" && parent != "" && snapshotParentName(parent) {
 			out[i].Parent = parent
 		}
 	}
 	return orderSnapshots(out), nil
+}
+
+// snapshotParentName keeps a parent label that libvirt already accepted.
+// ValidateName rejects ".." because new names must not look like paths, but a
+// snapshot created before that rule can still appear in the parent column.
+// Dropping the row hides the whole tree and skips the duplicate-name check.
+func snapshotParentName(name string) bool {
+	name = strings.TrimSpace(name)
+	if name == "" || name == "-" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 256 {
+		return false
+	}
+	if strings.ContainsAny(name, "\n\r\x00") {
+		return false
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+			return false
+		}
+	}
+	return true
 }
 
 func snapshotMetadata(value string) (string, string) {
@@ -503,6 +523,11 @@ func (s *Service) Detail(ctx context.Context, hostID, name string, includeXML bo
 	detail.Info = info
 	detail.Domain = domainFromInfo(name, info)
 	var blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErrorErr, memoryErr, eventErr, guestErr, powerErr, addressErr error
+	// Names gate snapshot and checkpoint jobs. Read them before the optional
+	// guest probes, which share the same libvirt slot limit and can use up
+	// the page deadline. An empty list must mean there are no snapshots.
+	detail.Snapshots, snapshotErr = s.ListSnapshots(ctx, hostID, name)
+	detail.Backups, backupErr = s.ListBackups(ctx, hostID, name)
 	var wg sync.WaitGroup
 	wg.Add(8)
 	go func() {
@@ -568,8 +593,6 @@ func (s *Service) Detail(ctx context.Context, hostID, name string, includeXML bo
 		}(i)
 	}
 	capWg.Wait()
-	detail.Snapshots, snapshotErr = s.ListSnapshots(ctx, hostID, name)
-	detail.Backups, backupErr = s.ListBackups(ctx, hostID, name)
 	detail.Warnings = detailWarnings(blockErr, ifaceErr, xmlErr, snapshotErr, backupErr, blockErrorErr, memoryErr, eventErr, guestErr, powerErr, addressErr)
 	return detail, nil
 }
@@ -787,6 +810,36 @@ func (s *Service) PoolInfo(ctx context.Context, hostID, pool string) (map[string
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
 	return ParseKeyValue(res.Stdout), nil
+}
+
+// DefaultPoolPath is the target directory of the active autostart directory
+// pool, or the only active directory pool when autostart is not set. Callers
+// must not assume the pool is named default.
+func (s *Service) DefaultPoolPath(ctx context.Context, hostID string) (string, error) {
+	pools, err := s.ListPools(ctx, hostID)
+	if err != nil {
+		return "", err
+	}
+	var chosen Pool
+	for _, pool := range pools {
+		if pool.State != "active" && pool.State != "running" {
+			continue
+		}
+		path, pathErr := s.PoolTargetPath(ctx, hostID, pool.Name)
+		if pathErr != nil || strings.TrimSpace(path) == "" || !strings.HasPrefix(path, "/") {
+			continue
+		}
+		if pool.Autostart == "yes" {
+			return path, nil
+		}
+		if chosen.Name == "" {
+			chosen = pool
+		}
+	}
+	if chosen.Name == "" {
+		return "", fmt.Errorf("没有可用的默认存储池")
+	}
+	return s.PoolTargetPath(ctx, hostID, chosen.Name)
 }
 
 func (s *Service) PoolTargetPath(ctx context.Context, hostID, pool string) (string, error) {
@@ -1689,17 +1742,61 @@ func tableColumnPositions(header string) []int {
 
 func splitFixedColumns(line string, starts []int) []string {
 	fields := make([]string, len(starts))
-	for i, start := range starts {
-		if start >= len(line) {
+	// virsh pads columns by display width. A CJK cell is two columns wide
+	// but more than two bytes, so byte offsets cut the name in half and the
+	// row is dropped. Walk the line by column width instead.
+	type span struct{ start, end int }
+	cols := make([]span, len(starts))
+	width := 0
+	bytePos := 0
+	next := 0
+	for _, r := range line {
+		for next < len(starts) && width >= starts[next] {
+			cols[next].start = bytePos
+			next++
+		}
+		size := utf8.RuneLen(r)
+		width += runeDisplayWidth(r)
+		bytePos += size
+		if next > 0 {
+			cols[next-1].end = bytePos
+		}
+	}
+	for i := range cols {
+		if cols[i].start < 0 || cols[i].start > len(line) || cols[i].end < cols[i].start || cols[i].end > len(line) {
 			continue
 		}
-		end := len(line)
-		if i+1 < len(starts) && starts[i+1] <= len(line) {
-			end = starts[i+1]
-		}
-		fields[i] = strings.TrimSpace(line[start:end])
+		fields[i] = strings.TrimSpace(line[cols[i].start:cols[i].end])
 	}
 	return fields
+}
+
+func runeDisplayWidth(r rune) int {
+	if r == 0 || r < 32 || r == 0x7f {
+		return 0
+	}
+	if unicode.Is(unicode.Mn, r) {
+		return 0
+	}
+	if isWideRune(r) {
+		return 2
+	}
+	return 1
+}
+
+func isWideRune(r rune) bool {
+	return (r >= 0x1100 && r <= 0x115F) ||
+		(r >= 0x2329 && r <= 0x232A) ||
+		(r >= 0x2E80 && r <= 0xA4CF) ||
+		(r >= 0xAC00 && r <= 0xD7A3) ||
+		(r >= 0xF900 && r <= 0xFAFF) ||
+		(r >= 0xFE10 && r <= 0xFE19) ||
+		(r >= 0xFE30 && r <= 0xFE6F) ||
+		(r >= 0xFF00 && r <= 0xFF60) ||
+		(r >= 0xFFE0 && r <= 0xFFE6) ||
+		(r >= 0x1F300 && r <= 0x1F64F) ||
+		(r >= 0x1F900 && r <= 0x1F9FF) ||
+		(r >= 0x20000 && r <= 0x3FFFD)
 }
 
 func ParseKeyValue(output string) map[string]string {
