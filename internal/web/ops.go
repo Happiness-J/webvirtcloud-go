@@ -222,7 +222,12 @@ func batchActionCompatible(action, state string) bool {
 		return state == "running"
 	case "resume":
 		return state == "paused"
-	case "autostart-on", "autostart-off", "snapshot", "migrate":
+	case "migrate":
+		// Batch migration always queues `virsh migrate --live`. A shut-off
+		// or still-shutting-down domain cannot take that path; offline
+		// migration is a different command and is not offered here.
+		return state == "running" || state == "paused"
+	case "autostart-on", "autostart-off", "snapshot":
 		return true
 	default:
 		return false

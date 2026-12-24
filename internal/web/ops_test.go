@@ -43,6 +43,11 @@ func TestBatchActionCompatibility(t *testing.T) {
 		{"resume", "running", false},
 		{"autostart-on", "shut off", true},
 		{"autostart-off", "running", true},
+		{"migrate", "running", true},
+		{"migrate", "paused", true},
+		{"migrate", "shut off", false},
+		{"migrate", "shutdown", false},
+		{"migrate", "crashed", false},
 		{"destroy", "running", false},
 	}
 	for _, tc := range tests {
