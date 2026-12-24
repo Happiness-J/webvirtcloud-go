@@ -304,3 +304,33 @@ func TestClusterPageNamesUnmigratableHost(t *testing.T) {
 		t.Fatalf("exclusion missing or unnamed dash remains: %s", body)
 	}
 }
+
+func TestClusterPageNamesRecoveredHost(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := time.Now()
+	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
+		"Suggestion": cluster.Decision{HostID: "back", HostName: "back", Reason: "刚恢复且负载更低，均衡放置：back 的 CPU 与内存余量最大"},
+		"Hosts":      []store.Host{{ID: "back", Name: "back", Enabled: true}, {ID: "steady", Name: "steady", Enabled: true}},
+		"Trends":     map[string]hostCapacityTrend{},
+		"Health": map[string]store.HostHealth{
+			"back":   {HostID: "back", Reachable: true, Recovered: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1, CheckedAt: checked},
+			"steady": {HostID: "steady", Reachable: true, CPUPercent: 10, MemPercent: 10, RunningVMs: 1, CheckedAt: checked},
+		},
+		"Exclusions": map[string]string{},
+	}}
+	var rendered strings.Builder
+	if err := templates["cluster"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "刚恢复且负载更低") || strings.Count(body, ">刚恢复<") != 1 {
+		t.Fatalf("recovered host was not named in status and reason: %s", body)
+	}
+	steady := body[strings.Index(body, ">steady<"):]
+	if strings.Contains(steady[:strings.Index(steady, "</tr>")], ">刚恢复<") {
+		t.Fatal("steady row includes the recovered label")
+	}
+}

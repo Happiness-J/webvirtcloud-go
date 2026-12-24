@@ -62,12 +62,12 @@ func (s *Server) setupApply(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	hosts, err := s.db.ListHosts(r.Context())
 	if err != nil || len(hosts) == 0 {
-		s.redirectError(w, r, "/hosts/new", "请先添加本机 libvirt 主机")
+		s.redirectError(w, r, "/setup", "还没有主机，请先添加本机 libvirt 主机")
 		return
 	}
 	host, ok := localSetupHost(hosts, s.cipher)
 	if !ok {
-		s.redirectError(w, r, "/hosts/new", "请先添加本机 libvirt 主机")
+		s.redirectError(w, r, "/setup", "没有已启用的本机 libvirt 主机，远程主机不能初始化默认资源")
 		return
 	}
 	pools, poolErr := s.libvirt.ListPools(r.Context(), host.ID)

@@ -27,4 +27,17 @@ func TestLocalSetupHostSkipsRemote(t *testing.T) {
 	if !ok || host.ID != "local" {
 		t.Fatalf("got %#v %v", host, ok)
 	}
+	if _, ok := localSetupHost(nil, cipher); ok {
+		t.Fatal("empty cluster looked like a local host")
+	}
+	disabled, err := cipher.SealFor("host:disabled", "qemu:///system")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := localSetupHost([]store.Host{
+		{ID: "remote", Enabled: true, URICiphertext: remote},
+		{ID: "disabled", Enabled: false, URICiphertext: disabled},
+	}, cipher); ok {
+		t.Fatal("disabled local or remote host was accepted for first-run defaults")
+	}
 }

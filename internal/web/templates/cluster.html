@@ -60,7 +60,7 @@
   {{range .Data.Hosts}}{{$health := index $.Data.Health .ID}}<tr>
     <td><a href="/hosts/{{.ID}}">{{.Name}}</a></td>
     <td>{{if .Maintenance}}<span class="pill warn">维护</span>{{else if .Enabled}}<span class="pill ok">启用</span>{{else}}<span class="pill bad">禁用</span>{{end}}</td>
-    <td>{{if not .Enabled}}<span class="pill muted">不探活</span>{{else if $health.CheckedAt.IsZero}}<span class="pill muted">未检查</span>{{else if $health.Reachable}}<span class="pill ok">可达</span>{{else}}<span class="pill bad">失联 {{$health.Failures}}</span>{{end}}</td>
+    <td>{{if not .Enabled}}<span class="pill muted">不探活</span>{{else if $health.CheckedAt.IsZero}}<span class="pill muted">未检查</span>{{else if $health.Reachable}}<span class="pill ok">可达</span>{{if $health.Recovered}} <span class="pill warn">刚恢复</span>{{end}}{{else}}<span class="pill bad">失联 {{$health.Failures}}</span>{{end}}</td>
     <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{printf "%.0f" $health.CPUPercent}}%{{end}}</td>
     <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{printf "%.0f" $health.MemPercent}}%{{end}}</td>
     <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{$health.RunningVMs}}{{end}}</td><td>{{if eq .ID $.Data.Suggestion.HostID}}<span class="pill ok">建议</span>{{else if not .Enabled}}<span class="muted">已禁用</span>{{else if .Maintenance}}<span class="muted">维护中</span>{{else if $health.CheckedAt.IsZero}}<span class="muted">未检查</span>{{else if not $health.Reachable}}<span class="muted">不可达</span>{{else if index $.Data.Exclusions .ID}}<span class="muted">{{index $.Data.Exclusions .ID}}</span>{{else}}<span class="muted">-</span>{{end}}</td>

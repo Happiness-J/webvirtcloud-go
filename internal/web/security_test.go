@@ -50,6 +50,9 @@ func TestSafeNext(t *testing.T) {
 		"/not-allowed",
 		"/hosts/%00",
 		"/hosts%0aLocation:%20https://evil.example",
+		"/cluster?x=1#y",
+		"/images#frag",
+		"/hosts/a?b=1#c",
 	}
 	for _, raw := range invalid {
 		if got := safeNext(raw); got != "" {
