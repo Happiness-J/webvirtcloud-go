@@ -63,7 +63,7 @@
     <td>{{if not .Enabled}}<span class="pill muted">不探活</span>{{else if $health.CheckedAt.IsZero}}<span class="pill muted">未检查</span>{{else if $health.Reachable}}<span class="pill ok">可达</span>{{else}}<span class="pill bad">失联 {{$health.Failures}}</span>{{end}}</td>
     <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{printf "%.0f" $health.CPUPercent}}%{{end}}</td>
     <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{printf "%.0f" $health.MemPercent}}%{{end}}</td>
-    <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{$health.RunningVMs}}{{end}}</td><td>{{if eq .ID $.Data.Suggestion.HostID}}<span class="pill ok">建议</span>{{else if not .Enabled}}<span class="muted">已禁用</span>{{else if .Maintenance}}<span class="muted">维护中</span>{{else if $health.CheckedAt.IsZero}}<span class="muted">未检查</span>{{else if not $health.Reachable}}<span class="muted">不可达</span>{{else}}<span class="muted">-</span>{{end}}</td>
+    <td>{{if or (not .Enabled) $health.CheckedAt.IsZero (not $health.Reachable)}}-{{else}}{{$health.RunningVMs}}{{end}}</td><td>{{if eq .ID $.Data.Suggestion.HostID}}<span class="pill ok">建议</span>{{else if not .Enabled}}<span class="muted">已禁用</span>{{else if .Maintenance}}<span class="muted">维护中</span>{{else if $health.CheckedAt.IsZero}}<span class="muted">未检查</span>{{else if not $health.Reachable}}<span class="muted">不可达</span>{{else if index $.Data.Exclusions .ID}}<span class="muted">{{index $.Data.Exclusions .ID}}</span>{{else}}<span class="muted">-</span>{{end}}</td>
   </tr>{{end}}</tbody></table>
   {{else}}<div class="empty-state"><strong>还没有主机</strong><span>先添加至少两台可迁移的计算主机。</span></div>{{end}}
 </section>

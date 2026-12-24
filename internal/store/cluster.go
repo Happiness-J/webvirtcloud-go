@@ -20,6 +20,7 @@ type HostHealth struct {
 	CPUPercent float64
 	MemPercent float64
 	RunningVMs int
+	Recovered  bool
 	CheckedAt  time.Time
 }
 
@@ -57,16 +58,17 @@ func (db *Store) RecordHostHealth(ctx context.Context, item HostHealth) error {
 	if item.Failures < 0 || item.RunningVMs < 0 || item.CPUPercent < 0 || item.CPUPercent > 100 || item.MemPercent < 0 || item.MemPercent > 100 {
 		return fmt.Errorf("主机健康数据超出范围")
 	}
-	_, err := db.pool.Exec(ctx, `INSERT INTO host_health(host_id,reachable,failures,cpu_percent,mem_percent,running_vms,checked_at)
-		VALUES($1,$2,$3,$4,$5,$6,now())
+	_, err := db.pool.Exec(ctx, `INSERT INTO host_health(host_id,reachable,failures,cpu_percent,mem_percent,running_vms,recovered,checked_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7,now())
 		ON CONFLICT (host_id) DO UPDATE SET reachable=EXCLUDED.reachable, failures=EXCLUDED.failures,
-			cpu_percent=EXCLUDED.cpu_percent, mem_percent=EXCLUDED.mem_percent, running_vms=EXCLUDED.running_vms, checked_at=now()`,
-		item.HostID, item.Reachable, item.Failures, item.CPUPercent, item.MemPercent, item.RunningVMs)
+			cpu_percent=EXCLUDED.cpu_percent, mem_percent=EXCLUDED.mem_percent, running_vms=EXCLUDED.running_vms,
+			recovered=EXCLUDED.recovered, checked_at=now()`,
+		item.HostID, item.Reachable, item.Failures, item.CPUPercent, item.MemPercent, item.RunningVMs, item.Recovered)
 	return err
 }
 
 func (db *Store) ListHostHealth(ctx context.Context) ([]HostHealth, error) {
-	rows, err := db.pool.Query(ctx, `SELECT host_id,reachable,failures,cpu_percent,mem_percent,running_vms,checked_at FROM host_health`)
+	rows, err := db.pool.Query(ctx, `SELECT host_id,reachable,failures,cpu_percent,mem_percent,running_vms,recovered,checked_at FROM host_health`)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +76,7 @@ func (db *Store) ListHostHealth(ctx context.Context) ([]HostHealth, error) {
 	var out []HostHealth
 	for rows.Next() {
 		var item HostHealth
-		if err := rows.Scan(&item.HostID, &item.Reachable, &item.Failures, &item.CPUPercent, &item.MemPercent, &item.RunningVMs, &item.CheckedAt); err != nil {
+		if err := rows.Scan(&item.HostID, &item.Reachable, &item.Failures, &item.CPUPercent, &item.MemPercent, &item.RunningVMs, &item.Recovered, &item.CheckedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
