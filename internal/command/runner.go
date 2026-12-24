@@ -836,10 +836,11 @@ func runnerEnv() []string {
 			env = append(env, item)
 		}
 	}
-	// Deterministic locale avoids localized parser output. Reuse an existing
-	// key rather than appending duplicate environment entries.
-	env = replaceEnv(env, "LC_ALL", "C")
-	env = replaceEnv(env, "LANG", "C")
+	// Deterministic locale avoids localized parser output. C.UTF-8 keeps
+	// non-ASCII names intact; plain C makes libvirt replace them with bytes
+	// that are then discarded as invalid snapshot names.
+	env = replaceEnv(env, "LC_ALL", "C.UTF-8")
+	env = replaceEnv(env, "LANG", "C.UTF-8")
 	sort.Strings(env)
 	return env
 }

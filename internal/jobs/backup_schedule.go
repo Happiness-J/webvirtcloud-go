@@ -243,14 +243,26 @@ func libvirtCommandFailureNote(output string) string {
 	return ""
 }
 
+func inactiveCheckpoint(output string) bool {
+	lower := strings.ToLower(output)
+	if strings.Contains(lower, "inactive domain") && (strings.Contains(lower, "checkpoint") || strings.Contains(output, "检查点")) {
+		return true
+	}
+	return strings.Contains(output, "不活跃") && strings.Contains(output, "检查点")
+}
+
+func snapshotAlreadyExists(output string) bool {
+	lower := strings.ToLower(output)
+	return strings.Contains(lower, "already exists") || strings.Contains(output, "已存在")
+}
+
 func commandFailureNote(tool string, args []string, output string) string {
 	if len(args) == 0 {
 		return ""
 	}
 	switch args[0] {
 	case "snapshot-create-as":
-		lower := strings.ToLower(output)
-		if strings.Contains(lower, "already exists") {
+		if snapshotAlreadyExists(output) {
 			return "快照没有创建：同名快照已经存在。请换一个名称。现有快照和磁盘都没有被修改。"
 		}
 	case "snapshot-revert":
@@ -262,14 +274,14 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "不能删除这条外部快照。它不是最外层，而且当前磁盘没有用到它。请先恢复到它的子快照，或先删除子快照。现有快照和磁盘都没有被删除。"
 		}
 	case "checkpoint-delete":
-		if strings.Contains(output, "cannot delete checkpoint for inactive domain") {
+		if inactiveCheckpoint(output) {
 			return "检查点没有删除：虚拟机已关闭，libvirt 不能在关机状态删除检查点。请先启动，再删除。检查点和磁盘都保持原样。"
 		}
 	case "checkpoint-create-as":
-		if strings.Contains(output, "cannot create checkpoint for inactive domain") {
+		if inactiveCheckpoint(output) {
 			return "检查点没有创建：虚拟机已关闭，libvirt 不能在关机状态创建检查点。请先启动后再创建。磁盘没有被修改。"
 		}
-		if strings.Contains(strings.ToLower(output), "already exists") {
+		if snapshotAlreadyExists(output) {
 			return "检查点没有创建：同名检查点已经存在。请换一个名称。现有检查点和磁盘都没有被修改。"
 		}
 	case "domfsfreeze", "domfsthaw":

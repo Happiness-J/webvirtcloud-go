@@ -900,6 +900,13 @@ func (s *Store) UpdateUserRole(ctx context.Context, id, role string) error {
 	if _, err := tx.Exec(ctx, `UPDATE users SET role=$2, updated_at=now() WHERE id=$1`, id, role); err != nil {
 		return err
 	}
+	// A session keeps the role it loaded at request start. Drop every session
+	// when the role changes so a demoted account cannot keep the old scope.
+	if oldRole != role {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
+			return err
+		}
+	}
 	return tx.Commit(ctx)
 }
 

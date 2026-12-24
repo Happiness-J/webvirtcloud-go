@@ -83,12 +83,20 @@ func TestInactiveCheckpointFailureNotes(t *testing.T) {
 	if !strings.Contains(createNote, "已关闭") || !strings.Contains(createNote, "没有被修改") {
 		t.Fatalf("create note = %q", createNote)
 	}
+	chineseInactive := commandFailureNote("virsh", []string{"checkpoint-create-as", "web", "--name", "cp-a"}, "error: 操作不被支持：无法为不活跃的域创建检查点")
+	if !strings.Contains(chineseInactive, "已关闭") || !strings.Contains(chineseInactive, "没有被修改") {
+		t.Fatalf("chinese inactive note = %q", chineseInactive)
+	}
 	if commandFailureNote("virsh", []string{"shutdown", "web"}, "cannot delete checkpoint for inactive domain") != "" {
 		t.Fatal("checkpoint wording leaked onto another command")
 	}
 	duplicate := commandFailureNote("virsh", []string{"checkpoint-create-as", "web", "--name", "cp-a"}, "error: operation failed: domain moment cp-a already exists")
 	if !strings.Contains(duplicate, "同名检查点已经存在") || !strings.Contains(duplicate, "没有被修改") {
 		t.Fatalf("duplicate checkpoint note = %q", duplicate)
+	}
+	chineseCheckpoint := commandFailureNote("virsh", []string{"checkpoint-create-as", "web", "--name", "cp-a"}, "error: 操作失败: 检查点 cp-a 已存在")
+	if !strings.Contains(chineseCheckpoint, "同名检查点已经存在") {
+		t.Fatalf("chinese duplicate checkpoint note = %q", chineseCheckpoint)
 	}
 	if commandFailureNote("virsh", []string{"checkpoint-delete", "web", "cp-a"}, "domain moment cp-a already exists") != "" {
 		t.Fatal("duplicate checkpoint note applied to delete")
@@ -116,6 +124,10 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	duplicateSnap := commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: operation failed: domain moment base already exists")
 	if !strings.Contains(duplicateSnap, "同名快照已经存在") || !strings.Contains(duplicateSnap, "没有被修改") {
 		t.Fatalf("duplicate snapshot note = %q", duplicateSnap)
+	}
+	chinese := commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: 操作失败: 时域 base 已存在")
+	if !strings.Contains(chinese, "同名快照已经存在") || !strings.Contains(chinese, "没有被修改") {
+		t.Fatalf("chinese duplicate snapshot note = %q", chinese)
 	}
 	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "domain moment base already exists") != "" {
 		t.Fatal("duplicate snapshot note applied to delete")

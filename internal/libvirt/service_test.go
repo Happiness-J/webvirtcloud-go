@@ -68,6 +68,23 @@ func TestParseTablePreservesSnapshotColumns(t *testing.T) {
 	}
 }
 
+func TestParseTableKeepsWideSnapshotNames(t *testing.T) {
+	output := " Name       Creation Time               State     Parent\n" +
+		"-----------------------------------------------------------\n" +
+		" 子快照乙   2026-12-25 02:57:45 +0800   shutoff   空格 名\n" +
+		" 空格 名    2026-12-25 02:55:09 +0800   shutoff   \n"
+	rows := ParseTable(output)
+	if len(rows) != 2 {
+		t.Fatalf("rows = %#v", rows)
+	}
+	if rows[0][0] != "子快照乙" || rows[0][2] != "shutoff" || rows[0][3] != "空格 名" {
+		t.Fatalf("wide child = %#v", rows[0])
+	}
+	if rows[1][0] != "空格 名" || rows[1][2] != "shutoff" || strings.TrimSpace(rows[1][3]) != "" {
+		t.Fatalf("wide root = %#v", rows[1])
+	}
+}
+
 func TestParseMaxVCPUs(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -465,6 +482,12 @@ func TestSnapshotMetadataAndOrder(t *testing.T) {
 	ordered := orderSnapshots([]Snapshot{{Name: "child", Parent: "base"}, {Name: "base"}})
 	if len(ordered) != 2 || ordered[0].Name != "base" || ordered[1].Name != "child" || ordered[1].Depth != 1 {
 		t.Fatalf("order = %#v", ordered)
+	}
+	if !snapshotParentName("点点..") || !snapshotParentName("空格 名") {
+		t.Fatal("existing parent labels with dots or spaces were dropped")
+	}
+	if snapshotParentName("") || snapshotParentName("-") || snapshotParentName("bad\nname") || snapshotParentName("bad\x00") {
+		t.Fatal("blank, placeholder, or control parent names were kept")
 	}
 }
 
