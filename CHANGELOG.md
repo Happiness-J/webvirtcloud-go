@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.29] - 2026-12-25
+
+### Fixed
+
+- Starting a VM, or restoring it from managed save, is refused while libvirt still reports shutdown. An ACPI shutdown that is still in progress is not reported as powered off.
+- Creating a VM on a disabled host says the host is disabled. The refusal is no longer a generic connection or queue error.
+- A host that just recovered is still preferred when its load matches another migratable host.
+- The OpenAPI document version is 0.4.29, matching this release.
+
 ## [0.4.28] - 2026-12-25
 
 ### Fixed
