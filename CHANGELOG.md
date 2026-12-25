@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.32] - 2026-12-26
+
 ### Changed
 
 - The panel uses the same cold paper, square corners, and cinnabar action as the public page, and follows the light or dark theme.
@@ -13,10 +15,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - The local installer summary uses the port it just probed. A panel that listens on another port is no longer announced as port 8080.
-
+- The installer readiness probe uses the configured listen port. A rerun that keeps another port is no longer checked, or firewalled, as port 8080.
+- An internal snapshot name cannot contain a path or look like a flag. External snapshots already refused those names.
+- A relative qcow2 backing file still counts as volume use. A resolved path that contains `..` is no longer dropped from the check.
 - Batch reboot no longer accepts a paused VM. `virsh reboot` reports success and leaves the domain paused, so the batch is refused before a job is queued. Resume it first. Running VMs can still reboot together.
+- After login, a destination that is not a readable page is dropped. The browser stays on a page it can open.
+- A webhook that has used every retry is recorded as failed. It is no longer left looking active.
+- Renaming a VM onto a name that already exists is refused before platform rows move. The other VM keeps its backup, access, and schedule records.
+- A directory storage pool rooted at `/` is refused before it is defined. That target would let volume creation write anywhere the host connection can.
 - Batch shutdown no longer accepts a paused VM. `virsh shutdown` reports that the domain is not running and leaves it paused, so the batch is refused before a job is queued. Resume it first. Running VMs can still shut down together.
-
+- The OpenAPI document version is 0.4.32, matching this release.
 
 ## [0.4.31] - 2026-12-26
 
