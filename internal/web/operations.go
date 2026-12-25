@@ -938,6 +938,10 @@ func (s *Server) backupPolicySave(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), "备份周期和保留数量必须是整数")
 		return
 	}
+	if err := backupPolicyRangeError(interval, retain); err != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
+		return
+	}
 	kind := strings.TrimSpace(r.Form.Get("target_kind"))
 	if kind == "" {
 		kind = "local"
@@ -1231,6 +1235,13 @@ func (s *Server) backupDrillSave(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "backup.drill", HostID: host.ID, VMName: vmName, RemoteIP: s.clientIP(r), Detail: map[string]any{"result": drill.Result, "target": kind, "snapshot": snapshot}})
 	http.Redirect(w, r, flashURL(vmRedirect(host.ID, vmName), "恢复演练记录已保存", "ok"), http.StatusSeeOther)
+}
+
+func backupPolicyRangeError(interval, retain int) error {
+	if interval < 1 || interval > 168 || retain < 1 || retain > 100 {
+		return fmt.Errorf("备份周期须在 1 到 168 小时，保留数量须在 1 到 100")
+	}
+	return nil
 }
 
 func backupDrillError(err error) string {
