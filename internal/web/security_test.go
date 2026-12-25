@@ -32,6 +32,8 @@ func TestSafeNext(t *testing.T) {
 		"/users/user_1/access",
 		"/console/host_1/vm_1/spice",
 		"/serial/host_1/vm_1",
+		"/hosts/host_1/vms/new",
+		"/hosts/host_1/vms/new?os=linux",
 	}
 	for _, raw := range valid {
 		if got := safeNext(raw); got == "" {
