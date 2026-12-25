@@ -39,6 +39,8 @@ func TestBatchActionCompatibility(t *testing.T) {
 		{"shutdown", "shut off", false},
 		{"reboot", "running", true},
 		{"reboot", "paused", false},
+		{"reboot", "pmsuspended", false},
+		{"reboot", "shutdown", false},
 		{"resume", "paused", true},
 		{"resume", "running", false},
 		{"autostart-on", "shut off", true},
