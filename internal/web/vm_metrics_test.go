@@ -75,10 +75,13 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	js := string(script)
-	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline"} {
+	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "计数已重置", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline"} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("history script missing %s", want)
 		}
+	}
+	if !strings.Contains(js, "vm.BlockReadBytes < previousDisk.read || vm.BlockWriteBytes < previousDisk.write") || !strings.Contains(js, "vm.NetRxBytes < previousNet.rx || vm.NetTxBytes < previousNet.tx") {
+		t.Fatal("a backwards disk or network counter is treated as zero traffic")
 	}
 	if !strings.Contains(js, "else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');") {
 		t.Fatal("a single baseline sample is painted as a zero line")

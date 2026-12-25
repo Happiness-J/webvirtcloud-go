@@ -17,7 +17,7 @@
   <div class="stat"><strong>{{.Data.Stats.Running}}</strong><span>运行任务</span></div>
 </section>
 <section class="panel resource-board" id="resource-board" data-resource-url="/api/v1/resources">
-  <div class="panel-head"><h2>实时资源</h2><span class="muted">每 15 秒刷新。内存条表示客户机报告的已用内存。磁盘显示虚拟容量和文件大小，两次刷新后补上读写速率。CPU 在刷新后显示这段时间的占用，并保留本次开机累计时间。网络显示两次刷新之间的收发速率。关机的虚拟机仍列出最近一次统计，不再按运行中的速率计算。</span></div>
+  <div class="panel-head"><h2>实时资源</h2><span class="muted">每 15 秒刷新。内存条表示客户机报告的已用内存。磁盘显示虚拟容量和文件大小，两次刷新后补上读写速率。CPU 在刷新后显示这段时间的占用，并保留本次开机累计时间。网络显示两次刷新之间的收发速率。计数变小是设备重置，不是零速率。关机的虚拟机仍列出最近一次统计，不再按运行中的速率计算。</span></div>
   {{if .Data.Live}}<div class="resource-groups">{{range .Data.Live}}
     <section class="resource-group">
       <h3>{{.Host.Name}}</h3>
