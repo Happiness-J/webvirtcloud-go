@@ -10,7 +10,7 @@
       type: Bearer
       credentials_file: /etc/prometheus/webvirtcloud-token
     static_configs:
-      - targets: ["panel:8080"]</pre>
+      - targets: ["{{.Data.MetricsTarget}}"]</pre>
   <p class="hint">导出宿主机 CPU 与内存、虚拟机累计 CPU、气球内存和磁盘读写。虚拟机详情里的趋势图另按 60 秒采样，可切换 1 小时、6 小时和 24 小时。标签只含主机名和虚拟机名。</p>
 </section>
 <section class="panel">

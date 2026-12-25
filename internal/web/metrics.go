@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -151,5 +152,27 @@ func (s *Server) monitoringPage(w http.ResponseWriter, r *http.Request) {
 	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
-	s.render(w, r, "monitoring", pageData{Title: "监控对接", Nav: "hosts", Data: map[string]any{"Host": host, "Enabled": s.cfg.MetricsToken != ""}})
+	s.render(w, r, "monitoring", pageData{Title: "监控对接", Nav: "hosts", Data: map[string]any{"Host": host, "Enabled": s.cfg.MetricsToken != "", "MetricsTarget": metricsScrapeTarget(s.cfg.Addr)}})
+}
+
+// metricsScrapeTarget is the host:port Prometheus should scrape. A wildcard
+// bind is not a dialable target, so the example uses a panel hostname and the
+// port this process actually listens on.
+func metricsScrapeTarget(addr string) string {
+	port := listenPort(addr)
+	if port == "" {
+		return "panel:8080"
+	}
+	return "panel:" + port
+}
+
+func listenPort(addr string) string {
+	_, port, err := net.SplitHostPort(strings.TrimSpace(addr))
+	if err != nil {
+		return ""
+	}
+	if number, err := strconv.Atoi(port); err != nil || number < 1 || number > 65535 {
+		return ""
+	}
+	return port
 }
