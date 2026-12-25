@@ -27,6 +27,11 @@ func TestSafeNext(t *testing.T) {
 		"/images?q=win&category=installer",
 		"/cluster",
 		"/setup",
+		"/hosts/host_1/vms/web/manifest",
+		"/hosts/host_1/command/catalog",
+		"/users/user_1/access",
+		"/console/host_1/vm_1/spice",
+		"/serial/host_1/vm_1",
 	}
 	for _, raw := range valid {
 		if got := safeNext(raw); got == "" {
@@ -53,6 +58,17 @@ func TestSafeNext(t *testing.T) {
 		"/cluster?x=1#y",
 		"/images#frag",
 		"/hosts/a?b=1#c",
+		"/images/fetch",
+		"/images/upload",
+		"/images/delete",
+		"/images/checksum",
+		"/setup/extra",
+		"/cluster/policy",
+		"/hosts/host_1/vms/web/action",
+		"/hosts/host_1/delete",
+		"/jobs/job_1/cancel",
+		"/users/user_1/password",
+		"/account/security/tokens",
 	}
 	for _, raw := range invalid {
 		if got := safeNext(raw); got != "" {
