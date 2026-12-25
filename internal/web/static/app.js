@@ -424,18 +424,26 @@ document.addEventListener('change', (event) => {
           cpuText = '当前 ' + percent.toFixed(1) + '% · ' + (vm.CPU || '');
         }
         let diskText = vm.Disk || '-';
-        if (running && previousDisk && now > previousDisk.time && vm.BlockReadBytes >= previousDisk.read && vm.BlockWriteBytes >= previousDisk.write) {
-          const elapsed = now - previousDisk.time;
-          const read = rateText(vm.BlockReadBytes - previousDisk.read, elapsed);
-          const write = rateText(vm.BlockWriteBytes - previousDisk.write, elapsed);
-          if (read && write) diskText += ' · 读 ' + read + ' / 写 ' + write;
+        if (running && previousDisk && now > previousDisk.time) {
+          if (vm.BlockReadBytes < previousDisk.read || vm.BlockWriteBytes < previousDisk.write) {
+            diskText += ' · 计数已重置';
+          } else {
+            const elapsed = now - previousDisk.time;
+            const read = rateText(vm.BlockReadBytes - previousDisk.read, elapsed);
+            const write = rateText(vm.BlockWriteBytes - previousDisk.write, elapsed);
+            if (read && write) diskText += ' · 读 ' + read + ' / 写 ' + write;
+          }
         }
         let netText = running ? '等待下一次采样' : '已关机，不再采样';
-        if (running && previousNet && now > previousNet.time && vm.NetRxBytes >= previousNet.rx && vm.NetTxBytes >= previousNet.tx) {
-          const elapsed = now - previousNet.time;
-          const rx = rateText(vm.NetRxBytes - previousNet.rx, elapsed);
-          const tx = rateText(vm.NetTxBytes - previousNet.tx, elapsed);
-          if (rx && tx) netText = '收 ' + rx + ' / 发 ' + tx;
+        if (running && previousNet && now > previousNet.time) {
+          if (vm.NetRxBytes < previousNet.rx || vm.NetTxBytes < previousNet.tx) {
+            netText = '计数已重置';
+          } else {
+            const elapsed = now - previousNet.time;
+            const rx = rateText(vm.NetRxBytes - previousNet.rx, elapsed);
+            const tx = rateText(vm.NetTxBytes - previousNet.tx, elapsed);
+            if (rx && tx) netText = '收 ' + rx + ' / 发 ' + tx;
+          }
         }
         let card = grid.querySelector('article[data-vm="' + CSS.escape(key) + '"]');
         if (!card) {
