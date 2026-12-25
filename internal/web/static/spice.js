@@ -25,7 +25,7 @@ const wsURL = () => {
 
 if (!window.isSecureContext && !allowInsecureConsole) {
   setStatus('需要 HTTPS', 'bad');
-  showWarning('当前页面不是浏览器安全上下文，SPICE 代理检测已停止。面板与浏览器在同一台机器时可使用 http://localhost:8080；远程设备请通过 HTTPS 地址访问。');
+  showWarning('当前页面不是浏览器安全上下文，SPICE 代理检测已停止。面板与浏览器在同一台机器时可使用 http://localhost' + window.location.port.replace(/^(.+)$/, ':$1') + '；远程设备请通过 HTTPS 地址访问。');
   if (probe) probe.disabled = true;
 }
 

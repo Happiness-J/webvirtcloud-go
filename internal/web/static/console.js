@@ -21,7 +21,7 @@ const blockInsecureContext = () => {
   const warning = document.getElementById('console-security-warning');
   if (warning) {
     warning.hidden = false;
-    warning.textContent = '当前页面不是浏览器安全上下文，noVNC 已停止加载。面板与浏览器在同一台机器时可使用 http://localhost:8080；远程设备请通过 HTTPS 地址访问。';
+    warning.textContent = '当前页面不是浏览器安全上下文，noVNC 已停止加载。面板与浏览器在同一台机器时可使用 http://localhost' + window.location.port.replace(/^(.+)$/, ':$1') + '；远程设备请通过 HTTPS 地址访问。';
   }
   screen?.classList.add('hidden');
   document.querySelector('.console-tools')?.classList.add('hidden');
