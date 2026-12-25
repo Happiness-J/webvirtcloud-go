@@ -361,6 +361,7 @@ func volumeDiskPaths(xmlText string) []string {
 
 // backingFilesFromInfo reads the backing file lines printed by
 // qemu-img info --backing-chain. The image being inspected is not included.
+// A relative backing name is kept when qemu-img also prints its actual path.
 func backingFilesFromInfo(text string) []string {
 	var out []string
 	seen := map[string]struct{}{}
@@ -369,7 +370,7 @@ func backingFilesFromInfo(text string) []string {
 		if !ok || strings.TrimSpace(key) != "backing file" {
 			continue
 		}
-		path := cleanVolumePath(strings.TrimSpace(value))
+		path := backingPathFromInfo(value)
 		if path == "" {
 			continue
 		}
@@ -380,4 +381,24 @@ func backingFilesFromInfo(text string) []string {
 		out = append(out, path)
 	}
 	return out
+}
+
+func backingPathFromInfo(value string) string {
+	value = strings.TrimSpace(value)
+	if marker := strings.Index(value, "(actual path:"); marker >= 0 {
+		actual := strings.TrimSpace(value[marker+len("(actual path:"):])
+		actual = strings.TrimSuffix(actual, ")")
+		if path := cleanResolvedVolumePath(actual); path != "" {
+			return path
+		}
+	}
+	return cleanVolumePath(value)
+}
+
+func cleanResolvedVolumePath(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" || value == "-" || !strings.HasPrefix(value, "/") || strings.ContainsAny(value, "\n\r\x00") {
+		return ""
+	}
+	return filepath.Clean(value)
 }
