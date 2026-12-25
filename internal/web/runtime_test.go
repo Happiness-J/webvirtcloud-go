@@ -267,6 +267,13 @@ func TestInstallerDoesNotPrintBootstrapPassword(t *testing.T) {
 	if !strings.Contains(script, `${INSTALLER_READY_URL}`) || !strings.Contains(script, `${INSTALLER_PROBE_PORT}`) {
 		t.Fatal("installer readiness or firewall rule does not follow the listen address")
 	}
+	if strings.Contains(script, `http://${lan_ip}:8080`) || strings.Contains(script, `http://${tailscale_ip}:8080`) {
+		t.Fatal("installer summary keeps the default port after a custom listen address")
+	}
+	if !strings.Contains(script, `http://${lan_ip}:${INSTALLER_PROBE_PORT}`) ||
+		!strings.Contains(script, `http://${tailscale_ip}:${INSTALLER_PROBE_PORT}`) {
+		t.Fatal("installer summary does not publish the probed listen port")
+	}
 	if !strings.Contains(script, `"${PROJECT_DIR}/deploy/60-webvirtcloud-go.rules"`) ||
 		!strings.Contains(script, "/etc/polkit-1/rules.d/60-webvirtcloud-go.rules") {
 		t.Fatal("installer does not install the scoped libvirt secure-domain policy")
