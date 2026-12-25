@@ -1,5 +1,27 @@
 'use strict';
 
+const themeToggle = document.getElementById('theme-toggle');
+if (themeToggle) {
+  const stored = localStorage.getItem('wvc-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (stored === 'dark' || stored === 'light') document.documentElement.dataset.theme = stored;
+  const isDark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && prefersDark);
+  const paintTheme = () => {
+    const dark = isDark();
+    themeToggle.textContent = dark ? '浅色' : '深色';
+    themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeToggle.setAttribute('aria-label', dark ? '切换为浅色' : '切换为深色');
+  };
+  paintTheme();
+  themeToggle.addEventListener('click', () => {
+    const nextTheme = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nextTheme;
+    localStorage.setItem('wvc-theme', nextTheme);
+    paintTheme();
+  });
+}
+
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-confirm]');
   if (!button || button.dataset.confirmed === 'yes') return;

@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The panel uses the same cold paper, square corners, and cinnabar action as the public page, and follows the light or dark theme.
+
+
 ## [0.4.31] - 2026-12-26
 
 ### Fixed
