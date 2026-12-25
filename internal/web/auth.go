@@ -381,15 +381,7 @@ func safeNext(raw string) string {
 			return ""
 		}
 	}
-	allowedPrefixes := []string{"/hosts", "/vms", "/jobs", "/audit", "/webhooks", "/users", "/account", "/console", "/images", "/cluster", "/setup"}
-	allowed := u.Path == "/"
-	for _, prefix := range allowedPrefixes {
-		if u.Path == prefix || strings.HasPrefix(u.Path, prefix+"/") {
-			allowed = true
-			break
-		}
-	}
-	if !allowed {
+	if !readableNext(u.Path) {
 		return ""
 	}
 	if strings.HasPrefix(u.Path, "/console/") {
@@ -398,6 +390,117 @@ func safeNext(raw string) string {
 		}
 	}
 	return u.RequestURI()
+}
+
+// readableNext keeps a post-login redirect on a page the browser can open.
+// A prefix match also covers POST-only actions such as image fetch, upload,
+// and delete. Sending the operator there after login is a 404, not a return
+// to the page they were using.
+func readableNext(path string) bool {
+	if path == "/" {
+		return true
+	}
+	pages := []string{"/hosts", "/vms", "/jobs", "/audit", "/webhooks", "/users", "/account", "/console", "/images", "/cluster", "/setup", "/serial"}
+	for _, page := range pages {
+		if path == page {
+			return true
+		}
+	}
+	switch {
+	case strings.HasPrefix(path, "/hosts/"):
+		return readableHostNext(strings.TrimPrefix(path, "/hosts/"))
+	case strings.HasPrefix(path, "/jobs/"):
+		return oneNextSegment(strings.TrimPrefix(path, "/jobs/"))
+	case strings.HasPrefix(path, "/users/"):
+		rest := strings.TrimPrefix(path, "/users/")
+		if rest == "new" {
+			return true
+		}
+		id, tail, ok := splitNextSegment(rest)
+		return ok && id != "new" && (tail == "" || tail == "access")
+	case strings.HasPrefix(path, "/account/"):
+		rest := strings.TrimPrefix(path, "/account/")
+		return rest == "password" || rest == "security"
+	case strings.HasPrefix(path, "/console/"):
+		return readableConsoleNext(strings.TrimPrefix(path, "/console/"))
+	case strings.HasPrefix(path, "/serial/"):
+		return twoNextSegments(strings.TrimPrefix(path, "/serial/"))
+	case strings.HasPrefix(path, "/images/"):
+		return false
+	case strings.HasPrefix(path, "/cluster/"), strings.HasPrefix(path, "/setup/"), strings.HasPrefix(path, "/audit/"), strings.HasPrefix(path, "/webhooks/"), strings.HasPrefix(path, "/vms/"):
+		return false
+	default:
+		return false
+	}
+}
+
+func readableConsoleNext(rest string) bool {
+	if twoNextSegments(rest) {
+		return true
+	}
+	host, tail, ok := splitNextSegment(rest)
+	if !ok || host == "" {
+		return false
+	}
+	vm, leaf, ok := splitNextSegment(tail)
+	return ok && vm != "" && (leaf == "spice" || leaf == "spice.vv")
+}
+
+func readableHostNext(rest string) bool {
+	if rest == "new" {
+		return true
+	}
+	id, tail, ok := splitNextSegment(rest)
+	if !ok || id == "new" {
+		return false
+	}
+	if tail == "" || tail == "ops" || tail == "power" || tail == "edit" || tail == "vms" || tail == "storage" || tail == "monitoring" || tail == "networks" || tail == "command" {
+		return true
+	}
+	section, last, ok := splitNextSegment(tail)
+	if !ok {
+		return false
+	}
+	if section == "vms" {
+		name, action, ok := splitNextSegment(last)
+		if !ok || name == "" || name == "new" {
+			return false
+		}
+		if action == "" {
+			return true
+		}
+		leaf, extra, ok := splitNextSegment(action)
+		return ok && extra == "" && (leaf == "manifest" || leaf == "metrics" || leaf == "screenshot")
+	}
+	if section == "command" && last == "catalog" {
+		return true
+	}
+	return false
+}
+
+func oneNextSegment(value string) bool {
+	segment, tail, ok := splitNextSegment(value)
+	return ok && segment != "" && tail == ""
+}
+
+func twoNextSegments(value string) bool {
+	first, tail, ok := splitNextSegment(value)
+	if !ok || first == "" || tail == "" {
+		return false
+	}
+	second, extra, ok := splitNextSegment(tail)
+	return ok && second != "" && extra == ""
+}
+
+func splitNextSegment(value string) (string, string, bool) {
+	if value == "" || strings.Contains(value, "//") {
+		return "", "", false
+	}
+	segment, tail, _ := strings.Cut(value, "/")
+	if segment == "" {
+		return "", "", false
+	}
+	return segment, tail, true
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
