@@ -143,6 +143,13 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	if !strings.Contains(thaw, "解冻失败") || !strings.Contains(thaw, "没有被解冻") {
 		t.Fatalf("thaw note = %q", thaw)
 	}
+	chineseFreeze := commandFailureNote("virsh", []string{"domfsfreeze", "web"}, "错误：虚拟机代理不响应：QEMU 客户机代理未连接")
+	if !strings.Contains(chineseFreeze, "冻结失败") || !strings.Contains(chineseFreeze, "客户机代理没有响应") || strings.Contains(chineseFreeze, "虚拟机代理不响应") {
+		t.Fatalf("chinese freeze note = %q", chineseFreeze)
+	}
+	if commandFailureNote("virsh", []string{"domfsfreeze", "web"}, "错误：客户机代理命令失败：内部错误") != "" {
+		t.Fatal("an unrelated guest-agent failure was treated as no response")
+	}
 	memory := commandFailureNote("virsh", []string{"setmem", "web", "2097152", "--live", "--config"}, "error: invalid argument: cannot set memory higher than max memory")
 	if !strings.Contains(memory, "最大内存") || !strings.Contains(memory, "关机") {
 		t.Fatalf("memory note = %q", memory)
@@ -179,6 +186,14 @@ func TestLibvirtCommandFailureNoteIsActionable(t *testing.T) {
 	running := commandFailureNote("virsh", []string{"start", "web"}, "error: domain is already active")
 	if !strings.Contains(running, "已经在运行") {
 		t.Fatalf("running note = %q", running)
+	}
+	chineseStopped := commandFailureNote("virsh", []string{"shutdown", "web"}, "错误：所需操作无效：没有关闭域")
+	if !strings.Contains(chineseStopped, "没有在运行") || !strings.Contains(chineseStopped, "先启动") || strings.Contains(chineseStopped, "所需操作无效") {
+		t.Fatalf("chinese stopped note = %q", chineseStopped)
+	}
+	chineseRunning := commandFailureNote("virsh", []string{"start", "web"}, "错误：域正在运行中")
+	if !strings.Contains(chineseRunning, "已经在运行") || strings.Contains(chineseRunning, "域正在运行中") {
+		t.Fatalf("chinese running note = %q", chineseRunning)
 	}
 	if commandFailureNote("virsh", []string{"version"}, "Using library: libvirt 12.0.0") != "" {
 		t.Fatal("successful output was treated as a failure")
