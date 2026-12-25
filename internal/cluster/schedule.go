@@ -76,12 +76,14 @@ func Place(hosts []Host, req Request) (Decision, error) {
 		return Decision{}, fmt.Errorf("没有可接收虚拟机的存活主机")
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
-		if candidates[i].Recovered != candidates[j].Recovered {
-			return candidates[i].Recovered
-		}
 		left, right := rank(candidates[i], policy), rank(candidates[j], policy)
 		if left != right {
 			return left < right
+		}
+		// Recovery only breaks a rank tie. A host that just answered again can
+		// still be nearly full, so it must not jump ahead of a lighter host.
+		if candidates[i].Recovered != candidates[j].Recovered {
+			return candidates[i].Recovered
 		}
 		if candidates[i].Name != candidates[j].Name {
 			return candidates[i].Name < candidates[j].Name
@@ -131,7 +133,7 @@ func rank(host Host, policy string) float64 {
 func reason(policy string, host Host) string {
 	prefix := ""
 	if host.Recovered {
-		prefix = "刚恢复且负载更低，"
+		prefix = "刚恢复，"
 	}
 	switch policy {
 	case PolicyPack:

@@ -93,3 +93,33 @@ func TestRecoveredLowLoadWinsTie(t *testing.T) {
 		t.Fatalf("decision = %#v", decision)
 	}
 }
+
+func TestRecoveredDoesNotOutrankBetterFit(t *testing.T) {
+	idle := Host{ID: "idle", Name: "idle", URI: "qemu+ssh://idle/system", Enabled: true, Reachable: true, CPUPercent: 5, MemPercent: 5, RunningVMs: 0}
+	hot := Host{ID: "hot", Name: "hot", URI: "qemu+ssh://hot/system", Enabled: true, Reachable: true, CPUPercent: 89, MemPercent: 89, RunningVMs: 20, Recovered: true}
+	for _, policy := range []string{PolicyBalanced, PolicySpread} {
+		decision, err := Place([]Host{idle, hot}, Request{Policy: policy})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if decision.HostID != "idle" || strings.Contains(decision.Reason, "负载更低") {
+			t.Fatalf("%s chose %#v, want the lighter host", policy, decision)
+		}
+	}
+	full := hot
+	full.CPUPercent, full.MemPercent = 95, 95
+	decision, err := Place([]Host{idle, full}, Request{Policy: PolicyPack})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision.HostID != "idle" {
+		t.Fatalf("pack chose %#v, want the host that is not nearly full", decision)
+	}
+	decision, err = Place([]Host{idle, hot}, Request{Policy: PolicyPack})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision.HostID != "hot" || strings.Contains(decision.Reason, "负载更低") {
+		t.Fatalf("pack chose %#v, want the busier host that is not nearly full", decision)
+	}
+}
