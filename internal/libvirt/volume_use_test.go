@@ -231,3 +231,33 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDomainUsesVolumeIncludesDirectoryDisk(t *testing.T) {
+	domain := `<domain><devices>
+		<disk type="dir" device="floppy"><source dir="/pools/r1029/fatdir"/><target dev="fda"/></disk>
+		<disk type="dir"><source dir="/pools/r1029/other/../fatdir"/></disk>
+	</devices></domain>`
+	if !DomainUsesVolume(domain, "/pools/r1029/fatdir") {
+		t.Fatal("directory disk was not detected")
+	}
+	if DomainUsesVolume(domain, "/pools/r1029/other") {
+		t.Fatal("unrelated directory was reported in use")
+	}
+	got := volumeDiskPaths(domain)
+	if len(got) != 1 || got[0] != "/pools/r1029/fatdir" {
+		t.Fatalf("directory disks = %#v", got)
+	}
+	refs, err := volumeReferences(context.Background(), []string{"/pools/r1029/fatdir"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return domain, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(refs["/pools/r1029/fatdir"]) != 1 || refs["/pools/r1029/fatdir"][0].VM != "guest" || refs["/pools/r1029/fatdir"][0].Target != "fda" {
+		t.Fatalf("directory refs = %#v", refs)
+	}
+}
