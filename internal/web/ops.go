@@ -216,9 +216,10 @@ func batchActionCompatible(action, state string) bool {
 	switch action {
 	case "start":
 		return state == "shut off" || state == "crashed"
-	case "shutdown":
-		return state == "running" || state == "paused"
-	case "reboot", "suspend":
+	case "shutdown", "reboot", "suspend":
+		// A paused domain is not running. virsh shutdown returns
+		// "domain is not running" and leaves it paused, so batch shutdown
+		// matches the single-VM rule and refuses that state before a job.
 		return state == "running"
 	case "resume":
 		return state == "paused"

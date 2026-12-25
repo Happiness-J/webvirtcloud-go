@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The panel uses the same cold paper, square corners, and cinnabar action as the public page, and follows the light or dark theme.
 
+### Fixed
+
+- Batch shutdown no longer accepts a paused VM. `virsh shutdown` reports that the domain is not running and leaves it paused, so the batch is refused before a job is queued. Resume it first. Running VMs can still shut down together.
+
 
 ## [0.4.31] - 2026-12-26
 
