@@ -394,6 +394,38 @@ func TestUpdateUserRoleDropsSessions(t *testing.T) {
 	}
 }
 
+func TestUpdateUserRoleRevokesAPITokens(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "operator")
+	exp := time.Now().Add(time.Hour)
+	token := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "script", TokenHash: "role-change-token", Role: "operator", ExpiresAt: &exp}
+	if err := db.CreateAPIToken(ctx, token); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdateUserRole(ctx, user.ID, "viewer"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.LookupAPIToken(ctx, token.TokenHash); !IsNotFound(err) {
+		t.Fatalf("demoted token still resolved: %v", err)
+	}
+	again := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "kept", TokenHash: "same-role-token", Role: "viewer", ExpiresAt: &exp}
+	if err := db.CreateAPIToken(ctx, again); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdateUserRole(ctx, user.ID, "viewer"); err != nil {
+		t.Fatal(err)
+	}
+	_, got, err := db.LookupAPIToken(ctx, again.TokenHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Role != "viewer" {
+		t.Fatalf("unchanged role revoked token: %+v", got)
+	}
+}
+
 func TestCreateSessionConcurrentLimit(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

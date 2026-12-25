@@ -415,8 +415,8 @@ func TestSendRetriesServerErrorThenRecordsSuccess(t *testing.T) {
 	if hits != 2 {
 		t.Fatalf("hits = %d, want 2", hits)
 	}
-	if stamps[0] == stamps[1] {
-		t.Fatal("retry reused the first signature timestamp")
+	if stamps[0] != strconv.FormatInt(start.Unix(), 10) || stamps[1] != stamps[0] {
+		t.Fatalf("retry changed the signed event time: %v", stamps)
 	}
 	for i := range bodies {
 		if signatures[i] != "sha256="+signWebhook(secret, stamps[i], bodies[i]) {
@@ -505,6 +505,62 @@ func TestSendDoesNotRetryClientError(t *testing.T) {
 		t.Fatalf("hits = %d, want 1", hits)
 	}
 	mu.Unlock()
+}
+
+func TestRecoverLeavesFirstAttemptAlone(t *testing.T) {
+	var mu sync.Mutex
+	started := make(chan struct{})
+	release := make(chan struct{})
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits++
+		mu.Unlock()
+		select {
+		case <-started:
+		default:
+			close(started)
+		}
+		<-release
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	records := newMemoryRecorder()
+	client := NewWithStore(server.URL+"/hooks", "", "webhook-test-secret-value-32-bytes", 2*time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	occurred := time.Unix(1_700_000_100, 0).UTC()
+	client.Send(Event{Action: "auth.login", Occurred: occurred})
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first delivery did not start")
+	}
+	client.recover(context.Background())
+	if items := records.list(); len(items) != 0 {
+		t.Fatalf("first attempt was recorded before it finished: %+v", items)
+	}
+	close(release)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		items := records.list()
+		if len(items) == 1 && items[0].Status == "delivered" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	item := records.only()
+	if item.Status != "delivered" || item.Attempts != 1 {
+		t.Fatalf("delivery = %+v", item)
+	}
+	client.recover(context.Background())
+	item = records.only()
+	if item.Status != "delivered" {
+		t.Fatalf("recover changed a finished delivery: %+v", item)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if hits != 1 {
+		t.Fatalf("hits = %d, want 1", hits)
+	}
 }
 
 func TestRecoverAbandonsDeliveryWithoutBody(t *testing.T) {

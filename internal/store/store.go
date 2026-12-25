@@ -902,8 +902,14 @@ func (s *Store) UpdateUserRole(ctx context.Context, id, role string) error {
 	}
 	// A session keeps the role it loaded at request start. Drop every session
 	// when the role changes so a demoted account cannot keep the old scope.
+	// An API token stores its own role. Revoke those too; otherwise a token
+	// minted as operator still passes after the account becomes a viewer.
 	if oldRole != role {
 		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at=now()
+			WHERE user_id=$1 AND revoked_at IS NULL`, id); err != nil {
 			return err
 		}
 	}
@@ -1117,7 +1123,9 @@ func (s *Store) LookupAPIToken(ctx context.Context, tokenHash string) (APIToken,
 	if err != nil {
 		return APIToken{}, User{}, err
 	}
-	if rankOf(token.Role) > rankOf(user.Role) {
+	// The account role can move after the token was minted. Never let a
+	// stored token role outrank the account that still owns it.
+	if rankOf(token.Role) > rankOf(user.Role) || !validUserRole(token.Role) {
 		token.Role = user.Role
 	}
 	user.Role = token.Role
