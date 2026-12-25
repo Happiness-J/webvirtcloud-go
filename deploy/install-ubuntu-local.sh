@@ -3,6 +3,51 @@ set -Eeuo pipefail
 
 umask 077
 
+CONFIG_DIR=/etc/webvirtcloud-go
+ENV_FILE=${CONFIG_DIR}/env
+PANEL_ADDR=${WVC_PANEL_ADDR:-0.0.0.0:8080}
+
+installer_listen_endpoint() {
+  local addr="${PANEL_ADDR}"
+  if [[ -s ${ENV_FILE} ]]; then
+    local configured
+    configured=$(sed -n 's/^WVC_ADDR=//p' "${ENV_FILE}" | head -n 1 || true)
+    configured=${configured%$'\r'}
+    if [[ -n ${configured} ]]; then
+      addr=${configured}
+    fi
+  fi
+  local host port
+  if [[ ${addr} == \[*\]:* ]]; then
+    host=${addr#\[}
+    host=${host%%\]*}
+    port=${addr##*\]:}
+  else
+    host=${addr%:*}
+    port=${addr##*:}
+  fi
+  if [[ ! ${port} =~ ^[0-9]+$ ]] || (( port < 1 || port > 65535 )); then
+    echo "Listen address must be host:port, got ${addr}" >&2
+    exit 1
+  fi
+  case ${host} in
+    ""|0.0.0.0|::) host=127.0.0.1 ;;
+  esac
+  INSTALLER_PROBE_HOST=${host}
+  INSTALLER_PROBE_PORT=${port}
+  if [[ ${host} == *:* ]]; then
+    INSTALLER_READY_URL="http://[${host}]:${port}/readyz"
+  else
+    INSTALLER_READY_URL="http://${host}:${port}/readyz"
+  fi
+}
+
+if [[ ${1:-} == --ready-url ]]; then
+  installer_listen_endpoint
+  printf '%s %s\n' "${INSTALLER_READY_URL}" "${INSTALLER_PROBE_PORT}"
+  exit 0
+fi
+
 if [[ ${EUID} -ne 0 ]]; then
   echo "This installer must run as root." >&2
   exit 1
@@ -13,13 +58,14 @@ PROJECT_DIR=${PROJECT_DIR:-$(cd "${SCRIPT_DIR}/.." && pwd)}
 SOURCE_BINARY=${SOURCE_BINARY:-${PROJECT_DIR}/bin/wvc}
 SERVICE_USER=wvc
 SERVICE_DIR=/var/lib/webvirtcloud-go
-CONFIG_DIR=/etc/webvirtcloud-go
-ENV_FILE=${CONFIG_DIR}/env
 DB_NAME=wvc
 DB_USER=wvc
-PANEL_ADDR=${WVC_PANEL_ADDR:-0.0.0.0:8080}
 IMAGE_DIR=${WVC_IMAGE_DIR:-/var/lib/libvirt/images}
 GRANT_IMAGE_ACCESS=${WVC_GRANT_IMAGE_ACCESS:-0}
+
+# Readiness and the optional firewall rule follow the address the service
+# actually keeps. A rerun preserves an existing env file, so that WVC_ADDR
+# wins over a different WVC_PANEL_ADDR. Wildcard binds are probed on loopback.
 
 if [[ ! -x ${SOURCE_BINARY} ]]; then
   echo "Built binary not found or not executable: ${SOURCE_BINARY}" >&2
@@ -128,9 +174,10 @@ systemctl enable webvirtcloud-go
 systemctl restart webvirtcloud-go
 
 echo "[6/8] Waiting for readiness"
+installer_listen_endpoint
 ready=false
 for _ in $(seq 1 90); do
-  if curl -fsS --max-time 3 http://127.0.0.1:8080/readyz >/dev/null 2>&1; then
+  if curl -fsS --max-time 3 "${INSTALLER_READY_URL}" >/dev/null 2>&1; then
     ready=true
     break
   fi
@@ -156,7 +203,7 @@ if systemctl is-active --quiet ufw 2>/dev/null; then
   for cidr in "${allow_cidrs[@]}"; do
     cidr=${cidr//[[:space:]]/}
     if [[ -n ${cidr} ]]; then
-      ufw allow from "${cidr}" to any port 8080 proto tcp
+      ufw allow from "${cidr}" to any port "${INSTALLER_PROBE_PORT}" proto tcp
     fi
   done
   ufw status
@@ -165,7 +212,7 @@ else
 fi
 
 systemctl --no-pager --full status webvirtcloud-go | sed -n '1,20p'
-curl -fsS http://127.0.0.1:8080/readyz
+curl -fsS "${INSTALLER_READY_URL}"
 echo
 lan_ip=$(hostname -I | awk '{print $1}')
 tailscale_ip=$(ip -4 -brief address show dev tailscale0 2>/dev/null |

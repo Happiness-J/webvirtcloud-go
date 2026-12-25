@@ -261,6 +261,12 @@ func TestInstallerDoesNotPrintBootstrapPassword(t *testing.T) {
 	if !strings.Contains(script, "systemctl restart webvirtcloud-go") {
 		t.Fatal("installer can install a new binary without restarting the running service")
 	}
+	if strings.Contains(script, "http://127.0.0.1:8080/readyz") || strings.Contains(script, "port 8080 proto tcp") {
+		t.Fatal("installer probes or opens the default port instead of the configured listen address")
+	}
+	if !strings.Contains(script, `${INSTALLER_READY_URL}`) || !strings.Contains(script, `${INSTALLER_PROBE_PORT}`) {
+		t.Fatal("installer readiness or firewall rule does not follow the listen address")
+	}
 	if !strings.Contains(script, `"${PROJECT_DIR}/deploy/60-webvirtcloud-go.rules"`) ||
 		!strings.Contains(script, "/etc/polkit-1/rules.d/60-webvirtcloud-go.rules") {
 		t.Fatal("installer does not install the scoped libvirt secure-domain policy")
