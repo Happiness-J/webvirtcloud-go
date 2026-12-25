@@ -87,3 +87,45 @@ func TestRenameVMReferencesMovesAllHostRecords(t *testing.T) {
 		t.Fatalf("drills = %+v, %v", drills, err)
 	}
 }
+
+func TestRenameVMReferencesKeepsBothWhenNameTaken(t *testing.T) {
+	db := newTestStore(t)
+	ctx := context.Background()
+	host := createTestHost(t, db)
+	user := createTestUser(t, db, "desktop")
+	const oldName, newName = "web-old", "web-new"
+	if err := db.GrantVMAccess(ctx, user.ID, host.ID, oldName); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.GrantVMAccess(ctx, user.ID, host.ID, newName); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SaveBackupPolicy(ctx, BackupPolicy{HostID: host.ID, VMName: oldName, IntervalHours: 24, RetainCount: 3, Enabled: true, NextRunAt: time.Now().Add(time.Hour), TargetKind: "nfs", TargetRef: "nas:/export/old"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SaveBackupPolicy(ctx, BackupPolicy{HostID: host.ID, VMName: newName, IntervalHours: 12, RetainCount: 1, Enabled: true, NextRunAt: time.Now().Add(2 * time.Hour), TargetKind: "s3", TargetRef: "s3://bucket/new"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.RenameVMReferences(ctx, host.ID, oldName, newName); err == nil {
+		t.Fatal("rename onto an existing VM name succeeded")
+	}
+	access, err := db.ListVMAccess(ctx, user.ID)
+	if err != nil || len(access) != 2 {
+		t.Fatalf("access = %+v, %v", access, err)
+	}
+	names := map[string]bool{}
+	for _, item := range access {
+		names[item.VMName] = true
+	}
+	if !names[oldName] || !names[newName] {
+		t.Fatalf("access names = %+v", access)
+	}
+	oldPolicy, err := db.BackupPolicyForVM(ctx, host.ID, oldName)
+	if err != nil || oldPolicy.TargetRef != "nas:/export/old" || oldPolicy.RetainCount != 3 {
+		t.Fatalf("old policy = %+v, %v", oldPolicy, err)
+	}
+	newPolicy, err := db.BackupPolicyForVM(ctx, host.ID, newName)
+	if err != nil || newPolicy.TargetRef != "s3://bucket/new" || newPolicy.RetainCount != 1 {
+		t.Fatalf("new policy = %+v, %v", newPolicy, err)
+	}
+}

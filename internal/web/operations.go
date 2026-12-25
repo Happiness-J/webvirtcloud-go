@@ -1119,6 +1119,18 @@ func (s *Server) vmRename(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, oldName), "虚拟机名称无效")
 		return
 	}
+	// Platform rows are renamed before the libvirt job. A name that already
+	// belongs to another VM would move backup, access, and schedule records
+	// onto that VM, then leave them there when domrename fails.
+	taken, takenErr := s.cloneNameTaken(r.Context(), host.ID, newName)
+	if takenErr != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法确认新名称是否已被占用")
+		return
+	}
+	if taken {
+		s.redirectError(w, r, vmRedirect(host.ID, oldName), "这个名称已经有虚拟机。请换一个名称。原虚拟机和平台里的备份、权限、定时任务都没有被修改。")
+		return
+	}
 	if err := s.db.RenameVMReferences(r.Context(), host.ID, oldName, newName); err != nil {
 		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法同步平台中的虚拟机引用")
 		return
