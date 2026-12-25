@@ -235,9 +235,9 @@ func libvirtCommandFailureNote(output string) string {
 		return "命令失败：没有找到这台虚拟机。请确认名称是否正确，以及它是否还在这台主机上。虚拟机没有被修改。"
 	case strings.Contains(text, "requires <domain> option"):
 		return "命令失败：还缺少虚拟机名称。请补上名称后再提交。没有执行修改。"
-	case strings.Contains(text, "domain is not running"):
+	case strings.Contains(text, "domain is not running") || strings.Contains(output, "没有在运行") || strings.Contains(output, "没有关闭域"):
 		return "命令失败：虚拟机没有在运行。请先启动，再重试这个操作。当前定义没有被修改。"
-	case strings.Contains(text, "domain is already active") || strings.Contains(text, "already running"):
+	case strings.Contains(text, "domain is already active") || strings.Contains(text, "already running") || strings.Contains(output, "域正在运行中") || strings.Contains(output, "域已经活跃"):
 		return "命令失败：虚拟机已经在运行。不需要再次启动。"
 	}
 	return ""
@@ -286,7 +286,7 @@ func commandFailureNote(tool string, args []string, output string) string {
 		}
 	case "domfsfreeze", "domfsthaw":
 		lower := strings.ToLower(output)
-		if strings.Contains(lower, "guest agent is not responding") || strings.Contains(lower, "guest agent is not connected") || strings.Contains(lower, "客户机代理未连接") {
+		if strings.Contains(lower, "guest agent is not responding") || strings.Contains(lower, "guest agent is not connected") || strings.Contains(output, "客户机代理未连接") || strings.Contains(output, "虚拟机代理不响应") || (strings.Contains(output, "客户机代理在") && strings.Contains(output, "未响应")) {
 			action := "冻结"
 			if args[0] == "domfsthaw" {
 				action = "解冻"

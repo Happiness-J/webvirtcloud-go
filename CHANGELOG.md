@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A failed job explains a Chinese libvirt message that the VM is not running, is already running, or its guest agent did not respond. The raw message is no longer left as the only note.
 - Batch live migration is refused while a VM is shut off or still shutting down. The queued command is always `virsh migrate --live`, so those states no longer become a failed job. Running and paused VMs can still be submitted together.
 
 ## [0.4.30] - 2026-12-25
