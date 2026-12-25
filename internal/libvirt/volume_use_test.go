@@ -3,6 +3,7 @@ package libvirt
 import (
 	"context"
 	"errors"
+	"sort"
 	"testing"
 )
 
@@ -106,7 +107,7 @@ func TestVolumeReferencesKeepsDiskTarget(t *testing.T) {
 			<backingStore><source file="/pools/r919/base.qcow2"/></backingStore></disk></devices></domain>`, nil
 	}, func(context.Context, string) ([]string, error) {
 		return nil, nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +125,7 @@ func TestVolumeReferencesKeepsDiskTarget(t *testing.T) {
 		return `<domain><devices><disk device="disk"><source file="/pools/other.qcow2"/></disk></devices></domain>`, nil
 	}, func(context.Context, string) ([]string, error) {
 		return []string{`<domainsnapshot><disks><disk name="vda"><backingStore><source file="/pools/r919/base.qcow2"/></backingStore></disk></disks></domainsnapshot>`}, nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +205,7 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 			probed[1] = disk
 		}
 		return nil, nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,11 +224,11 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 		return nil, nil
 	}, func(context.Context, string, string) ([]string, error) {
 		return nil, errors.New("qemu-img info failed")
-	})
+	}, nil)
 	if err == nil {
 		t.Fatal("unreadable backing chain was treated as an unused pool")
 	}
-	if _, err = poolReferenceUsers(context.Background(), nil, nil, nil, nil, nil); err != nil {
+	if _, err = poolReferenceUsers(context.Background(), nil, nil, nil, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -253,11 +254,109 @@ func TestDomainUsesVolumeIncludesDirectoryDisk(t *testing.T) {
 		return domain, nil
 	}, func(context.Context, string) ([]string, error) {
 		return nil, nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(refs["/pools/r1029/fatdir"]) != 1 || refs["/pools/r1029/fatdir"][0].VM != "guest" || refs["/pools/r1029/fatdir"][0].Target != "fda" {
 		t.Fatalf("directory refs = %#v", refs)
+	}
+}
+
+func TestVolumeReferencesKeepsNamedPoolVolume(t *testing.T) {
+	domain := `<domain><devices>
+		<disk type="volume" device="disk"><source pool="default" volume="web.qcow2"/><target dev="vda"/></disk>
+		<disk type="volume" device="disk"><source pool="../default" volume="web.qcow2"/><target dev="vdb"/></disk>
+	</devices></domain>`
+	resolved := []string{}
+	refs, err := volumeReferences(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return domain, nil
+	}, func(context.Context, string) ([]string, error) {
+		return []string{`<domainsnapshot><disks><disk name="vdb"><source pool="default" volume="base.qcow2"/></disk></disks></domainsnapshot>`}, nil
+	}, func(_ context.Context, pool, volume string) (string, error) {
+		resolved = append(resolved, pool+"/"+volume)
+		if pool == "default" && volume == "web.qcow2" {
+			return "/var/lib/libvirt/images/web.qcow2", nil
+		}
+		if pool == "default" && volume == "base.qcow2" {
+			return "/var/lib/libvirt/images/base.qcow2", nil
+		}
+		return "", errors.New("unexpected volume")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := refs["/var/lib/libvirt/images/web.qcow2"]
+	if len(got) != 1 || got[0].VM != "guest" || got[0].Target != "vda" {
+		t.Fatalf("named volume = %#v", got)
+	}
+	sort.Strings(resolved)
+	if len(resolved) != 2 || resolved[0] != "default/base.qcow2" || resolved[1] != "default/web.qcow2" {
+		t.Fatalf("resolved = %#v", resolved)
+	}
+	if DomainUsesVolume(domain, "/var/lib/libvirt/images/web.qcow2") {
+		t.Fatal("unresolved pool volume was treated as a path")
+	}
+}
+
+func TestVolumeReferencesFailsClosedWhenPoolVolumeCannotResolve(t *testing.T) {
+	domain := `<domain><devices><disk type="volume"><source pool="default" volume="web.qcow2"/></disk></devices></domain>`
+	_, err := volumeReferences(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return domain, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) (string, error) {
+		return "", errors.New("vol-path failed")
+	})
+	if err == nil {
+		t.Fatal("unresolved pool volume was treated as unused")
+	}
+	_, err = volumeReferences(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return domain, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, nil)
+	if err == nil {
+		t.Fatal("missing resolver treated a named volume as unused")
+	}
+}
+
+func TestPoolReferenceUsersKeepsNamedPoolVolume(t *testing.T) {
+	got, err := poolReferenceUsers(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk type="volume" device="disk"><source pool="default" volume="web.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) (string, error) {
+		return "/var/lib/libvirt/images/web.qcow2", nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != "guest" {
+		t.Fatalf("users = %#v", got)
+	}
+	_, err = poolReferenceUsers(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return `<domain><devices><disk type="volume"><source pool="default" volume="web.qcow2"/></disk></devices></domain>`, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) ([]string, error) {
+		return nil, nil
+	}, func(context.Context, string, string) (string, error) {
+		return "", errors.New("vol-path failed")
+	})
+	if err == nil {
+		t.Fatal("unresolved pool volume was treated as an unused pool")
 	}
 }
