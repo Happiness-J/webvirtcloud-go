@@ -1106,6 +1106,8 @@ func (s *Service) PoolVolumeUsers(ctx context.Context, hostID, pool string) ([]s
 		return s.snapshotXMLs(ctx, hostID, name)
 	}, func(ctx context.Context, _ string, disk string) ([]string, error) {
 		return s.imageBackingChain(ctx, hostID, disk)
+	}, func(ctx context.Context, poolName, volumeName string) (string, error) {
+		return s.volumePath(ctx, hostID, poolName, volumeName)
 	})
 }
 
@@ -1240,7 +1242,30 @@ func (s *Service) VolumeReferences(ctx context.Context, hostID string, paths []s
 		return s.domainNetworkXML(ctx, hostID, name)
 	}, func(ctx context.Context, name string) ([]string, error) {
 		return s.snapshotXMLs(ctx, hostID, name)
+	}, func(ctx context.Context, poolName, volumeName string) (string, error) {
+		return s.volumePath(ctx, hostID, poolName, volumeName)
 	})
+}
+
+func (s *Service) volumePath(ctx context.Context, hostID, pool, volume string) (string, error) {
+	if err := ValidateName(pool); err != nil || ValidateName(volume) != nil {
+		return "", fmt.Errorf("卷名称无效")
+	}
+	res, err := s.run(ctx, hostID, []string{"vol-path", "--pool", pool, volume}, 10*time.Second)
+	if err != nil {
+		return "", fmt.Errorf("读取存储卷路径失败: %s", strings.TrimSpace(res.Output()))
+	}
+	path := ""
+	for _, line := range strings.Split(res.Stdout, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			path = line
+		}
+	}
+	if cleanVolumePath(path) == "" {
+		return "", fmt.Errorf("卷路径无效")
+	}
+	return path, nil
 }
 
 func (s *Service) snapshotXMLs(ctx context.Context, hostID, name string) ([]string, error) {

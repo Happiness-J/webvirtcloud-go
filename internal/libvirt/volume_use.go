@@ -22,9 +22,17 @@ type volumeDisk struct {
 }
 
 type volumeDiskSource struct {
-	File string `xml:"file,attr"`
-	Dev  string `xml:"dev,attr"`
-	Dir  string `xml:"dir,attr"`
+	File   string `xml:"file,attr"`
+	Dev    string `xml:"dev,attr"`
+	Dir    string `xml:"dir,attr"`
+	Pool   string `xml:"pool,attr"`
+	Volume string `xml:"volume,attr"`
+}
+
+// volumePoolRef is a libvirt volume named by pool and volume instead of a path.
+type volumePoolRef struct {
+	Pool   string
+	Volume string
 }
 
 type volumeBacking struct {
@@ -84,6 +92,15 @@ func volumeSourceMatches(source volumeDiskSource, volumePath string) bool {
 	return cleanVolumePath(source.File) == volumePath || cleanVolumePath(source.Dev) == volumePath || cleanVolumePath(source.Dir) == volumePath
 }
 
+func volumePoolRefOf(source volumeDiskSource) (volumePoolRef, bool) {
+	pool := strings.TrimSpace(source.Pool)
+	volume := strings.TrimSpace(source.Volume)
+	if ValidateName(pool) != nil || ValidateName(volume) != nil {
+		return volumePoolRef{}, false
+	}
+	return volumePoolRef{Pool: pool, Volume: volume}, true
+}
+
 func rememberVolumeSource(remember func(string), source volumeDiskSource) {
 	remember(source.File)
 	remember(source.Dev)
@@ -110,7 +127,7 @@ type VolumeReference struct {
 // A domain XML that cannot be read, or a snapshot list that cannot be read,
 // fails the whole check. Cancellation stops the scan instead of reporting a
 // volume as unused. Paths that are not absolute files are ignored.
-func volumeReferences(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error)) (map[string][]VolumeReference, error) {
+func volumeReferences(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error), resolve func(context.Context, string, string) (string, error)) (map[string][]VolumeReference, error) {
 	wanted := map[string]struct{}{}
 	for _, path := range paths {
 		if cleaned := cleanVolumePath(path); cleaned != "" {
@@ -120,11 +137,15 @@ func volumeReferences(ctx context.Context, paths []string, list func(context.Con
 	if len(wanted) == 0 {
 		return map[string][]VolumeReference{}, nil
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	domains, err := list(ctx)
 	if err != nil {
 		return nil, err
 	}
 	found := make([]map[string]VolumeReference, len(domains))
+	pools := make([]map[volumePoolRef]VolumeReference, len(domains))
 	errs := make([]error, len(domains))
 	forEachIndex(ctx, len(domains), 8, func(i int) {
 		name := domains[i].Name
@@ -135,6 +156,8 @@ func volumeReferences(ctx context.Context, paths []string, list func(context.Con
 		}
 		hits := map[string]VolumeReference{}
 		recordVolumeHits(hits, name, xmlText, wanted)
+		named := map[volumePoolRef]VolumeReference{}
+		recordVolumePoolHits(named, name, xmlText)
 		xmls, snapErr := snapshots(ctx, name)
 		if snapErr != nil {
 			errs[i] = snapErr
@@ -142,8 +165,10 @@ func volumeReferences(ctx context.Context, paths []string, list func(context.Con
 		}
 		for _, snapshotXML := range xmls {
 			recordVolumeHits(hits, name, snapshotXML, wanted)
+			recordVolumePoolHits(named, name, snapshotXML)
 		}
 		found[i] = hits
+		pools[i] = named
 	})
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -163,6 +188,128 @@ func volumeReferences(ctx context.Context, paths []string, list func(context.Con
 		for _, path := range paths {
 			out[path] = append(out[path], hits[path])
 		}
+	}
+	resolved, err := resolveVolumePoolRefs(ctx, pools, resolve)
+	if err != nil {
+		return nil, err
+	}
+	for path, refs := range resolved {
+		if _, ok := wanted[path]; ok {
+			out[path] = append(out[path], refs...)
+		}
+	}
+	return out, nil
+}
+
+func recordVolumePoolHits(hits map[volumePoolRef]VolumeReference, vm, xmlText string) {
+	for ref, target := range volumePoolTargets(xmlText) {
+		current, seen := hits[ref]
+		if !seen {
+			hits[ref] = VolumeReference{VM: vm, Target: target}
+			continue
+		}
+		if current.Target == "" && target != "" {
+			current.Target = target
+			hits[ref] = current
+		}
+	}
+}
+
+func volumePoolTargets(xmlText string) map[volumePoolRef]string {
+	out := map[volumePoolRef]string{}
+	if strings.TrimSpace(xmlText) == "" {
+		return out
+	}
+	var domain struct {
+		Devices struct {
+			Disks []struct {
+				Target struct {
+					Dev string `xml:"dev,attr"`
+				} `xml:"target"`
+				Source       volumeDiskSource `xml:"source"`
+				BackingStore *volumeBacking   `xml:"backingStore"`
+			} `xml:"disk"`
+		} `xml:"devices"`
+	}
+	if err := xml.Unmarshal([]byte(xmlText), &domain); err == nil {
+		for _, disk := range domain.Devices.Disks {
+			addVolumePoolTarget(out, disk.Source, disk.BackingStore, disk.Target.Dev)
+		}
+	}
+	var snapshot volumeSnapshot
+	if err := xml.Unmarshal([]byte(xmlText), &snapshot); err != nil {
+		return out
+	}
+	for _, disk := range snapshot.Disks {
+		addVolumePoolTarget(out, disk.Source, disk.BackingStore, "")
+	}
+	return out
+}
+
+func addVolumePoolTarget(out map[volumePoolRef]string, source volumeDiskSource, backing *volumeBacking, target string) {
+	target = strings.TrimSpace(target)
+	remember := func(source volumeDiskSource) {
+		ref, ok := volumePoolRefOf(source)
+		if !ok {
+			return
+		}
+		if current, seen := out[ref]; !seen || (current == "" && target != "") {
+			out[ref] = target
+		}
+	}
+	remember(source)
+	for backing != nil {
+		remember(backing.Source)
+		backing = backing.Next
+	}
+}
+
+func resolveVolumePoolRefs(ctx context.Context, found []map[volumePoolRef]VolumeReference, resolve func(context.Context, string, string) (string, error)) (map[string][]VolumeReference, error) {
+	if resolve == nil {
+		for _, hits := range found {
+			if len(hits) > 0 {
+				return nil, fmt.Errorf("无法解析存储卷路径")
+			}
+		}
+		return map[string][]VolumeReference{}, nil
+	}
+	type pending struct {
+		ref  volumePoolRef
+		item VolumeReference
+	}
+	var jobs []pending
+	for _, hits := range found {
+		for ref, item := range hits {
+			jobs = append(jobs, pending{ref: ref, item: item})
+		}
+	}
+	if len(jobs) == 0 {
+		return map[string][]VolumeReference{}, nil
+	}
+	paths := make([]string, len(jobs))
+	errs := make([]error, len(jobs))
+	forEachIndex(ctx, len(jobs), 8, func(i int) {
+		path, err := resolve(ctx, jobs[i].ref.Pool, jobs[i].ref.Volume)
+		if err != nil {
+			errs[i] = err
+			return
+		}
+		paths[i] = cleanVolumePath(path)
+		if paths[i] == "" {
+			errs[i] = fmt.Errorf("卷路径无效")
+		}
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, item := range errs {
+		if item != nil {
+			return nil, item
+		}
+	}
+	out := map[string][]VolumeReference{}
+	for i, job := range jobs {
+		out[paths[i]] = append(out[paths[i]], job.item)
 	}
 	return out, nil
 }
@@ -239,7 +386,7 @@ func addVolumeTarget(out map[string]string, source volumeDiskSource, backing *vo
 // block device, directory disk, snapshot backing file, or qcow2 chain. The
 // image probe receives each guest's top-level disk files and returns their
 // backing files. One unreadable domain, snapshot, or image fails the scan.
-func poolReferenceUsers(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error), backing func(context.Context, string, string) ([]string, error)) ([]string, error) {
+func poolReferenceUsers(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error), backing func(context.Context, string, string) ([]string, error), resolve func(context.Context, string, string) (string, error)) ([]string, error) {
 	wanted := map[string]struct{}{}
 	for _, path := range paths {
 		if cleaned := cleanVolumePath(path); cleaned != "" {
@@ -254,9 +401,12 @@ func poolReferenceUsers(ctx context.Context, paths []string, list func(context.C
 		return nil, err
 	}
 	found := make([]map[string]struct{}, len(domains))
+	names := make([]string, len(domains))
+	pools := make([]map[volumePoolRef]struct{}, len(domains))
 	errs := make([]error, len(domains))
 	forEachIndex(ctx, len(domains), 4, func(i int) {
 		name := domains[i].Name
+		names[i] = name
 		xmlText, xmlErr := domainXML(ctx, name)
 		if xmlErr != nil {
 			errs[i] = xmlErr
@@ -267,6 +417,10 @@ func poolReferenceUsers(ctx context.Context, paths []string, list func(context.C
 			if _, ok := wanted[path]; ok {
 				hits[name] = struct{}{}
 			}
+		}
+		named := map[volumePoolRef]struct{}{}
+		for ref := range volumePoolTargets(xmlText) {
+			named[ref] = struct{}{}
 		}
 		xmls, snapErr := snapshots(ctx, name)
 		if snapErr != nil {
@@ -279,7 +433,11 @@ func poolReferenceUsers(ctx context.Context, paths []string, list func(context.C
 					hits[name] = struct{}{}
 				}
 			}
+			for ref := range volumePoolTargets(snapshotXML) {
+				named[ref] = struct{}{}
+			}
 		}
+		pools[i] = named
 		for _, disk := range volumeDiskPaths(xmlText) {
 			chain, chainErr := backing(ctx, name, disk)
 			if chainErr != nil {
@@ -302,6 +460,19 @@ func poolReferenceUsers(ctx context.Context, paths []string, list func(context.C
 			return nil, item
 		}
 	}
+	resolved, err := resolvePoolReferenceUsers(ctx, names, pools, wanted, resolve)
+	if err != nil {
+		return nil, err
+	}
+	for i, name := range resolved {
+		if name == "" {
+			continue
+		}
+		if found[i] == nil {
+			found[i] = map[string]struct{}{}
+		}
+		found[i][name] = struct{}{}
+	}
 	seen := map[string]struct{}{}
 	var out []string
 	for _, hits := range found {
@@ -317,11 +488,56 @@ func poolReferenceUsers(ctx context.Context, paths []string, list func(context.C
 	return out, nil
 }
 
+func resolvePoolReferenceUsers(ctx context.Context, domainNames []string, found []map[volumePoolRef]struct{}, wanted map[string]struct{}, resolve func(context.Context, string, string) (string, error)) ([]string, error) {
+	type pending struct {
+		index int
+		ref   volumePoolRef
+	}
+	var jobs []pending
+	for i, hits := range found {
+		for ref := range hits {
+			jobs = append(jobs, pending{index: i, ref: ref})
+		}
+	}
+	if len(jobs) == 0 {
+		return nil, nil
+	}
+	if resolve == nil {
+		return nil, fmt.Errorf("无法解析存储卷路径")
+	}
+	names := make([]string, len(found))
+	errs := make([]error, len(jobs))
+	forEachIndex(ctx, len(jobs), 8, func(i int) {
+		path, err := resolve(ctx, jobs[i].ref.Pool, jobs[i].ref.Volume)
+		if err != nil {
+			errs[i] = err
+			return
+		}
+		cleaned := cleanVolumePath(path)
+		if cleaned == "" {
+			errs[i] = fmt.Errorf("卷路径无效")
+			return
+		}
+		if _, ok := wanted[cleaned]; ok {
+			names[jobs[i].index] = domainNames[jobs[i].index]
+		}
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for _, item := range errs {
+		if item != nil {
+			return nil, item
+		}
+	}
+	return names, nil
+}
+
 // volumeUsers lists guests that still reference volumePath. A domain XML that
 // cannot be read, or a snapshot list that cannot be read, fails the check.
 // Cancellation stops the scan instead of reporting the volume as unused.
 func volumeUsers(ctx context.Context, volumePath string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error)) ([]string, error) {
-	refs, err := volumeReferences(ctx, []string{volumePath}, list, domainXML, snapshots)
+	refs, err := volumeReferences(ctx, []string{volumePath}, list, domainXML, snapshots, nil)
 	if err != nil {
 		return nil, err
 	}
