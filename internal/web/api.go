@@ -215,14 +215,7 @@ func (s *Server) apiVMAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess, _ := sessionFrom(r.Context())
-	var selected *vmActionView
-	for _, action := range vmActions(sess.User.Role, info["State"], info["Autostart"]) {
-		if action.Name == request.Action {
-			copy := action
-			selected = &copy
-			break
-		}
-	}
+	selected := selectAPIVMAction(sess.User.Role, request.Action, info["State"], info["Autostart"])
 	if selected == nil {
 		writeAPIError(w, r, http.StatusConflict, "action_not_allowed", fmt.Sprintf("Action %s is not allowed while the VM is %s", request.Action, info["State"]))
 		return
@@ -252,6 +245,24 @@ func (s *Server) apiVMAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJobAccepted(w, jobID)
+}
+
+// selectAPIVMAction chooses a lifecycle action for the API. Detail buttons omit
+// destroy while a guest is blocked, shutting down, or suspended by power
+// management. Those states cannot finish through ACPI shutdown, and the form
+// gate already accepts destroy, so the API follows that gate and still requires
+// the destructive confirmation.
+func selectAPIVMAction(role, action, state, autostart string) *vmActionView {
+	for _, item := range vmActions(role, state, autostart) {
+		if item.Name == action {
+			selected := item
+			return &selected
+		}
+	}
+	if action == "destroy" && (role == "admin" || role == "operator") && powerActionAllowed(action, state) {
+		return &vmActionView{Name: "destroy", Label: "强制断电", Destructive: true, Confirm: "强制断电可能导致数据损坏，确定继续吗？"}
+	}
+	return nil
 }
 
 type apiVMDeleteRequest struct {
