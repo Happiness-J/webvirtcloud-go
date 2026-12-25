@@ -22,11 +22,20 @@ installer_listen_endpoint() {
     host=${addr#\[}
     host=${host%%\]*}
     port=${addr##*\]:}
-  else
+  elif [[ ${addr} == *:* ]]; then
     host=${addr%:*}
     port=${addr##*:}
+  else
+    echo "Listen address must be host:port, got ${addr}" >&2
+    exit 1
   fi
-  if [[ ! ${port} =~ ^[0-9]+$ ]] || (( port < 1 || port > 65535 )); then
+  # An unbracketed IPv6 address has more than one colon. Go's SplitHostPort
+  # rejects it, so the installer must not guess which colon separates the port.
+  if [[ ${host} == *:* && ${addr} != \[*\]:* ]]; then
+    echo "Listen address must be host:port, got ${addr}" >&2
+    exit 1
+  fi
+  if [[ ! ${port} =~ ^[0-9]+$ || ${port} =~ ^0[0-9] ]] || ((10#${port} < 1 || 10#${port} > 65535)); then
     echo "Listen address must be host:port, got ${addr}" >&2
     exit 1
   fi

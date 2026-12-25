@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -277,6 +279,37 @@ func TestInstallerDoesNotPrintBootstrapPassword(t *testing.T) {
 	if !strings.Contains(script, `"${PROJECT_DIR}/deploy/60-webvirtcloud-go.rules"`) ||
 		!strings.Contains(script, "/etc/polkit-1/rules.d/60-webvirtcloud-go.rules") {
 		t.Fatal("installer does not install the scoped libvirt secure-domain policy")
+	}
+}
+
+func TestInstallerListenEndpointMatchesGoAddress(t *testing.T) {
+	script := filepath.Join("..", "..", "deploy", "install-ubuntu-local.sh")
+	valid := []struct{ addr, url, port string }{
+		{":8080", "http://127.0.0.1:8080/readyz", "8080"},
+		{"0.0.0.0:9090", "http://127.0.0.1:9090/readyz", "9090"},
+		{"[::]:443", "http://127.0.0.1:443/readyz", "443"},
+		{"[::1]:8443", "http://[::1]:8443/readyz", "8443"},
+		{"panel.example:8080", "http://panel.example:8080/readyz", "8080"},
+	}
+	for _, tc := range valid {
+		cmd := exec.Command("bash", script, "--ready-url")
+		cmd.Env = append(os.Environ(), "WVC_PANEL_ADDR="+tc.addr, "ENV_FILE=/nonexistent")
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s: %v", tc.addr, err)
+		}
+		got := strings.TrimSpace(string(out))
+		want := tc.url + " " + tc.port
+		if got != want {
+			t.Fatalf("%s probe = %q, want %q", tc.addr, got, want)
+		}
+	}
+	for _, addr := range []string{"::1", "2001:db8::1:8080", "[::1]:08080", "0.0.0.0:08080", "127.0.0.1"} {
+		cmd := exec.Command("bash", script, "--ready-url")
+		cmd.Env = append(os.Environ(), "WVC_PANEL_ADDR="+addr, "ENV_FILE=/nonexistent")
+		if err := cmd.Run(); err == nil {
+			t.Fatalf("%s was accepted", addr)
+		}
 	}
 }
 
