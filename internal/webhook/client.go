@@ -162,22 +162,27 @@ func (c *Client) deliver(event Event) {
 		c.mu.Lock()
 		c.signed[recordID] = event.Occurred
 		c.mu.Unlock()
-		sum := sha256.Sum256(body)
-		if err := c.records.InsertWebhookDelivery(context.Background(), store.WebhookDelivery{
-			ID: recordID, Action: event.Action, TargetHost: targetHost(c.url),
-			PayloadSHA256: hex.EncodeToString(sum[:]), Status: "pending", OccurredAt: event.Occurred,
-		}); err != nil {
-			c.log.Warn("record webhook", "action", event.Action, "error", err)
-			c.forget(recordID)
-			recordID = ""
-		}
 	}
+	// Record the row only after this attempt returns. A pending row inserted
+	// before the POST lets Run claim it immediately, skip it because the body
+	// is still in memory, and leave it due forever.
 	c.attempt(recordID, event.Action, body, event.Occurred)
 }
 
 func (c *Client) attempt(recordID, action string, body []byte, signedAt time.Time) {
 	attempts := 1
 	status, err := c.postOnce(body, signedAt)
+	if recordID != "" && c.records != nil {
+		sum := sha256.Sum256(body)
+		if insertErr := c.records.InsertWebhookDelivery(context.Background(), store.WebhookDelivery{
+			ID: recordID, Action: action, TargetHost: targetHost(c.url),
+			PayloadSHA256: hex.EncodeToString(sum[:]), Status: "pending", OccurredAt: signedAt,
+		}); insertErr != nil {
+			c.log.Warn("record webhook", "action", action, "error", insertErr)
+			c.forget(recordID)
+			recordID = ""
+		}
+	}
 	if err == nil && status >= 200 && status < 300 {
 		c.finish(recordID, body, "delivered", status, "", attempts)
 		return
@@ -225,7 +230,7 @@ func (c *Client) retryOne(ctx context.Context, item store.WebhookDelivery) {
 		c.abandon(item, "abandoned")
 		return
 	}
-	status, postErr := c.postOnce(body, c.now())
+	status, postErr := c.postOnce(body, c.signedAt(item.ID))
 	attempts := item.Attempts + 1
 	if postErr == nil && status >= 200 && status < 300 {
 		c.finish(item.ID, body, "delivered", status, "", attempts)
@@ -354,6 +359,16 @@ func (c *Client) payload(id string) ([]byte, bool) {
 		return nil, false
 	}
 	return append([]byte(nil), body...), true
+}
+
+func (c *Client) signedAt(id string) time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	signedAt := c.signed[id]
+	if signedAt.IsZero() {
+		return c.now()
+	}
+	return signedAt
 }
 
 func (c *Client) forget(id string) {
