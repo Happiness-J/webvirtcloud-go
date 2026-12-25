@@ -216,10 +216,15 @@ func batchActionCompatible(action, state string) bool {
 	switch action {
 	case "start":
 		return state == "shut off" || state == "crashed"
-	case "shutdown", "reboot", "suspend":
+	case "shutdown", "suspend":
 		// A paused domain is not running. virsh shutdown returns
 		// "domain is not running" and leaves it paused, so batch shutdown
 		// matches the single-VM rule and refuses that state before a job.
+		return state == "running"
+	case "reboot":
+		// virsh reboot reports success for a paused domain but leaves it
+		// paused. ACPI reboot needs a running guest, matching the single-VM
+		// rule, so the batch is refused before a job is queued.
 		return state == "running"
 	case "resume":
 		return state == "paused"
