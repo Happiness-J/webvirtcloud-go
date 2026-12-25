@@ -217,9 +217,9 @@ echo
 lan_ip=$(hostname -I | awk '{print $1}')
 tailscale_ip=$(ip -4 -brief address show dev tailscale0 2>/dev/null |
   awk 'NR == 1 {split($3, parts, "/"); print parts[1]}')
-echo "Panel URL (LAN): http://${lan_ip}:8080"
+echo "Panel URL (LAN): http://${lan_ip}:${INSTALLER_PROBE_PORT}"
 if [[ -n ${tailscale_ip} ]]; then
-  echo "Panel URL (Tailscale): http://${tailscale_ip}:8080"
+  echo "Panel URL (Tailscale): http://${tailscale_ip}:${INSTALLER_PROBE_PORT}"
 fi
 
 initial_password_file=$(find "${SERVICE_DIR}/data" -maxdepth 1 \

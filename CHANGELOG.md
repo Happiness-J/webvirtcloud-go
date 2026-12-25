@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The local installer summary uses the port it just probed. A panel that listens on another port is no longer announced as port 8080.
+
 - Batch reboot no longer accepts a paused VM. `virsh reboot` reports success and leaves the domain paused, so the batch is refused before a job is queued. Resume it first. Running VMs can still reboot together.
 - Batch shutdown no longer accepts a paused VM. `virsh shutdown` reports that the domain is not running and leaves it paused, so the batch is refused before a job is queued. Resume it first. Running VMs can still shut down together.
 
