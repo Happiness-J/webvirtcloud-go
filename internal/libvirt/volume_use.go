@@ -24,6 +24,7 @@ type volumeDisk struct {
 type volumeDiskSource struct {
 	File string `xml:"file,attr"`
 	Dev  string `xml:"dev,attr"`
+	Dir  string `xml:"dir,attr"`
 }
 
 type volumeBacking struct {
@@ -38,8 +39,8 @@ type volumeSnapshot struct {
 	} `xml:"disks>disk"`
 }
 
-// DomainUsesVolume reports whether a domain or snapshot XML names this file
-// as a disk, a block device, or a backing file in a snapshot chain. An empty
+// DomainUsesVolume reports whether a domain or snapshot XML names this path
+// as a disk, block device, directory disk, or snapshot backing file. An empty
 // backingStore element is not a reference.
 func DomainUsesVolume(xmlText, volumePath string) bool {
 	volumePath = cleanVolumePath(volumePath)
@@ -67,16 +68,26 @@ func DomainUsesVolume(xmlText, volumePath string) bool {
 }
 
 func diskUsesVolume(source volumeDiskSource, backing *volumeBacking, volumePath string) bool {
-	if cleanVolumePath(source.File) == volumePath || cleanVolumePath(source.Dev) == volumePath {
+	if volumeSourceMatches(source, volumePath) {
 		return true
 	}
 	for backing != nil {
-		if cleanVolumePath(backing.Source.File) == volumePath || cleanVolumePath(backing.Source.Dev) == volumePath {
+		if volumeSourceMatches(backing.Source, volumePath) {
 			return true
 		}
 		backing = backing.Next
 	}
 	return false
+}
+
+func volumeSourceMatches(source volumeDiskSource, volumePath string) bool {
+	return cleanVolumePath(source.File) == volumePath || cleanVolumePath(source.Dev) == volumePath || cleanVolumePath(source.Dir) == volumePath
+}
+
+func rememberVolumeSource(remember func(string), source volumeDiskSource) {
+	remember(source.File)
+	remember(source.Dev)
+	remember(source.Dir)
 }
 
 func cleanVolumePath(value string) string {
@@ -217,19 +228,17 @@ func addVolumeTarget(out map[string]string, source volumeDiskSource, backing *vo
 			out[path] = target
 		}
 	}
-	remember(source.File)
-	remember(source.Dev)
+	rememberVolumeSource(remember, source)
 	for backing != nil {
-		remember(backing.Source.File)
-		remember(backing.Source.Dev)
+		rememberVolumeSource(remember, backing.Source)
 		backing = backing.Next
 	}
 }
 
 // poolReferenceUsers lists guests that name any of the pool paths as a disk,
-// block device, snapshot backing file, or qcow2 backing chain. The image
-// probe receives each guest's top-level disk files and returns their backing
-// files. One unreadable domain, snapshot, or image fails the scan.
+// block device, directory disk, snapshot backing file, or qcow2 chain. The
+// image probe receives each guest's top-level disk files and returns their
+// backing files. One unreadable domain, snapshot, or image fails the scan.
 func poolReferenceUsers(ctx context.Context, paths []string, list func(context.Context) ([]Domain, error), domainXML func(context.Context, string) (string, error), snapshots func(context.Context, string) ([]string, error), backing func(context.Context, string, string) ([]string, error)) ([]string, error) {
 	wanted := map[string]struct{}{}
 	for _, path := range paths {
@@ -329,8 +338,8 @@ func volumeUsers(ctx context.Context, volumePath string, list func(context.Conte
 	return out, nil
 }
 
-// volumeDiskPaths lists absolute file disks in domain XML. Block devices are
-// not qcow2 files, so they are not probed for a backing chain.
+// volumeDiskPaths lists absolute file and directory disks in domain XML.
+// Block devices are not qcow2 files, so they are not probed for a backing chain.
 func volumeDiskPaths(xmlText string) []string {
 	out := map[string]struct{}{}
 	if strings.TrimSpace(xmlText) == "" {
@@ -348,6 +357,9 @@ func volumeDiskPaths(xmlText string) []string {
 	}
 	for _, disk := range domain.Devices.Disks {
 		if path := cleanVolumePath(disk.Source.File); path != "" {
+			out[path] = struct{}{}
+		}
+		if path := cleanVolumePath(disk.Source.Dir); path != "" {
 			out[path] = struct{}{}
 		}
 	}
