@@ -1392,6 +1392,9 @@ func validateImportedDiskArg(args []string) error {
 
 func validateSnapshotCreateArgs(args []string) error {
 	if len(args) == 3 || (len(args) == 4 && args[3] == "--quiesce") {
+		if err := validateActionOperand(args[2]); err != nil {
+			return fmt.Errorf("恢复点名称无效: %w", err)
+		}
 		return nil
 	}
 	if len(args) < 7 || args[3] != "--disk-only" || args[4] != "--atomic" {
