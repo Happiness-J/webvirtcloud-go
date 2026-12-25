@@ -23,6 +23,7 @@
     {{if eq .User.Role "admin"}}<a {{if eq .Nav "users"}}class="active"{{end}} href="/users">用户 / LDAP</a>{{end}}<a {{if eq .Nav "api"}}class="active"{{end}} href="/api/v1">OpenAPI</a>
   </nav>
   <div class="account">
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button>
     <a href="/account/security" title="账号安全">{{.User.Username}}</a><span class="badge">{{roleName .User.Role}}</span>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -30,6 +31,8 @@
     </form>
   </div>
 </header>
+{{else}}
+<div class="login-tools"><button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button></div>
 {{end}}
 <main class="{{if .User}}container{{else}}login-wrap{{end}}">
   {{if .Flash}}<div class="flash {{.FlashType}}">{{.Flash}}</div>{{end}}
