@@ -1131,6 +1131,18 @@ func (s *Server) vmRename(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, oldName), "这个名称已经有虚拟机。请换一个名称。原虚拟机和平台里的备份、权限、定时任务都没有被修改。")
 		return
 	}
+	// virsh domrename only accepts an inactive domain. Moving schedules,
+	// access, and backup rows first would leave them on a name libvirt
+	// refuses to create while the guest is still running or paused.
+	detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, oldName, false)
+	if detailErr != nil {
+		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法确认虚拟机状态，已拒绝重命名")
+		return
+	}
+	if strings.ToLower(strings.TrimSpace(detail.Domain.State)) != "shut off" {
+		s.redirectError(w, r, vmRedirect(host.ID, oldName), "请先关闭虚拟机再重命名。当前是"+vmStateLabel(detail.Domain.State)+"，定时任务、权限和备份记录都没有被修改。")
+		return
+	}
 	if err := s.db.RenameVMReferences(r.Context(), host.ID, oldName, newName); err != nil {
 		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法同步平台中的虚拟机引用")
 		return
@@ -1138,7 +1150,12 @@ func (s *Server) vmRename(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	jobID, err := s.enqueueCommand(r, sess.User, host.ID, "vm-action", "重命名 "+oldName, "virsh", args, "", 300)
 	if err != nil {
-		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法提交重命名")
+		if undoErr := s.db.RenameVMReferences(r.Context(), host.ID, newName, oldName); undoErr != nil {
+			s.logRequestError(r, "restore VM references after rename enqueue failed", undoErr)
+			s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法提交重命名，且平台引用未能改回。请核对定时任务、权限和备份记录。")
+			return
+		}
+		s.redirectError(w, r, vmRedirect(host.ID, oldName), "无法提交重命名。定时任务、权限和备份记录已改回原名称。")
 		return
 	}
 	// The libvirt rename runs asynchronously. Opening the new name immediately
