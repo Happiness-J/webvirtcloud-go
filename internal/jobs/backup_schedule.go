@@ -320,6 +320,9 @@ func commandFailureNote(tool string, args []string, output string) string {
 	if note := storageSpaceFailureNote(args, output); note != "" {
 		return note
 	}
+	if note := dhcpHostFailureNote(args, output); note != "" {
+		return note
+	}
 	return libvirtCommandFailureNote(output)
 }
 
@@ -355,4 +358,33 @@ func storageSpaceFailureNote(args []string, output string) string {
 		return ""
 	}
 	return "存储空间不足，卷没有创建或调整完成。请腾出这个存储池的空间，或换一个更小的容量后再提交。已有的卷没有被删除。"
+}
+
+// dhcpHostFailureNote explains a static lease that libvirt refused. The panel
+// already rejects an address outside the subnet, the gateway, and the
+// broadcast address before enqueue. What remains is a network that is not
+// running, a MAC or address already reserved, or a delete that names a lease
+// which is no longer there. The persistent definition is unchanged.
+func dhcpHostFailureNote(args []string, output string) string {
+	if len(args) < 5 || args[0] != "net-update" || args[3] != "ip-dhcp-host" {
+		return ""
+	}
+	text := strings.ToLower(output)
+	switch args[2] {
+	case "add":
+		if strings.Contains(text, "network is not running") {
+			return "静态租约没有添加：虚拟网络未激活。请先启动网络后再提交。已有的静态租约没有被修改。"
+		}
+		if strings.Contains(text, "existing dhcp host entry") {
+			return "静态租约没有添加：这个 MAC 或地址已经有静态租约。请换一个 MAC 和地址，或先删除原来的租约。已有的静态租约没有被修改。"
+		}
+	case "delete":
+		if strings.Contains(text, "network is not running") {
+			return "静态租约没有删除：虚拟网络未激活。请先启动网络后再提交。已有的静态租约没有被修改。"
+		}
+		if strings.Contains(text, "couldn't locate a matching dhcp host entry") || strings.Contains(text, "could not locate a matching dhcp host entry") {
+			return "静态租约没有删除：没有找到这条 MAC 和地址。请核对后再提交。其他静态租约没有被修改。"
+		}
+	}
+	return ""
 }

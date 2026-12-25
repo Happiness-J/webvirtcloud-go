@@ -224,6 +224,31 @@ func TestCloneFailureNotesNameAndSpace(t *testing.T) {
 	}
 }
 
+func TestDHCPHostFailureNotes(t *testing.T) {
+	inactive := commandFailureNote("virsh", []string{"net-update", "lab", "add", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.40'/>", "--config", "--live"}, "error: Requested operation is not valid: network is not running")
+	if !strings.Contains(inactive, "虚拟网络未激活") || !strings.Contains(inactive, "没有添加") || !strings.Contains(inactive, "没有被修改") || strings.Contains(inactive, "52:54:00") {
+		t.Fatalf("inactive add = %q", inactive)
+	}
+	duplicate := commandFailureNote("virsh", []string{"net-update", "lab", "add", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.41'/>", "--config"}, "error: Requested operation is not valid: there is an existing dhcp host entry in network 'lab' that matches \"<host mac='52:54:00:aa:bb:cc' ip='192.0.2.41'/>\"")
+	if !strings.Contains(duplicate, "已经有静态租约") || !strings.Contains(duplicate, "没有被修改") || strings.Contains(duplicate, "192.0.2.41") || strings.Contains(duplicate, "lab") {
+		t.Fatalf("duplicate = %q", duplicate)
+	}
+	missing := commandFailureNote("virsh", []string{"net-update", "lab", "delete", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:99' ip='192.0.2.49'/>", "--config"}, "error: Requested operation is not valid: couldn't locate a matching dhcp host entry in network 'lab'")
+	if !strings.Contains(missing, "没有找到") || !strings.Contains(missing, "其他静态租约") || strings.Contains(missing, "192.0.2.49") {
+		t.Fatalf("missing = %q", missing)
+	}
+	stoppedDelete := commandFailureNote("virsh", []string{"net-update", "lab", "delete", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.40'/>", "--live"}, "error: Requested operation is not valid: network is not running")
+	if !strings.Contains(stoppedDelete, "没有删除") || !strings.Contains(stoppedDelete, "未激活") {
+		t.Fatalf("stopped delete = %q", stoppedDelete)
+	}
+	if commandFailureNote("virsh", []string{"net-update", "lab", "add", "ip-dhcp-range", "<range start='192.0.2.20' end='192.0.2.80'/>"}, "error: network is not running") != "" {
+		t.Fatal("dhcp host note applied to a range update")
+	}
+	if commandFailureNote("virsh", []string{"net-update", "lab", "add", "ip-dhcp-host", "<host mac='52:54:00:aa:bb:cc' ip='192.0.2.40'/>"}, "error: internal error: something else") != "" {
+		t.Fatal("unrelated dhcp host failure was rewritten")
+	}
+}
+
 func TestVolumeSpaceFailureNote(t *testing.T) {
 	got := commandFailureNote("virsh", []string{"vol-create", "tiny", "/dev/stdin"}, "error: cannot allocate 8388608 bytes in file '/pools/tiny/toobig': No space left on device")
 	if !strings.Contains(got, "存储空间不足") || !strings.Contains(got, "没有被删除") {
