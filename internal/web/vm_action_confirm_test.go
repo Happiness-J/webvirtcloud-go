@@ -38,7 +38,7 @@ func TestSnapshotRowDeleteConfirms(t *testing.T) {
 	if !strings.Contains(string(data), `{{if eq .Kind "external"}}确定删除外部磁盘快照 {{.Name}} 吗？有子快照，或父快照不是外部快照时会拒绝，不会级联删除。父快照也是外部快照时，这一层会合并回父磁盘，快照文件随后删除。已经切回更早的磁盘后，这一层删不掉。快照文件缺失时操作会失败。{{else}}确定删除快照 {{.Name}} 吗？有子快照时会拒绝，不会级联删除。没有子快照时只去掉这一层，删除后无法从这个名称恢复。{{end}}`) {
 		t.Fatal("snapshot row delete has no type-specific confirmation")
 	}
-	if !strings.Contains(string(data), `data-confirm="确定删除检查点 {{.Name}} 吗？删除后无法从这个名称复核备份链。"`) {
+	if !strings.Contains(string(data), `data-confirm="确定删除检查点 {{.Name}} 吗？有子检查点时会拒绝，不会级联删除。没有子检查点时，删除后无法从这个名称复核备份链。"`) {
 		t.Fatal("backup row delete has no confirmation")
 	}
 }

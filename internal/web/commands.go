@@ -709,6 +709,17 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		if err == nil && action == "backup-delete" {
+			backups, backupErr := s.libvirt.ListBackups(r.Context(), host.ID, vmName)
+			if backupErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取检查点链，已拒绝删除")
+				return
+			}
+			if childErr := checkpointDeleteError(backups, operand); childErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), childErr.Error())
+				return
+			}
+		}
 		if err == nil && (action == "snapshot-create" || action == "snapshot-revert") {
 			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
 			if detailErr != nil {
