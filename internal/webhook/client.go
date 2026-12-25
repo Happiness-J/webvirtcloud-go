@@ -189,11 +189,7 @@ func (c *Client) attempt(recordID, action string, body []byte, signedAt time.Tim
 	}
 	class := classify(status, err)
 	if !retryable(status, err) || attempts >= maxDeliveryAttempts || c.records == nil || recordID == "" {
-		final := "failed"
-		if status >= 400 && status < 500 {
-			final = "rejected"
-		}
-		c.finish(recordID, body, final, status, class, attempts)
+		c.finish(recordID, body, terminalStatus(status, err, attempts), status, class, attempts)
 		c.logOutcome(action, status, err)
 		return
 	}
@@ -238,11 +234,7 @@ func (c *Client) retryOne(ctx context.Context, item store.WebhookDelivery) {
 	}
 	class := classify(status, postErr)
 	if !retryable(status, postErr) || attempts >= maxDeliveryAttempts {
-		final := "failed"
-		if status >= 400 && status < 500 {
-			final = "rejected"
-		}
-		c.finish(item.ID, body, final, status, class, attempts)
+		c.finish(item.ID, body, terminalStatus(status, postErr, attempts), status, class, attempts)
 		c.logOutcome(item.Action, status, postErr)
 		return
 	}
@@ -379,6 +371,19 @@ func (c *Client) forget(id string) {
 	defer c.mu.Unlock()
 	delete(c.payloads, id)
 	delete(c.signed, id)
+}
+
+func terminalStatus(status int, err error, attempts int) string {
+	// A retryable response, including 429, stays pending until the attempt
+	// budget is spent. OpenAPI calls that exhausted delivery failed. rejected
+	// is only a client response that was never eligible for another try.
+	if retryable(status, err) || attempts > 1 {
+		return "failed"
+	}
+	if err == nil && status >= 400 && status < 500 {
+		return "rejected"
+	}
+	return "failed"
 }
 
 func retryDelay(attempt int) time.Duration {

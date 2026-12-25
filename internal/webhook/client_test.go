@@ -474,6 +474,52 @@ func TestSendStopsAfterThreeServerErrors(t *testing.T) {
 	}
 }
 
+func TestSendRetriesTooManyRequestsThenFails(t *testing.T) {
+	var mu sync.Mutex
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits++
+		mu.Unlock()
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+	records := newMemoryRecorder()
+	client := NewWithStore(server.URL, "", "", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)), records)
+	start := time.Unix(1_900_000_000, 0).UTC()
+	var nowMu sync.Mutex
+	current := start
+	client.now = func() time.Time {
+		nowMu.Lock()
+		defer nowMu.Unlock()
+		return current
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go client.Run(ctx)
+	client.Send(Event{Action: "job.accepted", Occurred: start})
+	deadline := time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) {
+		items := records.list()
+		if len(items) == 1 && items[0].Status == "failed" && items[0].Attempts == 3 {
+			break
+		}
+		nowMu.Lock()
+		current = current.Add(5 * time.Second)
+		nowMu.Unlock()
+		time.Sleep(15 * time.Millisecond)
+	}
+	item := records.only()
+	mu.Lock()
+	defer mu.Unlock()
+	if hits != 3 {
+		t.Fatalf("hits = %d, want 3", hits)
+	}
+	if item.Status != "failed" || item.StatusCode != http.StatusTooManyRequests || item.ErrorClass != "http_4xx" {
+		t.Fatalf("delivery = %+v", item)
+	}
+}
+
 func TestSendDoesNotRetryClientError(t *testing.T) {
 	var mu sync.Mutex
 	hits := 0
