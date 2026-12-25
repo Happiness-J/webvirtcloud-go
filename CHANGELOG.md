@@ -6,10 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.31] - 2026-12-26
+
 ### Fixed
 
 - A failed job explains a Chinese libvirt message that the VM is not running, is already running, or its guest agent did not respond. The raw message is no longer left as the only note.
+- A disk or network counter that resets is labeled, and its rate is not calculated across the reset.
+- Demoting an API token revokes it, and a failed webhook delivery remains available for retry.
+- A static DHCP lease failure explains a missing network, an address outside the subnet, or a name that is already leased.
 - Batch live migration is refused while a VM is shut off or still shutting down. The queued command is always `virsh migrate --live`, so those states no longer become a failed job. Running and paused VMs can still be submitted together.
+- The OpenAPI document version is 0.4.31, matching this release.
 
 ## [0.4.30] - 2026-12-25
 
