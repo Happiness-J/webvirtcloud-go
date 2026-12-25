@@ -461,6 +461,9 @@ func readableHostNext(rest string) bool {
 	if !ok {
 		return false
 	}
+	if section == "vms" && last == "new" {
+		return true
+	}
 	if section == "vms" {
 		name, action, ok := splitNextSegment(last)
 		if !ok || name == "" || name == "new" {
