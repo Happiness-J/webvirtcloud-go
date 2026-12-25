@@ -56,7 +56,10 @@ func validPoolSource(value string) bool {
 }
 
 func validPoolTarget(value string) bool {
-	return strings.HasPrefix(value, "/") && !strings.Contains(value, "..") && !strings.ContainsAny(value, " \t\r\n")
+	if value == "/" || !strings.HasPrefix(value, "/") || strings.Contains(value, "..") || strings.ContainsAny(value, " \t\r\n") {
+		return false
+	}
+	return true
 }
 
 func xmlAttr(value string) string {

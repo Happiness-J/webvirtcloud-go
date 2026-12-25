@@ -14,6 +14,9 @@ func TestStoragePoolXML(t *testing.T) {
 	if _, err = StoragePoolXML("netfs", "nfs", "../export", "/mnt/nfs"); err == nil {
 		t.Fatal("unsafe NFS source accepted")
 	}
+	if _, err = StoragePoolXML("dir", "root", "/", "/"); err == nil || err.Error() != "目录路径无效" {
+		t.Fatalf("root directory pool accepted: %v", err)
+	}
 }
 
 func TestValidateStoragePoolXML(t *testing.T) {
