@@ -105,6 +105,27 @@ func TestSafeJobRetryHrefRejectsExternalLinks(t *testing.T) {
 	}
 }
 
+func TestJobPollKeepsFinishedElapsedBlank(t *testing.T) {
+	data, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	marker := "if (elapsed)"
+	start := strings.Index(script, marker)
+	if start < 0 {
+		t.Fatal("elapsed update missing")
+	}
+	end := strings.Index(script[start:], "if (progress)")
+	if end < 0 {
+		t.Fatal("progress update missing")
+	}
+	block := script[start : start+end]
+	if !strings.Contains(block, "job.status === 'running'") || !strings.Contains(block, "''") {
+		t.Fatalf("finished poll still fills elapsed: %s", block)
+	}
+}
+
 func TestJobPollInsertsFailureReturnLinkWithoutReplay(t *testing.T) {
 	data, err := os.ReadFile("static/app.js")
 	if err != nil {

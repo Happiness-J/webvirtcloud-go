@@ -294,7 +294,7 @@ document.addEventListener('change', (event) => {
       } else {
         output.textContent = job.output || '（暂无输出）';
       }
-      if (elapsed) elapsed.textContent = job.elapsed || '不到 1 秒';
+      if (elapsed) elapsed.textContent = job.status === 'running' ? (job.elapsed || '不到 1 秒') : '';
       if (progress) progress.textContent = job.progress || '正在执行，命令还没有返回输出';
       if (created) created.textContent = formatTime(job.created_at);
       if (started) started.textContent = formatTime(job.started_at);
