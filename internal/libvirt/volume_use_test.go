@@ -154,6 +154,20 @@ backing file: /pools/r923/base.qcow2
 	}
 }
 
+func TestBackingFilesFromInfoResolvesRelativeActualPath(t *testing.T) {
+	got := backingFilesFromInfo(`image: /pools/r1022/other/top.qcow2
+file format: qcow2
+backing file: ../pool/base.qcow2 (actual path: /pools/r1022/other/../pool/base.qcow2)
+backing file format: qcow2
+
+image: /pools/r1022/other/../pool/base.qcow2
+file format: qcow2
+`)
+	if len(got) != 1 || got[0] != "/pools/r1022/pool/base.qcow2" {
+		t.Fatalf("relative chain = %#v", got)
+	}
+}
+
 func TestVolumeDiskPathsIgnoresBackingAndBlockDevices(t *testing.T) {
 	got := volumeDiskPaths(`<domain><devices>
 		<disk type="file" device="disk"><source file="/pools/r923/guest.qcow2"/><target dev="vda"/>
