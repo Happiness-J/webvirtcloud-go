@@ -157,3 +157,34 @@ func TestAPIVMSummaryOmitsShutOffRuntimeID(t *testing.T) {
 		}
 	}
 }
+
+func TestSelectAPIVMActionDestroysStuckStates(t *testing.T) {
+	for _, state := range []string{"blocked", "shutdown", "pmsuspended"} {
+		selected := selectAPIVMAction("admin", "destroy", state, "disable")
+		if selected == nil || selected.Name != "destroy" || !selected.Destructive {
+			t.Fatalf("destroy for %s = %#v", state, selected)
+		}
+		for _, action := range vmActions("admin", state, "disable") {
+			if action.Name == "destroy" {
+				t.Fatalf("detail buttons already offer destroy for %s", state)
+			}
+		}
+	}
+	for _, state := range []string{"running", "paused", "crashed"} {
+		selected := selectAPIVMAction("operator", "destroy", state, "disable")
+		if selected == nil || !selected.Destructive {
+			t.Fatalf("destroy for %s = %#v", state, selected)
+		}
+	}
+	for _, state := range []string{"shut off", "unknown", ""} {
+		if selected := selectAPIVMAction("admin", "destroy", state, "disable"); selected != nil {
+			t.Fatalf("destroy selected for %s", state)
+		}
+	}
+	if selected := selectAPIVMAction("admin", "shutdown", "blocked", "disable"); selected != nil {
+		t.Fatal("ACPI shutdown selected for a blocked guest")
+	}
+	if selected := selectAPIVMAction("viewer", "destroy", "blocked", "disable"); selected != nil {
+		t.Fatal("viewer can destroy a blocked guest")
+	}
+}
