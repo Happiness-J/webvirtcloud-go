@@ -312,7 +312,7 @@ func TestClusterPageNamesRecoveredHost(t *testing.T) {
 	}
 	checked := time.Now()
 	page := pageData{Title: "cluster", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
-		"Suggestion": cluster.Decision{HostID: "back", HostName: "back", Reason: "刚恢复且负载更低，均衡放置：back 的 CPU 与内存余量最大"},
+		"Suggestion": cluster.Decision{HostID: "back", HostName: "back", Reason: "刚恢复，均衡放置：back 的 CPU 与内存余量最大"},
 		"Hosts":      []store.Host{{ID: "back", Name: "back", Enabled: true}, {ID: "steady", Name: "steady", Enabled: true}},
 		"Trends":     map[string]hostCapacityTrend{},
 		"Health": map[string]store.HostHealth{
@@ -326,7 +326,7 @@ func TestClusterPageNamesRecoveredHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	if !strings.Contains(body, "刚恢复且负载更低") || strings.Count(body, ">刚恢复<") != 1 {
+	if !strings.Contains(body, "刚恢复，均衡放置") || strings.Count(body, ">刚恢复<") != 1 {
 		t.Fatalf("recovered host was not named in status and reason: %s", body)
 	}
 	steady := body[strings.Index(body, ">steady<"):]
