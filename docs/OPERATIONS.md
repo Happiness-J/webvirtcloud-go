@@ -51,7 +51,7 @@ The command generates a fresh random password, atomically writes a mode-0600 one
 
 Open a host and choose **运维工作台** (Operations workbench) to inspect node information, current CPU/memory measurements, per-domain vCPU and balloon memory, and accumulated CPU time. The page uses read-only `virsh nodeinfo`, `nodecpustats --percent`, `nodememstats`, and `domstats` calls against the host execution target, including `qemu+ssh` targets.
 
-Operators and administrators can submit state-checked bulk actions for up to 50 VMs at a time: start, graceful shutdown, reboot, suspend, resume, and autostart policy. The complete selection is validated before the first job is queued, so a VM in an incompatible power state rejects the batch instead of producing a misleading partial request. Every accepted VM still becomes an individual asynchronous job with its own audit record; per-host writes remain serialized by the worker.
+Operators and administrators can submit state-checked bulk actions for up to 50 VMs at a time: start, graceful shutdown, reboot, suspend, resume, autostart policy, snapshot, and live migration. The complete selection is validated before the first job is queued, so a VM in an incompatible power state rejects the batch instead of producing a misleading partial request. A bulk snapshot uses one name for every selected VM. That name, including the default name `batch`, is refused when any selected VM already has it, or when its snapshot list cannot be read. Nothing is queued in either case. Every accepted VM still becomes an individual asynchronous job with its own audit record; per-host writes remain serialized by the worker.
 
 VM detail pages expose vCPU and memory tuning:
 

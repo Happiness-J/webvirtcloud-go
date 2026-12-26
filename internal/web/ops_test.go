@@ -230,3 +230,26 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 		t.Fatal("old batch confirmation error remains")
 	}
 }
+
+func TestBatchSnapshotRejectsNameBeforeQueue(t *testing.T) {
+	existing := []libvirt.Snapshot{{Name: "clean"}, {Name: "batch"}}
+	for _, raw := range []string{"", "batch", "clean", "  clean  "} {
+		name, err := batchSnapshotName(raw)
+		if err != nil {
+			t.Fatalf("batchSnapshotName(%q) error = %v", raw, err)
+		}
+		if !batchSnapshotTaken(existing, name) {
+			t.Fatalf("batch snapshot %q was treated as new", raw)
+		}
+	}
+	name, err := batchSnapshotName("nightly")
+	if err != nil || batchSnapshotTaken(existing, name) {
+		t.Fatal("unused snapshot name was treated as existing")
+	}
+	if _, err := batchSnapshotName("-batch"); err == nil {
+		t.Fatal("option-like batch snapshot name was accepted")
+	}
+	if _, err := batchSnapshotName("batch/child"); err == nil {
+		t.Fatal("path-like batch snapshot name was accepted")
+	}
+}
