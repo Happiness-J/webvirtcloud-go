@@ -1288,7 +1288,10 @@ func (s *Store) ReserveLoginAttempt(ctx context.Context, keys []string, maxFailu
 		failures int
 		expired  bool
 	}
-	rows, err := tx.Query(ctx, `SELECT key,failures,last_at <= now()-$2::interval
+	// The window is anchored at first_at. Using last_at would slide the
+	// lock forward on every denied retry, so a pair or IP could stay locked
+	// indefinitely without waiting out the configured window.
+	rows, err := tx.Query(ctx, `SELECT key,failures,first_at <= now()-$2::interval
 		FROM login_attempts WHERE key=ANY($1) ORDER BY key FOR UPDATE`, ordered, interval)
 	if err != nil {
 		return false, err
@@ -1334,6 +1337,8 @@ func (s *Store) ReserveLoginAttempt(ctx context.Context, keys []string, maxFailu
 		}
 	}
 	if denied {
+		// Nothing is incremented. Touching last_at here would slide a fixed
+		// window forward and let repeated retries hold the lock open.
 		return false, nil
 	}
 	for _, state := range states {

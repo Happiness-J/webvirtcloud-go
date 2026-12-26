@@ -185,6 +185,36 @@ func TestReserveLoginAttemptEnforcesLimits(t *testing.T) {
 	})
 }
 
+func TestExpiredLoginWindowResetsAfterDeniedRetries(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	keys := []string{"pair:aged", "ip:aged"}
+	for i := 0; i < 3; i++ {
+		allowed, err := db.ReserveLoginAttempt(ctx, keys, 3, 100, 100, time.Minute)
+		if err != nil || !allowed {
+			t.Fatalf("reservation %d = %v, %v", i+1, allowed, err)
+		}
+	}
+	if _, err := db.pool.Exec(ctx, `UPDATE login_attempts SET first_at=now()-interval '2 minutes', last_at=now() WHERE key=ANY($1)`, keys); err != nil {
+		t.Fatal(err)
+	}
+	allowed, err := db.ReserveLoginAttempt(ctx, keys, 3, 100, 100, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !allowed {
+		t.Fatal("expired window stayed locked after a denied retry refreshed last_at")
+	}
+	var failures int
+	if err := db.pool.QueryRow(ctx, `SELECT failures FROM login_attempts WHERE key='pair:aged'`).Scan(&failures); err != nil {
+		t.Fatal(err)
+	}
+	if failures != 1 {
+		t.Fatalf("reset pair failures = %d, want 1", failures)
+	}
+}
+
 func TestDeniedLoginAttemptDoesNotConsumeIPSlot(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
