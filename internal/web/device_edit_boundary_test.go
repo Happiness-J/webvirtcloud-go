@@ -267,9 +267,17 @@ func TestVMDeviceEditBoundariesStayIsolated(t *testing.T) {
 	accept("offline nic", action, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"nic-attach"}, "network": {"default"},
 	}, "virsh", "attach-device", "web-prod", "/dev/stdin", "--config")
-	accept("video while off", action, url.Values{
+	videoCount := jobCount(t, db, ctx)
+	status, body, final = operator.request(http.MethodPost, action, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"video-model"}, "video_model": {"qxl"}, "video_vram": {"64"},
-	}, "virt-xml", "web-prod", "--edit", "--video", "model=qxl,vram=65536")
+	})
+	if strings.HasPrefix(final, "/jobs/job_") {
+		accept("video while off", action, url.Values{
+			"_csrf": {operatorCSRF}, "action": {"video-model"}, "video_model": {"qxl"}, "video_vram": {"64"},
+		}, "virt-xml", "web-prod", "--edit", "--video", "model=qxl,vram=65536")
+	} else if status != http.StatusOK || !strings.Contains(body, "未安装工具 virt-xml") || jobCount(t, db, ctx) != videoCount {
+		t.Fatalf("video while off status=%d final=%s jobs=%d body=%s", status, final, jobCount(t, db, ctx), body)
+	}
 	accept("offline shrink", resize, url.Values{
 		"_csrf": {operatorCSRF}, "disk_target": {"vda"}, "disk_mode": {"shrink"}, "disk_amount": {"1G"}, "confirm_text": {"SHRINK"},
 	}, "qemu-img", "resize", "--shrink")
