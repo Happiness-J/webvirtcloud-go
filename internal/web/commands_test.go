@@ -139,7 +139,7 @@ func TestGuestFilesystemFreezeArgs(t *testing.T) {
 
 func TestVMTransferArgs(t *testing.T) {
 	args, err := exportArgs("web-01", "/var/lib/libvirt/exports")
-	if err != nil || strings.Join(args, " ") != "dumpxml web-01 --destination /var/lib/libvirt/exports" {
+	if err != nil || strings.Join(args, " ") != "dumpxml --inactive web-01" {
 		t.Fatalf("export = %#v err=%v", args, err)
 	}
 	args, err = importArgs("/var/lib/libvirt/exports", "web-01")

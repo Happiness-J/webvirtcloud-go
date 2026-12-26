@@ -589,6 +589,15 @@ func validateVMActionArgs(args []string) error {
 		}
 		return nil
 	}
+	if args[0] == "dumpxml" {
+		if len(args) != 3 || args[1] != "--inactive" {
+			return fmt.Errorf("导出参数不正确")
+		}
+		if err := validateActionOperand(args[2]); err != nil {
+			return fmt.Errorf("虚拟机名称无效: %w", err)
+		}
+		return nil
+	}
 	if err := validateActionOperand(args[1]); err != nil {
 		return fmt.Errorf("虚拟机名称无效: %w", err)
 	}

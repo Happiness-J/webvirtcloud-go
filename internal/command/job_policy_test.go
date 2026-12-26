@@ -236,3 +236,34 @@ func TestGuestAgentFilesystemFreeze(t *testing.T) {
 		t.Fatal("arbitrary guest command accepted")
 	}
 }
+
+func TestVMTransferRoleIsolation(t *testing.T) {
+	define := []string{"define", "/var/lib/libvirt/exports/web-01.xml"}
+	role, err := JobMinimumRole("vm-action", "virsh", define)
+	if err != nil || role != RoleOperator {
+		t.Fatalf("import role = %q %v", role, err)
+	}
+	if RoleAllows("viewer", role) || RoleAllows("desktop", role) {
+		t.Fatal("viewer or desktop may import a domain")
+	}
+	if !RoleAllows("operator", role) || !RoleAllows("admin", role) {
+		t.Fatal("operator or admin cannot import a domain")
+	}
+	dump := []string{"dumpxml", "--inactive", "web-01"}
+	role, err = JobMinimumRole("vm-action", "virsh", dump)
+	if err != nil || role != RoleOperator {
+		t.Fatalf("export role = %q %v", role, err)
+	}
+	if RoleAllows("viewer", role) {
+		t.Fatal("viewer may export a domain")
+	}
+	for _, args := range [][]string{
+		{"dumpxml", "web-01", "--security-info"},
+		{"dumpxml", "--security-info", "web-01"},
+		{"dumpxml", "--inactive", "web-01", "--security-info"},
+	} {
+		if _, err := JobMinimumRole("vm-action", "virsh", args); err == nil {
+			t.Fatalf("security dump accepted: %#v", args)
+		}
+	}
+}
