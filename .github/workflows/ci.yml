@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        # AWS Public ECR Docker Official Images. Avoids unauthenticated Docker Hub rate limits.
-        image: public.ecr.aws/docker/library/postgres:16-alpine
+        # Google mirror of the Docker Official Image. Public ECR is currently returning a data-limit error.
+        image: mirror.gcr.io/library/postgres:16-alpine
         env:
           POSTGRES_DB: wvc_test
           POSTGRES_USER: wvc
