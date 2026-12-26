@@ -91,6 +91,9 @@ type Request struct {
 	Input       io.Reader
 	Output      io.Writer
 	ConnectURI  string
+	// HostID scopes test and diagnostic state to one host. It is passed only as
+	// LIBVIRT_HOST_ID and never becomes a command argument.
+	HostID string
 	// SSH changes execution from the panel host to the selected qemu+ssh
 	// physical machine. ConnectURI is then the target's local qemu:/// URI for
 	// libvirt-aware tools, never a nested qemu+ssh URI.

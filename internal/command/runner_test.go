@@ -344,7 +344,7 @@ func TestRunnerEnvDoesNotLeakApplicationSecrets(t *testing.T) {
 	t.Setenv("GUESTFS_DEBUG", "1")
 	t.Setenv("VIRT_V2V_DEBUG", "1")
 	t.Setenv("QEMU_AUDIO_DRV", "none")
-	env := runnerEnv()
+	env := runnerEnv("host-1")
 	for _, item := range env {
 		for _, key := range []string{"WVC_DATABASE_URL=", "WVC_ADMIN_PASSWORD=", "WVC_MASTER_KEY_FILE="} {
 			if strings.HasPrefix(item, key) {
@@ -354,6 +354,14 @@ func TestRunnerEnvDoesNotLeakApplicationSecrets(t *testing.T) {
 	}
 	if !containsEnv(env, "LC_ALL=C.UTF-8") || !containsEnv(env, "LANG=C.UTF-8") {
 		t.Fatalf("runner environment is missing deterministic locale: %v", env)
+	}
+	if !containsEnv(env, "LIBVIRT_HOST_ID=host-1") {
+		t.Fatalf("runner environment is missing host scope: %v", env)
+	}
+	t.Setenv("LIBVIRT_HOST_ID", "parent-host")
+	scoped := runnerEnv("host-1")
+	if !containsEnv(scoped, "LIBVIRT_HOST_ID=host-1") || containsEnv(scoped, "LIBVIRT_HOST_ID=parent-host") {
+		t.Fatalf("parent host id leaked into runner environment: %v", scoped)
 	}
 	for _, want := range []string{"LIBGUESTFS_BACKEND=direct", "GUESTFS_DEBUG=1", "VIRT_V2V_DEBUG=1", "QEMU_AUDIO_DRV=none"} {
 		if !containsEnv(env, want) {
