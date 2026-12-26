@@ -99,15 +99,18 @@ func lastAddress(network netip.Prefix) netip.Addr {
 }
 
 func dhcpRange(network netip.Prefix) (string, string) {
-	base := network.Addr()
+	gateway := network.Addr().Next()
 	last := lastAddress(network)
-	start := base
-	for i := 0; i < 10 && start != last; i++ {
+	end := last.Prev()
+	start := gateway
+	// Prefer the tenth address, matching the usual .10 start, but never
+	// walk onto the broadcast address. A /29 only has five usable hosts
+	// after the gateway, so the range starts at the next host instead.
+	for i := 1; i < 10 && start.Next().Less(last); i++ {
 		start = start.Next()
 	}
-	end := last.Prev()
 	if !start.Less(end) {
-		start = base.Next()
+		start = gateway.Next()
 	}
 	return start.String(), end.String()
 }

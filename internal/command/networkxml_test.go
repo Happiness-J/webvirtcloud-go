@@ -58,3 +58,17 @@ func TestNetworkXMLCustomDHCPAndStaticHost(t *testing.T) {
 		t.Fatal("broadcast address accepted or message unclear")
 	}
 }
+
+func TestNetworkXMLSmallPrefixAvoidsGateway(t *testing.T) {
+	xmlText, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "192.0.2.0", Prefix: 29})
+	if err != nil || ValidateNetworkXML(xmlText) != nil {
+		t.Fatalf("xml=%q err=%v", xmlText, err)
+	}
+	if !strings.Contains(xmlText, "address='192.0.2.1'") || !strings.Contains(xmlText, "start='192.0.2.2'") || !strings.Contains(xmlText, "end='192.0.2.6'") {
+		t.Fatalf("xml=%s", xmlText)
+	}
+	xmlText, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "isolated", Address: "192.0.2.0", Prefix: 28})
+	if err != nil || ValidateNetworkXML(xmlText) != nil || !strings.Contains(xmlText, "start='192.0.2.10'") || !strings.Contains(xmlText, "end='192.0.2.14'") {
+		t.Fatalf("wider xml=%q err=%v", xmlText, err)
+	}
+}
