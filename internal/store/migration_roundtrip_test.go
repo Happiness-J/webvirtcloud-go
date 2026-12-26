@@ -40,14 +40,16 @@ func TestMigrationBackupRestoreRoundTrip(t *testing.T) {
 	legacySchema := "wvc_mig_old_" + randomHex(t, 6)
 	failSchema := "wvc_mig_bad_" + randomHex(t, 6)
 	role := "wvc_mig_" + randomHex(t, 6)
-	password := randomHex(t, 18)
 	for _, schema := range []string{sourceSchema, restoreSchema, legacySchema, failSchema} {
 		if _, err := admin.Exec(ctx, `CREATE SCHEMA `+quoteIdent(schema)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	roleIdent := quoteIdent(role)
-	if _, err := admin.Exec(ctx, fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s'`, roleIdent, password)); err != nil {
+	if _, err := admin.Exec(ctx, `CREATE ROLE `+roleIdent+` NOLOGIN`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, `GRANT `+roleIdent+` TO CURRENT_USER`); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -120,11 +122,17 @@ func TestMigrationBackupRestoreRoundTrip(t *testing.T) {
 	if _, err := admin.Exec(ctx, fmt.Sprintf(`GRANT SELECT ON ALL TABLES IN SCHEMA %s TO %s`, quoteIdent(sourceSchema), roleIdent)); err != nil {
 		t.Fatal(err)
 	}
-	limited, err := pgx.Connect(ctx, roleURL(t, baseURL, sourceSchema, role, password))
+	limited, err := pgx.Connect(ctx, baseURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer limited.Close(ctx)
+	if _, err := limited.Exec(ctx, `SET ROLE `+roleIdent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := limited.Exec(ctx, `SET search_path TO `+quoteIdent(sourceSchema)); err != nil {
+		t.Fatal(err)
+	}
 	var seen int
 	if err := limited.QueryRow(ctx, `SELECT count(*) FROM backup_restore_marks`).Scan(&seen); err != nil {
 		t.Fatal(err)
@@ -206,28 +214,30 @@ func TestMigrationBackupRestoreRoundTrip(t *testing.T) {
 
 	failing := openSchemaStore(t, ctx, baseURL, failSchema)
 	defer failing.Close()
-	if err := failing.Migrate(ctx); err != nil {
+	if err := replayMigrations(ctx, failing, 31); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := failing.pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version=32`); err != nil {
+	if _, err := failing.pool.Exec(ctx, `CREATE TABLE backup_restore_marks (
+		id TEXT PRIMARY KEY,
+		source_ref TEXT NOT NULL,
+		row_digest TEXT NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := failing.pool.Exec(ctx, `DROP TABLE backup_restore_marks`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := failing.pool.Exec(ctx, `CREATE TABLE backup_restore_marks(id INT PRIMARY KEY)`); err != nil {
+	if _, err := failing.pool.Exec(ctx, `INSERT INTO backup_restore_marks(id, source_ref, row_digest) VALUES('bad','x','not-a-digest')`); err != nil {
 		t.Fatal(err)
 	}
 	err = failing.Migrate(ctx)
 	if err == nil || !strings.Contains(err.Error(), "032_backup_restore_marks.sql") {
 		t.Fatalf("failing migrate = %v", err)
 	}
-	var stillOld bool
-	if err := failing.pool.QueryRow(ctx, `SELECT data_type='integer' FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='backup_restore_marks' AND column_name='id'`).Scan(&stillOld); err != nil {
+	var bad string
+	if err := failing.pool.QueryRow(ctx, `SELECT row_digest FROM backup_restore_marks WHERE id='bad'`).Scan(&bad); err != nil {
 		t.Fatal(err)
 	}
-	if !stillOld {
-		t.Fatal("failed migration was not rolled back")
+	if bad != "not-a-digest" {
+		t.Fatalf("failed migration changed row to %s", bad)
 	}
 	var version32 int
 	if err := failing.pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations WHERE version=32`).Scan(&version32); err != nil {
@@ -264,16 +274,6 @@ func schemaURL(t *testing.T, baseURL, schema string) string {
 	return parsed.String()
 }
 
-func roleURL(t *testing.T, baseURL, schema, role, password string) string {
-	t.Helper()
-	parsed, err := url.Parse(schemaURL(t, baseURL, schema))
-	if err != nil {
-		t.Fatal(err)
-	}
-	parsed.User = url.UserPassword(role, password)
-	return parsed.String()
-}
-
 func quoteIdent(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
@@ -281,11 +281,6 @@ func quoteIdent(name string) string {
 func rowDigest(parts ...string) string {
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 	return hex.EncodeToString(sum[:])
-}
-
-type dumpTable struct {
-	name string
-	body []byte
 }
 
 func logicalDump(ctx context.Context, db *Store, schema string) (string, error) {
@@ -310,6 +305,13 @@ func logicalDump(ctx context.Context, db *Store, schema string) (string, error) 
 		}
 		tables = append(tables, name)
 	}
+	order := map[string]int{
+		"users": 10, "hosts": 20, "sessions": 30, "jobs": 40,
+		"backup_policies": 50, "backup_drills": 60, "backup_restore_marks": 70,
+	}
+	sort.SliceStable(tables, func(i, j int) bool {
+		return order[tables[i]] < order[tables[j]]
+	})
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return "", err
