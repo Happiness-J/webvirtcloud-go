@@ -1,8 +1,12 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -80,5 +84,23 @@ func TestDisabledAuthenticatorStillShowsSettings(t *testing.T) {
 	defer cancel()
 	if err := authn.TestServiceBind(ctx); err == nil || !strings.Contains(err.Error(), "未启用") {
 		t.Fatalf("disabled test = %v", err)
+	}
+}
+
+func TestLDAPFailureLogsOmitSubmittedSecret(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	server := &Server{log: logger, ldap: &auth.LDAPAuthenticator{}}
+	request := httptest.NewRequest(http.MethodPost, "/login", nil)
+	_, err := server.loginLDAP(request, "diruser", "submitted-directory-secret", "203.0.113.10")
+	if err == nil {
+		t.Fatal("expected directory failure")
+	}
+	logged := buf.String()
+	if strings.Contains(logged, "submitted-directory-secret") || strings.Contains(err.Error(), "submitted-directory-secret") {
+		t.Fatalf("secret leaked: log=%q err=%v", logged, err)
+	}
+	if !strings.Contains(logged, "diruser") || !strings.Contains(logged, "LDAP 未启用") {
+		t.Fatalf("log = %q", logged)
 	}
 }
