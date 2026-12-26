@@ -955,6 +955,39 @@ func TestRecoverStaleLegacyCommandJobHidesAuditLabel(t *testing.T) {
 	}
 }
 
+func TestRecoverStaleSensitiveJobHidesAuditLabel(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "admin")
+	host := createTestHost(t, db)
+	jobID := id.New("job")
+	secretLabel := "virt-clone --original web --name copy --file /secret/disk.qcow2"
+	if err := db.EnqueueJob(ctx, Job{
+		ID: jobID, UserID: user.ID, HostID: host.ID, Kind: "vm-clone",
+		Label: secretLabel, Tool: "virt-clone", Sensitive: true,
+		ArgsJSON: `["--original","web","--name","copy","--file","/secret/disk.qcow2"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if job, err := db.ClaimJob(ctx, "worker-old"); err != nil || job == nil || job.ID != jobID {
+		t.Fatalf("ClaimJob = %#v, %v", job, err)
+	}
+	if _, err := db.pool.Exec(ctx, `UPDATE jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id=$1`, jobID); err != nil {
+		t.Fatal(err)
+	}
+	if recovered, err := db.RecoverStaleJobs(ctx, 5*time.Minute); err != nil || recovered != 1 {
+		t.Fatalf("RecoverStaleJobs = %d, %v", recovered, err)
+	}
+	var label string
+	if err := db.pool.QueryRow(ctx, `SELECT detail->>'label' FROM audit_outbox WHERE source_id=$1`, "job-recovered:"+jobID).Scan(&label); err != nil {
+		t.Fatal(err)
+	}
+	if label != "virt-clone [敏感参数已隐藏]" || strings.Contains(label, "/secret/") || strings.Contains(label, "disk.qcow2") {
+		t.Fatalf("recovery audit label = %q, want redacted label", label)
+	}
+}
+
 func TestDeleteHostProtectsActiveJobs(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
