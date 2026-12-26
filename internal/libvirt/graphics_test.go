@@ -32,3 +32,18 @@ func TestParseGraphicsPresenceOmitsSecret(t *testing.T) {
 		t.Fatal("unreadable XML reported a display")
 	}
 }
+
+func TestParseGraphicsKeepsTLSPortOffPlainPort(t *testing.T) {
+	got := ParseGraphics(`<domain><devices><graphics type="spice" port="-1" tlsPort="5902" listen="0.0.0.0"/></devices></domain>`)
+	if len(got) != 1 || got[0].Type != "spice" || got[0].Port != 0 || got[0].Address != "0.0.0.0" {
+		t.Fatalf("tls-only graphics = %#v", got)
+	}
+	plain := ParseGraphics(`<domain><devices><graphics type="vnc" port="5901" tlsPort="5902" listen="127.0.0.1"/></devices></domain>`)
+	if len(plain) != 1 || plain[0].Port != 5901 {
+		t.Fatalf("plain port = %#v", plain)
+	}
+	invalid := ParseGraphics(`<domain><devices><graphics type="spice" port="70000" tlsPort="5902" listen="127.0.0.1"/></devices></domain>`)
+	if len(invalid) != 1 || invalid[0].Port != 0 {
+		t.Fatalf("invalid plain port = %#v", invalid)
+	}
+}

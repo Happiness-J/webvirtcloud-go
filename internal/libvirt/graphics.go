@@ -42,9 +42,11 @@ func ParseGraphics(xmlText string) []GraphicsDisplay {
 				break
 			}
 		}
+		// A negative or zero port means libvirt has no plain TCP listener.
+		// The TLS port is a different channel and is not a substitute.
 		port := item.Port
-		if port <= 0 {
-			port = item.TLSPort
+		if port < 1 || port > 65535 {
+			port = 0
 		}
 		out = append(out, GraphicsDisplay{
 			Type: item.Type, Address: address, Port: port,
