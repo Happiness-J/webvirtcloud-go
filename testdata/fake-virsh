@@ -81,7 +81,11 @@ case "$cmd" in
     elif [ "$secure" -eq 1 ] && [ "$readonly" -eq 0 ]; then
       printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1" passwd="vnc-secret"/></devices></domain>\n' "$name"
     else
-      printf '<domain type="kvm"><name>%s</name><devices><graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name"
+      iface=""
+      if [ "$name" = "web-prod" ]; then
+        iface='<interface type="network"><source network="default"/></interface>'
+      fi
+      printf '<domain type="kvm"><name>%s</name><devices>%s<graphics type="vnc" port="5900" autoport="yes" listen="127.0.0.1"/></devices></domain>\n' "$name" "$iface"
     fi
     ;;
   domblklist)
@@ -169,7 +173,10 @@ case "$cmd" in
   net-info)
     printf 'Name:           default\nUUID:           11111111-2222-3333-4444-555555555555\nActive:         yes\nPersistent:     yes\nAutostart:      yes\nBridge:         virbr0\n'
     ;;
-  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-autostart|net-info|net-dhcp-leases)
+  net-define)
+    printf 'Network %s defined from %s\n' "${1:-network}" "${2:-xml}"
+    ;;
+  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
     marker="/tmp/wvc-fake-virsh-${1:-vm}"
     case "$cmd" in
       shutdown|destroy) printf 'shut off\n' > "$marker" ;;

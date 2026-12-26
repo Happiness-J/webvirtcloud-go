@@ -315,3 +315,20 @@ func TestVolumeSpaceFailureNote(t *testing.T) {
 		t.Fatal("unrelated pool start was rewritten")
 	}
 }
+
+func TestNetworkDefineFailureNote(t *testing.T) {
+	duplicate := commandFailureNote("virsh", []string{"net-define", "/dev/stdin"}, "error: operation failed: network 'default' already exists with uuid 11111111-2222-3333-4444-555555555555")
+	if !strings.Contains(duplicate, "同名网络已经存在") || !strings.Contains(duplicate, "没有被修改") {
+		t.Fatalf("duplicate=%q", duplicate)
+	}
+	chinese := commandFailureNote("virsh", []string{"net-define", "/dev/stdin"}, "error: 操作失败: 网络 default 已存在")
+	if !strings.Contains(chinese, "同名网络已经存在") {
+		t.Fatalf("chinese=%q", chinese)
+	}
+	if commandFailureNote("virsh", []string{"net-start", "default"}, "error: network 'default' already exists") != "" {
+		t.Fatal("start reused the define note")
+	}
+	if commandFailureNote("virsh", []string{"net-define", "/dev/stdin"}, "error: internal error: something else") != "" {
+		t.Fatal("unrelated define failure explained as a duplicate")
+	}
+}
