@@ -1,6 +1,8 @@
 package web
 
 import (
+	"bytes"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -216,5 +218,15 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	}
 	if strings.Contains(body, "热迁移可以直接提交") {
 		t.Fatal("ops still says live migration can be submitted without confirmation")
+	}
+	source, err := os.ReadFile("ops.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(source, []byte("批量关机、重启、挂起或热迁移需要显式确认")) {
+		t.Fatal("batch confirmation error still omits live migration")
+	}
+	if bytes.Contains(source, []byte("批量关机、重启或挂起需要显式确认")) {
+		t.Fatal("old batch confirmation error remains")
 	}
 }

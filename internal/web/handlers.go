@@ -1166,6 +1166,11 @@ func vmActions(role, state, autostart string) []vmActionView {
 			vmActionView{Name: "resume", Label: "恢复运行"},
 			vmActionView{Name: "destroy", Label: "强制断电", Destructive: true, Confirm: "强制断电可能导致数据损坏，确定继续吗？"},
 		)
+	case "blocked", "shutdown", "pmsuspended":
+		// ACPI shutdown cannot finish these states. The API already accepts
+		// a confirmed destroy here; the detail page must offer the same
+		// action instead of telling the operator to shut down first.
+		actions = append(actions, vmActionView{Name: "destroy", Label: "强制断电", Destructive: true, Confirm: "强制断电可能导致数据损坏，确定继续吗？"})
 	}
 	if autostart == "enable" {
 		actions = append(actions, vmActionView{Name: "autostart-off", Label: "取消开机自启", Destructive: true, Confirm: "确定取消开机自启吗？"})
