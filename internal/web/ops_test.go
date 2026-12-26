@@ -223,6 +223,14 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	grant := bytes.Index(source, []byte("无法核对虚拟机授权，批量操作未提交"))
+	snapshotOnly := bytes.Index(source, []byte(`if action == "snapshot"`))
+	if grant < 0 || snapshotOnly < 0 || grant > snapshotOnly {
+		t.Fatal("batch VM grant check still applies only to snapshots")
+	}
+	if bytes.Contains(source, []byte("failures++")) {
+		t.Fatal("batch enqueue still skips a VM and continues after a failure")
+	}
 	if !bytes.Contains(source, []byte("批量关机、重启、挂起或热迁移需要显式确认")) {
 		t.Fatal("batch confirmation error still omits live migration")
 	}
@@ -231,14 +239,14 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	}
 }
 
-func TestBatchSnapshotStopsBeforeUnassignedVM(t *testing.T) {
+func TestBatchMutationStopsBeforeUnassignedVM(t *testing.T) {
 	access := []store.VMAccess{{HostID: "host-a", VMName: "web"}}
 	names := []string{"web", "db"}
 	if !batchVMsGranted("host-a", names[:1], access) {
-		t.Fatal("assigned VM was rejected before a snapshot")
+		t.Fatal("assigned VM was rejected before a batch change")
 	}
 	if batchVMsGranted("host-a", names, access) {
-		t.Fatal("batch snapshot continued onto an unassigned VM")
+		t.Fatal("batch change continued onto an unassigned VM")
 	}
 	if !batchVMsGranted("host-b", names, access) {
 		t.Fatal("host without VM assignments was rejected")
