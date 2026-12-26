@@ -67,7 +67,7 @@ export WVC_API_TOKEN="至少32字符的运维令牌"</pre></div><div><h3>通用�
   <ul class="steps">
     <li>所有写操作都是异步任务。HTTP <code>202 Accepted</code> 只表示任务已安全入队，不代表虚拟机操作已经完成。</li>
     <li>轮询 <code>GET /api/v1/jobs/{jobID}</code>：<code>queued</code>、<code>running</code>、<code>succeeded</code>、<code>failed</code>、<code>cancelled</code>。</li>
-    <li>重启、强制断电、挂起和删除需要显式确认；删除还要求 <code>confirm_name</code> 与虚拟机名完全一致。</li>
+    <li>重启、强制断电、挂起和取消自启需要显式确认；删除还要求 <code>confirm_name</code> 与虚拟机名完全一致。启动、正常关机、恢复和启用自启不需要确认。</li>
     <li>删除默认只移除 libvirt 定义、快照/检查点元数据和 NVRAM，保留磁盘。只有显式设置 <code>delete_storage=true</code> 才会删除关联卷。</li>
     <li>所有响应带请求 ID；错误不会返回数据库密码、宿主机 URI、SSH 凭据或 VNC 密码。</li>
     <li>Webhook 投递记录只含目标主机、状态和载荷摘要。重启不会补发未完成投递。</li>
