@@ -67,6 +67,15 @@ func TestJobRetryPointsBackWithoutResubmitting(t *testing.T) {
 	if got := jobRetry(commandJob, "admin"); got.Href != "" {
 		t.Fatalf("free-form command offered a retry: %#v", got)
 	}
+	cloneJob := store.Job{Status: "failed", HostID: "host-1", Kind: "vm-clone", Tool: "virt-clone", ArgsJSON: `["--original","web prod","--name","web copy","--auto-clone"]`}
+	got = jobRetry(cloneJob, "operator")
+	if got.Href != "/hosts/host-1/vms/web%20copy" {
+		t.Fatalf("clone retry pointed at the source or a bad name: %#v", got)
+	}
+	cloneJob.ArgsJSON = `["--original","web prod","--auto-clone"]`
+	if got := jobRetry(cloneJob, "operator"); got.Href != "" {
+		t.Fatalf("clone retry without a target: %#v", got)
+	}
 }
 
 func TestJobDetailRendersRetryWithoutAReplayButton(t *testing.T) {

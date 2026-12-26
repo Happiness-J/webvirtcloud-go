@@ -120,7 +120,15 @@ func jobRetry(job store.Job, role string) jobRetryTarget {
 		return jobRetryTarget{}
 	}
 	switch job.Kind {
-	case "vm-action", "vm-clone", "vm-resource", "vm-nic", "vm-firewall", "vm-video", "vm-disk-controller", "vm-profile", "vm-device", "vm-performance", "vm-boot", "disk-action":
+	case "vm-clone":
+		// virt-clone is --original SOURCE --name TARGET --auto-clone. The second
+		// argument is the source, which is not the VM the operator just tried to create.
+		name, ok := cloneRetryName(args)
+		if !ok {
+			return jobRetryTarget{}
+		}
+		return jobRetryTarget{Href: "/hosts/" + url.PathEscape(job.HostID) + "/vms/" + url.PathEscape(name), Label: "返回克隆结果"}
+	case "vm-action", "vm-resource", "vm-nic", "vm-firewall", "vm-video", "vm-disk-controller", "vm-profile", "vm-device", "vm-performance", "vm-boot", "disk-action":
 		if len(args) < 2 {
 			return jobRetryTarget{}
 		}
@@ -156,4 +164,14 @@ func safeJobRetryHref(href string) bool {
 		}
 	}
 	return true
+}
+
+func cloneRetryName(args []string) (string, bool) {
+	if len(args) < 4 || args[0] != "--original" || args[2] != "--name" {
+		return "", false
+	}
+	if err := libvirt.ValidateName(args[3]); err != nil {
+		return "", false
+	}
+	return args[3], true
 }

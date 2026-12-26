@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A failed clone job links to the new VM name. The link no longer opens the source VM, and it still does not rerun the clone.
 - Console and SPICE insecure-context hints, and the monitoring scrape example, use the port the panel is actually listening on. A panel on another port is no longer told to open port 8080.
 
 ## [0.4.32] - 2026-12-26
