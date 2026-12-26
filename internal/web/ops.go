@@ -11,6 +11,7 @@ import (
 
 	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/store"
 )
 
 type opsVMView struct {
@@ -299,6 +300,19 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			s.redirectError(w, r, opsURL, "快照名称无效")
 			return
+		}
+		sess, _ := sessionFrom(r.Context())
+		if sess.User.Role != "admin" && !strings.HasPrefix(sess.User.ID, store.SystemUserIDPrefix) {
+			access, accessErr := s.db.ListVMAccess(r.Context(), sess.User.ID)
+			if accessErr != nil {
+				s.logRequestError(r, "load batch snapshot access", accessErr)
+				s.redirectError(w, r, opsURL, "无法核对虚拟机授权，批量快照未提交")
+				return
+			}
+			if !batchVMsGranted(host.ID, names, access) {
+				s.redirectError(w, r, opsURL, "当前账号没有其中一台虚拟机的授权，批量快照未提交")
+				return
+			}
 		}
 		for _, name := range names {
 			snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, name)
@@ -630,6 +644,18 @@ func batchSnapshotName(value string) (string, error) {
 
 func batchSnapshotTaken(items []libvirt.Snapshot, name string) bool {
 	return knownSnapshot(items, name)
+}
+
+// batchVMsGranted reports whether every name may be changed. A host with any
+// VM assignment only covers the named VMs. A host or account with none keeps
+// the default visibility already checked at host scope.
+func batchVMsGranted(hostID string, names []string, access []store.VMAccess) bool {
+	for _, name := range names {
+		if !vmGrantCovers(hostID, name, access) {
+			return false
+		}
+	}
+	return true
 }
 
 func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
