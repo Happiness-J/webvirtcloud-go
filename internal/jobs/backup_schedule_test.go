@@ -55,6 +55,19 @@ func TestCheckpointPruneUsesListedOrderWhenTimesMatch(t *testing.T) {
 	}
 }
 
+func TestCheckpointPruneKeepsParentOfRetainedChild(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "old", Created: "2026-12-21 01:00:00 +0800"},
+		{Name: "kept", Created: "2026-12-21 04:00:00 +0800", Parent: "old"},
+		{Name: "other", Created: "2026-12-21 02:00:00 +0800", Parent: "old"},
+		{Name: "sibling", Created: "2026-12-21 03:00:00 +0800"},
+	}
+	got := checkpointNamesToPrune(items, 1)
+	if join(got) != "other sibling" {
+		t.Fatalf("prune = %#v, want the unretained child before the unrelated checkpoint, never the shared parent", got)
+	}
+}
+
 func TestCheckpointsFromParentTable(t *testing.T) {
 	rows := [][]string{{"cp-a", "2026-12-21 01:00:00 +0800", ""}, {"cp-b", "2026-12-21 01:01:00 +0800", "cp-a"}}
 	got := checkpointsFromTable(rows)

@@ -62,8 +62,8 @@ func backupTargetLabel(kind string) string {
 
 // pruneScheduledCheckpoints keeps the newest retain checkpoints after a
 // scheduled checkpoint is created. It only deletes checkpoints that no longer
-// have children, oldest first, so a parent still required by the chain is
-// left in place. Retention failure is recorded on the successful create job
+// have children, oldest first. A parent kept out of the retain window is
+// left in place while any child, including a retained child, still names it. Retention failure is recorded on the successful create job
 // instead of failing the checkpoint that already exists.
 func (w *Worker) pruneScheduledCheckpoints(ctx context.Context, job *store.Job, target command.Target) string {
 	policy, err := w.store.BackupPolicyForVM(ctx, job.HostID, checkpointVMName(job.ArgsJSON))
@@ -160,9 +160,13 @@ func checkpointNamesToPrune(items []checkpointNode, retain int) []string {
 		}
 		keep[item.name] = true
 	}
+	// A parent still named by a checkpoint outside the retain window cannot
+	// be deleted first. A parent of a retained checkpoint can be deleted:
+	// libvirt merges its bitmap into that child. Count only the children
+	// that this pass will also delete.
 	children := map[string]int{}
 	for _, item := range items {
-		if item.Parent != "" && !keep[item.Name] && !keep[item.Parent] {
+		if item.Parent != "" && !keep[item.Name] {
 			children[item.Parent]++
 		}
 	}
@@ -182,6 +186,9 @@ func checkpointNamesToPrune(items []checkpointNode, retain int) []string {
 				next = append(next, name)
 				continue
 			}
+			if keptChildBlocks(items, keep, name) {
+				continue
+			}
 			ordered = append(ordered, name)
 			for _, item := range items {
 				if item.Name == name && item.Parent != "" {
@@ -191,11 +198,27 @@ func checkpointNamesToPrune(items []checkpointNode, retain int) []string {
 			progress = true
 		}
 		if !progress {
-			return append(ordered, next...)
+			return ordered
 		}
 		pending = next
 	}
 	return ordered
+}
+
+func keptChildBlocks(items []checkpointNode, keep map[string]bool, name string) bool {
+	keptChild := false
+	otherChild := false
+	for _, item := range items {
+		if item.Parent != name {
+			continue
+		}
+		if keep[item.Name] {
+			keptChild = true
+		} else {
+			otherChild = true
+		}
+	}
+	return keptChild && otherChild
 }
 
 type rankedCheckpoint struct {
