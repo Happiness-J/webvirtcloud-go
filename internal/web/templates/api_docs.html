@@ -12,7 +12,7 @@
     <article class="api-auth-card"><span class="api-scope admin">管理员</span> {{if .Data.AdminConfigured}}<span class="pill ok">已配置</span>{{else}}<span class="pill muted">未启用</span>{{end}}<h3><code>WVC_API_ADMIN_TOKEN</code></h3><p>拥有运维令牌全部权限，并可删除已关机虚拟机定义。仅授予受控自动化系统。</p></article>
   </div>
   <p class="hint">令牌至少 32 个可打印 ASCII 字符，只通过 <code>Authorization: Bearer &lt;令牌&gt;</code> 请求头发送。不要把令牌放入 URL、截图、工单或前端代码。</p>
-  <div class="grid two compact"><div><h3>基础地址</h3><pre class="output">export WVC_BASE_URL="http://127.0.0.1:8080"
+  <div class="grid two compact"><div><h3>基础地址</h3><pre class="output">export WVC_BASE_URL="{{.Data.ExampleBaseURL}}"
 export WVC_API_TOKEN="至少32字符的运维令牌"</pre></div><div><h3>通用错误结构</h3><pre class="output">{
   "error": "人类可读说明",
   "code": "machine_readable_code",

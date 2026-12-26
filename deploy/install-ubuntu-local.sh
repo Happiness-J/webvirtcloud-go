@@ -18,27 +18,35 @@ installer_listen_endpoint() {
     fi
   fi
   local host port
+  # Match net.SplitHostPort: one unbracketed host, or a bracketed IPv6 host,
+  # then ":" and a port. Do not trim the value; Go does not trim it either.
   if [[ ${addr} == \[*\]:* ]]; then
     host=${addr#\[}
-    host=${host%%\]*}
-    port=${addr##*\]:}
-  elif [[ ${addr} == *:* ]]; then
+    host=${host%%\]:*}
+    port=${addr#*\]:}
+    if [[ ${addr} != "[${host}]:${port}" || ${host} == *']'* ]]; then
+      echo "Listen address must be host:port, got ${addr}" >&2
+      exit 1
+    fi
+  elif [[ ${addr} == *:* && ${addr} != *:*:* ]]; then
     host=${addr%:*}
     port=${addr##*:}
   else
     echo "Listen address must be host:port, got ${addr}" >&2
     exit 1
   fi
-  # An unbracketed IPv6 address has more than one colon. Go's SplitHostPort
-  # rejects it, so the installer must not guess which colon separates the port.
-  if [[ ${host} == *:* && ${addr} != \[*\]:* ]]; then
+  # strconv.Atoi accepts leading zeros. A leading sign is not a listen port
+  # the installer can probe, so only a decimal number is accepted.
+  if [[ ! ${port} =~ ^[0-9]+$ ]] || ((10#${port} < 1 || 10#${port} > 65535)); then
     echo "Listen address must be host:port, got ${addr}" >&2
     exit 1
   fi
-  if [[ ! ${port} =~ ^[0-9]+$ || ${port} =~ ^0[0-9] ]] || ((10#${port} < 1 || 10#${port} > 65535)); then
+  # Go refuses hosts that contain spaces or path separators before it binds.
+  if [[ ${host} == *[' \t/\\']* ]]; then
     echo "Listen address must be host:port, got ${addr}" >&2
     exit 1
   fi
+  port=$((10#${port}))
   case ${host} in
     ""|0.0.0.0|::) host=127.0.0.1 ;;
   esac

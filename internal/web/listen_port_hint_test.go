@@ -30,6 +30,15 @@ func TestListenPortFollowsConfiguredAddress(t *testing.T) {
 	if got := metricsScrapeTarget("not-an-address"); got != "panel:8080" {
 		t.Fatalf("fallback scrape target = %q", got)
 	}
+	if got := listenPort("127.0.0.1:08080"); got != "8080" {
+		t.Fatalf("listenPort leading zeros = %q", got)
+	}
+	if got := exampleBaseURL("0.0.0.0:09090"); got != "http://127.0.0.1:9090" {
+		t.Fatalf("example base = %q", got)
+	}
+	if got := exampleBaseURL("not-an-address"); got != "http://127.0.0.1:8080" {
+		t.Fatalf("fallback example base = %q", got)
+	}
 }
 
 func TestMonitoringExampleUsesListenPort(t *testing.T) {
@@ -47,6 +56,24 @@ func TestMonitoringExampleUsesListenPort(t *testing.T) {
 	body := rendered.String()
 	if !strings.Contains(body, `targets: ["panel:9090"]`) || strings.Contains(body, "panel:8080") {
 		t.Fatalf("monitoring example keeps the default port: %s", body)
+	}
+}
+
+func TestAPIDocsExampleUsesListenPort(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "OpenAPI", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
+		"ExampleBaseURL": "http://127.0.0.1:9090",
+	}}
+	var rendered strings.Builder
+	if err := templates["api_docs"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, `export WVC_BASE_URL="http://127.0.0.1:9090"`) || strings.Contains(body, "127.0.0.1:8080") {
+		t.Fatalf("API example keeps the default port: %s", body)
 	}
 }
 
