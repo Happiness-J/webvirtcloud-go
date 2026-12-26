@@ -6,11 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.34] - 2026-12-27
+
+### Security
+
+- GitHub Actions are pinned to commit SHAs, and the Go and Debian container base images are pinned by digest.
+
 ### Fixed
 
 - The configuration table lists the directory login and webhook variables the service already reads. Defaults match `.env.example` and `internal/config`.
-
+- A disabled directory account is refused before the directory bind. It no longer falls through to local password checks, and its assigned role stays unchanged.
+- Login lockouts stay anchored to the start of the attempt window. A denied retry no longer refreshes the window and keeps an exhausted account or address locked past the configured time.
+- A serial console login drops the console token from the post-login destination, matching VNC and SPICE.
+- Uploading a library image refuses a name that already exists. The existing file is not replaced.
+- An unreachable host's health failure count stays inside the recorded range. A long outage cannot overflow the next probe.
+- Job recovery audits omit labels that carry command arguments. A sensitive virt-clone or similar label is not copied into plaintext audit detail.
+- Scheduled checkpoint pruning refuses a checkpoint name that would become an extra flag or path. It uses the same operand policy as queued jobs.
 - The empty dashboard no longer offers the first-run setup link to a viewer. That page is admin-only, and the admin empty state still links to it.
+- Isolated schema migration and backup restore tests cover empty init, old-schema upgrade, failed migration rollback, and logical restore inside a disposable database. Restore copies child tables after their parents.
+- Production dependency license texts match the modules linked by `go.mod`.
+- The OpenAPI document version is 0.4.34, matching this release.
 
 ## [0.4.33] - 2026-12-27
 
