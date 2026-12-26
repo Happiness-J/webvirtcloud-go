@@ -108,11 +108,9 @@ func rememberVolumeSource(remember func(string), source volumeDiskSource) {
 }
 
 func cleanVolumePath(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" || value == "-" || !strings.HasPrefix(value, "/") || strings.Contains(value, "..") {
-		return ""
-	}
-	return filepath.Clean(value)
+	// Lexical ".." still names the volume after cleaning. Dropping it made
+	// an attached disk look unused, so deletion was allowed.
+	return cleanResolvedVolumePath(value)
 }
 
 // VolumeReference is one guest that still names a volume path. Target is the
