@@ -40,6 +40,9 @@ func ValidBackupTarget(kind, ref string) error {
 		if !strings.HasPrefix(ref, "s3://") || strings.Contains(ref, "..") || strings.ContainsAny(ref, " \t\r\n") {
 			return fmt.Errorf("对象存储目标必须是 s3:// 地址")
 		}
+		if backupTargetHasCredentials(ref) {
+			return fmt.Errorf("对象存储地址不能包含访问密钥")
+		}
 	default:
 		return fmt.Errorf("备份目标类型无效")
 	}
@@ -99,4 +102,28 @@ func (db *Store) ListBackupDrills(ctx context.Context, hostID, vmName string) ([
 		out = append(out, item)
 	}
 	return out, rows.Err()
+}
+
+// backupTargetHasCredentials rejects userinfo and query secrets. The address
+// is stored and shown again as a planned copy location, not a credential.
+func backupTargetHasCredentials(ref string) bool {
+	rest := strings.TrimPrefix(ref, "s3://")
+	if rest == "" || strings.Contains(rest, "@") {
+		return true
+	}
+	_, query, ok := strings.Cut(rest, "?")
+	if !ok {
+		return false
+	}
+	for _, part := range strings.Split(query, "&") {
+		key, _, _ := strings.Cut(part, "=")
+		key = strings.ToLower(strings.TrimSpace(key))
+		switch key {
+		case "access_key", "access_key_id", "secret", "secret_key", "secret_access_key",
+			"password", "token", "session_token", "signature", "x-amz-credential",
+			"x-amz-security-token", "x-amz-signature":
+			return true
+		}
+	}
+	return false
 }
