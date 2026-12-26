@@ -71,7 +71,7 @@
     <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>我确认删除方式</label>
     <button class="btn danger" data-confirm="确定按所选磁盘方式删除虚拟机吗？保留磁盘不会删除磁盘文件；同时删除关联磁盘不可恢复。">删除虚拟机定义</button>
   </form>
-  {{else}}<p class="hint">虚拟机当前为 <strong>{{statusName .Data.Detail.Domain.State}}</strong>。请先正常关机；强制断电只应由运维人员在确认风险后执行。</p>
+  {{else}}<p class="hint">虚拟机当前为 <strong>{{statusName .Data.Detail.Domain.State}}</strong>。{{if or (eq .Data.Detail.Domain.State "blocked") (eq .Data.Detail.Domain.State "shutdown") (eq .Data.Detail.Domain.State "pmsuspended")}}正常关机无法结束这个状态。确认风险后，使用上方的强制断电。{{else}}请先正常关机；强制断电只应由运维人员在确认风险后执行。{{end}}</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack" aria-disabled="true">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
     <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required disabled></label>

@@ -270,7 +270,7 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if batchNeedsConfirmation(action) && r.Form.Get("confirm") != "yes" {
-		s.redirectError(w, r, opsURL, "批量关机、重启或挂起需要显式确认")
+		s.redirectError(w, r, opsURL, "批量关机、重启、挂起或热迁移需要显式确认")
 		return
 	}
 	domains, err := s.libvirt.ListDomains(r.Context(), host.ID)

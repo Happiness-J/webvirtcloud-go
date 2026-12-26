@@ -164,10 +164,14 @@ func TestSelectAPIVMActionDestroysStuckStates(t *testing.T) {
 		if selected == nil || selected.Name != "destroy" || !selected.Destructive {
 			t.Fatalf("destroy for %s = %#v", state, selected)
 		}
+		found := false
 		for _, action := range vmActions("admin", state, "disable") {
-			if action.Name == "destroy" {
-				t.Fatalf("detail buttons already offer destroy for %s", state)
+			if action.Name == "destroy" && action.Destructive && action.Confirm != "" {
+				found = true
 			}
+		}
+		if !found {
+			t.Fatalf("detail buttons omit confirmed destroy for %s", state)
 		}
 	}
 	for _, state := range []string{"running", "paused", "crashed"} {

@@ -247,11 +247,10 @@ func (s *Server) apiVMAction(w http.ResponseWriter, r *http.Request) {
 	writeJobAccepted(w, jobID)
 }
 
-// selectAPIVMAction chooses a lifecycle action for the API. Detail buttons omit
-// destroy while a guest is blocked, shutting down, or suspended by power
-// management. Those states cannot finish through ACPI shutdown, and the form
-// gate already accepts destroy, so the API follows that gate and still requires
-// the destructive confirmation.
+// selectAPIVMAction chooses a lifecycle action for the API. A blocked,
+// shutting-down, or power-management-suspended guest cannot finish through
+// ACPI shutdown. Detail buttons offer a confirmed destroy for those states,
+// and the API accepts the same action with the destructive confirmation.
 func selectAPIVMAction(role, action, state, autostart string) *vmActionView {
 	for _, item := range vmActions(role, state, autostart) {
 		if item.Name == action {

@@ -39,6 +39,18 @@ func TestVMActionsFollowPowerState(t *testing.T) {
 			name: "paused admin", role: "admin", state: "paused", autostart: "disable",
 			want: []string{"resume", "destroy", "autostart-on"},
 		},
+		{
+			name: "blocked operator", role: "operator", state: "blocked", autostart: "disable",
+			want: []string{"destroy", "autostart-on"},
+		},
+		{
+			name: "shutting down admin", role: "admin", state: "shutdown", autostart: "enable",
+			want: []string{"destroy", "autostart-off"},
+		},
+		{
+			name: "pm suspended operator", role: "operator", state: "pmsuspended", autostart: "disable",
+			want: []string{"destroy", "autostart-on"},
+		},
 		{name: "desktop stopped", role: "desktop", state: "shut off", autostart: "disable", want: []string{"start"}},
 		{name: "desktop running", role: "desktop", state: "running", autostart: "enable", want: []string{"shutdown"}},
 		{name: "viewer", role: "viewer", state: "running", autostart: "enable", want: nil},
@@ -269,6 +281,18 @@ func TestPowerActionAllowedRejectsIllegalTransitions(t *testing.T) {
 	}
 	if got := powerActionRejection("start", "paused"); got != "虚拟机当前状态为已挂起，不能执行启动" {
 		t.Fatalf("paused rejection = %q", got)
+	}
+	for _, state := range []string{"blocked", "shutdown", "pmsuspended"} {
+		actions := vmActions("admin", state, "disable")
+		if len(actions) != 2 || actions[0].Name != "destroy" || !actions[0].Destructive || actions[0].Confirm == "" {
+			t.Fatalf("stuck actions for %s = %#v", state, actions)
+		}
+		if actions[1].Name != "autostart-on" {
+			t.Fatalf("stuck autostart for %s = %#v", state, actions)
+		}
+	}
+	if desktop := vmActions("desktop", "shutdown", "disable"); desktop != nil {
+		t.Fatalf("desktop stuck actions = %#v", desktop)
 	}
 }
 
