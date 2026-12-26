@@ -234,6 +234,44 @@ func TestPoolReferenceUsersKeepsBackingChainAndFailsClosed(t *testing.T) {
 	}
 }
 
+func TestDomainUsesVolumeKeepsLexicalDotDot(t *testing.T) {
+	domain := `<domain><devices>
+		<disk type="file" device="disk"><source file="/pools/images/../images/disk.qcow2"/><target dev="vda"/></disk>
+		<disk type="dir" device="floppy"><source dir="/pools/images/other/../fatdir"/><target dev="fda"/></disk>
+	</devices></domain>`
+	if !DomainUsesVolume(domain, "/pools/images/disk.qcow2") {
+		t.Fatal("lexical parent in a file path was treated as unused")
+	}
+	if !DomainUsesVolume(domain, "/pools/images/fatdir") {
+		t.Fatal("lexical parent in a directory disk was treated as unused")
+	}
+	refs, err := volumeReferences(context.Background(), []string{"/pools/images/disk.qcow2"}, func(context.Context) ([]Domain, error) {
+		return []Domain{{Name: "guest"}}, nil
+	}, func(context.Context, string) (string, error) {
+		return domain, nil
+	}, func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := refs["/pools/images/disk.qcow2"]
+	if len(got) != 1 || got[0].VM != "guest" || got[0].Target != "vda" {
+		t.Fatalf("dotdot refs = %#v", got)
+	}
+	paths := volumeDiskPaths(domain)
+	if len(paths) != 2 || paths[0] != "/pools/images/disk.qcow2" || paths[1] != "/pools/images/fatdir" {
+		t.Fatalf("cleaned disk paths = %#v", paths)
+	}
+	snapshot := `<domainsnapshot><disks><disk name="vda"><source file="/pools/images/../images/base.qcow2"/></disk></disks></domainsnapshot>`
+	if !DomainUsesVolume(snapshot, "/pools/images/base.qcow2") {
+		t.Fatal("lexical parent in a snapshot was treated as unused")
+	}
+	if DomainUsesVolume(domain, "/pools/images/other") {
+		t.Fatal("unresolved parent directory was reported in use")
+	}
+}
+
 func TestDomainUsesVolumeIncludesDirectoryDisk(t *testing.T) {
 	domain := `<domain><devices>
 		<disk type="dir" device="floppy"><source dir="/pools/r1029/fatdir"/><target dev="fda"/></disk>

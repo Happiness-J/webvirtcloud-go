@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A disk path that contains `..` still counts as volume use after it is cleaned. Deleting that volume is refused while a guest or snapshot names it.
+
 - After login, an audit date that is not `YYYY-MM-DD` is dropped. The audit page opens instead of showing its date error.
 
 - A long guest-agent reply is cut on a character boundary. A multibyte character is no longer split in the VM detail page.
