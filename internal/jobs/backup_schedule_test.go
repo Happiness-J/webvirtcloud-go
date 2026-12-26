@@ -3,6 +3,8 @@ package jobs
 import (
 	"strings"
 	"testing"
+
+	"webvirtcloud-go/internal/command"
 )
 
 func TestScheduledCheckpointArgsOmitRetain(t *testing.T) {
@@ -330,5 +332,17 @@ func TestNetworkDefineFailureNote(t *testing.T) {
 	}
 	if commandFailureNote("virsh", []string{"net-define", "/dev/stdin"}, "error: internal error: something else") != "" {
 		t.Fatal("unrelated define failure explained as a duplicate")
+	}
+}
+
+func TestPruneRejectsCheckpointNamesOutsideTheJobPolicy(t *testing.T) {
+	for _, name := range []string{"--metadata", "../cp", ""} {
+		args := []string{"checkpoint-delete", "web", name}
+		if _, err := command.JobMinimumRole("vm-action", "virsh", args); err == nil {
+			t.Fatalf("checkpoint prune accepted %q", name)
+		}
+	}
+	if _, err := command.JobMinimumRole("vm-action", "virsh", []string{"checkpoint-delete", "web", "auto-20261221-180000"}); err != nil {
+		t.Fatal(err)
 	}
 }
