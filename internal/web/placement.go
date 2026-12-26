@@ -26,8 +26,35 @@ func validCPUSet(value string) bool {
 	if value == "" || len(value) > 64 || strings.ContainsAny(value, " \t\r\n") {
 		return false
 	}
+	for _, part := range strings.Split(value, ",") {
+		if !validCPUSetPart(part) {
+			return false
+		}
+	}
+	return true
+}
+
+func validCPUSetPart(part string) bool {
+	if part == "" {
+		return false
+	}
+	if strings.Count(part, "-") > 1 {
+		return false
+	}
+	for _, bound := range strings.Split(part, "-") {
+		if !decimalCPUSetNumber(bound) {
+			return false
+		}
+	}
+	return true
+}
+
+func decimalCPUSetNumber(value string) bool {
+	if value == "" || len(value) > 10 {
+		return false
+	}
 	for _, r := range value {
-		if !(r == '-' || r == ',' || r >= '0' && r <= '9') {
+		if r < '0' || r > '9' {
 			return false
 		}
 	}
