@@ -59,6 +59,10 @@ func (s *Server) logRequestError(r *http.Request, operation string, err error) {
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
+	if isAPIV1Path(r.URL.Path) {
+		writeAPIError(w, r, http.StatusNotFound, "not_found", "The requested API path does not exist")
+		return
+	}
 	s.renderError(w, r, http.StatusNotFound, "页面不存在", "请求的地址不存在。")
 }
 

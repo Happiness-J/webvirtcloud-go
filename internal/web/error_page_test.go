@@ -92,6 +92,38 @@ func TestErrorPageRecoveryStaysOnAUsablePage(t *testing.T) {
 	}
 }
 
+func TestUnknownAPIPathUsesJSONNotFound(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &Server{
+		tmpl: templates,
+		log:  slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	api := httptest.NewRecorder()
+	server.routes().ServeHTTP(api, httptest.NewRequest(http.MethodGet, "http://panel.example/api/v1/missing", nil))
+	if api.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", api.Code)
+	}
+	if got := api.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Fatalf("Content-Type = %q", got)
+	}
+	var response apiErrorResponse
+	if err := json.Unmarshal(api.Body.Bytes(), &response); err != nil {
+		t.Fatalf("api body = %s", api.Body.String())
+	}
+	if response.Code != "not_found" || response.Error == "" || strings.Contains(api.Body.String(), "页面不存在") || strings.Contains(api.Body.String(), "<html") {
+		t.Fatalf("api not found = %#v body=%s", response, api.Body.String())
+	}
+
+	page := httptest.NewRecorder()
+	server.routes().ServeHTTP(page, httptest.NewRequest(http.MethodGet, "http://panel.example/missing-page", nil))
+	if page.Code != http.StatusNotFound || !strings.Contains(page.Body.String(), "页面不存在") || strings.Contains(page.Body.String(), `"code"`) {
+		t.Fatalf("page not found = %d %s", page.Code, page.Body.String())
+	}
+}
+
 func TestUnexpectedErrorUsesThePublicPageAndAPIShape(t *testing.T) {
 	templates, err := parseTemplates()
 	if err != nil {

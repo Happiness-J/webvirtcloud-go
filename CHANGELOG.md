@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- An unknown `/api/v1` path returns the JSON not-found error. It no longer renders the HTML page used by the panel.
+
 - A failed clone job links to the new VM name. The link no longer opens the source VM, and it still does not rerun the clone.
 - A volume-use test no longer appends resolved pool names from parallel callbacks without a lock. The race detector no longer fails that check.
 - Console and SPICE insecure-context hints, and the monitoring scrape example, use the port the panel is actually listening on. A panel on another port is no longer told to open port 8080.
