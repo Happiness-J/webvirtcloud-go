@@ -90,7 +90,8 @@ func TestIsolatedPageTourEmptyStatesPermissionsAndValidation(t *testing.T) {
 			t.Fatalf("viewer nav leaked a restricted page on %s", path)
 		}
 	}
-	status, body, _ = viewer.request(http.MethodGet, "/", nil)
+	body = ""
+	_, body, _ = viewer.request(http.MethodGet, "/", nil)
 	for _, want := range []string{"基础设施概览", "尚未添加计算主机", "没有启用的计算主机", "还没有任务", "只读"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("dashboard missing %q", want)
@@ -148,7 +149,7 @@ func TestIsolatedPageTourEmptyStatesPermissionsAndValidation(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, "还没有主机") {
 		t.Fatalf("cluster empty state status=%d", status)
 	}
-	status, body, _ = admin.request(http.MethodGet, "/platform", nil)
+	status, _, _ = admin.request(http.MethodGet, "/platform", nil)
 	if status != http.StatusOK {
 		t.Fatalf("platform status=%d", status)
 	}
@@ -172,7 +173,7 @@ func TestIsolatedPageTourEmptyStatesPermissionsAndValidation(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(final, "URI") {
 		t.Fatalf("bad uri status=%d final=%s", status, final)
 	}
-	status, body, _ = admin.request(http.MethodGet, "/hosts", nil)
+	_, body, _ = admin.request(http.MethodGet, "/hosts", nil)
 	if strings.Contains(body, "tour-host") {
 		t.Fatal("invalid host form created a host")
 	}
