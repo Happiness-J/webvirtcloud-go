@@ -50,9 +50,57 @@ func TestAPIDocsPageListsEveryVersionedRoute(t *testing.T) {
 			t.Errorf("docs page omits %s (looked for %s)", route, documented)
 		}
 	}
-	for _, want := range []string{"/api/v1/webhooks", "/snapshots", "不会补发", ".Data.SpecVersion"} {
+	for _, want := range []string{"/api/v1/webhooks", "/snapshots", "不会补发", ".Data.SpecVersion", "取消自启需要显式确认", "启用自启不需要确认"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("docs page missing %s", want)
+		}
+	}
+}
+
+func TestAPIAutostartOffConfirmationMatchesDetail(t *testing.T) {
+	spec, err := os.ReadFile("static/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs, err := os.ReadFile("templates/api_docs.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{string(spec), string(docs)} {
+		if !strings.Contains(text, "autostart-off") && !strings.Contains(text, "取消自启") {
+			t.Fatal("lifecycle docs omit turning autostart off")
+		}
+	}
+	if !strings.Contains(string(spec), "Required for reboot, destroy, suspend, and autostart-off") {
+		t.Fatal("OpenAPI no longer says autostart-off requires confirmation")
+	}
+	if !strings.Contains(string(spec), "Not required for start, shutdown, resume, or autostart-on") {
+		t.Fatal("OpenAPI no longer says the other lifecycle actions stay unconfirmed")
+	}
+	off := false
+	for _, action := range vmActions("operator", "running", "enable") {
+		if action.Name != "autostart-off" {
+			continue
+		}
+		off = action.Destructive && action.Confirm != ""
+	}
+	if !off {
+		t.Fatal("detail button no longer requires confirmation for autostart-off")
+	}
+	selected := selectAPIVMAction("operator", "autostart-off", "running", "enable")
+	if selected == nil || !selected.Destructive {
+		t.Fatal("API no longer treats autostart-off as confirmed")
+	}
+	for _, action := range []string{"start", "shutdown", "resume", "autostart-on"} {
+		selected = selectAPIVMAction("operator", action, "running", "disable")
+		if action == "start" || action == "resume" {
+			if selected != nil {
+				t.Fatalf("%s was offered for a running VM", action)
+			}
+			continue
+		}
+		if selected == nil || selected.Destructive {
+			t.Fatalf("%s confirmation changed: %#v", action, selected)
 		}
 	}
 }
@@ -101,6 +149,7 @@ func TestOpenAPISpecMatchesRoutedPaths(t *testing.T) {
 		"pending is an in-process retry",
 		"retry_href:",
 		"A clone points at the new VM name",
+		"Required for reboot, destroy, suspend, and autostart-off",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("openapi.yaml missing %s", want)

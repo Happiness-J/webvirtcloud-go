@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Turning autostart off through the API requires confirmation, matching the VM detail button. The OpenAPI description and API docs now say so. Starting, shutting down, resuming, and turning autostart on still do not.
+
 - A disk path that contains `..` still counts as volume use after it is cleaned. Deleting that volume is refused while a guest or snapshot names it.
 
 - After login, an audit date that is not `YYYY-MM-DD` is dropped. The audit page opens instead of showing its date error.

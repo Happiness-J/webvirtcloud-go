@@ -488,7 +488,7 @@ components:
         confirm:
           type: boolean
           default: false
-          description: Required for reboot, destroy, suspend, autostart-off
+          description: Required for reboot, destroy, suspend, and autostart-off. Not required for start, shutdown, resume, or autostart-on.
     VMDeleteRequest:
       type: object
       additionalProperties: false
