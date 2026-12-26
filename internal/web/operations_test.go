@@ -114,3 +114,15 @@ func TestVolumeCreateOwnerFollowsProcess(t *testing.T) {
 		t.Fatal("volume XML still matches a hard-coded root owner")
 	}
 }
+
+func TestVolumeMoveStagingPathStaysBesideSource(t *testing.T) {
+	got, ok := volumeMoveStagingPath("/var/lib/libvirt/images/disk.qcow2", "moved")
+	if !ok || got != "/var/lib/libvirt/images/.wvc-move-moved" {
+		t.Fatalf("staging = %q ok=%v", got, ok)
+	}
+	for _, path := range []string{"/disk.qcow2", "/var/lib/libvirt/images/disk.qcow2/", "/var/lib/../images/disk.qcow2"} {
+		if _, ok := volumeMoveStagingPath(path, "moved"); ok {
+			t.Fatalf("accepted staging path for %s", path)
+		}
+	}
+}
