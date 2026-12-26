@@ -520,8 +520,8 @@ components:
         created_at: { type: string, format: date-time }
         started_at: { type: string, format: date-time }
         finished_at: { type: string, format: date-time }
-        retry_href: { type: string, description: Local panel path for a failed job. A clone points at the new VM name, not the source. Absent unless the job failed. Never resubmits the job. }
-        retry_label: { type: string, description: Link text for retry_href. Absent unless the job failed. }
+        retry_href: { type: string, description: 'Local panel path for a failed job. A clone points at the new VM name, not the source. Absent unless the job failed. Never resubmits the job.' }
+        retry_label: { type: string, description: 'Link text for retry_href. Absent unless the job failed.' }
     Error:
       type: object
       required: [error, code]
