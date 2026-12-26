@@ -346,7 +346,24 @@ func commandFailureNote(tool string, args []string, output string) string {
 	if note := dhcpHostFailureNote(args, output); note != "" {
 		return note
 	}
+	if note := networkDefineFailureNote(args, output); note != "" {
+		return note
+	}
 	return libvirtCommandFailureNote(output)
+}
+
+// networkDefineFailureNote explains a virtual network libvirt refused after
+// the panel already accepted the XML. A duplicate name is the remaining case:
+// the existing network, its bridge, and its firewall rules stay as they were.
+func networkDefineFailureNote(args []string, output string) string {
+	if len(args) < 1 || args[0] != "net-define" {
+		return ""
+	}
+	text := strings.ToLower(output)
+	if strings.Contains(text, "already exists") || strings.Contains(output, "已存在") {
+		return "虚拟网络没有创建：同名网络已经存在。请换一个名称。现有网络和它的转发规则没有被修改。"
+	}
+	return ""
 }
 
 func storageSpaceFailureNote(args []string, output string) string {

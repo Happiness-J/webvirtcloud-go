@@ -443,6 +443,10 @@ func (s *Server) networkAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/networks", message)
 			return
 		}
+		if networkKnown(r, s, host.ID, networkName) {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/networks", "同名虚拟网络已经存在，请换一个名称。现有网络和它的转发规则没有被修改。")
+			return
+		}
 		args = []string{"net-define", "/dev/stdin"}
 		stdin = xmlText
 		label = "定义虚拟网络 " + networkName
