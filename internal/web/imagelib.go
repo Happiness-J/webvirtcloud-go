@@ -253,6 +253,11 @@ func saveLibraryBodyChecksum(dir, name string, body io.Reader, limit, expected i
 }
 
 func publishLibraryFile(root *os.Root, temp, name string) error {
+	if _, err := root.Stat(name); err == nil {
+		return fmt.Errorf("同名镜像已存在")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("无法保存镜像")
+	}
 	if err := root.Rename(temp, name); err != nil {
 		return fmt.Errorf("无法保存镜像")
 	}

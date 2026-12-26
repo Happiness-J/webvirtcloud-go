@@ -289,3 +289,25 @@ func TestPresetLibraryRejectsPlainHTTPDowngrade(t *testing.T) {
 		t.Fatalf("other network = %v", got)
 	}
 }
+
+func TestSaveLibraryUploadKeepsReferencedName(t *testing.T) {
+	dir := t.TempDir()
+	original := []byte("original-iso")
+	if err := os.WriteFile(filepath.Join(dir, "installer.iso"), original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := saveLibraryUpload(dir, "installer.iso", strings.NewReader("replaced"), 1024)
+	if err == nil || !strings.Contains(err.Error(), "已存在") {
+		t.Fatalf("overwrite = %v", err)
+	}
+	got, readErr := os.ReadFile(filepath.Join(dir, "installer.iso"))
+	if readErr != nil || !bytes.Equal(got, original) {
+		t.Fatalf("existing image changed: %q %v", got, readErr)
+	}
+	if err := saveLibraryUpload(dir, "fresh.iso", strings.NewReader("fresh"), 1024); err != nil {
+		t.Fatal(err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "fresh.iso")); statErr != nil {
+		t.Fatal(statErr)
+	}
+}
