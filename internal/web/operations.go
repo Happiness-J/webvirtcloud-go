@@ -193,8 +193,8 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		dest := strings.TrimRight(path[:strings.LastIndex(path, "/")], "/") + "/.wvc-move-" + name
-		if strings.Contains(dest, "..") {
+		dest, ok := volumeMoveStagingPath(path, name)
+		if !ok {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "临时路径无效")
 			return
 		}
@@ -843,6 +843,22 @@ func diskModeLabel(mode string) string {
 		return "缩容"
 	}
 	return "扩容"
+}
+
+func volumeMoveStagingPath(source, name string) (string, bool) {
+	slash := strings.LastIndex(source, "/")
+	if slash <= 0 || strings.HasSuffix(source, "/") || strings.Contains(source, "..") {
+		return "", false
+	}
+	dir := strings.TrimRight(source[:slash], "/")
+	if dir == "" || !strings.HasPrefix(dir, "/") || strings.Contains(dir, "..") {
+		return "", false
+	}
+	dest := dir + "/.wvc-move-" + name
+	if strings.Contains(dest, "..") || !strings.HasPrefix(dest, dir+"/") {
+		return "", false
+	}
+	return dest, true
 }
 
 func storageRedirect(hostID, pool string) string {
