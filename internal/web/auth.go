@@ -384,7 +384,7 @@ func safeNext(raw string) string {
 	if !readableNext(u.Path) {
 		return ""
 	}
-	if strings.HasPrefix(u.Path, "/console/") {
+	if strings.HasPrefix(u.Path, "/console/") || strings.HasPrefix(u.Path, "/serial/") {
 		if query, err := url.ParseQuery(u.RawQuery); err != nil || query.Get("token") != "" {
 			return ""
 		}
