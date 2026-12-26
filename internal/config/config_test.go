@@ -195,6 +195,10 @@ func TestLoadRejectsInvalidEnvironment(t *testing.T) {
 		{"WVC_LOCAL_IMAGE_DIR", "relative/images", "WVC_LOCAL_IMAGE_DIR"},
 		{"WVC_LOCAL_IMAGE_DIR", "/srv/\nimages", "WVC_LOCAL_IMAGE_DIR"},
 		{"WVC_WEBHOOK_URL", "ftp://hooks.example", "WVC_WEBHOOK_URL"},
+		{"WVC_WEBHOOK_URL", "http://127.0.0.1/hook", "WVC_WEBHOOK_URL"},
+		{"WVC_WEBHOOK_URL", "http://169.254.169.254/latest", "WVC_WEBHOOK_URL"},
+		{"WVC_WEBHOOK_URL", "http://10.1.2.3/hook", "WVC_WEBHOOK_URL"},
+		{"WVC_WEBHOOK_URL", "https://user:secret@hooks.example/hook", "WVC_WEBHOOK_URL"},
 		{"WVC_WEBHOOK_SECRET", "too-short", "WVC_WEBHOOK_SECRET"},
 		{"WVC_WEBHOOK_SECRET", "webhook-test-secret-value-32-bytes", "WVC_WEBHOOK_SECRET"},
 	}
