@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A webhook URL that points at loopback, a private or link-local address, or includes user info is refused at startup. Bearer tokens and HMAC secrets are not sent there.
+
 - A batch snapshot reuses one name for every selected VM. A name that already exists on any of them, including the default name `batch`, is refused before a job is queued. If a snapshot list cannot be read, the batch is not submitted. Disks and existing snapshots stay unchanged.
 
 - A CPU or NUMA placement value must be numbers or ranges joined by commas. A trailing dash, an empty item, or an oversized number is refused before a job is queued.

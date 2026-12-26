@@ -286,9 +286,8 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("WVC_LDAP_URL、WVC_LDAP_BASE_DN 和包含 %%s 的 WVC_LDAP_USER_FILTER 都是必需的")
 	}
 	if cfg.WebhookURL != "" {
-		parsed, parseErr := url.Parse(cfg.WebhookURL)
-		if parseErr != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
-			return Config{}, fmt.Errorf("WVC_WEBHOOK_URL 必须是 http 或 https 地址")
+		if err := validateWebhookURL(cfg.WebhookURL); err != nil {
+			return Config{}, err
 		}
 	}
 	if err := validateBearerToken("WVC_WEBHOOK_SECRET", cfg.WebhookSecret); err != nil {
@@ -427,6 +426,25 @@ func validateBearerToken(name, value string) error {
 		return fmt.Errorf("%s must be 32-512 printable ASCII bytes when set", name)
 	}
 	return nil
+}
+
+func validateWebhookURL(value string) error {
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" || parsed.User != nil {
+		return fmt.Errorf("WVC_WEBHOOK_URL 必须是不含账号的 http 或 https 地址")
+	}
+	host := parsed.Hostname()
+	if host == "" || strings.EqualFold(host, "localhost") {
+		return fmt.Errorf("WVC_WEBHOOK_URL 不能指向本机或内网地址")
+	}
+	if ip := net.ParseIP(host); ip != nil && !webhookIPAllowed(ip) {
+		return fmt.Errorf("WVC_WEBHOOK_URL 不能指向本机或内网地址")
+	}
+	return nil
+}
+
+func webhookIPAllowed(ip net.IP) bool {
+	return ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast()
 }
 
 func validateListenAddress(value string) error {
