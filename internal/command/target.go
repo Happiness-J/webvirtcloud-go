@@ -26,6 +26,7 @@ type Target struct {
 	SSH        *remote.Target
 	ConnectURI string
 	Label      string
+	HostID     string
 }
 
 // ResolveTarget maps a validated libvirt URI to its safe execution model.
@@ -81,7 +82,7 @@ func (t Target) Request(tool string, args []string, stdin string, readOnly bool,
 		connectURI = t.ConnectURI
 	}
 	return Request{
-		Tool: tool, Args: args, Stdin: stdin, ConnectURI: connectURI,
+		Tool: tool, Args: args, Stdin: stdin, ConnectURI: connectURI, HostID: t.HostID,
 		ReadOnly: readOnly, Timeout: timeout, SSH: t.SSH,
 	}
 }

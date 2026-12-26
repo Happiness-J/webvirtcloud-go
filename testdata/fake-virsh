@@ -43,13 +43,22 @@ case "$cmd" in
     esac
     ;;
   dominfo)
-    name="${1:-vm}"
+    name="vm"
+    for arg in "$@"; do
+      case "$arg" in
+        --*) continue ;;
+        *) name="$arg"; break ;;
+      esac
+    done
     state="running"
     if [ "$name" = "spice-off" ]; then
       state="shut off"
     fi
     marker="/tmp/wvc-fake-virsh-$name"
-    if [ -f "$marker" ]; then
+    scoped="/tmp/wvc-fake-virsh-${LIBVIRT_HOST_ID:-}-$name"
+    if [ -n "${LIBVIRT_HOST_ID:-}" ] && [ -f "$scoped" ]; then
+      state=$(cat "$scoped")
+    elif [ -z "${LIBVIRT_HOST_ID:-}" ] && [ -f "$marker" ]; then
       state=$(cat "$marker")
     fi
     printf 'Id:             7\nName:           %s\nUUID:           11111111-2222-3333-4444-555555555555\nState:          %s\nCPU(s):         4\nMax memory:     4194304 KiB\nUsed memory:    2097152 KiB\nAutostart:      disable\nPersistent:     yes\n' "$name" "$state"
@@ -177,7 +186,11 @@ case "$cmd" in
     printf 'Network %s defined from %s\n' "${1:-network}" "${2:-xml}"
     ;;
   start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
-    marker="/tmp/wvc-fake-virsh-${1:-vm}"
+    if [ -n "${LIBVIRT_HOST_ID:-}" ]; then
+      marker="/tmp/wvc-fake-virsh-${LIBVIRT_HOST_ID}-${1:-vm}"
+    else
+      marker="/tmp/wvc-fake-virsh-${1:-vm}"
+    fi
     case "$cmd" in
       shutdown|destroy) printf 'shut off\n' > "$marker" ;;
       start) printf 'running\n' > "$marker" ;;

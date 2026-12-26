@@ -144,7 +144,7 @@ func DiscoverRemote(ctx context.Context, runner *Runner, target remote.Target, t
 	}
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	probeResult, probeErr := runner.runProcess(runCtx, timeout, runner.sshPath, sshArgs, "", []string{"ssh", target.Destination(), "--", "command -v"})
+	probeResult, probeErr := runner.runProcess(runCtx, timeout, runner.sshPath, sshArgs, "", []string{"ssh", target.Destination(), "--", "command -v"}, "")
 	present := make(map[string]bool)
 	for _, line := range strings.Split(probeResult.Stdout, "\n") {
 		line = strings.TrimSpace(line)
@@ -370,7 +370,7 @@ func probe(ctx context.Context, runner *Runner, tool string, args ...string) (st
 	defer cancel()
 	// #nosec G204 -- path belongs to the configured command allowlist and the probe argv is fixed.
 	cmd := exec.CommandContext(probeCtx, path, args...)
-	cmd.Env = runnerEnv()
+	cmd.Env = runnerEnv("")
 	out, err := cmd.CombinedOutput()
 	if probeCtx.Err() != nil {
 		return "", probeCtx.Err()

@@ -127,7 +127,9 @@ func hostToolRequest(cipher *secret.Cipher, host store.Host, tool string, args [
 	if err := target.Supports(tool); err != nil {
 		return command.Request{}, err
 	}
-	return target.Request(tool, args, "", readOnly, timeout), nil
+	request := target.Request(tool, args, "", readOnly, timeout)
+	request.HostID = host.ID
+	return request, nil
 }
 
 func (s *Service) Version(ctx context.Context, hostID string) (string, error) {

@@ -609,22 +609,22 @@ func (r *Runner) Run(ctx context.Context, req Request) (Result, error) {
 		}
 		display := append([]string{"ssh", req.SSH.Destination(), "--", req.Tool}, argv...)
 		if req.Interactive {
-			return r.runInteractive(runCtx, timeout, r.sshPath, sshArgs, req.Input, req.Output, display)
+			return r.runInteractive(runCtx, timeout, r.sshPath, sshArgs, req.Input, req.Output, display, req.HostID)
 		}
-		return r.runProcess(runCtx, timeout, r.sshPath, sshArgs, req.Stdin, display)
+		return r.runProcess(runCtx, timeout, r.sshPath, sshArgs, req.Stdin, display, req.HostID)
 	}
 
 	display := append([]string{req.Tool}, argv...)
 	if req.Interactive {
-		return r.runInteractive(runCtx, timeout, r.paths[req.Tool], argv, req.Input, req.Output, display)
+		return r.runInteractive(runCtx, timeout, r.paths[req.Tool], argv, req.Input, req.Output, display, req.HostID)
 	}
-	return r.runProcess(runCtx, timeout, r.paths[req.Tool], argv, req.Stdin, display)
+	return r.runProcess(runCtx, timeout, r.paths[req.Tool], argv, req.Stdin, display, req.HostID)
 }
 
 // runInteractive gives the child a pseudoterminal. virsh console refuses to
 // attach unless its stdin is a TTY, and the serial page has to forward bytes
 // while the guest is still running instead of waiting for the process to exit.
-func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, path string, argv []string, input io.Reader, output io.Writer, display []string) (Result, error) {
+func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, path string, argv []string, input io.Reader, output io.Writer, display []string, hostID string) (Result, error) {
 	if output == nil {
 		return Result{}, fmt.Errorf("%w: interactive command requires an output writer", ErrInvalidArgs)
 	}
@@ -654,7 +654,7 @@ func (r *Runner) runInteractive(runCtx context.Context, timeout time.Duration, p
 	cmd.Stdin = stdin
 	cmd.Stdout = stdoutFile
 	cmd.Stderr = stderr
-	cmd.Env = runnerEnv()
+	cmd.Env = runnerEnv(hostID)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	cmd.WaitDelay = 5 * time.Second
 	start := time.Now()
@@ -747,7 +747,7 @@ func openPty() (*os.File, *os.File, error) {
 	return primary, replica, nil
 }
 
-func (r *Runner) runProcess(runCtx context.Context, timeout time.Duration, path string, argv []string, stdin string, display []string) (Result, error) {
+func (r *Runner) runProcess(runCtx context.Context, timeout time.Duration, path string, argv []string, stdin string, display []string, hostID string) (Result, error) {
 	stdout := newLimitedBuffer(int64(r.maxOutputBytes))
 	stderr := newLimitedBuffer(int64(r.maxOutputBytes))
 	// #nosec G204 -- path is resolved from the fixed tool allowlist; argv is never shell-interpreted.
@@ -755,7 +755,7 @@ func (r *Runner) runProcess(runCtx context.Context, timeout time.Duration, path 
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	cmd.Stdin = strings.NewReader(stdin)
-	cmd.Env = runnerEnv()
+	cmd.Env = runnerEnv(hostID)
 	// The panel must not orphan a direct child if it is killed abruptly. A
 	// daemonizing grandchild can still escape a process group, which is why
 	// ValidateAsyncMode rejects the documented daemon/fork flags above.
@@ -806,7 +806,7 @@ func (r *Runner) runProcess(runCtx context.Context, timeout time.Duration, path 
 	return result, nil
 }
 
-func runnerEnv() []string {
+func runnerEnv(hostID string) []string {
 	allowed := map[string]bool{
 		"PATH": true, "HOME": true, "USER": true, "LOGNAME": true, "TMPDIR": true,
 		"TZ": true, "LANG": true, "LC_ALL": true, "LC_CTYPE": true,
@@ -818,8 +818,14 @@ func runnerEnv() []string {
 	// child processes.
 	prefixes := []string{"LIBVIRT_", "VIRSH_", "LIBGUESTFS_", "GUESTFS_", "VIRT_", "QEMU_"}
 	var env []string
+	if hostID != "" {
+		env = append(env, "LIBVIRT_HOST_ID="+hostID)
+	}
 	for _, item := range os.Environ() {
 		key, _, ok := strings.Cut(item, "=")
+		if key == "LIBVIRT_HOST_ID" {
+			continue
+		}
 		if !ok {
 			continue
 		}
