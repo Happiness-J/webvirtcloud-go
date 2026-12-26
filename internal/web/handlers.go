@@ -1887,7 +1887,7 @@ func (s *Server) userPassword(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, flashURL("/login", "密码已重置，请重新登录", "ok"), http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, flashURL("/users", "密码已重置，目标用户的所有会话已失效", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/users", "密码已重置，目标用户的会话和 API 令牌已失效", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) accountPasswordPage(w http.ResponseWriter, r *http.Request) {
@@ -1945,7 +1945,7 @@ func (s *Server) accountPassword(w http.ResponseWriter, r *http.Request) {
 	s.audit.Record(r.Context(), store.Audit{ActorID: user.ID, ActorName: user.Username,
 		Action: "account.password_change", RemoteIP: s.clientIP(r)})
 	s.clearSessionCookies(w)
-	http.Redirect(w, r, flashURL("/login", "密码已修改，所有会话已失效，请重新登录", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/login", "密码已修改，会话和 API 令牌已失效，请重新登录", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {

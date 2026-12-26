@@ -963,6 +963,13 @@ func (s *Store) SetPassword(ctx context.Context, id, hash string) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
 		return err
 	}
+	// A personal API token is a durable login credential. Password changes
+	// already drop sessions; leaving the token usable would keep the old
+	// credential alive after the account password was reset or rotated.
+	if _, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at=now()
+		WHERE user_id=$1 AND revoked_at IS NULL`, id); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 

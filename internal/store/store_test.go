@@ -426,6 +426,24 @@ func TestUpdateUserRoleRevokesAPITokens(t *testing.T) {
 	}
 }
 
+func TestPasswordChangeRevokesAPIToken(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "operator")
+	exp := time.Now().Add(time.Hour)
+	token := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "script", TokenHash: "password-change-token", Role: "operator", ExpiresAt: &exp}
+	if err := db.CreateAPIToken(ctx, token); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetPassword(ctx, user.ID, "rotated-password-hash"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.LookupAPIToken(ctx, token.TokenHash); !IsNotFound(err) {
+		t.Fatalf("token still resolved after password change: %v", err)
+	}
+}
+
 func TestCreateSessionConcurrentLimit(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
