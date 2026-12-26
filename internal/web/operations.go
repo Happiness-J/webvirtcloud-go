@@ -99,7 +99,7 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 		label = "取消存储池自启动 " + pool
 	case "volume-create":
 		if err := libvirt.ValidateName(name); err != nil {
-			s.redirectError(w, r, storageRedirect(host.ID, pool), "卷名称无效")
+			s.redirectError(w, r, "/hosts/"+host.ID+"/storage", "卷名称无效")
 			return
 		}
 		if _, err := parseScaledAmount(capacity); err != nil {

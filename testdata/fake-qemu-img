@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cmd=${1:-}
+shift || true
+case "$cmd" in
+  info)
+    printf 'image: %s\nfile format: qcow2\nvirtual size: 20 GiB (21474836480 bytes)\n' "${1:-image}"
+    ;;
+  *)
+    printf 'fake qemu-img does not implement: %s\n' "$cmd" >&2
+    exit 1
+    ;;
+esac
