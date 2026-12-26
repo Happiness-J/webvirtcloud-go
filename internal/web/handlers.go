@@ -3104,6 +3104,7 @@ func (s *Server) apiDocsPage(w http.ResponseWriter, r *http.Request) {
 		"AdminConfigured":    s.cfg.APIAdminToken != "",
 		"ExampleHostID":      exampleHost,
 		"SpecVersion":        openAPISpecVersion(),
+		"ExampleBaseURL":     exampleBaseURL(s.cfg.Addr),
 	}})
 }
 

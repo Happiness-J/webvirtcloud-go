@@ -171,8 +171,20 @@ func listenPort(addr string) string {
 	if err != nil {
 		return ""
 	}
-	if number, err := strconv.Atoi(port); err != nil || number < 1 || number > 65535 {
+	number, err := strconv.Atoi(port)
+	if err != nil || number < 1 || number > 65535 {
 		return ""
 	}
-	return port
+	return strconv.Itoa(number)
+}
+
+// exampleBaseURL is the loopback URL shown in API examples. It follows the
+// configured listen port, including leading zeros that Go accepts, and never
+// advertises the default port when this process listens somewhere else.
+func exampleBaseURL(addr string) string {
+	port := listenPort(addr)
+	if port == "" {
+		port = "8080"
+	}
+	return "http://127.0.0.1:" + port
 }
