@@ -2171,7 +2171,7 @@ func (s *Store) RecoverStaleJobs(ctx context.Context, olderThan time.Duration) (
 				continue
 			}
 			label := job.label
-			if job.sensitive || job.kind == "command" {
+			if job.sensitive || job.kind == "command" || labelMayCarryArguments(job.label, job.tool) {
 				label = job.tool + " [敏感参数已隐藏]"
 			}
 			detail, _ := json.Marshal(map[string]any{
@@ -2195,6 +2195,21 @@ func (s *Store) RecoverStaleJobs(ctx context.Context, olderThan time.Duration) (
 			return total, nil
 		}
 	}
+}
+
+func labelMayCarryArguments(label, tool string) bool {
+	label = strings.TrimSpace(label)
+	if label == "" {
+		return false
+	}
+	if strings.Contains(label, "[敏感参数已隐藏]") {
+		return false
+	}
+	tool = strings.TrimSpace(tool)
+	if tool != "" && (label == tool || strings.HasPrefix(label, tool+" ")) {
+		return true
+	}
+	return strings.ContainsAny(label, "\t\n\r\"'`$|&;<>")
 }
 
 func (s *Store) HostHasActiveJobs(ctx context.Context, hostID string) (bool, error) {
