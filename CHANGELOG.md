@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A long guest-agent reply is cut on a character boundary. A multibyte character is no longer split in the VM detail page.
+
 - Batch live migration asks for the same confirmation the handler already requires. The form no longer says a migration can be submitted directly.
 
 - An unknown `/api/v1` path returns the JSON not-found error. It no longer renders the HTML page used by the panel.
