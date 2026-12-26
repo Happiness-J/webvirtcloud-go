@@ -218,10 +218,34 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := s.db.GetUserByUsername(r.Context(), username)
+	if err == nil && user.Disabled {
+		// Directory accounts keep a random local hash, so a successful LDAP
+		// bind must not revive a disabled local account.
+		s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorID: user.ID, ActorName: user.Username, RemoteIP: ip})
+		s.renderLoginFailure(w, r)
+		return
+	}
 	switch {
+	case err == nil && user.AuthSource == "ldap":
+		existingID := user.ID
+		user, err = s.loginLDAP(r, username, password, ip)
+		if err != nil {
+			s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorID: existingID, ActorName: username, RemoteIP: ip, Detail: map[string]any{"directory": true}})
+			if errors.Is(err, errLDAPDirectory) {
+				s.renderDirectoryLoginFailure(w, r)
+				return
+			}
+			s.renderLoginFailure(w, r)
+			return
+		}
+		if user.Disabled {
+			s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorID: user.ID, ActorName: user.Username, RemoteIP: ip})
+			s.renderLoginFailure(w, r)
+			return
+		}
 	case err == nil:
 		verified := auth.VerifyPasswordContext(r.Context(), password, user.PasswordHash)
-		if user.Disabled || !verified || !s.acceptTOTP(user, r.Form.Get("totp")) {
+		if !verified || !s.acceptTOTP(user, r.Form.Get("totp")) {
 			s.audit.Record(r.Context(), store.Audit{Action: "auth.login_failed", ActorID: user.ID, ActorName: user.Username, RemoteIP: ip})
 			s.renderLoginFailure(w, r)
 			return
@@ -312,7 +336,12 @@ func (s *Server) loginLDAP(r *http.Request, username, password, ip string) (stor
 	user := store.User{ID: id.New("user"), Username: identity.Username, PasswordHash: hash, Role: "viewer", AuthSource: "ldap"}
 	if err := s.db.CreateUser(r.Context(), user); err != nil {
 		if store.IsUniqueViolation(err) {
-			return s.db.GetUserByUsername(r.Context(), username)
+			existing, getErr := s.db.GetUserByUsername(r.Context(), username)
+			if getErr != nil {
+				return store.User{}, getErr
+			}
+			// Directory groups are not mapped. Keep the administrator-assigned role.
+			return existing, nil
 		}
 		return store.User{}, err
 	}

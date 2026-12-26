@@ -82,3 +82,20 @@ func TestServiceBindWithoutAccountDoesNotClaimOutage(t *testing.T) {
 		t.Fatalf("error = %v", err)
 	}
 }
+
+func TestLDAPConfigRejectsMissingPlaceholder(t *testing.T) {
+	_, err := NewLDAPAuthenticator(LDAPConfig{Enabled: true, URL: "ldap://127.0.0.1:389", BaseDN: "dc=example,dc=com", UserFilter: "(uid=*)"})
+	if err == nil || !strings.Contains(err.Error(), "占位符") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestLDAPAuthenticateErrorOmitsPassword(t *testing.T) {
+	authn := &LDAPAuthenticator{cfg: LDAPConfig{Enabled: true, URL: "ldap://127.0.0.1:389", BaseDN: "dc=example,dc=com", UserFilter: "(uid=%s)"}, dial: func(string, *tls.Config) (ldapConn, error) {
+		return nil, errString("dial refused")
+	}}
+	_, err := authn.Authenticate(context.Background(), "dir963", "submitted-directory-secret")
+	if err == nil || strings.Contains(err.Error(), "submitted-directory-secret") || !strings.Contains(err.Error(), "连接 LDAP 失败") {
+		t.Fatalf("error = %v", err)
+	}
+}
