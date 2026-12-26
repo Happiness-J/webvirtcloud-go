@@ -8,27 +8,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+## [0.4.33] - 2026-12-27
+
+### Fixed
+
 - A webhook URL that points at loopback, a private or link-local address, or includes user info is refused at startup. Bearer tokens and HMAC secrets are not sent there.
-
-- A batch snapshot reuses one name for every selected VM. A name that already exists on any of them, including the default name `batch`, is refused before a job is queued. If a snapshot list cannot be read, the batch is not submitted. Disks and existing snapshots stay unchanged.
-
+- A virtual network that already exists is refused before it is defined again.
+- A storage volume name is checked before the pool is scanned. An invalid name, and a name that already exists, is refused before a job is queued.
+- A batch VM action stops when a selected guest is not assigned to the account. The batch is not queued.
+- Changing an account password revokes that account's API tokens.
+- TLS-only graphics stay off the plain console port.
+- A batch snapshot is refused when a selected VM is not assigned to the account.
+- A volume move that would stage beside the filesystem root is refused.
+- A batch snapshot reuses one name for every selected VM. A name that already exists on any of them, including the default name `batch`, is refused before a job is queued. If a snapshot list cannot be read, the batch is not submitted.
 - A CPU or NUMA placement value must be numbers or ranges joined by commas. A trailing dash, an empty item, or an oversized number is refused before a job is queued.
-
-- Turning autostart off through the API requires confirmation, matching the VM detail button. The OpenAPI description and API docs now say so. Starting, shutting down, resuming, and turning autostart on still do not.
-
+- Turning autostart off through the API requires confirmation, matching the VM detail button. The OpenAPI description and API docs now say so.
+- First-run setup explains when the default storage pool is skipped.
+- Checkpoint retention keeps a parent that a retained child still needs.
 - A disk path that contains `..` still counts as volume use after it is cleaned. Deleting that volume is refused while a guest or snapshot names it.
-
+- A VM stuck between power states can be destroyed from the panel, and the API accepts force-off for those states.
 - After login, an audit date that is not `YYYY-MM-DD` is dropped. The audit page opens instead of showing its date error.
-
 - A long guest-agent reply is cut on a character boundary. A multibyte character is no longer split in the VM detail page.
-
-- Batch live migration asks for the same confirmation the handler already requires. The form no longer says a migration can be submitted directly.
-
+- The installer accepts the same listen ports Go can bind.
+- A backup target address that includes credentials is refused.
+- The default DHCP range stays off the gateway on a small network.
+- Batch live migration asks for the same confirmation the handler already requires.
 - An unknown `/api/v1` path returns the JSON not-found error. It no longer renders the HTML page used by the panel.
-
 - A failed clone job links to the new VM name. The link no longer opens the source VM, and it still does not rerun the clone.
-- A volume-use test no longer appends resolved pool names from parallel callbacks without a lock. The race detector no longer fails that check.
-- Console and SPICE insecure-context hints, and the monitoring scrape example, use the port the panel is actually listening on. A panel on another port is no longer told to open port 8080.
+- A backup policy outside the allowed range is refused.
+- Deleting a volume named by both pool and volume is refused while it is in use, including a directory disk.
+- Renaming a VM that is not shut off is refused.
+- After login, the VM create page stays open when that was the requested page.
+- A finished job no longer shows an elapsed time after polling ends.
+- Console and SPICE insecure-context hints, and the monitoring scrape example, use the port the panel is actually listening on.
+- Deleting a checkpoint that still has children is refused.
+- A recovered host no longer outranks a lower placement rank.
+- The OpenAPI document version is 0.4.33, matching this release.
 
 ## [0.4.32] - 2026-12-26
 
