@@ -715,15 +715,21 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if err == nil && action == "backup-delete" {
+		if err == nil && (action == "backup-create" || action == "backup-delete") {
 			backups, backupErr := s.libvirt.ListBackups(r.Context(), host.ID, vmName)
 			if backupErr != nil {
-				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取检查点链，已拒绝删除")
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取检查点链，已拒绝操作")
 				return
 			}
-			if childErr := checkpointDeleteError(backups, operand); childErr != nil {
-				s.redirectError(w, r, vmRedirect(host.ID, vmName), childErr.Error())
+			if action == "backup-create" && knownCheckpoint(backups, operand) {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "同名检查点已经存在，请换一个名称。现有检查点和磁盘都没有被修改。")
 				return
+			}
+			if action == "backup-delete" {
+				if childErr := checkpointDeleteError(backups, operand); childErr != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), childErr.Error())
+					return
+				}
 			}
 		}
 		if err == nil && (action == "snapshot-create" || action == "snapshot-revert") {

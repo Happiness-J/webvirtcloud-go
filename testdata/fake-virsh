@@ -124,6 +124,27 @@ case "$cmd" in
   backup-list)
     printf ' Name      Creation Time               State\n---------------------------------------------------\n nightly   2026-11-11 00:00:00 +0800  complete\n'
     ;;
+  checkpoint-list)
+    case " $* " in
+      *" --parent "*)
+        printf ' Name      Creation Time               Parent\n'
+        printf '---------------------------------------------------\n'
+        printf ' nightly   2026-11-11 00:00:00 +0800   -\n'
+        printf ' hourly    2026-11-11 01:00:00 +0800   nightly\n'
+        ;;
+      *) printf 'fake virsh checkpoint-list needs --parent\n' >&2; exit 1 ;;
+    esac
+    ;;
+  checkpoint-dumpxml)
+    name=""
+    for arg in "$@"; do
+      case "$arg" in
+        --*) continue ;;
+        *) name="$arg" ;;
+      esac
+    done
+    printf '<domaincheckpoint><name>%s</name><disks><disk name="vda" checkpoint="bitmap"/></disks></domaincheckpoint>\n' "${name:-nightly}"
+    ;;
   snapshot-list)
     case " $* " in
       *" --name "*) printf 'clean\nchild\n' ;;
@@ -165,7 +186,7 @@ case "$cmd" in
       esac
     done
     if [ "$name" = "child" ]; then
-      printf '<domainsnapshot><name>child</name><parent><name>clean</name></parent><memory snapshot="external"/></domainsnapshot>\n'
+      printf '<domainsnapshot><name>child</name><memory snapshot="external"/></domainsnapshot>\n'
     else
       printf '<domainsnapshot><name>clean</name><memory snapshot="external"/></domainsnapshot>\n'
     fi
@@ -185,7 +206,7 @@ case "$cmd" in
   net-define)
     printf 'Network %s defined from %s\n' "${1:-network}" "${2:-xml}"
     ;;
-  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
+  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|checkpoint-create-as|checkpoint-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
     if [ -n "${LIBVIRT_HOST_ID:-}" ]; then
       marker="/tmp/wvc-fake-virsh-${LIBVIRT_HOST_ID}-${1:-vm}"
     else

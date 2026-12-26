@@ -90,6 +90,16 @@ func TestSnapshotDeleteRejectsParentWithChildren(t *testing.T) {
 	}
 }
 
+func TestSnapshotDeleteKeepsListParentWhenXMLOmitsIt(t *testing.T) {
+	items := []libvirt.Snapshot{
+		{Name: "base", Kind: "internal"},
+		{Name: "child", Parent: "base", Kind: "external"},
+	}
+	if err := snapshotDeleteError(items, "base"); err == nil || !strings.Contains(err.Error(), "子快照") {
+		t.Fatalf("list parent hidden by empty xml parent = %v", err)
+	}
+}
+
 func TestKnownSnapshotMatchesExistingName(t *testing.T) {
 	items := []libvirt.Snapshot{{Name: "base"}, {Name: "child", Parent: "base"}}
 	if !knownSnapshot(items, "base") {
@@ -205,6 +215,16 @@ func TestCheckpointRestoreGuideDoesNotRestoreACheckpoint(t *testing.T) {
 	}
 	if strings.Contains(body, `value="backup-restore"`) {
 		t.Fatal("same-name snapshot still posted a checkpoint restore")
+	}
+}
+
+func TestKnownCheckpointMatchesExistingName(t *testing.T) {
+	items := []libvirt.Backup{{Name: "nightly"}, {Name: "hourly", Parent: "nightly"}}
+	if !knownCheckpoint(items, "hourly") || !knownCheckpoint(items, " hourly ") {
+		t.Fatal("existing checkpoint was not recognized")
+	}
+	if knownCheckpoint(items, "fresh") || knownCheckpoint(items, "") {
+		t.Fatal("missing checkpoint was treated as existing")
 	}
 }
 

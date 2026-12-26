@@ -87,6 +87,19 @@ func snapshotNamed(snapshots []libvirt.Snapshot, name string) bool {
 // exist. virsh checkpoint-delete does not accept --children, and libvirt
 // rejects the parent until every child is gone. The panel must not enqueue
 // a delete that cannot succeed and would leave the chain unchanged.
+func knownCheckpoint(items []libvirt.Backup, name string) bool {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return false
+	}
+	for _, item := range items {
+		if strings.TrimSpace(item.Name) == name {
+			return true
+		}
+	}
+	return false
+}
+
 func checkpointDeleteError(items []libvirt.Backup, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {

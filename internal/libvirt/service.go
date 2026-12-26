@@ -418,14 +418,22 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 		}
 		out[i].XML = xmlRes.Stdout
 		kind, parent := snapshotMetadata(xmlRes.Stdout)
-		if kind != "" {
-			out[i].Kind = kind
-		}
-		if out[i].Parent == "" && parent != "" && snapshotParentName(parent) {
-			out[i].Parent = parent
-		}
+		applySnapshotMetadata(&out[i], kind, parent)
 	}
 	return orderSnapshots(out), nil
+}
+
+// applySnapshotMetadata keeps the snapshot-list parent when dumpxml has no
+// parent element. Clearing that column makes a parent look like a leaf, and
+// snapshot delete then accepts a name that still has children.
+func applySnapshotMetadata(item *Snapshot, kind, parent string) {
+	if kind != "" {
+		item.Kind = kind
+	}
+	parent = strings.TrimSpace(parent)
+	if parent != "" && snapshotParentName(parent) {
+		item.Parent = parent
+	}
 }
 
 // snapshotParentName keeps a parent label that libvirt already accepted.
