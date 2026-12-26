@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -27,9 +28,33 @@ func (s *Server) vmTemplateSave(w http.ResponseWriter, r *http.Request) {
 		Hostname: strings.TrimSpace(r.Form.Get("hostname")), Username: strings.TrimSpace(r.Form.Get("cloud_user")),
 		Address: strings.TrimSpace(r.Form.Get("guest_address")), Gateway: strings.TrimSpace(r.Form.Get("guest_gateway")), DNS: strings.TrimSpace(r.Form.Get("guest_dns")),
 	}
+	if err := validateVMTemplate(item); err != nil {
+		s.redirectError(w, r, "/hosts/"+r.PathValue("id")+"/vms/new", err.Error())
+		return
+	}
 	if err := s.db.SaveVMTemplate(r.Context(), item); err != nil {
 		s.redirectError(w, r, "/hosts/"+r.PathValue("id")+"/vms/new", "无法保存模板")
 		return
 	}
 	http.Redirect(w, r, flashURL("/hosts/"+r.PathValue("id")+"/vms/new", "模板已保存", "ok"), http.StatusSeeOther)
+}
+
+func validateVMTemplate(item store.VMTemplate) error {
+	if item.VCPUs > 128 || item.MemoryGB > 1024 || item.DiskGB > 10000 {
+		return errorString("模板容量超出允许范围")
+	}
+	if item.Network != "" {
+		if err := libvirt.ValidateName(item.Network); err != nil {
+			return errorString("模板网络名称无效")
+		}
+	}
+	if _, err := osProfileByID(item.OSVariant); err != nil {
+		return errorString("模板操作系统配置无效")
+	}
+	if item.Hostname != "" || item.Username != "" || item.Address != "" || item.Gateway != "" || item.DNS != "" {
+		if err := (cloudInitSpec{Hostname: item.Hostname, Username: item.Username, Address: item.Address, Gateway: item.Gateway, DNS: item.DNS}).validate(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -1,9 +1,16 @@
 package web
 
 import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+
+	"webvirtcloud-go/internal/config"
+	"webvirtcloud-go/internal/store"
 )
 
 func TestVMTemplateFieldsStayControlled(t *testing.T) {
@@ -21,5 +28,101 @@ func TestVMTemplateFieldsStayControlled(t *testing.T) {
 		if strings.Contains(text, blocked) {
 			t.Fatalf("template handler contains %s", blocked)
 		}
+	}
+}
+
+func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
+	secret := "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyMaterialForLogCheck"
+	bad := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "bad host", Username: "operator",
+	}
+	if err := validateVMTemplate(bad); err == nil {
+		t.Fatal("invalid hostname was stored as a template field")
+	}
+	if strings.Contains(errText(validateVMTemplate(bad)), secret) {
+		t.Fatal("validation error echoed a key")
+	}
+	partial := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Address: "192.0.2.10/24",
+	}
+	if err := validateVMTemplate(partial); err == nil {
+		t.Fatal("address without gateway was accepted")
+	}
+	injected := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Network: "default\n--file=/etc/passwd",
+	}
+	if err := validateVMTemplate(injected); err == nil {
+		t.Fatal("network name with a newline was accepted")
+	}
+	good := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
+	}
+	if err := validateVMTemplate(good); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {
+	dir := t.TempDir()
+	key := "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyMaterialForLogCheck operator"
+	spec := cloudInitSpec{Hostname: "web-01", Username: "operator", SSHKey: key, Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53"}
+	path, err := writeCloudInitSeed(dir, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("seed mode = %o", info.Mode().Perm())
+	}
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(body)
+	if !strings.Contains(text, key) || !strings.Contains(text, "192.0.2.10/24") {
+		t.Fatal("seed dropped the public key or address")
+	}
+	if strings.Contains(text, "password") || strings.Contains(path, key) {
+		t.Fatal("seed path or body kept a password or the raw key outside the file")
+	}
+	var logs strings.Builder
+	server := &Server{log: slog.New(slog.NewTextHandler(&logs, nil)), cfg: config.Config{ImageDir: dir}}
+	server.logRequestError(httptest.NewRequest(http.MethodPost, "/hosts/host/vms/new", nil), "validate queued command", errors.New("命令参数无效"))
+	if strings.Contains(logs.String(), "FakeKeyMaterial") || strings.Contains(logs.String(), key) {
+		t.Fatal("request log contained the SSH public key")
+	}
+}
+
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func TestCloneKeepsDisksIndependentAndRejectsSameName(t *testing.T) {
+	_, err := cloneArgs("web", "web", false)
+	if err == nil || !strings.Contains(err.Error(), "不能与源虚拟机相同") {
+		t.Fatalf("same name err = %v", err)
+	}
+	args, err := cloneArgs("web", "web-2", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(args, " ")
+	for _, blocked := range []string{"--file", "--reflink", "size=", "/var/lib/libvirt/images/web"} {
+		if strings.Contains(joined, blocked) {
+			t.Fatalf("clone reused a source disk path or linked flag: %s", joined)
+		}
+	}
+	if args[0] != "--original" || args[2] != "--name" || args[4] != "--auto-clone" {
+		t.Fatalf("clone args = %#v", args)
 	}
 }
