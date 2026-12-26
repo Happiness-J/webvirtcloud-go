@@ -231,6 +231,23 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	}
 }
 
+func TestBatchSnapshotStopsBeforeUnassignedVM(t *testing.T) {
+	access := []store.VMAccess{{HostID: "host-a", VMName: "web"}}
+	names := []string{"web", "db"}
+	if !batchVMsGranted("host-a", names[:1], access) {
+		t.Fatal("assigned VM was rejected before a snapshot")
+	}
+	if batchVMsGranted("host-a", names, access) {
+		t.Fatal("batch snapshot continued onto an unassigned VM")
+	}
+	if !batchVMsGranted("host-b", names, access) {
+		t.Fatal("host without VM assignments was rejected")
+	}
+	if !batchVMsGranted("host-a", names, nil) {
+		t.Fatal("account without VM assignments was rejected")
+	}
+}
+
 func TestBatchSnapshotRejectsNameBeforeQueue(t *testing.T) {
 	existing := []libvirt.Snapshot{{Name: "clean"}, {Name: "batch"}}
 	for _, raw := range []string{"", "batch", "clean", "  clean  "} {
