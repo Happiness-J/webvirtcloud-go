@@ -1,6 +1,11 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"unicode/utf8"
+)
+
+const guestTextLimit = 4000
 
 func guestText(s *Server, r *http.Request, hostID, vm, kind string) string {
 	var text string
@@ -16,8 +21,18 @@ func guestText(s *Server, r *http.Request, hostID, vm, kind string) string {
 	if err != nil || text == "" {
 		return "guest agent 未返回信息。请安装并启动 QEMU Guest Agent，或挂载工具 ISO。"
 	}
-	if len(text) > 4000 {
-		return text[:4000]
+	return clipGuestText(text, guestTextLimit)
+}
+
+// clipGuestText keeps a long guest-agent reply on the detail page without
+// splitting a multibyte character. A short reply is returned unchanged.
+func clipGuestText(text string, limit int) string {
+	if limit < 0 || len(text) <= limit {
+		return text
 	}
-	return text
+	end := limit
+	for end > 0 && !utf8.RuneStart(text[end]) {
+		end--
+	}
+	return text[:end]
 }
