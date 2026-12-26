@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- After login, an audit date that is not `YYYY-MM-DD` is dropped. The audit page opens instead of showing its date error.
+
 - A long guest-agent reply is cut on a character boundary. A multibyte character is no longer split in the VM detail page.
 
 - Batch live migration asks for the same confirmation the handler already requires. The form no longer says a migration can be submitted directly.

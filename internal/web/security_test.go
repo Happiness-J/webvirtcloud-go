@@ -34,6 +34,7 @@ func TestSafeNext(t *testing.T) {
 		"/serial/host_1/vm_1",
 		"/hosts/host_1/vms/new",
 		"/hosts/host_1/vms/new?os=linux",
+		"/audit?since=2026-12-26&until=2026-12-26",
 	}
 	for _, raw := range valid {
 		if got := safeNext(raw); got == "" {
@@ -71,6 +72,11 @@ func TestSafeNext(t *testing.T) {
 		"/jobs/job_1/cancel",
 		"/users/user_1/password",
 		"/account/security/tokens",
+	}
+	for _, raw := range []string{"/audit?since=not-a-date", "/audit?until=2026-13-40", "/audit?since=2026-12-26&until=yesterday"} {
+		if got := safeNext(raw); got != "/audit" {
+			t.Errorf("safeNext(%q) = %q, want the audit page without the bad date", raw, got)
+		}
 	}
 	for _, raw := range invalid {
 		if got := safeNext(raw); got != "" {

@@ -389,7 +389,25 @@ func safeNext(raw string) string {
 			return ""
 		}
 	}
+	if u.Path == "/audit" && !readableAuditNext(u.RawQuery) {
+		// The audit page turns a date that is not YYYY-MM-DD into a 400 before
+		// it renders the filter. Keep the page and drop only that query.
+		return "/audit"
+	}
 	return u.RequestURI()
+}
+
+func readableAuditNext(rawQuery string) bool {
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return false
+	}
+	for _, key := range []string{"since", "until"} {
+		if _, err := auditDate(query.Get(key)); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // readableNext keeps a post-login redirect on a page the browser can open.
