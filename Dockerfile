@@ -1,5 +1,5 @@
-ARG BUILD_IMAGE=golang:1.26.12-bookworm
-ARG RUNTIME_IMAGE=debian:trixie-slim
+ARG BUILD_IMAGE=golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0
+ARG RUNTIME_IMAGE=debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 FROM ${BUILD_IMAGE} AS build
 ARG VERSION=dev
 ARG COMMIT=unknown
