@@ -180,8 +180,16 @@ case "$cmd" in
     ;;
   snapshot-dumpxml)
     name="clean"
+    next=""
     for arg in "$@"; do
+      if [ "$next" = "name" ]; then
+        name="$arg"
+        next=""
+        continue
+      fi
       case "$arg" in
+        --snapshotname) next="name" ;;
+        --snapshotname=*) name="${arg#--snapshotname=}" ;;
         clean|child) name="$arg" ;;
       esac
     done
