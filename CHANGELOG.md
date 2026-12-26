@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The empty dashboard no longer offers the first-run setup link to a viewer. That page is admin-only, and the admin empty state still links to it.
+
 ## [0.4.33] - 2026-12-27
 
 ### Fixed
