@@ -88,7 +88,15 @@ func (w *Worker) pruneScheduledCheckpoints(ctx context.Context, job *store.Job, 
 	}
 	var deleted []string
 	for _, name := range extra {
-		req := target.Request("virsh", []string{"checkpoint-delete", vm, name}, "", false, 2*time.Minute)
+		args := []string{"checkpoint-delete", vm, name}
+		if _, err := command.JobMinimumRole("vm-action", "virsh", args); err != nil {
+			w.log.Warn("reject checkpoint prune", "job_id", job.ID, "checkpoint", name, "error", err)
+			if len(deleted) == 0 {
+				return "检查点已创建，但旧检查点未能按保留数量删除"
+			}
+			return fmt.Sprintf("检查点已创建，已删除 %s，其余旧检查点未能删除", strings.Join(deleted, "、"))
+		}
+		req := target.Request("virsh", args, "", false, 2*time.Minute)
 		if _, err := w.runner.Run(ctx, req); err != nil {
 			w.log.Warn("prune checkpoint", "job_id", job.ID, "checkpoint", name, "error", err)
 			if len(deleted) == 0 {
