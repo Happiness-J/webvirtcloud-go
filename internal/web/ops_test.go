@@ -2,9 +2,12 @@ package web
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/store"
 )
 
 func TestNormalizeBatchVMNames(t *testing.T) {
@@ -169,5 +172,49 @@ func TestResourceSummary(t *testing.T) {
 	missing := resourceSummary(nil, nil)
 	if missing[0].Value != "不可用" || missing[1].Value != "不可用" || missing[2].Value != "不可用" {
 		t.Fatalf("missing summary = %#v", missing)
+	}
+}
+
+func TestBatchNeedsConfirmation(t *testing.T) {
+	confirmed := []string{"shutdown", "reboot", "suspend", "migrate"}
+	direct := []string{"start", "resume", "autostart-on", "autostart-off", "snapshot"}
+	for _, action := range confirmed {
+		if !batchNeedsConfirmation(action) {
+			t.Errorf("batchNeedsConfirmation(%q) = false", action)
+		}
+	}
+	for _, action := range direct {
+		if batchNeedsConfirmation(action) {
+			t.Errorf("batchNeedsConfirmation(%q) = true", action)
+		}
+	}
+}
+
+func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "ops", CSRF: "csrf", User: &store.User{Role: "admin"}, Data: map[string]any{
+		"Host":         store.Host{ID: "host", Name: "compute", Enabled: true, CreatedAt: time.Unix(1, 0)},
+		"ResourceRows": []opsVMView{{Name: "web", State: "running", Autostart: "enable", VCPU: "1", MemoryCurrent: "-", MemoryMaximum: "-", CPUTime: "-"}},
+		"Tags":         map[string][]string{},
+	}}
+	var rendered strings.Builder
+	if err := templates["ops"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{
+		"关机、重启、挂起或热迁移时勾选确认",
+		"启动和自启动可以直接提交；关机、重启、挂起和热迁移必须勾选确认。",
+		`data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启、挂起和热迁移会影响业务可用性，确定继续吗？"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("ops batch confirmation missing %q", want)
+		}
+	}
+	if strings.Contains(body, "热迁移可以直接提交") {
+		t.Fatal("ops still says live migration can be submitted without confirmation")
 	}
 }
