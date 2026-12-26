@@ -125,7 +125,7 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 	if reachable {
 		health.Failures = 0
 	} else {
-		health.Failures = previous.Failures + 1
+		health.Failures = nextHostHealthFailures(previous.Failures)
 		if previous.Failures == 0 && w.hooks != nil {
 			w.hooks.Send(webhook.Event{Action: "host.unreachable", HostID: host.ID, Detail: map[string]any{"failures": health.Failures}})
 		}
@@ -134,6 +134,16 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 		w.log.Warn("record host health", "host_id", host.ID, "error", err)
 	}
 	return view
+}
+
+func nextHostHealthFailures(previous int) int {
+	if previous < 0 {
+		return 1
+	}
+	if previous >= store.MaxHostHealthFailures {
+		return store.MaxHostHealthFailures
+	}
+	return previous + 1
 }
 
 func findView(views []cluster.Host, id string) cluster.Host {

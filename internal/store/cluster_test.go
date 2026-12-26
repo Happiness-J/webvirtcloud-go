@@ -21,3 +21,13 @@ func TestHostHealthRange(t *testing.T) {
 		t.Fatal("cpu over 100 accepted")
 	}
 }
+
+func TestHostHealthFailureCap(t *testing.T) {
+	db := &Store{}
+	if err := db.RecordHostHealth(context.TODO(), HostHealth{Failures: MaxHostHealthFailures + 1}); err == nil {
+		t.Fatal("failure count above the cap accepted")
+	}
+	if err := db.RecordHostHealth(context.TODO(), HostHealth{Failures: -1}); err == nil {
+		t.Fatal("negative failure count accepted")
+	}
+}

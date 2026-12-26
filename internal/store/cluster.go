@@ -54,8 +54,10 @@ func (db *Store) SaveClusterPolicy(ctx context.Context, item ClusterPolicy) erro
 	return err
 }
 
+const MaxHostHealthFailures = 1000
+
 func (db *Store) RecordHostHealth(ctx context.Context, item HostHealth) error {
-	if item.Failures < 0 || item.RunningVMs < 0 || item.CPUPercent < 0 || item.CPUPercent > 100 || item.MemPercent < 0 || item.MemPercent > 100 {
+	if item.Failures < 0 || item.Failures > MaxHostHealthFailures || item.RunningVMs < 0 || item.CPUPercent < 0 || item.CPUPercent > 100 || item.MemPercent < 0 || item.MemPercent > 100 {
 		return fmt.Errorf("主机健康数据超出范围")
 	}
 	_, err := db.pool.Exec(ctx, `INSERT INTO host_health(host_id,reachable,failures,cpu_percent,mem_percent,running_vms,recovered,checked_at)
