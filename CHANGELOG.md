@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Batch live migration asks for the same confirmation the handler already requires. The form no longer says a migration can be submitted directly.
+
 - An unknown `/api/v1` path returns the JSON not-found error. It no longer renders the HTML page used by the panel.
 
 - A failed clone job links to the new VM name. The link no longer opens the source VM, and it still does not rerun the clone.
