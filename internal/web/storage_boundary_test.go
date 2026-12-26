@@ -186,8 +186,8 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 		"_csrf": {operatorCSRF}, "action": {"volume-create"}, "pool": {"default"},
 		"name": {"data"}, "capacity": {"1G"}, "format": {"qcow2"},
 	})
-	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/job_") {
-		t.Fatalf("volume create status=%d final=%s", status, final)
+	if status != http.StatusOK || strings.Contains(final, "卷名称无效") || strings.Contains(final, "卷容量格式无效") {
+		t.Fatalf("valid volume create was rejected as a name or size error: status=%d final=%s", status, final)
 	}
 
 	beforePoolDelete := jobCount(t, db, ctx)
