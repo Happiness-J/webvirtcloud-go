@@ -866,12 +866,19 @@ func roleAllowed(actual, minimum string) bool {
 	return true
 }
 
+func consoleTokenPath(path string) bool {
+	if strings.HasPrefix(path, "/serial/") && strings.HasSuffix(path, "/ws") {
+		return true
+	}
+	return strings.HasPrefix(path, "/console/") &&
+		(strings.HasSuffix(path, "/ws") || strings.HasSuffix(path, "/password"))
+}
+
 func (s *Server) redirectLogin(w http.ResponseWriter, r *http.Request) {
 	requestURI := r.URL.RequestURI()
-	if strings.HasPrefix(r.URL.Path, "/console/") &&
-		(strings.HasSuffix(r.URL.Path, "/ws") || strings.HasSuffix(r.URL.Path, "/password")) {
-		// Console tokens are bearer capabilities in the query string. Redirect
-		// back to the console page instead of preserving the token in a login URL.
+	if consoleTokenPath(r.URL.Path) {
+		// Console and serial tokens are bearer capabilities in the query string.
+		// Redirect back to the page instead of preserving the token in a login URL.
 		requestURI = strings.TrimSuffix(r.URL.Path, "/password")
 		requestURI = strings.TrimSuffix(requestURI, "/ws")
 	}

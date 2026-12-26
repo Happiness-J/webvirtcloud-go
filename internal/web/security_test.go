@@ -54,6 +54,8 @@ func TestSafeNext(t *testing.T) {
 		"/hosts/%2e%2e/users",
 		"/console/host/vm/ws?token=secret",
 		"/console/host/vm/password?token=secret",
+		"/serial/host/vm/ws?token=secret",
+		"/console/host/vm/spice/ws?token=secret",
 		"/login?next=/hosts",
 		"/not-allowed",
 		"/hosts/%00",
@@ -113,6 +115,16 @@ func TestRedirectLoginDropsConsoleBearerToken(t *testing.T) {
 	}
 	if spiceLocation.Query().Get("next") != "/console/host_1/vm_1/spice" || strings.Contains(spiceRecorder.Header().Get("Location"), "secret") {
 		t.Fatalf("spice redirect = %q", spiceRecorder.Header().Get("Location"))
+	}
+	serialRequest := httptest.NewRequest(http.MethodGet, "http://panel.example/serial/host_1/vm_1/ws?token=secret", nil)
+	serialRecorder := httptest.NewRecorder()
+	server.redirectLogin(serialRecorder, serialRequest)
+	serialLocation, err := url.Parse(serialRecorder.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if serialLocation.Query().Get("next") != "/serial/host_1/vm_1" || strings.Contains(serialRecorder.Header().Get("Location"), "secret") {
+		t.Fatalf("serial redirect = %q", serialRecorder.Header().Get("Location"))
 	}
 }
 
