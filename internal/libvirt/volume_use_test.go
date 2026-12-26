@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sort"
+	"sync"
 	"testing"
 )
 
@@ -268,6 +269,7 @@ func TestVolumeReferencesKeepsNamedPoolVolume(t *testing.T) {
 		<disk type="volume" device="disk"><source pool="default" volume="web.qcow2"/><target dev="vda"/></disk>
 		<disk type="volume" device="disk"><source pool="../default" volume="web.qcow2"/><target dev="vdb"/></disk>
 	</devices></domain>`
+	var resolvedMu sync.Mutex
 	resolved := []string{}
 	refs, err := volumeReferences(context.Background(), []string{"/var/lib/libvirt/images/web.qcow2"}, func(context.Context) ([]Domain, error) {
 		return []Domain{{Name: "guest"}}, nil
@@ -276,7 +278,9 @@ func TestVolumeReferencesKeepsNamedPoolVolume(t *testing.T) {
 	}, func(context.Context, string) ([]string, error) {
 		return []string{`<domainsnapshot><disks><disk name="vdb"><source pool="default" volume="base.qcow2"/></disk></disks></domainsnapshot>`}, nil
 	}, func(_ context.Context, pool, volume string) (string, error) {
+		resolvedMu.Lock()
 		resolved = append(resolved, pool+"/"+volume)
+		resolvedMu.Unlock()
 		if pool == "default" && volume == "web.qcow2" {
 			return "/var/lib/libvirt/images/web.qcow2", nil
 		}
