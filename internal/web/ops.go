@@ -294,6 +294,25 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if action == "snapshot" {
+		snapshot, err := batchSnapshotName(r.Form.Get("snapshot"))
+		if err != nil {
+			s.redirectError(w, r, opsURL, "快照名称无效")
+			return
+		}
+		for _, name := range names {
+			snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, name)
+			if snapErr != nil {
+				s.logRequestError(r, "load batch snapshots", snapErr)
+				s.redirectError(w, r, opsURL, fmt.Sprintf("无法读取虚拟机 %s 的快照，批量创建未提交", name))
+				return
+			}
+			if batchSnapshotTaken(snapshots, snapshot) {
+				s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已有同名快照，请换一个名称。现有快照和磁盘都没有被修改。", name))
+				return
+			}
+		}
+	}
 	sess, _ := sessionFrom(r.Context())
 	jobIDs := make([]string, 0, len(names))
 	failures := 0
@@ -596,6 +615,21 @@ func statBytesPresent(values map[string]string, key string) (uint64, bool) {
 		return 0, false
 	}
 	return uint64(number * 1024), true
+}
+
+func batchSnapshotName(value string) (string, error) {
+	name := strings.TrimSpace(value)
+	if name == "" {
+		name = "batch"
+	}
+	if err := command.ValidateActionOperandPublic(name); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
+func batchSnapshotTaken(items []libvirt.Snapshot, name string) bool {
+	return knownSnapshot(items, name)
 }
 
 func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
