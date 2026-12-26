@@ -905,11 +905,10 @@ func (s *Server) rejectImport(ctx context.Context, hostID, dir, name string) str
 	} else if taken {
 		return "这个名称已经有虚拟机。请换一个名称。原虚拟机和它的磁盘没有被修改。"
 	}
-	path, err := transferXMLPath(dir, name)
-	if err != nil {
+	if _, err := transferXMLPath(dir, name); err != nil {
 		return "导入参数无效"
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := readTransferXML(dir, name)
 	if err != nil {
 		return "找不到要导入的虚拟机定义"
 	}
@@ -934,14 +933,10 @@ func (s *Server) writeRedactedExport(ctx context.Context, hostID, name, dir stri
 	if err != nil {
 		return err.Error()
 	}
-	path, err := transferXMLPath(dir, name)
-	if err != nil {
-		return "导出目录无效"
-	}
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "无法创建导出目录"
 	}
-	if err := os.WriteFile(path, []byte(redacted), 0o640); err != nil {
+	if err := writeTransferXML(dir, name, []byte(redacted)); err != nil {
 		return "无法写入导出的虚拟机定义"
 	}
 	return ""

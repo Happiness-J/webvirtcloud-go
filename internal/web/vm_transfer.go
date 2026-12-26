@@ -51,6 +51,30 @@ func validTransferFile(dir, path string) bool {
 	return rel == filepath.Base(path)
 }
 
+func readTransferXML(dir, name string) ([]byte, error) {
+	if _, err := transferXMLPath(dir, name); err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return root.ReadFile(name + ".xml")
+}
+
+func writeTransferXML(dir, name string, data []byte) error {
+	if _, err := transferXMLPath(dir, name); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return root.WriteFile(name+".xml", data, 0o600)
+}
+
 func transferXMLPath(dir, name string) (string, error) {
 	if err := libvirt.ValidateName(name); err != nil || !validTransferDir(dir) {
 		return "", fmt.Errorf("导入参数无效")
