@@ -1,6 +1,10 @@
 package jobs
 
-import "testing"
+import (
+	"testing"
+
+	"webvirtcloud-go/internal/store"
+)
 
 func TestProbeCPUPercentMatchesOperationsIdle(t *testing.T) {
 	// usage folds in iowait and guest time. The operations page reports
@@ -33,5 +37,17 @@ func TestProbeRunningCountIgnoresBlankLines(t *testing.T) {
 	}
 	if got := countRunning("\n"); got != 0 {
 		t.Fatalf("empty list = %d", got)
+	}
+}
+
+func TestHostHealthFailuresStayWithinCap(t *testing.T) {
+	if got := nextHostHealthFailures(0); got != 1 {
+		t.Fatalf("first miss = %d", got)
+	}
+	if got := nextHostHealthFailures(store.MaxHostHealthFailures); got != store.MaxHostHealthFailures {
+		t.Fatalf("cap = %d", got)
+	}
+	if got := nextHostHealthFailures(-4); got != 1 {
+		t.Fatalf("negative previous = %d", got)
 	}
 }
