@@ -16,7 +16,7 @@
   {{else}}
   <form method="post" action="/setup" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="confirm" value="yes">
-    <p class="hint">将在本机 libvirt 主机上创建名为 default 的目录存储池和 NAT 网络，并立即启动、设置开机自启。已存在同名资源时，任务会记录失败而不覆盖。</p>
+    <p class="hint">将在本机 libvirt 主机上创建名为 default 的目录存储池和 NAT 网络，并立即启动、设置开机自启。已有同名资源时不会重复创建。默认存储目录已被其他存储池使用时，也不会创建 default，页面会说明原因。</p>
     <button class="btn primary" data-confirm="确定初始化默认存储池和默认网络吗？">初始化默认资源</button>
   </form>
   {{end}}
