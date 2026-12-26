@@ -1261,6 +1261,18 @@ Web 控制台默认只允许本机 libvirt、`qemu+ssh`，或显式开启有风�
 | `WVC_VIRT_*_BIN` / `WVC_GUEST*_BIN` / `WVC_LIBGUESTFS_*_BIN` | 工具同名 | 54 个 virt/libguestfs 可执行文件路径；完整变量见 `.env.example` |
 | `WVC_ALLOW_INSECURE_VNC` | `false` | 允许远程 `qemu+tcp/tls` 的明文 VNC；仅用于受保护网络 |
 | `WVC_ALLOW_INSECURE_CONSOLE` | `false` | 允许浏览器通过普通 HTTP 页面初始化 noVNC；仅用于可信内网或 VPN |
+| `WVC_LDAP_ENABLED` | `false` | 为 `true` 时用 OpenLDAP/Active Directory 密码登录；未设置时管理员可在「用户 / LDAP」保存仅限回环的目录地址 |
+| `WVC_LDAP_URL` | 空 | 目录地址，例如 `ldaps://ldap.example.com:636`；环境变量会覆盖页面保存的配置 |
+| `WVC_LDAP_BIND_DN` | 空 | 可选的服务绑定 DN；绑定口令用 `WVC_LDAP_BIND_PASSWORD`，不写入日志、不回显 |
+| `WVC_LDAP_BASE_DN` | 空 | 搜索用户的基准 DN |
+| `WVC_LDAP_USER_FILTER` | `(uid=%s)` | 用户搜索过滤器；`%s` 替换为登录名 |
+| `WVC_LDAP_STARTTLS` | `false` | 在 `ldap://` 上启用 StartTLS |
+| `WVC_LDAP_INSECURE_TLS` | `false` | 跳过目录证书校验；只用于明确接受该风险的私有实验环境 |
+| `WVC_LDAP_TIMEOUT` | `5s` | 单次目录请求超时 |
+| `WVC_WEBHOOK_URL` | 空 | 变更任务被接受和用户登录时发送 JSON；拒绝回环、私网、链路本地地址和带用户信息的 URL |
+| `WVC_WEBHOOK_TOKEN` | 空 | 可选 Bearer；不写入投递记录。公网接收端应同时使用 HTTPS |
+| `WVC_WEBHOOK_SECRET` | 空 | 可选 HMAC 密钥，32–512 个可打印 ASCII 字符；空则保持不签名 |
+| `WVC_WEBHOOK_TIMEOUT` | `3s` | 单次投递超时；失败不回滚已经接受的面板操作 |
 
 ## 生产加固与运维
 
@@ -1336,6 +1348,7 @@ docker compose logs --tail=100 app
 - 当前是单组织角色模型，没有租户、项目或按 VM 的细粒度 ACL；同角色用户看到同一套主机资源。
 - 主机级写任务锁按 Host ID 生效。同一台物理机不要重复登记成多个 Host，否则这些记录不会自动互斥；`virsh migrate` 等跨主机操作只锁定发起任务的主机，目标主机上的并发写任务需由运维避让或在维护窗口执行。
 - 支持可选 OpenLDAP/Active Directory 登录和任务 Webhook。没有内建 SMTP、OAuth、备份调度器或计费。
+- 目录登录和 Webhook 的变量、默认值与限制见上面的配置表；投递记录和重试见 [运维与备份](docs/OPERATIONS.md)。
 - `qemu+ssh` 远程执行依赖目标物理机已安装对应工具、SSH 用户权限和 `WVC_REMOTE_PATH`；`qemu+tcp/tls` 主机没有 SSH 端点，无法执行独立 QEMU 工具。远程目标有 `setsid` 时，命令以独立进程组运行，超时、取消或 SSH 通道断开会清理整个进程组；目标机没有 `setsid` 时退化为清理直接子进程，自行创建新会话并逃逸的孙进程仍可能残留。
 - Docker 镜像只包含 Debian 可提供的工具子集，命令目录比镜像实际安装的二进制更完整。Debian 未打包的 `qemu-vnc`、`virt-convert`、`virt-list-filesystems` 等工具会显示“缺失”；没有安装或未设置可用的 `WVC_*_BIN` 时不会伪装成可执行。
 - `qemu-vmsr-helper` 依赖 Intel RAPL/powercap；宿主机没有相应驱动时，即使二进制存在也无法启动。
