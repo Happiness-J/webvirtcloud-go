@@ -99,6 +99,8 @@ func TestOpenAPISpecMatchesRoutedPaths(t *testing.T) {
 		"/api/v1/webhooks:",
 		"created_at:",
 		"pending is an in-process retry",
+		"retry_href:",
+		"A clone points at the new VM name",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("openapi.yaml missing %s", want)
