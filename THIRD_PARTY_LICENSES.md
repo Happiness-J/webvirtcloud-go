@@ -8,15 +8,20 @@ The full license texts are stored under `third_party/` and are included in relea
 
 | Module | Version | License |
 |---|---|---|
-| github.com/gorilla/websocket | v1.5.3 | BSD-2-Clause |
+| github.com/Azure/go-ntlmssp | v0.1.1 | MIT |
+| github.com/go-asn1-ber/asn1-ber | v1.5.8 | MIT |
+| github.com/go-ldap/ldap/v3 | v3.4.15 | MIT |
+| github.com/google/uuid | v1.6.0 | BSD-3-Clause |
+| github.com/gorilla/websocket | v1.5.4-0.20240701034025-d67f41855da4 | BSD-2-Clause |
 | github.com/jackc/pgpassfile | v1.0.0 | MIT |
-| github.com/jackc/pgservicefile | 5a60cdf6a761 | MIT |
-| github.com/jackc/pgx/v5 | v5.12.0 | MIT |
+| github.com/jackc/pgservicefile | v0.0.0-20240606120523-5a60cdf6a761 | MIT |
+| github.com/jackc/pgx/v5 | v5.13.0 | MIT |
 | github.com/jackc/puddle/v2 | v2.2.3 | MIT |
-| golang.org/x/crypto | 2f1f834330b2 | BSD-3-Clause |
+| golang.org/x/crypto | v0.62.0 | BSD-3-Clause |
+| golang.org/x/net | v0.65.0 | BSD-3-Clause |
 | golang.org/x/sync | v0.25.0 | BSD-3-Clause |
-| golang.org/x/sys | v0.50.0 | BSD-3-Clause |
-| golang.org/x/text | v0.43.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause |
+| golang.org/x/text | v0.45.0 | BSD-3-Clause |
 
 Versions are defined authoritatively by `go.mod` and `go.sum`. Regenerate the license tree with `make licenses` after approved dependency changes.
 
