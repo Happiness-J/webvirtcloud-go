@@ -244,8 +244,10 @@ func batchActionCompatible(action, state string) bool {
 	case "autostart-on", "autostart-off", "snapshot", "snapshot-delete", "backup", "backup-delete":
 		return true
 	case "delete":
-		// undefine refuses a running domain. Match that rule before a job.
-		return state == "shut off"
+		// undefine of a running domain only drops persistence and leaves the
+		// guest running. A crashed domain is already stopped, same as the
+		// single-VM and API delete paths, so the batch may queue undefine.
+		return vmStoppedForDelete(state)
 	default:
 		return false
 	}
