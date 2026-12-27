@@ -747,6 +747,10 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if action == "snapshot-revert" {
+				if !knownSnapshot(detail.Snapshots, operand) {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), "快照不存在，没有提交恢复。虚拟机和磁盘都没有被修改。")
+					return
+				}
 				kind := snapshotKind(detail.Snapshots, operand)
 				if kind == "external" && (detail.Domain.State == "running" || detail.Domain.State == "paused") {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照没有内存状态。请先关闭虚拟机，再恢复磁盘。")
