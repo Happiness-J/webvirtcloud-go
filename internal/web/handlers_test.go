@@ -117,6 +117,23 @@ func TestHostsWithVMAccessKeepsAssignedHostsOnly(t *testing.T) {
 	}
 }
 
+func TestDashboardLiveWithAccessKeepsAssignedVMsOnly(t *testing.T) {
+	live := []dashboardHostLive{{
+		Host:    store.Host{ID: "host-a", Name: "a"},
+		Domains: []dashboardVMLive{{Name: "web"}, {Name: "desk"}},
+	}, {
+		Host:    store.Host{ID: "host-b", Name: "b"},
+		Domains: []dashboardVMLive{{Name: "db"}},
+	}}
+	got := dashboardLiveWithAccess(live, []store.VMAccess{{HostID: "host-a", VMName: "desk"}})
+	if len(got) != 2 || len(got[0].Domains) != 1 || got[0].Domains[0].Name != "desk" || len(got[1].Domains) != 0 {
+		t.Fatalf("live = %#v", got)
+	}
+	if got := dashboardLiveWithAccess(live, nil); len(got) != 2 || len(got[0].Domains) != 0 || len(got[1].Domains) != 0 {
+		t.Fatalf("live without assignments = %#v", got)
+	}
+}
+
 func TestDomainsWithVMAccessKeepsAssignedVMsOnly(t *testing.T) {
 	domains := []libvirt.Domain{{Name: "web"}, {Name: "desk"}, {Name: "db"}}
 	access := []store.VMAccess{{HostID: "host-a", VMName: "desk"}, {HostID: "host-b", VMName: "web"}}
