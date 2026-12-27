@@ -103,13 +103,20 @@ installer_install_binary() {
   # Copy without changing ownership so an unprivileged upgrade rehearsal can
   # exercise the same replacement path. The service file remains root-owned
   # through the surrounding installer, which still runs as root.
-  if ! cp -a -- "${source}" "${target}"; then
+  local staged
+  staged=$(mktemp "${target}.new.XXXXXX")
+  if ! cp -a -- "${source}" "${staged}"; then
+    rm -f -- "${staged}"
+    return 1
+  fi
+  chmod 0755 "${staged}"
+  if ! mv -f -- "${staged}" "${target}"; then
+    rm -f -- "${staged}"
     if [[ ${replaced} == true ]]; then
       cp -a -- "${backup}" "${target}"
     fi
     return 1
   fi
-  chmod 0755 "${target}"
   INSTALLER_BINARY_REPLACED=${replaced}
   INSTALLER_BINARY_BACKUP=${backup}
 }
