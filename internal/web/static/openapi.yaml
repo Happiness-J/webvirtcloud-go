@@ -83,6 +83,7 @@ paths:
                     used_memory_kib: 2097152
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/HostNotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '502': { $ref: '#/components/responses/LibvirtUnavailable' }
     post:
       tags: [Virtual machines]
@@ -218,7 +219,17 @@ paths:
                     state: shutoff
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/VMNotFound' }
+        '404':
+          description: Host is missing or outside the token grants, or the virtual machine does not exist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                hidden host:
+                  value: { error: Host not found, code: host_not_found, request_id: req_example }
+                missing VM:
+                  value: { error: Virtual machine not found, code: vm_not_found, request_id: req_example }
+        '500': { $ref: '#/components/responses/InternalError' }
         '502': { $ref: '#/components/responses/LibvirtUnavailable' }
   /api/v1/hosts/{hostID}/vms/{vm}/actions:
     parameters:
@@ -392,7 +403,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: Virtual machine not found, code: vm_not_found, request_id: req_example }
     HostNotFound:
-      description: Host does not exist
+      description: Host does not exist or is outside the token's host grants
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     JobNotFound:
       description: Job does not exist or was cleaned up

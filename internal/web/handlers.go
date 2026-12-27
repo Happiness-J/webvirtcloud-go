@@ -2632,6 +2632,26 @@ func hostGrantCovers(hostID string, granted []store.HostAccess) bool {
 	return false
 }
 
+// writeHiddenHostAPI answers a read when the caller cannot see the host.
+// Denial uses the same 404 as a missing host so a scoped token cannot confirm
+// that an unlisted host ID exists. A lookup failure stays an internal error.
+func (s *Server) writeHiddenHostAPI(w http.ResponseWriter, r *http.Request, err error, action string) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, errHostForbidden) {
+		writeAPIError(w, r, http.StatusNotFound, "host_not_found", "Host not found")
+		return true
+	}
+	detail := "check API host visibility"
+	if action != "" {
+		detail += " for " + action
+	}
+	s.logRequestError(r, detail, err)
+	writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not check host access")
+	return true
+}
+
 func (s *Server) apiHostVMs(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -2643,8 +2663,7 @@ func (s *Server) apiHostVMs(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if err := s.ensureHostVisible(r, host.ID); err != nil {
-		writeAPIError(w, r, http.StatusForbidden, "host_forbidden", "This account is not granted this host")
+	if s.writeHiddenHostAPI(w, r, s.ensureHostVisible(r, host.ID), "VM list") {
 		return
 	}
 	domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
@@ -2730,8 +2749,7 @@ func (s *Server) apiVMSnapshots(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, http.StatusBadRequest, "invalid_vm_name", "Virtual machine name is invalid")
 		return
 	}
-	if err := s.ensureHostVisible(r, host.ID); err != nil {
-		writeAPIError(w, r, http.StatusForbidden, "host_forbidden", "This account is not granted this host")
+	if s.writeHiddenHostAPI(w, r, s.ensureHostVisible(r, host.ID), "snapshots") {
 		return
 	}
 	allowed, accessErr := s.canReadVM(r, host.ID, name)
