@@ -187,10 +187,11 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "请先关闭虚拟机") || jobCount(t, db, ctx) != beforeRevert {
 		t.Fatalf("external revert while running status=%d final=%s body=%s", status, final, body)
 	}
+	beforeRestore := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"backup-restore"}, "snapshot": {"nightly"}, "confirm": {"yes"},
 	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能直接恢复整机") || jobCount(t, db, ctx) != beforeSnapshot {
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能直接恢复整机") || jobCount(t, db, ctx) != beforeRestore {
 		t.Fatalf("checkpoint restore status=%d final=%s body=%s", status, final, body)
 	}
 
