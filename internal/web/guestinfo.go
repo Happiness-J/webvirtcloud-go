@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -21,7 +22,7 @@ func guestText(s *Server, r *http.Request, hostID, vm, kind string) string {
 	if err != nil || text == "" {
 		return "guest agent 未返回信息。请安装并启动 QEMU Guest Agent，或挂载工具 ISO。"
 	}
-	return clipGuestText(text, guestTextLimit)
+	return clipGuestText(sanitizeGuestField(kind, text), guestTextLimit)
 }
 
 // clipGuestText keeps a long guest-agent reply on the detail page without
@@ -35,4 +36,21 @@ func clipGuestText(text string, limit int) string {
 		end--
 	}
 	return text[:end]
+}
+
+// sanitizeGuestField keeps a hostname to one line. A path or extra line is
+// not a hostname returned by the guest agent. OS and filesystem listings stay
+// unchanged because they are diagnostic text, not names.
+func sanitizeGuestField(kind, text string) string {
+	if kind != "hostname" {
+		return text
+	}
+	line := strings.TrimSpace(text)
+	if i := strings.IndexAny(line, "\n\r"); i >= 0 {
+		line = strings.TrimSpace(line[:i])
+	}
+	if line == "" || strings.Contains(line, "/") || strings.Contains(line, "\\") {
+		return "guest agent 未返回信息。请安装并启动 QEMU Guest Agent，或挂载工具 ISO。"
+	}
+	return line
 }

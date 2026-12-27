@@ -325,11 +325,45 @@ func (s *Service) GuestAgentInfo(ctx context.Context, hostID, name string) (stri
 	if err := ValidateName(name); err != nil {
 		return "", err
 	}
-	res, err := s.runWithAccess(ctx, hostID, []string{"guestinfo", name}, 10*time.Second, false)
+	// Unfiltered guestinfo also prints logged-in usernames. The detail page
+	// only needs the probes that do not name those accounts.
+	res, err := s.runWithAccess(ctx, hostID, []string{"guestinfo", name, "--os", "--timezone", "--hostname", "--load"}, 10*time.Second, false)
 	if err != nil {
-		return res.Output(), fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+		return "", guestAgentError(err, res.Output())
 	}
-	return res.Output(), nil
+	return redactGuestAgentText(res.Output()), nil
+}
+
+// guestAgentError keeps a failed guest-agent probe off the detail page.
+// virsh repeats the libvirt message, and that message can include a guest
+// path or account. Callers still see whether the agent is offline.
+func guestAgentError(err error, output string) error {
+	if err == nil {
+		return nil
+	}
+	if guestAgentUnavailable(err) || guestAgentUnavailable(errors.New(output)) {
+		return fmt.Errorf("客户机代理未连接")
+	}
+	return fmt.Errorf("客户机代理没有返回信息")
+}
+
+// redactGuestAgentText drops guest account names if a future probe still
+// returns them. OS, timezone, hostname, and load lines stay visible.
+func redactGuestAgentText(output string) string {
+	var kept []string
+	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		key, _, _ := strings.Cut(trimmed, ":")
+		key = strings.ToLower(strings.TrimSpace(key))
+		if strings.HasPrefix(key, "user.") {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
 }
 
 func (s *Service) RecentEvents(ctx context.Context, hostID, name string) (string, error) {
