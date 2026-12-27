@@ -188,7 +188,7 @@ func (a *LDAPAuthenticator) open(ctx context.Context) (ldapConn, error) {
 	conn.SetTimeout(timeout)
 	if a.cfg.StartTLS {
 		if err := conn.StartTLS(a.tlsConfig()); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			return nil, fmt.Errorf("LDAP StartTLS 失败: %w", err)
 		}
 	}
