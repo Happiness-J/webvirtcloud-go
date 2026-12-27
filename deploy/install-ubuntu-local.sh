@@ -65,6 +65,88 @@ if [[ ${1:-} == --ready-url ]]; then
   exit 0
 fi
 
+installer_binary_identity() {
+  local binary=$1
+  if [[ ! -x ${binary} ]]; then
+    echo "Built binary not found or not executable: ${binary}" >&2
+    return 1
+  fi
+  if [[ ! -f ${binary} || -L ${binary} ]]; then
+    echo "Built binary must be a regular executable: ${binary}" >&2
+    return 1
+  fi
+  local identity
+  if ! identity=$(timeout --signal=KILL 5s "${binary}" version 2>/dev/null); then
+    echo "Built binary failed version check: ${binary}" >&2
+    return 1
+  fi
+  if [[ ${identity} != wvc\ * ]]; then
+    echo "Built binary failed version check: ${binary}" >&2
+    return 1
+  fi
+}
+
+installer_install_binary() {
+  local source=$1
+  local target=$2
+  local backup_dir=$3
+  installer_binary_identity "${source}"
+  local replaced=false
+  local backup=""
+  if [[ -e ${target} || -L ${target} ]]; then
+    install -d -m 0700 "${backup_dir}"
+    backup=$(mktemp "${backup_dir}/wvc.previous.XXXXXX")
+    # cp -a keeps mode, owner, and timestamps for an exact rollback.
+    cp -a -- "${target}" "${backup}"
+    replaced=true
+  fi
+  # Copy without changing ownership so an unprivileged upgrade rehearsal can
+  # exercise the same replacement path. The service file remains root-owned
+  # through the surrounding installer, which still runs as root.
+  if ! cp -a -- "${source}" "${target}"; then
+    if [[ ${replaced} == true ]]; then
+      cp -a -- "${backup}" "${target}"
+    fi
+    return 1
+  fi
+  chmod 0755 "${target}"
+  INSTALLER_BINARY_REPLACED=${replaced}
+  INSTALLER_BINARY_BACKUP=${backup}
+}
+
+installer_rollback_binary() {
+  local target=$1
+  local backup=$2
+  local replaced=$3
+  if [[ ${replaced} != true || -z ${backup} || ! -f ${backup} ]]; then
+    echo "WebVirtCloud Go did not become ready and no previous binary can be restored." >&2
+    return 1
+  fi
+  echo "Readiness failed; restoring the previous binary." >&2
+  cp -a -- "${backup}" "${target}"
+  ${INSTALLER_SYSTEMCTL:-systemctl} restart webvirtcloud-go
+}
+
+if [[ ${1:-} == --install-binary ]]; then
+  if [[ $# -ne 4 ]]; then
+    echo "usage: install-ubuntu-local.sh --install-binary SOURCE TARGET BACKUP_DIR" >&2
+    exit 1
+  fi
+  installer_install_binary "$2" "$3" "$4"
+  printf '%s %s\n' "${INSTALLER_BINARY_REPLACED}" "${INSTALLER_BINARY_BACKUP}"
+  exit 0
+fi
+
+if [[ ${1:-} == --rollback-binary ]]; then
+  if [[ $# -ne 4 ]]; then
+    echo "usage: install-ubuntu-local.sh --rollback-binary TARGET BACKUP REPLACED" >&2
+    exit 1
+  fi
+  installer_rollback_binary "$2" "$3" "$4"
+  exit 0
+fi
+
+
 if [[ ${EUID} -ne 0 ]]; then
   echo "This installer must run as root." >&2
   exit 1
@@ -84,8 +166,7 @@ GRANT_IMAGE_ACCESS=${WVC_GRANT_IMAGE_ACCESS:-0}
 # actually keeps. A rerun preserves an existing env file, so that WVC_ADDR
 # wins over a different WVC_PANEL_ADDR. Wildcard binds are probed on loopback.
 
-if [[ ! -x ${SOURCE_BINARY} ]]; then
-  echo "Built binary not found or not executable: ${SOURCE_BINARY}" >&2
+if ! installer_binary_identity "${SOURCE_BINARY}"; then
   exit 1
 fi
 
@@ -175,7 +256,8 @@ else
 fi
 
 echo "[4/8] Installing application and systemd unit"
-install -o root -g root -m 0755 "${SOURCE_BINARY}" /usr/local/bin/wvc
+INSTALLER_BINARY_BACKUP_DIR=${INSTALLER_BINARY_BACKUP_DIR:-/var/backups/webvirtcloud-go}
+installer_install_binary "${SOURCE_BINARY}" /usr/local/bin/wvc "${INSTALLER_BINARY_BACKUP_DIR}"
 install -o root -g root -m 0644 \
   "${PROJECT_DIR}/deploy/wvc.service" \
   /etc/systemd/system/webvirtcloud-go.service
@@ -207,7 +289,26 @@ done
 if [[ ${ready} != true ]]; then
   systemctl status webvirtcloud-go --no-pager || true
   journalctl -u webvirtcloud-go -n 100 --no-pager || true
-  echo "WebVirtCloud Go did not become ready." >&2
+  if ! installer_rollback_binary /usr/local/bin/wvc "${INSTALLER_BINARY_BACKUP}" "${INSTALLER_BINARY_REPLACED}"; then
+    echo "WebVirtCloud Go did not become ready." >&2
+    exit 1
+  fi
+  rollback_ready=false
+  for _ in $(seq 1 90); do
+    if curl -fsS --max-time 3 "${INSTALLER_READY_URL}" >/dev/null 2>&1; then
+      rollback_ready=true
+      break
+    fi
+    if ! systemctl is-active --quiet webvirtcloud-go; then
+      break
+    fi
+    sleep 1
+  done
+  if [[ ${rollback_ready} != true ]]; then
+    echo "WebVirtCloud Go did not become ready after restoring the previous binary." >&2
+    exit 1
+  fi
+  echo "WebVirtCloud Go did not become ready; the previous binary was restored." >&2
   exit 1
 fi
 
