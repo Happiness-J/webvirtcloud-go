@@ -131,13 +131,17 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		defer wg.Done()
 		vmCtx, cancelVMs := context.WithTimeout(r.Context(), hostPageProbeTimeout)
 		defer cancelVMs()
-		for _, group := range s.loadVMGroups(vmCtx, hosts) {
+		groups := s.filterDesktopGroups(r.WithContext(vmCtx), s.loadVMGroups(vmCtx, hosts))
+		for _, group := range groups {
 			vmCount += len(group.Domains)
 		}
 	}()
 	go func() {
 		defer wg.Done()
 		live = s.dashboardLive(r.Context(), hosts)
+		if sess.User.Role == "desktop" {
+			live = s.filterDesktopLive(r, live)
+		}
 	}()
 	go func() {
 		defer wg.Done()
@@ -175,6 +179,42 @@ func (s *Server) nearlyFullHostPools(r *http.Request, hosts []store.Host) []near
 		out = append(out, nearlyFullPools(host.ID, host.Name, pools)...)
 	}
 	return out
+}
+
+func dashboardLiveWithAccess(live []dashboardHostLive, access []store.VMAccess) []dashboardHostLive {
+	allowed := map[string]map[string]bool{}
+	for _, item := range access {
+		if allowed[item.HostID] == nil {
+			allowed[item.HostID] = map[string]bool{}
+		}
+		allowed[item.HostID][item.VMName] = true
+	}
+	filtered := make([]dashboardHostLive, 0, len(live))
+	for _, item := range live {
+		names := allowed[item.Host.ID]
+		domains := make([]dashboardVMLive, 0, len(item.Domains))
+		for _, domain := range item.Domains {
+			if names[domain.Name] {
+				domains = append(domains, domain)
+			}
+		}
+		item.Domains = domains
+		filtered = append(filtered, item)
+	}
+	return filtered
+}
+
+func (s *Server) filterDesktopLive(r *http.Request, live []dashboardHostLive) []dashboardHostLive {
+	sess, ok := sessionFrom(r.Context())
+	if !ok || sess.User.Role != "desktop" {
+		return live
+	}
+	access, err := s.db.ListVMAccess(r.Context(), sess.User.ID)
+	if err != nil {
+		s.logRequestError(r, "load desktop dashboard access", err)
+		return nil
+	}
+	return dashboardLiveWithAccess(live, access)
 }
 
 func (s *Server) dashboardLive(ctx context.Context, hosts []store.Host) []dashboardHostLive {
@@ -2758,8 +2798,9 @@ func (s *Server) apiResources(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess, _ := sessionFrom(r.Context())
+	var access []store.VMAccess
 	if sess.User.Role == "desktop" {
-		access, err := s.db.ListVMAccess(r.Context(), sess.User.ID)
+		access, err = s.db.ListVMAccess(r.Context(), sess.User.ID)
 		if err != nil {
 			s.logRequestError(r, "load desktop resource access", err)
 			writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not list resource data")
@@ -2767,7 +2808,11 @@ func (s *Server) apiResources(w http.ResponseWriter, r *http.Request) {
 		}
 		hosts = hostsWithVMAccess(hosts, access)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"generated_at": time.Now().UTC().Format(time.RFC3339), "hosts": publicResourceHosts(s.dashboardLive(r.Context(), hosts))})
+	live := s.dashboardLive(r.Context(), hosts)
+	if sess.User.Role == "desktop" {
+		live = dashboardLiveWithAccess(live, access)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"generated_at": time.Now().UTC().Format(time.RFC3339), "hosts": publicResourceHosts(live)})
 }
 
 // publicResourceHost is the resource snapshot the dashboard refreshes.
@@ -3146,6 +3191,11 @@ func (s *Server) mountedInstallers(r *http.Request) ([]cdromMedia, int) {
 			failed++
 			continue
 		}
+		domains, err = s.domainsVisibleToSession(r, host.ID, domains)
+		if err != nil {
+			failed++
+			continue
+		}
 		for _, domain := range domains {
 			output, err := s.libvirt.BlockDevices(ctx, host.ID, domain.Name)
 			if err != nil {
@@ -3171,6 +3221,11 @@ func (s *Server) libraryReferences(r *http.Request) (names []string, incomplete 
 	seen := map[string]bool{}
 	for _, host := range hosts {
 		domains, err := s.libvirt.ListDomains(ctx, host.ID)
+		if err != nil {
+			incomplete = true
+			continue
+		}
+		domains, err = s.domainsVisibleToSession(r, host.ID, domains)
 		if err != nil {
 			incomplete = true
 			continue

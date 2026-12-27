@@ -43,6 +43,9 @@ func (s *Server) hostOpsPage(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	domains, domainsErr := s.libvirt.ListDomains(probeCtx, host.ID)
+	if domainsErr == nil {
+		domains, domainsErr = s.domainsVisibleToSession(r, host.ID, domains)
+	}
 	hostStats := <-hostStatsCh
 	warnings := append([]string(nil), hostStats.Warnings...)
 	rules, ruleErr := s.db.ListAlertRules(r.Context(), host.ID)
