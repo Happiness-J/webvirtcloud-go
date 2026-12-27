@@ -466,6 +466,9 @@ func (s *Server) hostTest(w http.ResponseWriter, r *http.Request) {
 		s.hostLookupError(w, r, err)
 		return
 	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
+		return
+	}
 	sess, _ := sessionFrom(r.Context())
 	jobID, err := s.enqueueCommand(r, sess.User, host.ID, "host-test", "测试 libvirt 连接", "virsh", []string{"version"}, "", 30)
 	if err != nil {
@@ -481,6 +484,9 @@ func (s *Server) hostHealth(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
 		s.hostLookupError(w, r, err)
+		return
+	}
+	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
 	hypervisor := strings.TrimSpace(r.Form.Get("hypervisor"))

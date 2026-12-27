@@ -39,7 +39,7 @@ func (s *Server) vmManifest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vmName := r.PathValue("vm")
-	if !s.vmVisibleOrDeny(w, r, host.ID, vmName) {
+	if !s.hostVisibleOrDeny(w, r, host.ID) || !s.vmVisibleOrDeny(w, r, host.ID, vmName) {
 		return
 	}
 	detail, err := s.libvirt.Detail(r.Context(), host.ID, vmName, false)

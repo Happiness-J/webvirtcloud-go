@@ -20,7 +20,7 @@ func (s *Server) vmDeleteProtectionSave(w http.ResponseWriter, r *http.Request) 
 		s.redirectError(w, r, "/hosts/"+host.ID+"/vms", "虚拟机名称无效")
 		return
 	}
-	if !s.vmVisibleOrDeny(w, r, host.ID, vmName) {
+	if !s.hostVisibleOrDeny(w, r, host.ID) || !s.vmVisibleOrDeny(w, r, host.ID, vmName) {
 		return
 	}
 	enabled := r.Form.Get("enabled") == "1"
