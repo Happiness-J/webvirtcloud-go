@@ -1014,7 +1014,9 @@ func (s *Store) CreateSession(ctx context.Context, tokenHash, userID, passwordHa
 func (s *Store) GetSession(ctx context.Context, tokenHash string) (Session, error) {
 	var sess Session
 	var secret *string
-	err := s.pool.QueryRow(ctx, `DELETE FROM sessions WHERE token_hash=$1 AND last_seen <= now() - interval '24 hours';
+	err := s.pool.QueryRow(ctx, `WITH idle AS (
+			DELETE FROM sessions WHERE token_hash=$1 AND last_seen <= now() - interval '24 hours'
+		)
 		SELECT s.token_hash,s.csrf_token,s.expires_at,s.last_seen,
 		u.id,u.username,u.password_hash,u.role,u.disabled,u.totp_secret,u.auth_source,u.created_at,u.updated_at
 		FROM sessions s JOIN users u ON u.id=s.user_id
