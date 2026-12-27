@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.37] - 2026-12-27
+
+### Fixed
+
+- Batch live migration rejects a target that is not qemu+ssh or qemu+tls before a job is queued. The failure uses the same explanation as the single-VM migration form.
+
 ## [0.4.36] - 2026-12-27
 
 ### Fixed
