@@ -238,6 +238,56 @@ func ValidateURI(uri string) error {
 	return nil
 }
 
+// CheckSSHFiles explains a qemu+ssh connection that OpenSSH would reject
+// before libvirt reports a generic failure. keyfile and known_hosts are
+// optional; when present they must be readable regular files on this host.
+// A private key must not be group- or world-accessible. SSH itself stops
+// after ConnectTimeout (10s) when the host does not answer. Other schemes
+// are ignored so local and TLS URIs stay syntax-only.
+func CheckSSHFiles(uri string) error {
+	u, err := url.Parse(uri)
+	if err != nil || u.Scheme != "qemu+ssh" {
+		return nil
+	}
+	query := u.Query()
+	return checkSSHMaterial(query.Get("keyfile"), query.Get("known_hosts"), query.Get("knownhosts"))
+}
+
+func checkSSHMaterial(keyfile, knownHosts, knownHostsAlias string) error {
+	known := knownHosts
+	if known == "" {
+		known = knownHostsAlias
+	}
+	if known != "" {
+		info, err := os.Stat(known)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return fmt.Errorf("SSH known_hosts 文件不存在: %s", known)
+			}
+			return fmt.Errorf("SSH known_hosts 无法读取: %s", known)
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("SSH known_hosts 必须是普通文件")
+		}
+	}
+	if keyfile != "" {
+		info, err := os.Stat(keyfile)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return fmt.Errorf("SSH 私钥不存在: %s", keyfile)
+			}
+			return fmt.Errorf("SSH 私钥无法读取: %s", keyfile)
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("SSH 私钥必须是普通文件")
+		}
+		if info.Mode().Perm()&0o077 != 0 {
+			return fmt.Errorf("SSH 私钥权限过宽（当前 %o，不能被同组或其他用户读取）", info.Mode().Perm())
+		}
+	}
+	return nil
+}
+
 func containsControl(value string) bool {
 	for _, r := range value {
 		if r < 0x20 || r == 0x7f {

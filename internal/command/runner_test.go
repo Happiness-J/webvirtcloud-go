@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -333,6 +334,30 @@ func TestValidateURI(t *testing.T) {
 		if err := ValidateURI(uri); err == nil {
 			t.Errorf("ValidateURI(%q) unexpectedly succeeded", uri)
 		}
+	}
+	dir := t.TempDir()
+	key := filepath.Join(dir, "id_ed25519")
+	hosts := filepath.Join(dir, "known_hosts")
+	if err := os.WriteFile(key, []byte("key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hosts, []byte("host key\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	good := "qemu+ssh://root@example/system?keyfile=" + url.QueryEscape(key) + "&known_hosts=" + url.QueryEscape(hosts)
+	if err := CheckSSHFiles(good); err != nil {
+		t.Fatalf("readable SSH material rejected: %v", err)
+	}
+	missing := "qemu+ssh://root@example/system?known_hosts=" + url.QueryEscape(filepath.Join(dir, "missing"))
+	if err := CheckSSHFiles(missing); err == nil || !strings.Contains(err.Error(), "known_hosts") {
+		t.Fatalf("missing known_hosts = %v", err)
+	}
+	if err := os.Chmod(key, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wide := "qemu+ssh://root@example/system?keyfile=" + url.QueryEscape(key)
+	if err := CheckSSHFiles(wide); err == nil || !strings.Contains(err.Error(), "权限") {
+		t.Fatalf("wide key = %v", err)
 	}
 }
 
