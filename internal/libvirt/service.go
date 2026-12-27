@@ -1557,6 +1557,9 @@ func forEachIndex(ctx context.Context, count, workers int, fn func(int)) {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
+				if ctx.Err() != nil {
+					continue
+				}
 				fn(i)
 			}
 		}()
