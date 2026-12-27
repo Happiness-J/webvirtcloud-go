@@ -334,6 +334,22 @@ func TestValidateURI(t *testing.T) {
 			t.Errorf("ValidateURI(%q) unexpectedly succeeded", uri)
 		}
 	}
+	if err := CheckSSHFiles("qemu+ssh://root@example/system?keyfile=/etc/wvc/id_ed25519&known_hosts=/etc/wvc/known_hosts"); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckSSHFiles("qemu:///system"); err != nil {
+		t.Fatal(err)
+	}
+	for _, uri := range []string{
+		"qemu+ssh://root@example/system?known_hosts=/etc/wvc/../known_hosts",
+		"qemu+ssh://root@example/system?keyfile=/etc/wvc/id/",
+		"qemu+ssh://root@example/system?keyfile=relative",
+	} {
+		if err := CheckSSHFiles(uri); err == nil {
+			t.Errorf("CheckSSHFiles(%q) unexpectedly succeeded", uri)
+		}
+	}
+
 }
 
 func TestRunnerEnvDoesNotLeakApplicationSecrets(t *testing.T) {

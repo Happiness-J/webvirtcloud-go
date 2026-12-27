@@ -241,6 +241,10 @@ func (s *Server) hostCreate(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, "/hosts/new", "libvirt URI 无效")
 		return
 	}
+	if err := command.CheckSSHFiles(uri); err != nil {
+		s.redirectError(w, r, "/hosts/new", err.Error())
+		return
+	}
 	hostID := id.New("host")
 	encrypted, err := s.cipher.SealFor("host:"+hostID, uri)
 	if err != nil {
@@ -332,6 +336,10 @@ func (s *Server) hostUpdate(w http.ResponseWriter, r *http.Request) {
 	if raw := strings.TrimSpace(r.Form.Get("uri")); raw != "" {
 		if err := command.ValidateURI(raw); err != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/edit", "libvirt URI 无效")
+			return
+		}
+		if err := command.CheckSSHFiles(raw); err != nil {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/edit", err.Error())
 			return
 		}
 		current, decryptErr := libvirt.DecryptURI(s.cipher, host)
