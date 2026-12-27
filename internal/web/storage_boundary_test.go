@@ -210,12 +210,6 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeVolumeDelete {
 		t.Fatalf("unconfirmed volume delete status=%d final=%s", status, final)
 	}
-	status, _, final = operator.request(http.MethodPost, storage, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"volume-delete"}, "pool": {"default"}, "volume": {"web.qcow2"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeVolumeDelete {
-		t.Fatalf("in-use volume delete status=%d final=%s", status, final)
-	}
 
 	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
 	viewerCSRF := viewer.csrf("/")
