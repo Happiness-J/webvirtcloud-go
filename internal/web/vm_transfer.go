@@ -104,8 +104,9 @@ func inspectImportXML(raw, wantName string) error {
 	}
 	decoder := xml.NewDecoder(strings.NewReader(raw))
 	decoder.Strict = true
+	decoder.Entity = map[string]string{}
 	var name string
-	var sawDomain bool
+	var domains int
 	for {
 		token, err := decoder.Token()
 		if err == io.EOF {
@@ -118,24 +119,28 @@ func inspectImportXML(raw, wantName string) error {
 		if !ok {
 			continue
 		}
-		if start.Name.Local == "domain" {
-			sawDomain = true
+		local := strings.ToLower(start.Name.Local)
+		if local == "domain" && start.Name.Space == "" {
+			domains++
 		}
-		if start.Name.Local == "name" && start.Name.Space == "" && name == "" {
+		if local == "secret" || local == "encryption" || strings.Contains(strings.ToLower(start.Name.Space), "qemu") {
+			return fmt.Errorf("导入定义包含不允许的内容")
+		}
+		if local == "name" && start.Name.Space == "" && name == "" {
 			var text string
 			if err := decoder.DecodeElement(&text, &start); err != nil {
 				return fmt.Errorf("导入的虚拟机定义无效")
 			}
-			name = strings.TrimSpace(text)
+			name = text
 		}
 		for _, attr := range start.Attr {
 			key := strings.ToLower(attr.Name.Local)
-			if key == "passwd" || key == "password" || strings.Contains(strings.ToLower(attr.Name.Space), "qemu") {
+			if key == "passwd" || key == "password" || key == "secret" || strings.Contains(strings.ToLower(attr.Name.Space), "qemu") {
 				return fmt.Errorf("导入定义包含不允许的内容")
 			}
 		}
 	}
-	if !sawDomain || name != wantName || libvirt.ValidateName(name) != nil {
+	if domains != 1 || name != wantName || libvirt.ValidateName(name) != nil {
 		return fmt.Errorf("导入定义中的名称与目标虚拟机不一致")
 	}
 	return nil
@@ -149,6 +154,7 @@ func redactExportXML(raw string) (string, error) {
 	decoder := xml.NewDecoder(strings.NewReader(raw))
 	var builder strings.Builder
 	encoder := xml.NewEncoder(&builder)
+	skipSecret := 0
 	for {
 		token, err := decoder.Token()
 		if err == io.EOF {
@@ -157,11 +163,24 @@ func redactExportXML(raw string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("导出的虚拟机定义无效")
 		}
+		if skipSecret > 0 {
+			switch token.(type) {
+			case xml.StartElement:
+				skipSecret++
+			case xml.EndElement:
+				skipSecret--
+			}
+			continue
+		}
 		if start, ok := token.(xml.StartElement); ok {
+			if strings.ToLower(start.Name.Local) == "secret" {
+				skipSecret = 1
+				continue
+			}
 			kept := make([]xml.Attr, 0, len(start.Attr))
 			for _, attr := range start.Attr {
 				key := strings.ToLower(attr.Name.Local)
-				if key == "passwd" || key == "password" || key == "passwdvalidto" {
+				if key == "passwd" || key == "password" || key == "passwdvalidto" || key == "secret" {
 					continue
 				}
 				kept = append(kept, attr)
@@ -178,7 +197,7 @@ func redactExportXML(raw string) (string, error) {
 	}
 	out := builder.String()
 	lower := strings.ToLower(out)
-	if strings.Contains(lower, "passwd=") || strings.Contains(lower, "password=") {
+	if strings.Contains(lower, "passwd=") || strings.Contains(lower, "password=") || strings.Contains(lower, "<secret") || strings.Contains(lower, " secret=") {
 		return "", fmt.Errorf("导出仍包含图形口令")
 	}
 	return out, nil

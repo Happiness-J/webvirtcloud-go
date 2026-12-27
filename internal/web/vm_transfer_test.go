@@ -42,6 +42,10 @@ func TestInspectImportXML(t *testing.T) {
 		`<domain><name>other</name></domain>`,
 		`<domain></domain>`,
 		`not-xml`,
+
+		`<domain type="kvm"><name>web-01</name></domain><domain type="kvm"><name>evil</name></domain>`,
+		`<domain type="kvm"><name> web-01</name></domain>`,
+		`<domain type="kvm"><name>web-01</name><devices><tpm><backend><encryption secret="11111111-1111-1111-1111-111111111111"/></backend></tpm></devices></domain>`,
 	}
 	for _, raw := range cases {
 		if err := inspectImportXML(raw, "web-01"); err == nil {
@@ -59,6 +63,19 @@ func TestRedactExportXMLDropsSecrets(t *testing.T) {
 	lower := strings.ToLower(got)
 	if strings.Contains(lower, "passwd") || strings.Contains(got, "do-not-keep") || !strings.Contains(got, `type="vnc"`) {
 		t.Fatalf("redacted = %s", got)
+	}
+	secretXML := `<domain type="kvm"><name>web-01</name><devices><tpm><backend><encryption secret="11111111-1111-1111-1111-111111111111"/></backend></tpm><disk><source><auth username="ceph"><secret type="ceph" uuid="11111111-1111-1111-1111-111111111111"/></auth></source></disk></devices></domain>`
+	got, err = redactExportXML(secretXML)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.ToLower(got), "secret") || strings.Contains(got, "11111111") {
+		t.Fatalf("secret reference kept: %s", got)
+	}
+	nested := `<domain type="kvm"><name>web-01</name><devices><disk><source><auth username="ceph"><secret type="ceph" uuid="11111111-1111-1111-1111-111111111111"><usage/></secret></auth></source></disk></devices></domain>`
+	got, err = redactExportXML(nested)
+	if err != nil || strings.Contains(got, "usage") || strings.Contains(got, "11111111") || !strings.Contains(got, `username="ceph"`) {
+		t.Fatalf("nested secret = %s err=%v", got, err)
 	}
 	if _, err := redactExportXML(""); err == nil {
 		t.Fatal("empty export accepted")
