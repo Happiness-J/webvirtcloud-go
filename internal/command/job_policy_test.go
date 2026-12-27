@@ -79,6 +79,8 @@ func TestJobMinimumRole(t *testing.T) {
 		{name: "snapshot create accepts spaced name", kind: "vm-action", tool: "virsh", args: []string{"snapshot-create-as", "web prod", "before upgrade"}, want: RoleOperator},
 		{name: "vm delete rejects unsafe storage selector", kind: "vm-action", tool: "virsh", args: []string{"undefine", "vm", "--storage", "vda"}, wantErr: true},
 		{name: "USB detach rejects path", kind: "vm-action", tool: "virsh", args: []string{"detach-disk", "vm", "/dev/sdb", "--live"}, wantErr: true},
+		{name: "USB attach rejects raw device", kind: "vm-action", tool: "virsh", args: []string{"attach-disk", "vm", "/dev/sdb", "sdb", "--targetbus", "usb", "--live"}, wantErr: true},
+		{name: "USB attach rejects by-id traversal", kind: "vm-action", tool: "virsh", args: []string{"attach-disk", "vm", "/dev/disk/by-id/../sda", "sdb", "--targetbus", "usb", "--live"}, wantErr: true},
 		{name: "virtio attach rejects traversal", kind: "vm-action", tool: "virsh", args: []string{"attach-disk", "vm", "/var/lib/libvirt/images/../secret.qcow2", "vdb", "--targetbus", "virtio", "--live", "--config"}, wantErr: true},
 		{name: "cdrom config insert", kind: "vm-action", tool: "virsh", args: []string{"change-media", "vm", "sda", "--insert", "/var/lib/libvirt/images/tools.iso", "--config"}, want: RoleOperator},
 		{name: "virtio attach rejects non virtio target", kind: "vm-action", tool: "virsh", args: []string{"attach-disk", "vm", "/var/lib/libvirt/images/data.qcow2", "sdb", "--targetbus", "virtio", "--live", "--config"}, wantErr: true},
@@ -264,6 +266,17 @@ func TestVMTransferRoleIsolation(t *testing.T) {
 	} {
 		if _, err := JobMinimumRole("vm-action", "virsh", args); err == nil {
 			t.Fatalf("security dump accepted: %#v", args)
+		}
+	}
+}
+
+func TestValidateUSBBlockPath(t *testing.T) {
+	if err := ValidateDevicePathPublic("/dev/disk/by-id/usb-data"); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/dev/sdb", "/dev/disk/by-id/../sda", "/dev/disk/by-id/usb/data", "/dev/disk/by-id/", " /dev/disk/by-id/usb-data"} {
+		if err := ValidateDevicePathPublic(path); err == nil {
+			t.Fatalf("accepted %q", path)
 		}
 	}
 }
