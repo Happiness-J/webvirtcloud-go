@@ -12,23 +12,36 @@ import (
 // alertEdges remembers which threshold is currently breached. A notification
 // is sent only when a reading crosses into or out of the breach, so a probe
 // that stays high does not repeat the webhook and a recovery is explicit.
+// The stored flag is the edge that survives a process restart.
 type alertEdges struct {
 	mu     sync.Mutex
 	firing map[string]bool
+	known  map[string]bool
 }
 
-func (e *alertEdges) notify(send func(string, map[string]any), key, action string, detail map[string]any, breach bool) {
+func (e *alertEdges) notify(send func(string, map[string]any), key, action string, detail map[string]any, breach, known, stored bool) {
 	if e == nil {
 		return
 	}
 	e.mu.Lock()
 	if e.firing == nil {
 		e.firing = map[string]bool{}
+		e.known = map[string]bool{}
 	}
-	was := e.firing[key]
+	was, seen := e.firing[key], e.known[key]
+	if !seen && known {
+		was = stored
+	}
+	e.known[key] = true
 	e.firing[key] = breach
 	e.mu.Unlock()
-	if breach == was {
+	if seen {
+		if breach == was {
+			return
+		}
+	} else if known && breach == stored {
+		return
+	} else if !known && !breach {
 		return
 	}
 	send(action, detail)
@@ -58,9 +71,8 @@ func (s *Server) evaluateAlerts(ctx context.Context, host store.Host) {
 			if !hostCPUOK {
 				continue
 			}
-			s.alertEdges.notify(func(action string, detail map[string]any) { send("", action, detail) },
-				host.ID+"|cpu", alertAction(hostCPU >= rule.Threshold),
-				map[string]any{"metric": rule.Metric, "value": hostCPU, "threshold": rule.Threshold}, hostCPU >= rule.Threshold)
+			breach := hostCPU >= rule.Threshold
+			s.notifyAlert(ctx, host, "", rule, breach, map[string]any{"metric": rule.Metric, "value": hostCPU, "threshold": rule.Threshold}, send)
 			continue
 		}
 		if rule.Metric != "memory" || statsErr != nil {
@@ -75,11 +87,21 @@ func (s *Server) evaluateAlerts(ctx context.Context, host store.Host) {
 				continue
 			}
 			vm := item.Name
-			s.alertEdges.notify(func(action string, detail map[string]any) { send(vm, action, detail) },
-				host.ID+"|"+item.Name+"|memory", alertAction(value >= rule.Threshold),
-				map[string]any{"metric": rule.Metric, "value": value, "threshold": rule.Threshold}, value >= rule.Threshold)
+			breach := value >= rule.Threshold
+			s.notifyAlert(ctx, host, vm, rule, breach, map[string]any{"metric": rule.Metric, "value": value, "threshold": rule.Threshold}, send)
 		}
 	}
+}
+
+func (s *Server) notifyAlert(ctx context.Context, host store.Host, vm string, rule store.AlertRule, breach bool, detail map[string]any, send func(vm, action string, detail map[string]any)) {
+	key := host.ID + "|" + vm + "|" + rule.Metric
+	s.alertEdges.notify(func(action string, detail map[string]any) {
+		if err := s.db.SetAlertFiring(ctx, host.ID, vm, rule.Metric, breach); err != nil {
+			s.log.Warn("record alert edge", "host", host.Name, "metric", rule.Metric, "error", err)
+			return
+		}
+		send(vm, action, detail)
+	}, key, alertAction(breach), detail, breach, true, rule.Firing)
 }
 
 func alertAction(breach bool) string {

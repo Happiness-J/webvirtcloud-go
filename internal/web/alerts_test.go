@@ -53,11 +53,25 @@ func TestAlertEdgesNotifyOnceAndRecover(t *testing.T) {
 	var actions []string
 	send := func(action string, _ map[string]any) { actions = append(actions, action) }
 	detail := map[string]any{"metric": "cpu"}
-	edges.notify(send, "host|cpu", alertAction(true), detail, true)
-	edges.notify(send, "host|cpu", alertAction(true), detail, true)
-	edges.notify(send, "host|cpu", alertAction(false), detail, false)
-	edges.notify(send, "host|cpu", alertAction(false), detail, false)
+	edges.notify(send, "host|cpu", alertAction(true), detail, true, false, false)
+	edges.notify(send, "host|cpu", alertAction(true), detail, true, true, true)
+	edges.notify(send, "host|cpu", alertAction(false), detail, false, true, true)
+	edges.notify(send, "host|cpu", alertAction(false), detail, false, true, false)
 	if len(actions) != 2 || actions[0] != "resource.threshold" || actions[1] != "resource.recovered" {
+		t.Fatalf("actions = %#v", actions)
+	}
+}
+
+func TestAlertEdgesRestartKeepsStoredBreach(t *testing.T) {
+	edges := &alertEdges{}
+	var actions []string
+	send := func(action string, _ map[string]any) { actions = append(actions, action) }
+	detail := map[string]any{"metric": "memory"}
+	edges.notify(send, "host|web|memory", alertAction(true), detail, true, true, true)
+	edges.notify(send, "host|web|memory", alertAction(false), detail, false, true, true)
+	fresh := &alertEdges{}
+	fresh.notify(send, "host|other|memory", alertAction(false), detail, false, false, false)
+	if len(actions) != 1 || actions[0] != "resource.recovered" {
 		t.Fatalf("actions = %#v", actions)
 	}
 }
