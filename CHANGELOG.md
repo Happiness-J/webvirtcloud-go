@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+
+- Audit CSV export prefixes formula cells after leading spaces, tabs, or line breaks, so a name beginning with `=`, `+`, `-`, or `@` is not treated as a spreadsheet formula.
+
 ## [0.4.35] - 2026-12-27
 
 ### Fixed

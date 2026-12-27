@@ -2162,10 +2162,16 @@ func auditURL(path string, filter store.AuditFilter, page int) string {
 }
 
 func csvSafeCell(value string) string {
-	if strings.HasPrefix(value, "=") || strings.HasPrefix(value, "+") || strings.HasPrefix(value, "-") || strings.HasPrefix(value, "@") {
-		return "'" + value
+	value = strings.TrimLeft(value, " "+"\t"+"\r"+"\n")
+	if value == "" {
+		return value
 	}
-	return value
+	switch value[0] {
+	case '=', '+', '-', '@':
+		return "'" + value
+	default:
+		return value
+	}
 }
 
 func (s *Server) hostLookupError(w http.ResponseWriter, r *http.Request, err error) {

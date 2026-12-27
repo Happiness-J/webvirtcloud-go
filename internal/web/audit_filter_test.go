@@ -38,3 +38,15 @@ func TestAuditDateFilter(t *testing.T) {
 		}
 	}
 }
+
+func TestCSVSafeCell(t *testing.T) {
+	if got := csvSafeCell("=1+1"); got != "'=1+1" {
+		t.Fatalf("formula = %q", got)
+	}
+	if got := csvSafeCell("\t=cmd|'calc'"); !strings.HasPrefix(got, "'=") {
+		t.Fatalf("tab prefix = %q", got)
+	}
+	if got := csvSafeCell("web-01"); got != "web-01" {
+		t.Fatalf("plain = %q", got)
+	}
+}
