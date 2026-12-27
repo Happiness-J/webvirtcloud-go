@@ -72,4 +72,10 @@ func TestCreateIPPoolRejectsHostAndOverlap(t *testing.T) {
 	if err := db.CreateIPPool(ctx, IPPool{HostID: other.ID, Name: "same", CIDR: "198.51.100.0/24"}); err != nil {
 		t.Fatalf("other host = %v", err)
 	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "  lab  ", CIDR: "203.0.113.0/24"}); err == nil || err.Error() != "同名地址池已经存在" {
+		t.Fatalf("duplicate name = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "bad\nname", CIDR: "203.0.113.0/24"}); err == nil || err.Error() != "地址池名称无效" {
+		t.Fatalf("control name = %v", err)
+	}
 }

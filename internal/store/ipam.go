@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/netip"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"webvirtcloud-go/internal/id"
 )
@@ -30,8 +32,9 @@ func (db *Store) CreateIPPool(ctx context.Context, pool IPPool) error {
 		return err
 	}
 	pool.CIDR = prefix.String()
-	if pool.Name == "" || len(pool.Name) > 64 {
-		return fmt.Errorf("地址池名称无效")
+	pool.Name = strings.TrimSpace(pool.Name)
+	if err := validPoolName(pool.Name); err != nil {
+		return err
 	}
 	existing, err := db.ListIPPools(ctx, pool.HostID)
 	if err != nil {
@@ -45,12 +48,30 @@ func (db *Store) CreateIPPool(ctx context.Context, pool IPPool) error {
 		if prefixesOverlap(prefix, other) {
 			return fmt.Errorf("地址池网段与 %s 重叠", item.Name)
 		}
+		if item.Name == pool.Name {
+			return fmt.Errorf("同名地址池已经存在")
+		}
 	}
 	if pool.ID == "" {
 		pool.ID = id.New("pool")
 	}
 	_, err = db.pool.Exec(ctx, `INSERT INTO ip_pools(id,host_id,name,cidr,floating) VALUES($1,$2,$3,$4,$5)`, pool.ID, pool.HostID, pool.Name, pool.CIDR, pool.Floating)
+	if IsUniqueViolation(err) {
+		return fmt.Errorf("同名地址池已经存在")
+	}
 	return err
+}
+
+func validPoolName(name string) error {
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 64 {
+		return fmt.Errorf("地址池名称无效")
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+			return fmt.Errorf("地址池名称无效")
+		}
+	}
+	return nil
 }
 
 func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
