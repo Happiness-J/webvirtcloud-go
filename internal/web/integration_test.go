@@ -545,7 +545,7 @@ func TestWebIntegration(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("viewer jobs status=%d", status)
 	}
-	status, _, _ = viewer.request(http.MethodPost, "/jobs/"+slowID+"/cancel", url.Values{"_csrf": {viewer.csrf("/jobs/" + slowID)}})
+	status, _, _ = viewer.request(http.MethodPost, "/jobs/"+slowID+"/cancel", url.Values{"_csrf": {viewer.csrf("/jobs")}})
 	if status != http.StatusForbidden {
 		t.Fatalf("viewer cancel job status=%d, want 403", status)
 	}
