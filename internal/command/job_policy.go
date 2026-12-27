@@ -854,11 +854,20 @@ func ValidateHotplugDiskSourcePublic(value string) error {
 }
 
 func ValidateDevicePathPublic(value string) error {
-	if value == "" || strings.Contains(value, "..") || strings.ContainsAny(value, " \t\r\n") {
+	if err := validateUSBBlockPath(value); err != nil {
+		return fmt.Errorf("只允许挂载 /dev/disk/by-id 下的稳定设备名")
+	}
+	return nil
+}
+
+func validateUSBBlockPath(value string) error {
+	const prefix = "/dev/disk/by-id/"
+	if !strings.HasPrefix(value, prefix) {
 		return fmt.Errorf("设备路径无效")
 	}
-	if !strings.HasPrefix(value, "/dev/") {
-		return fmt.Errorf("只允许挂载 /dev 下的主机设备")
+	name := strings.TrimPrefix(value, prefix)
+	if name == "" || name == "." || name == ".." || strings.Contains(name, "/") || strings.Contains(name, "..") || strings.ContainsAny(name, " \t\r\n") {
+		return fmt.Errorf("设备路径无效")
 	}
 	return nil
 }

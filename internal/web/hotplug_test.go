@@ -108,3 +108,29 @@ func TestHotplugNICAttachAndDetach(t *testing.T) {
 		t.Fatal("bridge detach accepted")
 	}
 }
+
+func TestUSBDiskSourceAndTarget(t *testing.T) {
+	devices := []libvirt.BlockDevice{
+		{Device: "disk", Target: "sda", Source: "/dev/disk/by-id/usb-boot"},
+		{Device: "cdrom", Target: "sdb", Source: "/iso/tools.iso"},
+	}
+	if !diskSourceUsed(devices, "/dev/disk/by-id/usb-boot") {
+		t.Fatal("existing usb source was treated as free")
+	}
+	if diskSourceUsed(devices, "/dev/disk/by-id/usb-data") {
+		t.Fatal("unused source was treated as attached")
+	}
+	if diskSourceUsed(devices, "/iso/tools.iso") {
+		t.Fatal("cdrom source counted as a usb disk")
+	}
+	target, err := nextDiskTarget(devices)
+	if err != nil || target != "sdc" {
+		t.Fatalf("target = %q err=%v", target, err)
+	}
+	if !diskTarget(devices, "SDA") {
+		t.Fatal("existing sd target was not recognized")
+	}
+	if diskTarget(devices, "sdb") {
+		t.Fatal("cdrom target counted as a usb disk")
+	}
+}

@@ -308,6 +308,16 @@ func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 	}
 }
 
+func diskSourceUsed(devices []libvirt.BlockDevice, source string) bool {
+	source = strings.TrimSpace(source)
+	for _, device := range devices {
+		if strings.EqualFold(device.Device, "disk") && strings.TrimSpace(device.Source) == source {
+			return true
+		}
+	}
+	return false
+}
+
 func nextDiskTarget(devices []libvirt.BlockDevice) (string, error) {
 	used := make(map[string]bool, len(devices))
 	for _, device := range devices {
@@ -669,6 +679,26 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		destructive = action == "hostdev-detach"
+	} else if action == "usb-detach" {
+		if err := command.ValidateDiskTargetPublic(operand); err != nil || !strings.HasPrefix(strings.ToLower(operand), "sd") {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "只能卸载 USB 数据盘")
+			return
+		}
+		detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
+		if detailErr != nil {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "无法读取虚拟机磁盘设备")
+			return
+		}
+		if detail.Domain.State != "running" {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "USB 块设备只能从正在运行的虚拟机热卸载")
+			return
+		}
+		if !diskTarget(detail.BlockList, operand) {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "所选磁盘目标不存在")
+			return
+		}
+		args = []string{"detach-disk", vmName, operand, "--live"}
+		destructive = true
 	} else if action == "usb-attach" {
 		if err := command.ValidateDevicePathPublic(operand); err != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), err.Error())
@@ -677,6 +707,14 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
 		if detailErr != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "无法读取虚拟机磁盘设备")
+			return
+		}
+		if detail.Domain.State != "running" {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "USB 块设备只能热挂载到正在运行的虚拟机")
+			return
+		}
+		if diskSourceUsed(detail.BlockList, operand) {
+			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "这个 USB 块设备已经挂在这台虚拟机上")
 			return
 		}
 		target, targetErr := nextDiskTarget(detail.BlockList)
