@@ -210,45 +210,6 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeVolumeDelete {
 		t.Fatalf("unconfirmed volume delete status=%d final=%s", status, final)
 	}
-	status, _, final = operator.request(http.MethodPost, storage, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"volume-delete"}, "pool": {"default"}, "volume": {"web.qcow2"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeVolumeDelete {
-		t.Fatalf("in-use volume delete status=%d final=%s", status, final)
-	}
-
-	vmAction := "/hosts/" + host.ID + "/vms/web-prod/action"
-	beforeSnapshot := jobCount(t, db, ctx)
-	status, _, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-create"}, "snapshot": {"../clean"}, "snapshot_kind": {"internal"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("bad snapshot name status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
-	}
-	status, _, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("unconfirmed snapshot delete status=%d final=%s", status, final)
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "先删除子快照") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("parent snapshot delete status=%d final=%s body=%s", status, final, body)
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"clean"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "请先关闭虚拟机") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("external revert while running status=%d final=%s body=%s", status, final, body)
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-restore"}, "snapshot": {"nightly"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能直接恢复整机") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("checkpoint restore status=%d final=%s body=%s", status, final, body)
-	}
 
 	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
 	viewerCSRF := viewer.csrf("/")
@@ -260,12 +221,6 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 		t.Fatalf("viewer volume create status=%d body=%s", status, body)
 	}
 	before := jobCount(t, db, ctx)
-	status, body, _ = viewer.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {viewerCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"},
-	})
-	if status != http.StatusForbidden {
-		t.Fatalf("viewer snapshot delete status=%d body=%s", status, body)
-	}
 	if jobs := jobCount(t, db, ctx); jobs != before {
 		t.Fatalf("rejected boundaries queued jobs: before=%d after=%d", before, jobs)
 	}

@@ -496,6 +496,20 @@ func TestSnapshotMetadataAndOrder(t *testing.T) {
 	}
 }
 
+func TestSnapshotListParentSurvivesEmptyXMLParent(t *testing.T) {
+	child := Snapshot{Name: "child", Parent: "base"}
+	kind, parent := snapshotMetadata(`<domainsnapshot><name>child</name><memory snapshot="external"/></domainsnapshot>`)
+	applySnapshotMetadata(&child, kind, parent)
+	if child.Parent != "base" || child.Kind != "external" {
+		t.Fatalf("merged = %#v", child)
+	}
+	named := Snapshot{Name: "child", Parent: "stale"}
+	applySnapshotMetadata(&named, "external", "base")
+	if named.Parent != "base" {
+		t.Fatalf("xml parent did not replace list parent: %#v", named)
+	}
+}
+
 func TestParseCheckpointParentColumns(t *testing.T) {
 	output := ` Name   Creation Time               Parent
 --------------------------------------------

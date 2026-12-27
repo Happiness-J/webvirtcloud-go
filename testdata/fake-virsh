@@ -124,14 +124,35 @@ case "$cmd" in
   backup-list)
     printf ' Name      Creation Time               State\n---------------------------------------------------\n nightly   2026-11-11 00:00:00 +0800  complete\n'
     ;;
+  checkpoint-list)
+    case " $* " in
+      *" --parent "*)
+        printf '%s\n' ' Name      Creation Time               Parent'
+        printf '%s\n' '---------------------------------------------------'
+        printf '%s\n' ' nightly   2026-11-11 00:00:00 +0800   -'
+        printf '%s\n' ' hourly    2026-11-11 01:00:00 +0800   nightly'
+        ;;
+      *) printf 'fake virsh checkpoint-list needs --parent\n' >&2; exit 1 ;;
+    esac
+    ;;
+  checkpoint-dumpxml)
+    name=""
+    for arg in "$@"; do
+      case "$arg" in
+        --*) continue ;;
+        *) name="$arg" ;;
+      esac
+    done
+    printf '<domaincheckpoint><name>%s</name><disks><disk name="vda" checkpoint="bitmap"/></disks></domaincheckpoint>\n' "${name:-nightly}"
+    ;;
   snapshot-list)
     case " $* " in
       *" --name "*) printf 'clean\nchild\n' ;;
       *" --parent "*)
-        printf ' Name    Creation Time               State     Parent\n'
-        printf '---------------------------------------------------------------\n'
-        printf ' clean   2026-10-20 10:00:00 +0800    shutoff   -\n'
-        printf ' child   2026-10-21 10:00:00 +0800    running   clean\n'
+        printf '%s\n' ' Name    Creation Time               State     Parent'
+        printf '%s\n' '---------------------------------------------------------------'
+        printf '%s\n' ' clean   2026-10-20 10:00:00 +0800    shutoff   -'
+        printf '%s\n' ' child   2026-10-21 10:00:00 +0800    running   clean'
         ;;
       *) printf ' Name   Creation Time               State\n---------------------------------------------------\n clean  2026-10-20 10:00:00 +0800  shutoff\n' ;;
     esac
@@ -159,13 +180,21 @@ case "$cmd" in
     ;;
   snapshot-dumpxml)
     name="clean"
+    next=""
     for arg in "$@"; do
+      if [ "$next" = "name" ]; then
+        name="$arg"
+        next=""
+        continue
+      fi
       case "$arg" in
+        --snapshotname) next="name" ;;
+        --snapshotname=*) name="${arg#--snapshotname=}" ;;
         clean|child) name="$arg" ;;
       esac
     done
     if [ "$name" = "child" ]; then
-      printf '<domainsnapshot><name>child</name><parent><name>clean</name></parent><memory snapshot="external"/></domainsnapshot>\n'
+      printf '<domainsnapshot><name>child</name><memory snapshot="external"/></domainsnapshot>\n'
     else
       printf '<domainsnapshot><name>clean</name><memory snapshot="external"/></domainsnapshot>\n'
     fi
@@ -185,7 +214,7 @@ case "$cmd" in
   net-define)
     printf 'Network %s defined from %s\n' "${1:-network}" "${2:-xml}"
     ;;
-  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
+  start|shutdown|reboot|destroy|suspend|resume|autostart|undefine|snapshot-create-as|snapshot-revert|snapshot-delete|backup-create-as|backup-restore|backup-delete|checkpoint-create-as|checkpoint-delete|blockresize|setvcpus|setmem|vol-create|vol-create-as|vol-clone|vol-resize|vol-delete|pool-refresh|pool-start|pool-destroy|pool-autostart|pool-info|net-start|net-destroy|net-undefine|net-autostart|net-info|net-dhcp-leases)
     if [ -n "${LIBVIRT_HOST_ID:-}" ]; then
       marker="/tmp/wvc-fake-virsh-${LIBVIRT_HOST_ID}-${1:-vm}"
     else

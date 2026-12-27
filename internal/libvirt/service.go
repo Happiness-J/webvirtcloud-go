@@ -374,6 +374,14 @@ func (s *Service) ListBackups(ctx context.Context, hostID, name string) ([]Backu
 }
 
 func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Snapshot, error) {
+	return s.listSnapshots(ctx, hostID, name, true)
+}
+
+func (s *Service) ListSnapshotNames(ctx context.Context, hostID, name string) ([]Snapshot, error) {
+	return s.listSnapshots(ctx, hostID, name, false)
+}
+
+func (s *Service) listSnapshots(ctx context.Context, hostID, name string, withXML bool) ([]Snapshot, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
@@ -407,6 +415,9 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 		}
 		out = append(out, snapshot)
 	}
+	if !withXML {
+		return orderSnapshots(out), nil
+	}
 	for i := range out {
 		xmlRes, xmlErr := s.run(ctx, hostID, []string{"snapshot-dumpxml", name, "--snapshotname", out[i].Name}, 10*time.Second)
 		if xmlErr != nil {
@@ -418,14 +429,22 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 		}
 		out[i].XML = xmlRes.Stdout
 		kind, parent := snapshotMetadata(xmlRes.Stdout)
-		if kind != "" {
-			out[i].Kind = kind
-		}
-		if out[i].Parent == "" && parent != "" && snapshotParentName(parent) {
-			out[i].Parent = parent
-		}
+		applySnapshotMetadata(&out[i], kind, parent)
 	}
 	return orderSnapshots(out), nil
+}
+
+// applySnapshotMetadata keeps the snapshot-list parent when dumpxml has no
+// parent element. Clearing that column makes a parent look like a leaf, and
+// snapshot delete then accepts a name that still has children.
+func applySnapshotMetadata(item *Snapshot, kind, parent string) {
+	if kind != "" {
+		item.Kind = kind
+	}
+	parent = strings.TrimSpace(parent)
+	if parent != "" && snapshotParentName(parent) {
+		item.Parent = parent
+	}
 }
 
 // snapshotParentName keeps a parent label that libvirt already accepted.
