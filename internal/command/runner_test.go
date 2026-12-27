@@ -330,8 +330,16 @@ func TestValidateURI(t *testing.T) {
 		"qemu+ssh://root@example/" + strings.Repeat("a", 5000),
 	}
 	for _, uri := range invalid {
-		if err := ValidateURI(uri); err == nil {
+		err := ValidateURI(uri)
+		if err == nil {
 			t.Errorf("ValidateURI(%q) unexpectedly succeeded", uri)
+			continue
+		}
+		message := err.Error()
+		for _, secret := range []string{"foo=bar", "keyfile=", "/etc/", "passwd", "bad_host", "0.0.0.0"} {
+			if strings.Contains(message, secret) {
+				t.Errorf("ValidateURI(%q) error %q echoes %q", uri, message, secret)
+			}
 		}
 	}
 	if err := CheckSSHFiles("qemu+ssh://root@example/system?keyfile=/etc/wvc/id_ed25519&known_hosts=/etc/wvc/known_hosts"); err != nil {
