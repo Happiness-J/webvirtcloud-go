@@ -79,4 +79,26 @@ func TestHostAccessAndAPITokenLifecycle(t *testing.T) {
 	if err != nil || loaded.TOTPSecret != "SECRET" {
 		t.Fatalf("secret %q %v", loaded.TOTPSecret, err)
 	}
+	if err := db.CreateSession(ctx, "totp-session", user.ID, user.PasswordHash, "csrf", time.Now().Add(time.Hour), "127.0.0.1", "test", 4); err != nil {
+		t.Fatal(err)
+	}
+	step := time.Now().Unix() / 30
+	fresh, err := db.ConsumeTOTPStep(ctx, user.ID, step, time.Now())
+	if err != nil || !fresh {
+		t.Fatalf("first step fresh=%v %v", fresh, err)
+	}
+	fresh, err = db.ConsumeTOTPStep(ctx, user.ID, step, time.Now())
+	if err != nil || fresh {
+		t.Fatalf("replayed step fresh=%v %v", fresh, err)
+	}
+	if err := db.SetTOTPSecret(ctx, user.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.GetSession(ctx, "totp-session"); !IsNotFound(err) {
+		t.Fatalf("session survived totp disable: %v", err)
+	}
+	fresh, err = db.ConsumeTOTPStep(ctx, user.ID, step, time.Now())
+	if err != nil || !fresh {
+		t.Fatalf("step survived secret change fresh=%v %v", fresh, err)
+	}
 }

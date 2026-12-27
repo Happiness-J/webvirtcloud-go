@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -16,7 +17,13 @@ func (s *Server) acceptTOTP(user store.User, code string) bool {
 	if !user.TOTPEnabled() {
 		return true
 	}
-	return validTOTP(user.TOTPSecret, code, time.Now())
+	now := time.Now()
+	step, ok := matchedTOTPStep(user.TOTPSecret, code, now)
+	if !ok {
+		return false
+	}
+	fresh, err := s.db.ConsumeTOTPStep(context.Background(), user.ID, step, now)
+	return err == nil && fresh
 }
 
 func (s *Server) accountSecurityPage(w http.ResponseWriter, r *http.Request) {
@@ -101,8 +108,9 @@ func (s *Server) accountTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.clearPendingTOTP(w)
+	s.clearSessionCookies(w)
 	s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username, Action: "auth.totp_enabled", RemoteIP: s.clientIP(r)})
-	http.Redirect(w, r, flashURL("/account/security", "双因素认证已启用，下次登录需要验证码", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/login", "双因素认证已启用，请重新登录", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) accountTOTPDisable(w http.ResponseWriter, r *http.Request) {
@@ -121,8 +129,9 @@ func (s *Server) accountTOTPDisable(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.clearSessionCookies(w)
 	s.audit.Record(r.Context(), store.Audit{ActorID: user.ID, ActorName: user.Username, Action: "auth.totp_disabled", RemoteIP: s.clientIP(r)})
-	http.Redirect(w, r, flashURL("/account/security", "双因素认证已关闭", "ok"), http.StatusSeeOther)
+	http.Redirect(w, r, flashURL("/login", "双因素认证已关闭，请重新登录", "ok"), http.StatusSeeOther)
 }
 
 func (s *Server) accountSessionRevoke(w http.ResponseWriter, r *http.Request) {
@@ -163,7 +172,7 @@ func (s *Server) accountTokenCreate(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, "/account/security", "令牌权限不能高于当前账号")
 		return
 	}
-	if user.TOTPEnabled() && !validTOTP(user.TOTPSecret, r.Form.Get("code"), time.Now()) {
+	if user.TOTPEnabled() && !s.acceptTOTP(user, r.Form.Get("code")) {
 		s.redirectError(w, r, "/account/security", "创建令牌需要当前验证码")
 		return
 	}

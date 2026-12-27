@@ -63,20 +63,27 @@ func itoa(v uint32) string {
 
 // validTOTP accepts the current step and one step on either side.
 func validTOTP(secret, code string, now time.Time) bool {
+	_, ok := matchedTOTPStep(secret, code, now)
+	return ok
+}
+
+// matchedTOTPStep returns the counter a code matches inside the one-step window.
+func matchedTOTPStep(secret, code string, now time.Time) (int64, bool) {
 	code = strings.TrimSpace(code)
-	if len(code) != totpDigits || secret == "" {
-		return false
+	if len(code) != totpDigits || secret == "" || now.Unix() < 0 {
+		return 0, false
 	}
 	for _, ch := range code {
 		if ch < '0' || ch > '9' {
-			return false
+			return 0, false
 		}
 	}
-	for _, delta := range []time.Duration{-totpStep, 0, totpStep} {
-		got, ok := totpAt(secret, now.Add(delta))
+	step := now.Unix() / int64(totpStep/time.Second)
+	for _, delta := range []int64{-1, 0, 1} {
+		got, ok := totpAt(secret, time.Unix((step+delta)*int64(totpStep/time.Second), 0))
 		if ok && hmac.Equal([]byte(got), []byte(code)) {
-			return true
+			return step + delta, true
 		}
 	}
-	return false
+	return 0, false
 }

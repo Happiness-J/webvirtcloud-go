@@ -1073,14 +1073,54 @@ func (s *Store) ListHostAccess(ctx context.Context, userID string) ([]HostAccess
 }
 
 func (s *Store) SetTOTPSecret(ctx context.Context, userID, secret string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE users SET totp_secret=$2, updated_at=now() WHERE id=$1`, userID, secret)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	tag, err := tx.Exec(ctx, `UPDATE users SET totp_secret=$2, updated_at=now() WHERE id=$1`, userID, secret)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}
-	return nil
+	// Disabling the second factor must not leave a session that was opened
+	// while the factor was required. Enabling replaces the secret, so those
+	// sessions are dropped too; the caller signs in again with the new factor.
+	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM totp_uses WHERE user_id=$1`, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// ConsumeTOTPStep records a successful authenticator step. The same step
+// cannot be presented again until it leaves the acceptance window. There is
+// no recovery-code bypass.
+func (s *Store) ConsumeTOTPStep(ctx context.Context, userID string, step int64, now time.Time) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "totp:"+userID); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM totp_uses WHERE user_id=$1 AND step < $2`, userID, step-1); err != nil {
+		return false, err
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO totp_uses(user_id, step, used_at)
+		VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, userID, step, now)
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 func (s *Store) CreateAPIToken(ctx context.Context, token APIToken) error {
