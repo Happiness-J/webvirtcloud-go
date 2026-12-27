@@ -294,7 +294,9 @@ func (c *Client) abandon(item store.WebhookDelivery, class string) {
 
 func (c *Client) logOutcome(action string, status int, err error) {
 	if err != nil {
-		c.log.Warn("send webhook", "action", action, "error", err.Error())
+		// Transport errors include the request URL. A receiver that puts a
+		// token in the query string must not have that value written to logs.
+		c.log.Warn("send webhook", "action", action, "error", classify(status, err))
 		return
 	}
 	c.log.Warn("webhook rejected", "action", action, "status", status)
