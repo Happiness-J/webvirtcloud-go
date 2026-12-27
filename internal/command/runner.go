@@ -219,19 +219,19 @@ func ValidateURI(uri string) error {
 	}
 	for key, values := range query {
 		if !allowedQuery[key] {
-			return fmt.Errorf("unsupported libvirt URI parameter %q", key)
+			return fmt.Errorf("unsupported libvirt URI parameter")
 		}
 		if len(values) != 1 {
-			return fmt.Errorf("libvirt URI parameter %q must appear once", key)
+			return fmt.Errorf("libvirt URI parameter must appear once")
 		}
 		rawValue := values[0]
 		value := strings.TrimSpace(rawValue)
 		if value == "" || len(value) > 4096 || containsControl(rawValue) {
-			return fmt.Errorf("libvirt URI parameter %q is invalid", key)
+			return fmt.Errorf("libvirt URI parameter is invalid")
 		}
 		if key == "keyfile" || key == "socket" || key == "pkipath" || key == "known_hosts" || key == "knownhosts" {
 			if !filepath.IsAbs(value) {
-				return fmt.Errorf("libvirt URI parameter %q must be an absolute path", key)
+				return fmt.Errorf("libvirt URI parameter must be an absolute path")
 			}
 		}
 	}
