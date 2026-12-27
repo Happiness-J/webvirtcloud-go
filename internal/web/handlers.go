@@ -2110,6 +2110,10 @@ func (s *Server) auditFilter(w http.ResponseWriter, r *http.Request) (store.Audi
 	if !filter.Until.IsZero() {
 		filter.Until = filter.Until.Add(24 * time.Hour)
 	}
+	if !filter.Since.IsZero() && !filter.Until.IsZero() && !filter.Until.After(filter.Since) {
+		s.renderError(w, r, http.StatusBadRequest, "时间范围无效", "结束日期不能早于开始日期。")
+		return store.AuditFilter{}, false
+	}
 	return filter, true
 }
 
@@ -2371,6 +2375,10 @@ func auditDetailText(detail map[string]any) string {
 	parts := make([]string, 0, len(keys))
 	for _, key := range keys {
 		value := detail[key]
+		if auditDetailSensitive(key) {
+			parts = append(parts, key+"=[已隐藏]")
+			continue
+		}
 		if text, ok := value.(string); ok {
 			parts = append(parts, key+"="+text)
 			continue
@@ -2383,6 +2391,16 @@ func auditDetailText(detail map[string]any) string {
 		parts = append(parts, key+"="+string(encoded))
 	}
 	return strings.Join(parts, ", ")
+}
+
+func auditDetailSensitive(key string) bool {
+	key = strings.ToLower(key)
+	for _, marker := range []string{"password", "passwd", "secret", "token", "credential", "private_key", "privatekey"} {
+		if strings.Contains(key, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 func validRole(role string) bool {
