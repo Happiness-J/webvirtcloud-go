@@ -153,6 +153,31 @@ if [[ ${1:-} == --rollback-binary ]]; then
   exit 0
 fi
 
+installer_uninstall() {
+  local unit=${INSTALLER_UNIT_PATH:-/etc/systemd/system/webvirtcloud-go.service}
+  local binary=${INSTALLER_BINARY_PATH:-/usr/local/bin/wvc}
+  local unit_name=${INSTALLER_UNIT_NAME:-webvirtcloud-go}
+  local config_dir=${INSTALLER_CONFIG_DIR:-/etc/webvirtcloud-go}
+  local data_dir=${INSTALLER_DATA_DIR:-/var/lib/webvirtcloud-go}
+  local backup_dir=${INSTALLER_BINARY_BACKUP_DIR:-/var/backups/webvirtcloud-go}
+  local systemctl=${INSTALLER_SYSTEMCTL:-systemctl}
+  "${systemctl}" disable --now "${unit_name}"
+  "${systemctl}" daemon-reload
+  rm -f -- "${unit}"
+  rm -f -- "${binary}"
+  echo "Removed systemd unit ${unit} and binary ${binary}."
+  echo "Kept configuration: ${config_dir}"
+  echo "Kept data directory: ${data_dir}"
+  echo "Kept upgrade backups: ${backup_dir}"
+  echo "Database, configuration, and VM disks were not deleted."
+  echo "Remove them manually only after confirming they are no longer needed."
+}
+
+if [[ ${1:-} == --uninstall ]]; then
+  installer_uninstall
+  exit 0
+fi
+
 
 if [[ ${EUID} -ne 0 ]]; then
   echo "This installer must run as root." >&2
