@@ -92,7 +92,7 @@ func (s *Server) ipPoolOnHostOrDeny(w http.ResponseWriter, r *http.Request, host
 func poolCreateError(err error) string {
 	message := err.Error()
 	switch {
-	case message == "地址池网段无效" || message == "地址池名称无效" || message == "请填写网络地址，而不是网段中的主机地址":
+	case message == "地址池网段无效" || message == "地址池名称无效" || message == "同名地址池已经存在" || message == "请填写网络地址，而不是网段中的主机地址":
 		return message
 	case strings.HasPrefix(message, "地址池网段与 ") && strings.HasSuffix(message, " 重叠"):
 		return message
