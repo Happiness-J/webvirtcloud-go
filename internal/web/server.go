@@ -465,7 +465,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /hosts/{id}/batch", s.protect("operator", s.vmBatchAction))
 	mux.Handle("GET /jobs", s.protect("viewer", s.jobsPage))
 	mux.Handle("GET /jobs/{id}", s.protect("viewer", s.jobPage))
-	mux.Handle("POST /jobs/{id}/cancel", s.protect("viewer", s.jobCancel))
+	mux.Handle("POST /jobs/{id}/cancel", s.protect("operator", s.jobCancel))
 	mux.Handle("GET /api/jobs/{id}", s.protect("viewer", s.jobAPI))
 	mux.Handle("GET /api/v1", s.protect("viewer", s.apiDocsPage))
 	mux.Handle("GET /api/v1/hosts", s.protect("viewer", s.apiHosts))
