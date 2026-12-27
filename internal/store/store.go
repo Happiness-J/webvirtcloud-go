@@ -2558,7 +2558,13 @@ func (s *Store) ProcessAuditOutbox(ctx context.Context, limit int) (int, error) 
 			processed++
 			continue
 		}
-		backoff := time.Second << min(row.Attempts, 8)
+		// attempts is the value captured before this failure. Shift from the
+		// post-increment count and never schedule sooner than the claim lease,
+		// or another replica can take the same row during this attempt.
+		backoff := time.Second << min(row.Attempts+1, 8)
+		if backoff < 60*time.Second {
+			backoff = 60 * time.Second
+		}
 		if backoff > 5*time.Minute {
 			backoff = 5 * time.Minute
 		}
