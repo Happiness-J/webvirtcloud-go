@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Security
 
 - The doctor reports a master key that is a symlink or group-readable instead of following a safe target.
+- Cloud-init SSH public keys must use the OpenSSH base64 alphabet. A key that only contains a base64 character, including `!` or a comment with spaces, is rejected before it is written into the seed.
+- A scoped API token that cannot see a host gets 404 for VM and snapshot reads, the same as a missing host. A lookup failure stays 500.
+- An alert that is already firing is remembered across a process restart, including after a VM rename, so a still-breached threshold is not sent again. A sensitive job omits command error text from its failure webhook.
 
 ### Changed
 
