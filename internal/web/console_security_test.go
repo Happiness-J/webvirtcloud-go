@@ -36,6 +36,16 @@ func TestConsoleSecurityWarnings(t *testing.T) {
 			want:       1,
 			wantPhrase: "未设置密码",
 		},
+		{
+			name:    "bracketed ipv6 loopback with password",
+			console: libvirt.Console{Address: "[::1]", Password: "secret"},
+		},
+		{
+			name:       "bracketed ipv6 loopback without password",
+			console:    libvirt.Console{Address: "[::1]:5900"},
+			want:       1,
+			wantPhrase: "未设置密码",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

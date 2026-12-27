@@ -35,6 +35,11 @@ func isConsoleLoopback(address string) bool {
 	if strings.EqualFold(address, "localhost") {
 		return true
 	}
-	ip := net.ParseIP(strings.Trim(address, "[]"))
+	if host, _, err := net.SplitHostPort(address); err == nil {
+		address = host
+	} else {
+		address = strings.Trim(address, "[]")
+	}
+	ip := net.ParseIP(address)
 	return ip != nil && ip.IsLoopback()
 }
