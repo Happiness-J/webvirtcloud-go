@@ -175,6 +175,9 @@ case "$cmd" in
   vol-path)
     printf '/var/lib/libvirt/images/web.qcow2\n'
     ;;
+  vol-dumpxml)
+    printf '<volume><name>web.qcow2</name><capacity unit="bytes">21474836480</capacity><target><format type="qcow2"/></target></volume>\n'
+    ;;
   snapshot-current)
     printf 'clean\n'
     ;;

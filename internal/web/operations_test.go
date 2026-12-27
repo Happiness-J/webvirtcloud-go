@@ -12,6 +12,19 @@ import (
 	"webvirtcloud-go/internal/libvirt"
 )
 
+func TestParseCapacityBytes(t *testing.T) {
+	got, err := parseCapacityBytes("80.00 GiB")
+	if err != nil || got != 80<<30 {
+		t.Fatalf("parseCapacityBytes(80 GiB) = %d, %v", got, err)
+	}
+	if _, err := parseCapacityBytes("80"); err == nil {
+		t.Fatal("capacity without a unit was accepted")
+	}
+	if _, err := parseCapacityBytes("80 XB"); err == nil {
+		t.Fatal("unknown capacity unit was accepted")
+	}
+}
+
 func TestParseScaledAmount(t *testing.T) {
 	tests := []struct {
 		input string

@@ -218,11 +218,35 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeSize {
 		t.Fatalf("bad volume size status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
 	}
+	beforeDuplicate := jobCount(t, db, ctx)
+	status, _, final = operator.request(http.MethodPost, storage, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"volume-create"}, "pool": {"default"},
+		"name": {"web.qcow2"}, "capacity": {"1G"}, "format": {"qcow2"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeDuplicate {
+		t.Fatalf("duplicate volume create status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
+	}
+	beforeOver := jobCount(t, db, ctx)
+	status, _, final = operator.request(http.MethodPost, storage, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"volume-create"}, "pool": {"default"},
+		"name": {"too-big"}, "capacity": {"81G"}, "format": {"qcow2"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeOver {
+		t.Fatalf("oversize volume create status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
+	}
+	beforeClone := jobCount(t, db, ctx)
+	status, _, final = operator.request(http.MethodPost, storage, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"volume-clone"}, "pool": {"default"},
+		"volume": {"web.qcow2"}, "name": {"web.qcow2"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeClone {
+		t.Fatalf("duplicate volume clone status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
+	}
 	status, _, final = operator.request(http.MethodPost, storage, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"volume-create"}, "pool": {"default"},
 		"name": {"data"}, "capacity": {"1G"}, "format": {"qcow2"},
 	})
-	if status != http.StatusOK || strings.Contains(final, "卷名称无效") || strings.Contains(final, "卷容量格式无效") {
+	if status != http.StatusOK || strings.Contains(final, "卷名称无效") || strings.Contains(final, "卷容量格式无效") || strings.Contains(final, "卷名称已存在") || strings.Contains(final, "卷容量超过") {
 		t.Fatalf("valid volume create was rejected as a name or size error: status=%d final=%s", status, final)
 	}
 
