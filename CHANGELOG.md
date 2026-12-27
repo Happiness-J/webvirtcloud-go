@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.42] - 2026-12-28
+
+### Security
+
+- The doctor reports a master key that is a symlink or group-readable instead of following a safe target.
+
+### Changed
+
+- GitHub Actions are pinned to the current Dependabot major versions.
+
 ## [0.4.41] - 2026-12-28
 
 ### Fixed
