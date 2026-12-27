@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -148,18 +149,9 @@ func runDoctor(w io.Writer) error {
 	}
 	fmt.Fprintf(w, "config: ok (listen=%s)\n", cfg.Addr)
 
-	keyStatus := "not created yet"
-	if info, statErr := os.Stat(cfg.MasterKeyFile); statErr == nil {
-		switch {
-		case !info.Mode().IsRegular():
-			keyStatus = "invalid: not a regular file"
-		case info.Mode().Perm()&0o077 != 0:
-			keyStatus = "invalid: group/other permissions are set"
-		default:
-			keyStatus = "ok"
-		}
-	} else if !os.IsNotExist(statErr) {
-		return fmt.Errorf("master key: %w", statErr)
+	keyStatus, err := masterKeyStatus(cfg.MasterKeyFile)
+	if err != nil {
+		return fmt.Errorf("master key: %w", err)
 	}
 	fmt.Fprintf(w, "master-key: %s (%s)\n", keyStatus, filepath.Clean(cfg.MasterKeyFile))
 	fmt.Fprintf(w, "image-dir: %s (%s)\n", imageDirStatus(cfg.ImageDir), filepath.Clean(cfg.ImageDir))
@@ -193,6 +185,31 @@ func runDoctor(w io.Writer) error {
 	}
 	fmt.Fprintln(w, "doctor: complete")
 	return nil
+}
+
+func masterKeyStatus(path string) (string, error) {
+	// #nosec G304 -- path is the operator-configured master-key location; Lstat does not follow a symlink.
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return "not created yet", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return "invalid: symlink", nil
+	}
+	if !info.Mode().IsRegular() {
+		return "invalid: not a regular file", nil
+	}
+	// #nosec G115 -- Unix process IDs are non-negative and fit in uint32 on supported platforms.
+	if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Uid != uint32(os.Geteuid()) {
+		return "invalid: not owned by the process user", nil
+	}
+	if info.Mode().Perm()&0o077 != 0 {
+		return "invalid: group/other permissions are set", nil
+	}
+	return "ok", nil
 }
 
 func imageDirStatus(path string) string {

@@ -74,6 +74,31 @@ func TestRunDoctorRequiresConfiguration(t *testing.T) {
 	}
 }
 
+func TestMasterKeyStatusRejectsLinkAndPermissions(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "master.key")
+	if err := os.WriteFile(target, []byte("test-key\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "linked.key")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := masterKeyStatus(link); err != nil || got != "invalid: symlink" {
+		t.Fatalf("symlink status = %q, %v", got, err)
+	}
+	shared := filepath.Join(dir, "shared.key")
+	if err := os.WriteFile(shared, []byte("test-key\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := masterKeyStatus(shared); err != nil || !strings.Contains(got, "group/other") {
+		t.Fatalf("group-readable status = %q, %v", got, err)
+	}
+	if got, err := masterKeyStatus(target); err != nil || got != "ok" {
+		t.Fatalf("private key status = %q, %v", got, err)
+	}
+}
+
 func TestImageDirStatus(t *testing.T) {
 	if got := imageDirStatus(filepath.Join(t.TempDir(), "missing")); !strings.Contains(got, "not present") {
 		t.Fatalf("missing image directory status = %q", got)
