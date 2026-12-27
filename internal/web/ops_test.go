@@ -55,6 +55,11 @@ func TestBatchActionCompatibility(t *testing.T) {
 		{"migrate", "shut off", false},
 		{"migrate", "shutdown", false},
 		{"migrate", "crashed", false},
+		{"delete", "shut off", true},
+		{"delete", "running", false},
+		{"snapshot-delete", "running", true},
+		{"backup", "shut off", true},
+		{"backup-delete", "paused", true},
 		{"destroy", "running", false},
 	}
 	for _, tc := range tests {
@@ -178,8 +183,8 @@ func TestResourceSummary(t *testing.T) {
 }
 
 func TestBatchNeedsConfirmation(t *testing.T) {
-	confirmed := []string{"shutdown", "reboot", "suspend", "migrate"}
-	direct := []string{"start", "resume", "autostart-on", "autostart-off", "snapshot"}
+	confirmed := []string{"shutdown", "reboot", "suspend", "migrate", "delete", "snapshot-delete", "backup-delete"}
+	direct := []string{"start", "resume", "autostart-on", "autostart-off", "snapshot", "backup"}
 	for _, action := range confirmed {
 		if !batchNeedsConfirmation(action) {
 			t.Errorf("batchNeedsConfirmation(%q) = false", action)
@@ -208,9 +213,10 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	}
 	body := rendered.String()
 	for _, want := range []string{
-		"关机、重启、挂起或热迁移时勾选确认",
-		"启动和自启动可以直接提交；关机、重启、挂起和热迁移必须勾选确认。",
-		`data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启、挂起和热迁移会影响业务可用性，确定继续吗？"`,
+		"关机、重启、挂起、热迁移或删除时勾选确认",
+		"一台没有授权时整批不会提交。",
+		"提交到一半失败时，已入队的任务不会撤回",
+		`data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启、挂起、热迁移和删除会影响业务可用性，确定继续吗？"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("ops batch confirmation missing %q", want)
@@ -231,8 +237,8 @@ func TestOpsBatchHintMatchesConfirmation(t *testing.T) {
 	if bytes.Contains(source, []byte("failures++")) {
 		t.Fatal("batch enqueue still skips a VM and continues after a failure")
 	}
-	if !bytes.Contains(source, []byte("批量关机、重启、挂起或热迁移需要显式确认")) {
-		t.Fatal("batch confirmation error still omits live migration")
+	if !bytes.Contains(source, []byte("批量关机、重启、挂起、热迁移、删除虚拟机、删除快照或删除备份需要显式确认")) {
+		t.Fatal("batch confirmation error still omits delete, snapshot delete, and backup delete")
 	}
 	if bytes.Contains(source, []byte("批量关机、重启或挂起需要显式确认")) {
 		t.Fatal("old batch confirmation error remains")
@@ -276,6 +282,42 @@ func TestBatchSnapshotRejectsNameBeforeQueue(t *testing.T) {
 	}
 	if _, err := batchSnapshotName("batch/child"); err == nil {
 		t.Fatal("path-like batch snapshot name was accepted")
+	}
+}
+
+func TestBatchDeleteSnapshotAndBackupArgs(t *testing.T) {
+	deleteArgs, destructive, err := batchArgs("delete", "web", "", "")
+	if err != nil || !destructive || len(deleteArgs) != 2 || deleteArgs[0] != "undefine" || deleteArgs[1] != "web" {
+		t.Fatalf("batch delete args = %#v destructive=%v err=%v", deleteArgs, destructive, err)
+	}
+	snapArgs, _, err := batchArgs("snapshot-delete", "web", "nightly", "")
+	if err != nil || len(snapArgs) != 3 || snapArgs[0] != "snapshot-delete" || snapArgs[2] != "nightly" {
+		t.Fatalf("batch snapshot delete args = %#v err=%v", snapArgs, err)
+	}
+	backupArgs, _, err := batchArgs("backup", "web", "nightly", "")
+	if err != nil || len(backupArgs) != 4 || backupArgs[0] != "checkpoint-create-as" || backupArgs[3] != "nightly" {
+		t.Fatalf("batch backup args = %#v err=%v", backupArgs, err)
+	}
+	removeArgs, _, err := batchArgs("backup-delete", "web", "nightly", "")
+	if err != nil || len(removeArgs) != 3 || removeArgs[0] != "checkpoint-delete" || removeArgs[2] != "nightly" {
+		t.Fatalf("batch backup delete args = %#v err=%v", removeArgs, err)
+	}
+	if _, _, err := batchArgs("backup", "web", "-nightly", ""); err == nil {
+		t.Fatal("option-like batch backup name was accepted")
+	}
+	parent := []libvirt.Snapshot{{Name: "base"}, {Name: "nightly", Parent: "base"}}
+	if err := snapshotDeleteError(parent, "base"); err == nil {
+		t.Fatal("batch snapshot delete accepted a parent that still has a child")
+	}
+	if err := snapshotDeleteError(parent, "nightly"); err != nil {
+		t.Fatal(err)
+	}
+	chain := []libvirt.Backup{{Name: "base"}, {Name: "nightly", Parent: "base"}}
+	if !knownCheckpoint(chain, "nightly") {
+		t.Fatal("existing checkpoint was treated as missing")
+	}
+	if err := checkpointDeleteError(chain, "base"); err == nil {
+		t.Fatal("batch backup delete accepted a parent that still has a child")
 	}
 }
 

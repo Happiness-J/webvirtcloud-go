@@ -79,9 +79,16 @@ const batchForm = document.getElementById('vm-batch-form');
 if (batchForm) {
   const batchAction = batchForm.querySelector('select[name="action"]');
   const toggleBatchFields = () => {
+    const point = batchAction.value === 'snapshot' || batchAction.value === 'snapshot-delete' || batchAction.value === 'backup' || batchAction.value === 'backup-delete';
     batchForm.querySelectorAll('[data-batch-field]').forEach((field) => {
-      field.classList.toggle('hidden', field.dataset.batchField !== batchAction.value);
+      const visible = field.dataset.batchField === batchAction.value;
+      field.classList.toggle('hidden', !visible);
+      field.querySelectorAll('input').forEach((input) => {
+        input.disabled = !visible;
+      });
     });
+    const name = batchForm.querySelector('[data-batch-field="' + batchAction.value + '"] input[name="snapshot"]');
+    if (name) name.required = point;
   };
   batchAction.addEventListener('change', toggleBatchFields);
   toggleBatchFields();
