@@ -138,6 +138,42 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 	if jobs := jobCount(t, db, ctx); jobs != 0 {
 		t.Fatalf("ungranted pool define queued %d jobs", jobs)
 	}
+	status, _, _ = operator.request(http.MethodPost, "/hosts/"+host.ID+"/test", url.Values{"_csrf": {operatorCSRF}})
+	if status != http.StatusForbidden || jobCount(t, db, ctx) != 0 {
+		t.Fatalf("ungranted host test status=%d jobs=%d", status, jobCount(t, db, ctx))
+	}
+	status, _, _ = operator.request(http.MethodPost, "/hosts/"+host.ID+"/health", url.Values{"_csrf": {operatorCSRF}, "hypervisor": {"qemu"}})
+	if status != http.StatusForbidden || jobCount(t, db, ctx) != 0 {
+		t.Fatalf("ungranted host health status=%d jobs=%d", status, jobCount(t, db, ctx))
+	}
+	status, _, _ = operator.request(http.MethodPost, "/users/new", url.Values{
+		"_csrf": {operatorCSRF}, "username": {"should-not-exist"}, "password": {"operator-boundary-password"}, "role": {"viewer"},
+	})
+	if status != http.StatusForbidden {
+		t.Fatalf("operator create user status=%d, want 403", status)
+	}
+	status, _, _ = operator.request(http.MethodPost, "/platform/export", url.Values{"_csrf": {operatorCSRF}})
+	if status != http.StatusForbidden {
+		t.Fatalf("operator platform export status=%d, want 403", status)
+	}
+	status, _, _ = operator.request(http.MethodPost, "/hosts/"+host.ID+"/delete", url.Values{"_csrf": {operatorCSRF}, "confirm": {"yes"}, "ack": {"yes"}})
+	if status != http.StatusForbidden {
+		t.Fatalf("operator host delete status=%d, want 403", status)
+	}
+	status, _, _ = operator.request(http.MethodPost, "/hosts/"+host.ID+"/vms/web-prod/resource", url.Values{
+		"_csrf": {operatorCSRF}, "kind": {"cpu"}, "scope": {"config"}, "cpu_count": {"2"},
+	})
+	if status != http.StatusForbidden || jobCount(t, db, ctx) != 0 {
+		t.Fatalf("ungranted resource status=%d jobs=%d", status, jobCount(t, db, ctx))
+	}
+	status, _, _ = operator.request(http.MethodPost, "/hosts/"+host.ID+"/vms/web-prod/protection", url.Values{"_csrf": {operatorCSRF}, "enabled": {"1"}})
+	if status != http.StatusForbidden {
+		t.Fatalf("ungranted protection status=%d, want 403", status)
+	}
+	status, body, _ = operator.request(http.MethodGet, "/hosts/"+host.ID+"/vms/web-prod/manifest", nil)
+	if status != http.StatusForbidden || strings.Contains(body, "web-prod") {
+		t.Fatalf("ungranted manifest status=%d body=%s", status, body)
+	}
 	if err := db.GrantHostAccess(ctx, operatorUser.ID, host.ID); err != nil {
 		t.Fatal(err)
 	}
