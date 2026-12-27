@@ -247,6 +247,28 @@ func TestSendLogsRejectionWithoutSecret(t *testing.T) {
 	}
 }
 
+func TestSendFailureLogOmitsURLQuerySecret(t *testing.T) {
+	const secret = "webhook-query-secret-value"
+	logs := &lockedBuffer{}
+	client := NewWithSecret("http://127.0.0.1:1/hooks?token="+secret, "", "", time.Second, slog.New(slog.NewTextHandler(logs, nil)))
+	client.Send(Event{Action: "host.unreachable", Occurred: time.Unix(3, 0).UTC()})
+	deadline := time.Now().Add(2 * time.Second)
+	var logged string
+	for time.Now().Before(deadline) {
+		logged = logs.String()
+		if strings.Contains(logged, "send webhook") {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !strings.Contains(logged, "send webhook") || !strings.Contains(logged, "error=network") {
+		t.Fatalf("log = %q", logged)
+	}
+	if strings.Contains(logged, secret) || strings.Contains(logged, "token=") {
+		t.Fatal("webhook URL query appeared in the failure log")
+	}
+}
+
 type lockedBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
