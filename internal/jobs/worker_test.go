@@ -164,3 +164,32 @@ func TestReleaseUsageOnlyAfterUndefine(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestClassifyJobRunKeepsTimeoutAheadOfFailureNotes(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+	defer cancel()
+	time.Sleep(time.Millisecond)
+	output := "error: domain moment base already exists"
+	status, message, done := classifyJobRun(ctx, context.DeadlineExceeded, "virsh", []string{"snapshot-create-as", "web", "base"}, output)
+	if !done || status != "failed" || message != "命令执行超时" {
+		t.Fatalf("timeout classification = %v %q %q", done, status, message)
+	}
+	if strings.Contains(message, "already exists") || strings.Contains(message, "同名") {
+		t.Fatalf("timeout inherited domain note: %q", message)
+	}
+
+	cancelCtx, cancelRun := context.WithCancel(context.Background())
+	cancelRun()
+	status, message, done = classifyJobRun(cancelCtx, context.Canceled, "virsh", []string{"snapshot-create-as", "web", "base"}, output)
+	if !done || status != "cancelled" || message != "任务已取消" {
+		t.Fatalf("cancel classification = %v %q %q", done, status, message)
+	}
+
+	status, message, done = classifyJobRun(context.Background(), context.DeadlineExceeded, "virsh", []string{"snapshot-create-as", "web", "base"}, output)
+	if !done || status != "failed" || message == "命令执行超时" {
+		t.Fatalf("ordinary deadline error = %v %q %q", done, status, message)
+	}
+	if !strings.Contains(message, "同名快照已经存在") {
+		t.Fatalf("domain failure note = %q", message)
+	}
+}

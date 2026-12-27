@@ -1851,12 +1851,21 @@ func (s *Store) claimJobOnce(ctx context.Context, workerID string) (*Job, error)
 		}
 		return nil, fmt.Errorf("job %s payload cannot be decrypted: %w", j.ID, err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE jobs SET status='running', started_at=now(), heartbeat_at=now(), worker_id=$2, attempts=attempts+1
-		WHERE id=$1`, j.ID, workerID); err != nil {
+	tag, err := tx.Exec(ctx, `UPDATE jobs SET status='running', started_at=now(), heartbeat_at=now(), worker_id=$2, attempts=attempts+1
+		WHERE id=$1 AND status='queued' AND NOT cancel_requested`, j.ID, workerID)
+	if err != nil {
 		if IsUniqueViolation(err) && j.ResourceKey != "" {
 			return nil, errJobResourceContention
 		}
 		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		// Lost the race with cancellation (or another terminal update). Leave
+		// the cancelled row untouched so the command is not executed.
+		if err := tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		return nil, nil
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err

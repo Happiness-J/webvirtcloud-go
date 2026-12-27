@@ -1926,6 +1926,39 @@ func TestEncryptLegacyJobsClearsResidualPlaintext(t *testing.T) {
 	}
 }
 
+func TestClaimJobSkipsCancelledQueueRow(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "admin")
+	host := createTestHost(t, db)
+	jobID := id.New("job")
+	if err := db.EnqueueJob(ctx, Job{
+		ID: jobID, UserID: user.ID, HostID: host.ID, Kind: "vm-action", Label: "start web", Tool: "virsh",
+		ArgsJSON: `["start","web"]`, TimeoutSeconds: 30,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cancelled, err := db.RequestCancelJob(ctx, jobID)
+	if err != nil || !cancelled {
+		t.Fatalf("cancel queued job = %v, %v", cancelled, err)
+	}
+	claimed, err := db.ClaimJob(ctx, "worker-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claimed != nil {
+		t.Fatalf("cancelled job was claimed: %#v", claimed)
+	}
+	stored, err := db.GetJob(ctx, jobID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Status != "cancelled" {
+		t.Fatalf("status = %q, want cancelled", stored.Status)
+	}
+}
+
 func TestEnqueueJobRejectsUnknownKind(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
