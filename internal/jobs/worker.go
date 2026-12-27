@@ -502,7 +502,7 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 	}
 	start := time.Now()
 	result, err := w.runner.Run(ctx, req)
-	output := result.Output()
+	output := command.RedactOutput(job.Tool, args, result.Output())
 
 	if ctx.Err() == context.Canceled {
 		return "cancelled", output, "任务已取消"

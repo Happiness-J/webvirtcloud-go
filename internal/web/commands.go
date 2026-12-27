@@ -1257,6 +1257,7 @@ func (s *Server) jobsPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	redactJobLabels(jobs)
 	hasNext := len(jobs) > pageSize
 	if hasNext {
 		jobs = jobs[:pageSize]
@@ -1273,6 +1274,7 @@ func (s *Server) jobsPage(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			s.log.Warn("load failed job groups", "error", err)
 		} else {
+			redactJobLabels(failed)
 			groups = failureGroups(failed)
 			targets = repeatedFailureTargets(failed)
 		}
@@ -1307,6 +1309,12 @@ func (s *Server) jobsPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "jobs", pageData{Title: "任务", Nav: "jobs", Data: map[string]any{
 		"Jobs": jobs, "Stats": stats, "Page": page, "HasNext": hasNext, "Status": status, "StatusIgnored": statusIgnored, "FailureGroups": groups, "FailureTargets": targets, "FailedStarts": failedStarts, "LongQueued": longQueuedJobs(jobs, time.Now()), "DueSchedules": due, "DisabledSchedules": disabled,
 	}})
+}
+
+func redactJobLabels(jobs []store.Job) {
+	for i := range jobs {
+		jobs[i].Label = command.RedactLabel(jobs[i].Tool, jobs[i].Label)
+	}
 }
 
 func (s *Server) jobPage(w http.ResponseWriter, r *http.Request) {

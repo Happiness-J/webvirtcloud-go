@@ -949,10 +949,224 @@ func (b *limitedBuffer) Truncated() bool {
 func CommandLine(tool string, argv []string) string {
 	parts := make([]string, 0, len(argv)+1)
 	parts = append(parts, tool)
-	for _, a := range argv {
+	for _, a := range redactSecretArgs(argv) {
 		parts = append(parts, shellQuote(a))
 	}
 	return strings.Join(parts, " ")
+}
+
+// redactSecretArgs hides password and secret values before they are written
+// into a job label, queue row, or command preview. File paths that name a
+// secret stay visible; only the secret material is replaced.
+func redactSecretArgs(argv []string) []string {
+	if len(argv) == 0 {
+		return argv
+	}
+	out := append([]string(nil), argv...)
+	command := ""
+	if !strings.HasPrefix(out[0], "-") {
+		command = out[0]
+	}
+	for i := 0; i < len(out); i++ {
+		arg := out[i]
+		if arg == "--" {
+			break
+		}
+		if command == "set-user-password" && i == 3 && !strings.HasPrefix(arg, "-") {
+			out[i] = "[redacted]"
+			continue
+		}
+		if command == "secret-set-value" && i > 1 && !strings.HasPrefix(arg, "-") && !previousIsFile(out, i) {
+			out[i] = "[redacted]"
+			continue
+		}
+		name, value, attached := splitSecretOption(arg)
+		if name == "" {
+			continue
+		}
+		if attached {
+			out[i] = name + "=" + redactSecretValue(name, value)
+			continue
+		}
+		if i+1 < len(out) && secretValueFollows(out[i+1]) {
+			i++
+			out[i] = redactSecretValue(name, out[i])
+		}
+	}
+	return out
+}
+
+func previousIsFile(args []string, index int) bool {
+	if index == 0 {
+		return false
+	}
+	previous := args[index-1]
+	return previous == "--file" || strings.HasPrefix(previous, "--file=")
+}
+
+func secretValueFollows(value string) bool {
+	return value != "" && !strings.HasPrefix(value, "-")
+}
+
+func splitSecretOption(arg string) (name, value string, attached bool) {
+	if !strings.HasPrefix(arg, "--") || arg == "--" {
+		return "", "", false
+	}
+	body, value, attached := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
+	switch body {
+	case "password", "root-password", "secret":
+		return "--" + body, value, attached
+	default:
+		return "", "", false
+	}
+}
+
+func redactSecretValue(name, value string) string {
+	if name == "--secret" {
+		left, right, found := strings.Cut(value, ",")
+		if found && left != "" && !strings.Contains(left, ":") {
+			return "[redacted]," + right
+		}
+		return "[redacted]"
+	}
+	user, selector, found := strings.Cut(value, ":")
+	if !found || user == "" || strings.ContainsAny(user, " \t") {
+		return "[redacted]"
+	}
+	kind, _, _ := strings.Cut(selector, ":")
+	switch kind {
+	case "password", "file", "random":
+		return user + ":" + kind + ":[redacted]"
+	default:
+		return user + ":[redacted]"
+	}
+}
+
+// RedactLabel hides secret arguments inside a stored command label. Labels are
+// truncated for the queue, so a missing closing quote is still redacted.
+func RedactLabel(tool, label string) string {
+	fields := splitLabel(label)
+	if len(fields) == 0 || (tool != "" && fields[0] != tool) {
+		return label
+	}
+	redacted := CommandLine(fields[0], fields[1:])
+	if redacted == "" {
+		return label
+	}
+	return redacted
+}
+
+func splitLabel(label string) []string {
+	var fields []string
+	var current strings.Builder
+	quoted := false
+	for i := 0; i < len(label); i++ {
+		switch label[i] {
+		case '\'':
+			if quoted && i+3 < len(label) && label[i:i+4] == `'\''` {
+				current.WriteByte('\'')
+				i += 3
+				continue
+			}
+			quoted = !quoted
+		case ' ', '\t':
+			if quoted {
+				current.WriteByte(label[i])
+				continue
+			}
+			if current.Len() > 0 {
+				fields = append(fields, current.String())
+				current.Reset()
+			}
+		default:
+			current.WriteByte(label[i])
+		}
+	}
+	if current.Len() > 0 {
+		fields = append(fields, current.String())
+	}
+	return fields
+}
+
+// RedactOutput removes secret material that a guest tool echoes into the
+// saved task log. Ordinary command output is unchanged.
+func RedactOutput(tool string, args []string, output string) string {
+	if output == "" {
+		return output
+	}
+	for _, secret := range secretMaterial(tool, args) {
+		if len(secret) < 4 {
+			continue
+		}
+		output = strings.ReplaceAll(output, secret, "[redacted]")
+	}
+	return output
+}
+
+func secretMaterial(tool string, args []string) []string {
+	var secrets []string
+	command := ""
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		command = args[0]
+	}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			break
+		}
+		if command == "set-user-password" && i == 3 && !strings.HasPrefix(arg, "-") {
+			secrets = append(secrets, arg)
+			continue
+		}
+		if tool == "virsh" && command == "secret-set-value" && i > 1 && !strings.HasPrefix(arg, "-") && !previousIsFile(args, i) {
+			secrets = append(secrets, arg)
+			continue
+		}
+		name, value, attached := splitSecretOption(arg)
+		if name == "" {
+			continue
+		}
+		if !attached {
+			if i+1 >= len(args) || !secretValueFollows(args[i+1]) {
+				continue
+			}
+			i++
+			value = args[i]
+		}
+		secrets = append(secrets, secretPieces(name, value)...)
+	}
+	return secrets
+}
+
+func secretPieces(name, value string) []string {
+	if name == "--secret" {
+		left, _, found := strings.Cut(value, ",")
+		if found {
+			return []string{left}
+		}
+		return []string{value}
+	}
+	user, selector, found := strings.Cut(value, ":")
+	if !found {
+		return []string{value}
+	}
+	kind, secret, hasSecret := strings.Cut(selector, ":")
+	switch kind {
+	case "password":
+		if hasSecret && secret != "" {
+			return []string{secret}
+		}
+		return nil
+	case "file":
+		return nil
+	case "random":
+		return nil
+	default:
+		if user != "" && selector != "" {
+			return []string{selector}
+		}
+		return []string{value}
+	}
 }
 
 func shellQuote(s string) string {
