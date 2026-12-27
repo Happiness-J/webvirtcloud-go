@@ -116,6 +116,9 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "卷容量格式无效，例如 10G")
 			return
 		}
+		if !s.volumeCreateFitsOrDeny(w, r, host.ID, pool, name, bytes) {
+			return
+		}
 		groupID, err := command.VolumeGroupID("libvirt")
 		if err != nil {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "无法确定存储卷属组")
@@ -224,6 +227,14 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := libvirt.ValidateName(name); err != nil {
 			s.redirectError(w, r, storageRedirect(host.ID, pool), "新卷名称无效")
+			return
+		}
+		metadata, metadataErr := s.libvirt.VolumeMetadata(r.Context(), host.ID, pool, volume)
+		if metadataErr != nil || metadata.Capacity == 0 {
+			s.redirectError(w, r, storageRedirect(host.ID, pool), "无法读取源存储卷元数据")
+			return
+		}
+		if !s.volumeCreateFitsOrDeny(w, r, host.ID, pool, name, metadata.Capacity) {
 			return
 		}
 		args = []string{"vol-clone", "--pool", pool, volume, name}
@@ -602,6 +613,35 @@ func networkPrefix(address, prefixText string) (netip.Prefix, error) {
 	return network, nil
 }
 
+func (s *Server) volumeCreateFitsOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool, name string, bytes uint64) bool {
+	info, infoErr := s.libvirt.PoolInfo(r.Context(), hostID, pool)
+	if infoErr != nil || !poolIsActive(info["State"]) {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "存储池未激活")
+		return false
+	}
+	available, availErr := parseCapacityBytes(info["Available"])
+	if availErr != nil {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "无法读取存储池可用容量")
+		return false
+	}
+	if bytes > available {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "卷容量超过存储池可用空间")
+		return false
+	}
+	volumes, volErr := s.libvirt.ListVolumes(r.Context(), hostID, pool)
+	if volErr != nil {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "无法读取存储卷")
+		return false
+	}
+	for _, item := range volumes {
+		if item.Name == name {
+			s.redirectError(w, r, storageRedirect(hostID, pool), "卷名称已存在")
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) poolStopUnusedOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool string) bool {
 	users, err := s.libvirt.PoolVolumeUsers(r.Context(), hostID, pool)
 	return s.poolUsersOrDeny(w, r, hostID, users, err)
@@ -792,6 +832,32 @@ func blockResizeTargetKiB(currentBytes, deltaBytes uint64) uint64 {
 		target++
 	}
 	return target
+}
+
+func parseCapacityBytes(raw string) (uint64, error) {
+	fields := strings.Fields(strings.TrimSpace(raw))
+	if len(fields) < 2 {
+		return 0, fmt.Errorf("capacity unit missing")
+	}
+	number, err := strconv.ParseFloat(strings.ReplaceAll(fields[0], ",", ""), 64)
+	if err != nil || number < 0 || math.IsNaN(number) || math.IsInf(number, 0) {
+		return 0, fmt.Errorf("capacity number invalid")
+	}
+	unit := strings.TrimSuffix(strings.ToLower(fields[1]), "ib")
+	multiplier := map[string]float64{
+		"b": 1, "bytes": 1,
+		"k": 1024, "m": 1024 * 1024, "g": 1024 * 1024 * 1024,
+		"t": 1024 * 1024 * 1024 * 1024, "p": 1024 * 1024 * 1024 * 1024 * 1024,
+	}
+	scale, ok := multiplier[unit]
+	if !ok {
+		return 0, fmt.Errorf("capacity unit invalid")
+	}
+	scaled := number * scale
+	if scaled > float64(math.MaxUint64) {
+		return 0, fmt.Errorf("capacity is too large")
+	}
+	return uint64(scaled), nil
 }
 
 func parseScaledAmount(raw string) (uint64, error) {
