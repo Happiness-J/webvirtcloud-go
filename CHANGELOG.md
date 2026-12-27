@@ -6,10 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.43] - 2026-12-28
+
 ### Fixed
 
-- LDAP dials use the configured timeout instead of the client library default, and login refuses an empty service account instead of falling through to an anonymous bind.
+- LDAP dials use the configured timeout instead of the client library default, and login refuses an empty service account instead of falling through to an anonymous bind. A failed StartTLS closes the connection.
 - Migration prechecks only treat network disks and registered shared block paths as shared storage. A typed target must match one enabled, reachable host that is not in maintenance, and batch migration uses the same disk and host checks as a single virtual machine.
+- Backup schedules advance from the recorded due time. A late tick does not skip the interval or shift the local hour, the due instant is reused for checkpoint naming and dedupe, and a disabled policy is not moved.
+- A failed audit outbox row stays leased for the backoff interval. The first failure is not due again in one second, so another replica cannot claim it during the in-flight attempt.
 
 ## [0.4.42] - 2026-12-28
 
