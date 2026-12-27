@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"webvirtcloud-go/internal/id"
@@ -53,8 +54,17 @@ func (db *Store) ListDueBackupPolicies(ctx context.Context, now time.Time) ([]Ba
 }
 
 func (db *Store) MarkBackupPolicyRun(ctx context.Context, id string, next time.Time) error {
-	_, err := db.pool.Exec(ctx, `UPDATE backup_policies SET next_run_at=$2 WHERE id=$1`, id, next)
-	return err
+	if strings.TrimSpace(id) == "" || next.IsZero() {
+		return fmt.Errorf("备份策略无法推进")
+	}
+	tag, err := db.pool.Exec(ctx, `UPDATE backup_policies SET next_run_at=$2 WHERE id=$1 AND enabled`, id, next)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("备份策略已停用")
+	}
+	return nil
 }
 
 func defaultKind(kind string) string {
