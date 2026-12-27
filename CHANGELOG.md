@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.38] - 2026-12-27
+
+### Security
+
+- Job labels and saved task output no longer keep guest or libvirt passwords. A password argument is replaced before it is queued, and the same value is removed from command output.
+- A rejected libvirt URI no longer repeats a query parameter name or value in the validation error.
+
 ## [0.4.37] - 2026-12-27
 
 ### Fixed
