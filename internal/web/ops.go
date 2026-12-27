@@ -377,6 +377,26 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if action == "migrate" {
+		target := strings.TrimSpace(r.Form.Get("target"))
+		if _, err := migrationArgs("web", target, "", false); err != nil {
+			s.redirectError(w, r, opsURL, err.Error())
+			return
+		}
+		for _, name := range names {
+			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, name, false)
+			if detailErr != nil {
+				s.logRequestError(r, "load batch migration disks", detailErr)
+				s.redirectError(w, r, opsURL, fmt.Sprintf("无法读取虚拟机 %s 的磁盘，批量迁移未提交", name))
+				return
+			}
+			check := s.migrationPrecheckTarget(r, host.ID, target, detail.BlockList)
+			if !check.OK {
+				s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 迁移前检查未通过：%s", name, strings.Join(check.Reasons, "；")))
+				return
+			}
+		}
+	}
 	if action == "delete" {
 		for _, name := range names {
 			protected, protectErr := s.vmDeleteProtected(r.Context(), host.ID, name)
@@ -404,7 +424,11 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		label := fmt.Sprintf("批量%s: %s", batchVMActionLabels[action], name)
-		jobID, err := s.enqueueCommand(r, sess.User, host.ID, "vm-action", label, "virsh", args, "", boundedOperationTimeout(s.cfg.MaxTimeout, 300))
+		timeout := 300
+		if action == "migrate" {
+			timeout = 3600
+		}
+		jobID, err := s.enqueueCommand(r, sess.User, host.ID, "vm-action", label, "virsh", args, "", boundedOperationTimeout(s.cfg.MaxTimeout, timeout))
 		if err != nil {
 			if len(jobIDs) == 0 {
 				s.redirectError(w, r, opsURL, err.Error())
@@ -733,10 +757,11 @@ func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
 		return actionArgs("undefine", name, "")
 	case "migrate":
 		target = strings.TrimSpace(target)
-		if err := command.ValidateMigrationURIPublic(target); err != nil {
+		args, err := migrationArgs(name, target, "", false)
+		if err != nil {
 			return nil, true, err
 		}
-		return []string{"migrate", name, "--live", target}, true, nil
+		return args, true, nil
 	default:
 		return actionArgs(action, name, "")
 	}
