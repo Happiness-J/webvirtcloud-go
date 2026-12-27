@@ -2007,6 +2007,36 @@ func TestValidJobKindIncludesEveryQueuedOperation(t *testing.T) {
 	}
 }
 
+func TestAuditOutboxFailureKeepsLease(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	event := Audit{SourceID: "lease-fail", ActorName: "tester", Action: "audit.lease"}
+	if err := db.EnqueueAudit(ctx, event); err != nil {
+		t.Fatal(err)
+	}
+	cipher := db.cipher
+	db.cipher = nil
+	if drained, err := db.ProcessAuditOutbox(ctx, 10); err == nil || drained != 0 {
+		t.Fatalf("first failing drain = %d %v", drained, err)
+	}
+	db.cipher = cipher
+	var leased bool
+	if err := db.pool.QueryRow(ctx, `SELECT next_attempt_at > now()+interval '30 seconds' FROM audit_outbox WHERE source_id=$1`, event.SourceID).Scan(&leased); err != nil {
+		t.Fatal(err)
+	}
+	if !leased {
+		t.Fatal("failed outbox row is immediately due again")
+	}
+	var logs int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE source_id=$1`, event.SourceID).Scan(&logs); err != nil {
+		t.Fatal(err)
+	}
+	if logs != 0 {
+		t.Fatalf("audit written during lease = %d", logs)
+	}
+}
+
 func TestAuditChainRejectsLegacyDowngrade(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
