@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.39] - 2026-12-27
+
+### Fixed
+
+- A VM schedule advances from its recorded due time, so a late worker tick does not skip the interval or run twice in the same second. A failed enqueue stays due, and a disabled schedule is not moved.
+
 ## [0.4.38] - 2026-12-27
 
 ### Security
