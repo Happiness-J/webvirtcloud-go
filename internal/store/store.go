@@ -1966,7 +1966,7 @@ func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, s
 		}
 		args = append(args, status)
 	}
-	query += fmt.Sprintf(` ORDER BY j.created_at DESC LIMIT %d OFFSET %d`, limit, offset)
+	query += fmt.Sprintf(` ORDER BY j.created_at DESC, j.id DESC LIMIT %d OFFSET %d`, limit, offset)
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -2001,7 +2001,7 @@ func (s *Store) ListFailedJobs(ctx context.Context, userID string, isAdmin bool,
 		query += ` AND j.user_id=$1`
 		args = append(args, userID)
 	}
-	query += fmt.Sprintf(` ORDER BY j.finished_at DESC NULLS LAST, j.created_at DESC LIMIT %d`, limit)
+	query += fmt.Sprintf(` ORDER BY j.finished_at DESC NULLS LAST, j.created_at DESC, j.id DESC LIMIT %d`, limit)
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -2036,7 +2036,7 @@ func (s *Store) ListJobsByHost(ctx context.Context, userID string, isAdmin bool,
 		query += ` AND j.user_id=$2`
 		args = append(args, userID)
 	}
-	query += fmt.Sprintf(` ORDER BY j.created_at DESC LIMIT %d`, limit)
+	query += fmt.Sprintf(` ORDER BY j.created_at DESC, j.id DESC LIMIT %d`, limit)
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
