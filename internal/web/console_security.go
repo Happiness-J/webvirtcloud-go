@@ -19,7 +19,7 @@ func consoleSecurityWarnings(con libvirt.Console) []string {
 	}
 	var warnings []string
 	switch {
-	case address == "" || address == "0.0.0.0" || address == "::":
+	case address == "" || consoleUnspecified(address):
 		warnings = append(warnings, protocol+" 正在监听所有网络接口。请改为 127.0.0.1，并只通过受控入口访问。")
 	case isConsoleLoopback(address):
 	default:
@@ -32,14 +32,26 @@ func consoleSecurityWarnings(con libvirt.Console) []string {
 }
 
 func isConsoleLoopback(address string) bool {
+	ip := consoleIP(address)
+	return ip != nil && ip.IsLoopback()
+}
+
+func consoleUnspecified(address string) bool {
+	ip := consoleIP(address)
+	return ip != nil && ip.IsUnspecified()
+}
+
+// consoleIP accepts the listener forms libvirt writes: a bare address,
+// [addr], or [addr]:port. A non-loopback host:port stays intact so it is
+// not rewritten into a false loopback or wildcard.
+func consoleIP(address string) net.IP {
 	if strings.EqualFold(address, "localhost") {
-		return true
+		return net.IPv4(127, 0, 0, 1)
 	}
 	if host, _, err := net.SplitHostPort(address); err == nil {
 		address = host
 	} else {
 		address = strings.Trim(address, "[]")
 	}
-	ip := net.ParseIP(address)
-	return ip != nil && ip.IsLoopback()
+	return net.ParseIP(address)
 }

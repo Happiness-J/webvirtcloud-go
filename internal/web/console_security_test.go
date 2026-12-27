@@ -46,6 +46,18 @@ func TestConsoleSecurityWarnings(t *testing.T) {
 			want:       1,
 			wantPhrase: "未设置密码",
 		},
+		{
+			name:       "bracketed ipv6 wildcard",
+			console:    libvirt.Console{Address: "[::]", Password: "secret"},
+			want:       1,
+			wantPhrase: "所有网络接口",
+		},
+		{
+			name:       "bracketed ipv6 wildcard with port",
+			console:    libvirt.Console{Address: "[::]:5900"},
+			want:       2,
+			wantPhrase: "所有网络接口",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
