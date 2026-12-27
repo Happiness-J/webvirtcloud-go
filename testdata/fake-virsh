@@ -149,10 +149,10 @@ case "$cmd" in
     case " $* " in
       *" --name "*) printf 'clean\nchild\n' ;;
       *" --parent "*)
-        printf ' Name    Creation Time               State     Parent\n'
-        printf '---------------------------------------------------------------\n'
-        printf ' clean   2026-10-20 10:00:00 +0800    shutoff   -\n'
-        printf ' child   2026-10-21 10:00:00 +0800    running   clean\n'
+        printf '%s\n' ' Name    Creation Time               State     Parent'
+        printf '%s\n' '---------------------------------------------------------------'
+        printf '%s\n' ' clean   2026-10-20 10:00:00 +0800    shutoff   -'
+        printf '%s\n' ' child   2026-10-21 10:00:00 +0800    running   clean'
         ;;
       *) printf ' Name   Creation Time               State\n---------------------------------------------------\n clean  2026-10-20 10:00:00 +0800  shutoff\n' ;;
     esac
