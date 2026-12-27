@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- LDAP dials use the configured timeout instead of the client library default, and login refuses an empty service account instead of falling through to an anonymous bind.
 - Migration prechecks only treat network disks and registered shared block paths as shared storage. A typed target must match one enabled, reachable host that is not in maintenance, and batch migration uses the same disk and host checks as a single virtual machine.
 
 ## [0.4.42] - 2026-12-28
