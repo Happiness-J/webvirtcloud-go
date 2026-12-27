@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -33,7 +34,7 @@ type LDAPIdentity struct {
 // LDAPAuthenticator verifies a username and password against an LDAP directory.
 type LDAPAuthenticator struct {
 	cfg  LDAPConfig
-	dial func(url string, tlsConfig *tls.Config) (ldapConn, error)
+	dial func(ctx context.Context, url string, tlsConfig *tls.Config) (ldapConn, error)
 }
 
 // PublicView is the directory configuration an administrator may see.
@@ -52,6 +53,7 @@ type PublicView struct {
 
 type ldapConn interface {
 	StartTLS(config *tls.Config) error
+	SetTimeout(timeout time.Duration)
 	Bind(username, password string) error
 	Search(request *ldap.SearchRequest) (*ldap.SearchResult, error)
 	Close() error
@@ -110,16 +112,11 @@ func (a *LDAPAuthenticator) TestServiceBind(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	conn, err := a.dial(a.cfg.URL, a.tlsConfig())
+	conn, err := a.open(ctx)
 	if err != nil {
-		return fmt.Errorf("连接 LDAP 失败: %w", err)
+		return err
 	}
 	defer conn.Close()
-	if a.cfg.StartTLS {
-		if err := conn.StartTLS(a.tlsConfig()); err != nil {
-			return fmt.Errorf("LDAP StartTLS 失败: %w", err)
-		}
-	}
 	if strings.TrimSpace(a.cfg.BindDN) == "" {
 		return fmt.Errorf("未配置服务账号，已跳过绑定")
 	}
@@ -141,15 +138,13 @@ func (a *LDAPAuthenticator) Authenticate(ctx context.Context, username, password
 	if !validLDAPUsername(username) || password == "" {
 		return LDAPIdentity{}, fmt.Errorf("LDAP 登录失败")
 	}
-	conn, err := a.dial(a.cfg.URL, a.tlsConfig())
+	conn, err := a.open(ctx)
 	if err != nil {
-		return LDAPIdentity{}, fmt.Errorf("连接 LDAP 失败: %w", err)
+		return LDAPIdentity{}, err
 	}
 	defer conn.Close()
-	if a.cfg.StartTLS {
-		if err := conn.StartTLS(a.tlsConfig()); err != nil {
-			return LDAPIdentity{}, fmt.Errorf("LDAP StartTLS 失败: %w", err)
-		}
+	if strings.TrimSpace(a.cfg.BindDN) == "" {
+		return LDAPIdentity{}, fmt.Errorf("LDAP 服务账号绑定失败")
 	}
 	if err := conn.Bind(a.cfg.BindDN, a.cfg.BindPassword); err != nil {
 		return LDAPIdentity{}, fmt.Errorf("LDAP 服务账号绑定失败")
@@ -173,12 +168,43 @@ func (a *LDAPAuthenticator) Authenticate(ctx context.Context, username, password
 	return LDAPIdentity{DN: entry.DN, Username: username}, nil
 }
 
+func (a *LDAPAuthenticator) open(ctx context.Context) (ldapConn, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	timeout := a.cfg.Timeout
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
+	dialCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	conn, err := a.dial(dialCtx, a.cfg.URL, a.tlsConfig())
+	if err != nil {
+		if dialCtx.Err() != nil && ctx.Err() == nil {
+			return nil, fmt.Errorf("连接 LDAP 失败: %w", context.DeadlineExceeded)
+		}
+		return nil, fmt.Errorf("连接 LDAP 失败: %w", err)
+	}
+	conn.SetTimeout(timeout)
+	if a.cfg.StartTLS {
+		if err := conn.StartTLS(a.tlsConfig()); err != nil {
+			conn.Close()
+			return nil, fmt.Errorf("LDAP StartTLS 失败: %w", err)
+		}
+	}
+	return conn, nil
+}
+
 func (a *LDAPAuthenticator) tlsConfig() *tls.Config {
 	return &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: a.cfg.InsecureTLS} // #nosec G402 -- insecure TLS is an explicit operator opt-in for private lab directories.
 }
 
-func dialLDAP(url string, tlsConfig *tls.Config) (ldapConn, error) {
-	return ldap.DialURL(url, ldap.DialWithTLSConfig(tlsConfig))
+func dialLDAP(ctx context.Context, url string, tlsConfig *tls.Config) (ldapConn, error) {
+	dialer := &net.Dialer{}
+	if deadline, ok := ctx.Deadline(); ok {
+		dialer.Deadline = deadline
+	}
+	return ldap.DialURL(url, ldap.DialWithDialer(dialer), ldap.DialWithTLSConfig(tlsConfig))
 }
 
 func validLDAPUsername(username string) bool {
