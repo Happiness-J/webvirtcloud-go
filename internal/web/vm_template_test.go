@@ -89,6 +89,15 @@ func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {
 	if !strings.Contains(text, key) || !strings.Contains(text, "192.0.2.10/24") {
 		t.Fatal("seed dropped the public key or address")
 	}
+	for _, badKey := range []string{
+		"ssh-ed25519 " + strings.Repeat("!", 16),
+		"ssh-ed25519 " + strings.Repeat("A", 16) + " comment with spaces",
+	} {
+		if err := (cloudInitSpec{Hostname: "web-01", Username: "operator", SSHKey: badKey}).validate(); err == nil {
+			t.Fatalf("accepted invalid SSH public key %q", badKey)
+		}
+	}
+
 	if strings.Contains(text, "password") || strings.Contains(path, key) {
 		t.Fatal("seed path or body kept a password or the raw key outside the file")
 	}
