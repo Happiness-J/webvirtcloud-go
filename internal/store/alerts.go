@@ -14,6 +14,7 @@ type AlertRule struct {
 	Metric    string
 	Threshold float64
 	Enabled   bool
+	Firing    bool
 }
 
 func (db *Store) SaveAlertRule(ctx context.Context, rule AlertRule) error {
@@ -27,8 +28,21 @@ func (db *Store) SaveAlertRule(ctx context.Context, rule AlertRule) error {
 	return err
 }
 
+// SetAlertFiring records whether this rule is currently past its threshold.
+// A restart reads the stored edge so a still-breached rule is not sent again.
+func (db *Store) SetAlertFiring(ctx context.Context, hostID, vmName, metric string, firing bool) error {
+	tag, err := db.pool.Exec(ctx, `UPDATE alert_rules SET firing=$4 WHERE host_id=$1 AND vm_name=$2 AND metric=$3 AND enabled`, hostID, vmName, metric, firing)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("告警规则不存在")
+	}
+	return nil
+}
+
 func (db *Store) ListAlertRules(ctx context.Context, hostID string) ([]AlertRule, error) {
-	rows, err := db.pool.Query(ctx, `SELECT id, host_id, vm_name, metric, threshold, enabled FROM alert_rules WHERE host_id=$1 AND enabled ORDER BY vm_name, metric`, hostID)
+	rows, err := db.pool.Query(ctx, `SELECT id, host_id, vm_name, metric, threshold, enabled, firing FROM alert_rules WHERE host_id=$1 AND enabled ORDER BY vm_name, metric`, hostID)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +50,7 @@ func (db *Store) ListAlertRules(ctx context.Context, hostID string) ([]AlertRule
 	var out []AlertRule
 	for rows.Next() {
 		var rule AlertRule
-		if err := rows.Scan(&rule.ID, &rule.HostID, &rule.VMName, &rule.Metric, &rule.Threshold, &rule.Enabled); err != nil {
+		if err := rows.Scan(&rule.ID, &rule.HostID, &rule.VMName, &rule.Metric, &rule.Threshold, &rule.Enabled, &rule.Firing); err != nil {
 			return nil, err
 		}
 		out = append(out, rule)

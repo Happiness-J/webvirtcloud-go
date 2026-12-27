@@ -344,7 +344,15 @@ func (w *Worker) notifyJob(job *store.Job, status, errText string) {
 	if len(args) > 1 {
 		vm = args[1]
 	}
-	w.hooks.Send(webhook.Event{Action: action, HostID: job.HostID, VM: vm, JobID: job.ID, Detail: map[string]any{"status": status, "error": truncateEvent(errText)}})
+	w.hooks.Send(webhook.Event{Action: action, HostID: job.HostID, VM: vm, JobID: job.ID, Detail: jobFailureDetail(job, status, errText)})
+}
+
+func jobFailureDetail(job *store.Job, status, errText string) map[string]any {
+	detail := map[string]any{"status": status}
+	if job != nil && !job.Sensitive {
+		detail["error"] = truncateEvent(errText)
+	}
+	return detail
 }
 
 func truncateEvent(value string) string {

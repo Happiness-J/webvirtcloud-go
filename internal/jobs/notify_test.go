@@ -17,3 +17,14 @@ func TestEventForFailedJob(t *testing.T) {
 		t.Fatalf("shutdown = %s", got)
 	}
 }
+
+func TestJobFailureDetailHidesSensitiveError(t *testing.T) {
+	hidden := jobFailureDetail(&store.Job{Sensitive: true}, "failed", "secret=do-not-send token=abc")
+	if hidden["error"] != nil || hidden["status"] != "failed" {
+		t.Fatalf("hidden = %#v", hidden)
+	}
+	shown := jobFailureDetail(&store.Job{}, "failed", "guest stopped")
+	if shown["error"] != "guest stopped" {
+		t.Fatalf("shown = %#v", shown)
+	}
+}
