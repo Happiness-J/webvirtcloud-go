@@ -6,7 +6,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"log/slog"
 	"mime"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -288,6 +290,61 @@ func TestPresetLibraryRejectsPlainHTTPDowngrade(t *testing.T) {
 	if got == nil || !strings.Contains(got.Error(), "其它网络") {
 		t.Fatalf("other network = %v", got)
 	}
+}
+
+func TestImageUploadAllowsDeclaredLimit(t *testing.T) {
+	dir := t.TempDir()
+	payload := bytes.Repeat([]byte("A"), 3<<20)
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, err := writer.CreateFormFile("file", "big.iso")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(payload); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.WriteField("_csrf", "token"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	server := &Server{cfg: config.Config{ImageDir: dir}, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	handler := server.maxBody(server.protect("operator", server.imageLibraryUpload))
+	request := httptest.NewRequest(http.MethodPost, "/images/upload", bytes.NewReader(body.Bytes()))
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request = request.WithContext(withSession(request.Context(), store.Session{User: store.User{Role: "operator"}, CSRFToken: "token"}))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusSeeOther || recorder.Header().Get("Location") != "/images" {
+		t.Fatalf("status %d location %s", recorder.Code, recorder.Header().Get("Location"))
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "big.iso"))
+	if err != nil || !bytes.Equal(got, payload) {
+		t.Fatalf("saved %d %v", len(got), err)
+	}
+	over := io.MultiReader(bytes.NewReader(payload), bytes.NewReader([]byte("extra")))
+	if err := saveLibraryUpload(dir, "bigger.iso", over, libraryUploadLimit); err != nil {
+		t.Fatal(err)
+	}
+	huge := io.LimitReader(neverEnding('B'), libraryUploadLimit+1)
+	err = saveLibraryUpload(dir, "huge.iso", huge, libraryUploadLimit)
+	if err == nil || !strings.Contains(err.Error(), "超过大小限制") {
+		t.Fatalf("limit = %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "huge.iso")); !os.IsNotExist(statErr) {
+		t.Fatalf("over-limit file remains: %v", statErr)
+	}
+}
+
+type neverEnding byte
+
+func (b neverEnding) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = byte(b)
+	}
+	return len(p), nil
 }
 
 func TestSaveLibraryUploadKeepsReferencedName(t *testing.T) {
