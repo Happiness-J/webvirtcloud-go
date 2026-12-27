@@ -97,7 +97,7 @@ func validSSHPublicKey(value string) bool {
 	default:
 		return false
 	}
-	if len(fields[1]) < 16 || strings.ContainsAny(fields[1], "/+=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") && strings.Trim(fields[1], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=") != "" {
+	if len(fields[1]) < 16 || strings.Trim(fields[1], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=") != "" {
 		return false
 	}
 	return len(fields) < 3 || !strings.ContainsAny(fields[2], "\r\n\x00")
