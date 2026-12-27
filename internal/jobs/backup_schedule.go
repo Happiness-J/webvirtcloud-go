@@ -24,21 +24,49 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 		return
 	}
 	for _, policy := range policies {
-		name := fmt.Sprintf("auto-%s", time.Now().UTC().Format("20060102-150405"))
+		// Name and dedupe key come from the recorded due instant. A second tick
+		// in the same second, or a retry after enqueue succeeded, must not create
+		// another checkpoint under a new name.
+		due := policy.NextRunAt
+		if due.IsZero() {
+			due = time.Now()
+		}
+		name := fmt.Sprintf("auto-%s", due.UTC().Format("20060102-150405"))
 		args, err := json.Marshal(scheduledCheckpointArgs(policy.VMName, name))
 		if err != nil {
 			w.log.Warn("encode scheduled backup", "policy", policy.ID, "error", err)
 			continue
 		}
-		job := store.Job{ID: id.New("job"), UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy", Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh", ArgsJSON: string(args), TimeoutSeconds: 1800}
+		job := store.Job{ID: id.New("job"), UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy", Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh", ArgsJSON: string(args), TimeoutSeconds: 1800, DedupeKey: "backup:" + policy.ID + ":" + due.UTC().Format(time.RFC3339Nano)}
 		if err := w.store.EnqueueJob(ctx, job); err != nil {
 			w.log.Warn("enqueue scheduled backup", "policy", policy.ID, "error", err)
 			continue
 		}
-		if err := w.store.MarkBackupPolicyRun(ctx, policy.ID, time.Now().Add(time.Duration(policy.IntervalHours)*time.Hour)); err != nil {
+		// Advance from the recorded due time. Anchoring on the wall clock skips a
+		// missed window and shifts the local hour after downtime. A disabled row
+		// is rejected by the same update.
+		if err := w.store.MarkBackupPolicyRun(ctx, policy.ID, nextBackupRun(policy, time.Now())); err != nil {
 			w.log.Warn("advance backup policy", "policy", policy.ID, "error", err)
 		}
 	}
+}
+
+// nextBackupRun moves one interval forward from the recorded due time and
+// keeps that instant's location. Anchoring on the wall clock skips a missed
+// window and changes the local hour after downtime.
+func nextBackupRun(policy store.BackupPolicy, now time.Time) time.Time {
+	next := policy.NextRunAt
+	if next.IsZero() || next.After(now) {
+		next = now
+	}
+	step := time.Duration(policy.IntervalHours) * time.Hour
+	if step <= 0 {
+		step = time.Hour
+	}
+	for !next.After(now) {
+		next = next.Add(step)
+	}
+	return next
 }
 
 // scheduledCheckpointArgs is the virsh invocation for one scheduled

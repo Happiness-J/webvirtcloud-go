@@ -368,3 +368,23 @@ func TestNextScheduleRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
 		t.Fatalf("second tick = %s", again)
 	}
 }
+
+func TestNextBackupRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 27, 10, 30, 0, 0, loc)
+	policy := store.BackupPolicy{IntervalHours: 24, NextRunAt: time.Date(2026, 12, 25, 9, 0, 0, 0, loc)}
+	next := nextBackupRun(policy, now)
+	if !next.After(now) || next.Location() != loc || next.Hour() != 9 || next.Day() != 28 {
+		t.Fatalf("next = %s", next)
+	}
+	if next.Sub(now) > 24*time.Hour {
+		t.Fatalf("next skipped more than one interval: %s", next)
+	}
+	again := nextBackupRun(store.BackupPolicy{IntervalHours: 24, NextRunAt: next}, next.Add(time.Second))
+	if !again.After(next) || again.Sub(next) != 24*time.Hour {
+		t.Fatalf("second tick = %s", again)
+	}
+}
