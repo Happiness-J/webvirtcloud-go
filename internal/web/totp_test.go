@@ -29,6 +29,13 @@ func TestTOTPRoundTripAndWindow(t *testing.T) {
 	if validTOTP(secret, "12ab56", now) || validTOTP("", code, now) {
 		t.Fatal("expected malformed input to fail")
 	}
+	step, ok := matchedTOTPStep(secret, code, now.Add(20*time.Second))
+	if !ok || step != now.Unix()/30 {
+		t.Fatalf("step %d ok=%v", step, ok)
+	}
+	if _, ok := matchedTOTPStep(secret, code, now.Add(90*time.Second)); ok {
+		t.Fatal("distant step matched")
+	}
 }
 
 func TestTokenRoleCannotEscalate(t *testing.T) {
