@@ -1,13 +1,19 @@
 package web
 
 import (
+	"bytes"
+	"context"
 	"html/template"
+	"io"
+	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"webvirtcloud-go/internal/audit"
 	"webvirtcloud-go/internal/config"
 	"webvirtcloud-go/internal/store"
 )
@@ -304,3 +310,71 @@ func TestDuplicateCookiesAreRejected(t *testing.T) {
 		t.Fatal("duplicate session cookie was accepted")
 	}
 }
+
+func TestMultipartRestoreRequiresCSRF(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &Server{
+		audit: audit.New(discardAudit{}, slog.New(slog.NewTextHandler(io.Discard, nil))),
+		log:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		tmpl:  templates,
+	}
+	var reached bool
+	handler := server.protect("admin", func(w http.ResponseWriter, r *http.Request) {
+		reached = true
+		if r.Form.Get("confirm") != "yes" {
+			t.Fatalf("confirm = %q", r.Form.Get("confirm"))
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	if err := writer.WriteField("confirm", "yes"); err != nil {
+		t.Fatal(err)
+	}
+	part, err := writer.CreateFormFile("bundle", "platform.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write([]byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/platform/restore", bytes.NewReader(body.Bytes()))
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request = request.WithContext(withSession(request.Context(), store.Session{User: store.User{Role: "admin"}, CSRFToken: "token"}))
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusForbidden || reached {
+		t.Fatalf("missing csrf status=%d reached=%v", recorder.Code, reached)
+	}
+
+	body.Reset()
+	writer = multipart.NewWriter(body)
+	if err := writer.WriteField("_csrf", "token"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.WriteField("confirm", "yes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request = httptest.NewRequest(http.MethodPost, "/platform/restore", bytes.NewReader(body.Bytes()))
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request = request.WithContext(withSession(request.Context(), store.Session{User: store.User{Role: "admin"}, CSRFToken: "token"}))
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusNoContent || !reached {
+		t.Fatalf("valid csrf status=%d reached=%v", recorder.Code, reached)
+	}
+}
+
+type discardAudit struct{}
+
+func (discardAudit) AddAuditReliable(context.Context, store.Audit) error  { return nil }
+func (discardAudit) ProcessAuditOutbox(context.Context, int) (int, error) { return 0, nil }

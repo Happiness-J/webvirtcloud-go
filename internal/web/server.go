@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -827,15 +828,27 @@ func (s *Server) protect(role string, next http.HandlerFunc) http.Handler {
 			s.renderError(w, r, http.StatusForbidden, "权限不足", "当前账号没有执行此操作的权限。")
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-			r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
-			if err := r.ParseForm(); err != nil {
-				if isAPIV1Path(r.URL.Path) {
-					writeAPIError(w, r, http.StatusBadRequest, "invalid_request", "Could not parse the request")
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil {
+				mediaType = ""
+			}
+			if mediaType == "multipart/form-data" {
+				// Image uploads stream a large body themselves. Every other
+				// multipart route is capped before the CSRF field is read.
+				if r.URL.Path != "/images/upload" {
+					r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
+				}
+				if err := r.ParseMultipartForm(32 << 20); err != nil {
+					s.rejectRequest(w, r, http.StatusBadRequest, "invalid_request", "Could not parse the request", "请求无效", "无法解析提交的数据。")
 					return
 				}
-				s.renderError(w, r, http.StatusBadRequest, "请求无效", "无法解析提交的数据。")
-				return
+			} else {
+				r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
+				if err := r.ParseForm(); err != nil {
+					s.rejectRequest(w, r, http.StatusBadRequest, "invalid_request", "Could not parse the request", "请求无效", "无法解析提交的数据。")
+					return
+				}
 			}
 			csrfToken := r.Form.Get("_csrf")
 			if csrfToken == "" {
@@ -844,16 +857,20 @@ func (s *Server) protect(role string, next http.HandlerFunc) http.Handler {
 			if subtle.ConstantTimeCompare([]byte(csrfToken), []byte(sess.CSRFToken)) != 1 {
 				s.audit.Record(r.Context(), store.Audit{ActorID: sess.User.ID, ActorName: sess.User.Username,
 					Action: "authz.csrf_failed", RemoteIP: s.clientIP(r), Detail: map[string]any{"method": r.Method, "path": r.URL.Path}})
-				if isAPIV1Path(r.URL.Path) {
-					writeAPIError(w, r, http.StatusForbidden, "csrf_failed", "CSRF token is missing or invalid")
-					return
-				}
-				s.renderError(w, r, http.StatusForbidden, "CSRF 校验失败", "页面已过期，请刷新后重试。")
+				s.rejectRequest(w, r, http.StatusForbidden, "csrf_failed", "CSRF token is missing or invalid", "CSRF 校验失败", "页面已过期，请刷新后重试。")
 				return
 			}
 		}
 		next(w, r)
 	})
+}
+
+func (s *Server) rejectRequest(w http.ResponseWriter, r *http.Request, status int, code, apiMessage, title, message string) {
+	if isAPIV1Path(r.URL.Path) {
+		writeAPIError(w, r, status, code, apiMessage)
+		return
+	}
+	s.renderError(w, r, status, title, message)
 }
 
 func roleAllowed(actual, minimum string) bool {
