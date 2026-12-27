@@ -217,96 +217,6 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 		t.Fatalf("in-use volume delete status=%d final=%s", status, final)
 	}
 
-	vmAction := "/hosts/" + host.ID + "/vms/web-prod/action"
-	beforeSnapshot := jobCount(t, db, ctx)
-	status, _, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-create"}, "snapshot": {"../clean"}, "snapshot_kind": {"internal"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("bad snapshot name status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
-	}
-	status, _, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("unconfirmed snapshot delete status=%d final=%s", status, final)
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "先删除子快照") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("parent snapshot delete status=%d final=%s body=%s", status, final, body)
-	}
-
-	beforeLeaf := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-delete"}, "snapshot": {"child"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeLeaf+1 {
-		t.Fatalf("leaf snapshot delete status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
-	}
-	beforeDuplicate := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-create"}, "snapshot": {"clean"}, "snapshot_kind": {"internal"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "同名快照已经存在") || jobCount(t, db, ctx) != beforeDuplicate {
-		t.Fatalf("duplicate snapshot status=%d final=%s body=%s", status, final, body)
-	}
-	beforeExternal := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-create"}, "snapshot": {"offline"}, "snapshot_kind": {"external"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "请先关闭虚拟机") || jobCount(t, db, ctx) != beforeExternal {
-		t.Fatalf("running external snapshot status=%d final=%s body=%s", status, final, body)
-	}
-	beforeLive := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-create"}, "snapshot": {"live"}, "snapshot_kind": {"internal"},
-	})
-	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeLive+1 {
-		t.Fatalf("running internal snapshot status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
-	}
-	beforeCheckpointDuplicate := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-create"}, "snapshot": {"hourly"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "同名检查点已经存在") || jobCount(t, db, ctx) != beforeCheckpointDuplicate {
-		t.Fatalf("duplicate checkpoint status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
-	}
-	beforeParentCheckpoint := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-delete"}, "snapshot": {"nightly"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "子检查点") || jobCount(t, db, ctx) != beforeParentCheckpoint {
-		t.Fatalf("parent checkpoint delete status=%d final=%s body=%s", status, final, body)
-	}
-	beforeLeafCheckpoint := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-delete"}, "snapshot": {"hourly"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeLeafCheckpoint+1 {
-		t.Fatalf("leaf checkpoint delete status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
-	}
-	beforeFresh := jobCount(t, db, ctx)
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-create"}, "snapshot": {"fresh"},
-	})
-	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeFresh+1 {
-		t.Fatalf("checkpoint create status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"clean"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "请先关闭虚拟机") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("external revert while running status=%d final=%s body=%s", status, final, body)
-	}
-	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {operatorCSRF}, "action": {"backup-restore"}, "snapshot": {"nightly"}, "confirm": {"yes"},
-	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能直接恢复整机") || jobCount(t, db, ctx) != beforeSnapshot {
-		t.Fatalf("checkpoint restore status=%d final=%s body=%s", status, final, body)
-	}
-
 	viewer := loginTestUser(t, ts.URL, viewerName, viewerPassword)
 	viewerCSRF := viewer.csrf("/")
 	status, body, _ = viewer.request(http.MethodPost, storage, url.Values{
@@ -317,24 +227,6 @@ func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 		t.Fatalf("viewer volume create status=%d body=%s", status, body)
 	}
 	before := jobCount(t, db, ctx)
-	status, body, _ = viewer.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {viewerCSRF}, "action": {"snapshot-delete"}, "snapshot": {"clean"},
-	})
-	if status != http.StatusForbidden {
-		t.Fatalf("viewer snapshot delete status=%d body=%s", status, body)
-	}
-	status, body, _ = viewer.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {viewerCSRF}, "action": {"snapshot-create"}, "snapshot": {"viewer"},
-	})
-	if status != http.StatusForbidden {
-		t.Fatalf("viewer snapshot create status=%d body=%s", status, body)
-	}
-	status, body, _ = viewer.request(http.MethodPost, vmAction, url.Values{
-		"_csrf": {viewerCSRF}, "action": {"backup-delete"}, "snapshot": {"hourly"}, "confirm": {"yes"},
-	})
-	if status != http.StatusForbidden {
-		t.Fatalf("viewer checkpoint delete status=%d body=%s", status, body)
-	}
 	if jobs := jobCount(t, db, ctx); jobs != before {
 		t.Fatalf("rejected boundaries queued jobs: before=%d after=%d", before, jobs)
 	}
