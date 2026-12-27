@@ -39,7 +39,7 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.Config{
-		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Hour,
 		MasterKeyFile: "unused", VirshBin: fakeVirsh, QemuImgBin: "qemu-img",
 		QemuIOBin: "qemu-io", QemuNbdBin: "qemu-nbd", MaxOutputBytes: 1024 * 1024,
 		MaxArgs: 128, MaxStdinBytes: 1024 * 1024, Workers: 1, ConsoleTokenTTL: time.Minute,
