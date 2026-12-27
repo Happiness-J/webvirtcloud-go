@@ -28,10 +28,27 @@ func (w *Worker) enqueueDueVMSchedules(ctx context.Context) {
 			w.log.Warn("enqueue vm schedule", "schedule", item.ID, "error", err)
 			continue
 		}
-		if err := w.store.MarkVMScheduleRun(ctx, item.ID, time.Now().Add(time.Duration(item.IntervalHours)*time.Hour)); err != nil {
+		// Advance only after a job exists. A failed enqueue must stay due.
+		// Disabled rows are rejected inside the same update.
+		if err := w.store.MarkVMScheduleRun(ctx, item.ID, nextScheduleRun(item, time.Now())); err != nil {
 			w.log.Warn("advance vm schedule", "schedule", item.ID, "error", err)
 		}
 	}
+}
+
+// nextScheduleRun moves one interval forward from the recorded due time.
+// Anchoring on the wall clock skips a missed window and can double-fire
+// when the worker ticks twice inside the same second.
+func nextScheduleRun(item store.VMSchedule, now time.Time) time.Time {
+	next := item.NextRunAt
+	if next.IsZero() || next.After(now) {
+		next = now
+	}
+	step := time.Duration(item.IntervalHours) * time.Hour
+	for !next.After(now) {
+		next = next.Add(step)
+	}
+	return next
 }
 
 func scheduleJob(item store.VMSchedule) ([]string, string, string) {
