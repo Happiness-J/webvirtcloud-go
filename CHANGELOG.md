@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.40] - 2026-12-28
+
+### Security
+
+- Webhook delivery logs no longer keep transport error text that can repeat a URL or credential.
+- A TOTP code cannot be reused, and disabling TOTP ends the account's sessions.
+- An audit export is size-limited and does not include sensitive detail fields.
+
+### Fixed
+
+- Sessions idle for 24 hours are removed in one statement.
+- An installer upgrade is replaced atomically and rolls back if the new binary fails. Uninstall keeps application data.
+
 ## [0.4.39] - 2026-12-27
 
 ### Fixed
