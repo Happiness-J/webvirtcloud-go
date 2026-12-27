@@ -202,6 +202,7 @@ func masterKeyStatus(path string) (string, error) {
 	if !info.Mode().IsRegular() {
 		return "invalid: not a regular file", nil
 	}
+	// #nosec G115 -- Unix process IDs are non-negative and fit in uint32 on supported platforms.
 	if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Uid != uint32(os.Geteuid()) {
 		return "invalid: not owned by the process user", nil
 	}
