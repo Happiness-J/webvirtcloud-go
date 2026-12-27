@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -57,7 +58,7 @@ func (db *Store) SaveClusterPolicy(ctx context.Context, item ClusterPolicy) erro
 const MaxHostHealthFailures = 1000
 
 func (db *Store) RecordHostHealth(ctx context.Context, item HostHealth) error {
-	if item.Failures < 0 || item.Failures > MaxHostHealthFailures || item.RunningVMs < 0 || item.CPUPercent < 0 || item.CPUPercent > 100 || item.MemPercent < 0 || item.MemPercent > 100 {
+	if item.Failures < 0 || item.Failures > MaxHostHealthFailures || item.RunningVMs < 0 || !finitePercent(item.CPUPercent) || !finitePercent(item.MemPercent) {
 		return fmt.Errorf("主机健康数据超出范围")
 	}
 	_, err := db.pool.Exec(ctx, `INSERT INTO host_health(host_id,reachable,failures,cpu_percent,mem_percent,running_vms,recovered,checked_at)
@@ -144,7 +145,7 @@ type HostCapacitySample struct {
 }
 
 func (db *Store) RecordHostCapacity(ctx context.Context, item HostCapacitySample) error {
-	if item.HostID == "" || item.RunningVMs < 0 || item.CPUPercent < 0 || item.CPUPercent > 100 || item.MemPercent < 0 || item.MemPercent > 100 {
+	if item.HostID == "" || item.RunningVMs < 0 || !finitePercent(item.CPUPercent) || !finitePercent(item.MemPercent) {
 		return fmt.Errorf("主机容量数据超出范围")
 	}
 	_, err := db.pool.Exec(ctx, `INSERT INTO host_capacity_samples(host_id,cpu_percent,mem_percent,running_vms,sampled_at)
@@ -178,4 +179,8 @@ func (db *Store) PruneHostCapacity(ctx context.Context, before time.Time) (int64
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+func finitePercent(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= 0 && value <= 100
 }

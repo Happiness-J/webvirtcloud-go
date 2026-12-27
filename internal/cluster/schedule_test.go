@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -121,5 +122,19 @@ func TestRecoveredDoesNotOutrankBetterFit(t *testing.T) {
 	}
 	if decision.HostID != "hot" || strings.Contains(decision.Reason, "负载更低") {
 		t.Fatalf("pack chose %#v, want the busier host that is not nearly full", decision)
+	}
+}
+
+func TestNonFiniteLoadIsNotACandidate(t *testing.T) {
+	items := []Host{
+		{ID: "nan", Name: "nan", URI: "qemu+ssh://nan/system", Enabled: true, Reachable: true, CPUPercent: math.NaN(), MemPercent: 1, RunningVMs: 0},
+		{ID: "ok", Name: "ok", URI: "qemu+ssh://ok/system", Enabled: true, Reachable: true, CPUPercent: 40, MemPercent: 40, RunningVMs: 2},
+	}
+	decision, err := Place(items, Request{Policy: PolicyBalanced})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision.HostID != "ok" {
+		t.Fatalf("got %s, want the finite host", decision.HostID)
 	}
 }
