@@ -392,6 +392,29 @@ func TestCreateSessionPrunesExpiredAndCapsPerUser(t *testing.T) {
 	}
 }
 
+func TestGetSessionRejectsIdle(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "viewer")
+	if err := db.CreateSession(ctx, "idle-token", user.ID, user.PasswordHash, "csrf", time.Now().Add(time.Hour), "127.0.0.1", "test", 2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.pool.Exec(ctx, `UPDATE sessions SET last_seen=now()-interval '25 hours' WHERE token_hash='idle-token'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.GetSession(ctx, "idle-token"); !IsNotFound(err) {
+		t.Fatalf("idle session error = %v", err)
+	}
+	var left int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE token_hash='idle-token'`).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
+	if left != 0 {
+		t.Fatal("idle session was kept")
+	}
+}
+
 func TestUpdateUserRoleDropsSessions(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

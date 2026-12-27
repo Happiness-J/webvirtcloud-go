@@ -34,7 +34,7 @@ func TestAccountPageRendersIdleSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := rendered.String()
-	for _, want := range []string{"超过一天未活动", "2", "不会强制下线"} {
+	for _, want := range []string{"超过一天未活动", "2", "再次使用时会失效"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s", want)
 		}

@@ -1014,10 +1014,13 @@ func (s *Store) CreateSession(ctx context.Context, tokenHash, userID, passwordHa
 func (s *Store) GetSession(ctx context.Context, tokenHash string) (Session, error) {
 	var sess Session
 	var secret *string
-	err := s.pool.QueryRow(ctx, `SELECT s.token_hash,s.csrf_token,s.expires_at,s.last_seen,
+	err := s.pool.QueryRow(ctx, `WITH idle AS (
+			DELETE FROM sessions WHERE token_hash=$1 AND last_seen <= now() - interval '24 hours'
+		)
+		SELECT s.token_hash,s.csrf_token,s.expires_at,s.last_seen,
 		u.id,u.username,u.password_hash,u.role,u.disabled,u.totp_secret,u.auth_source,u.created_at,u.updated_at
 		FROM sessions s JOIN users u ON u.id=s.user_id
-		WHERE s.token_hash=$1 AND s.expires_at > now() AND u.disabled=false`, tokenHash).
+		WHERE s.token_hash=$1 AND s.expires_at > now() AND s.last_seen > now() - interval '24 hours' AND u.disabled=false`, tokenHash).
 		Scan(&sess.TokenHash, &sess.CSRFToken, &sess.ExpiresAt, &sess.LastSeen,
 			&sess.User.ID, &sess.User.Username, &sess.User.PasswordHash, &sess.User.Role,
 			&sess.User.Disabled, &secret, &sess.User.AuthSource, &sess.User.CreatedAt, &sess.User.UpdatedAt)
@@ -1229,7 +1232,7 @@ func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
 }
 
 func (s *Store) PurgeExpiredSessions(ctx context.Context) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now()`)
+	tag, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now() OR last_seen <= now() - interval '24 hours'`)
 	if err != nil {
 		return 0, err
 	}
