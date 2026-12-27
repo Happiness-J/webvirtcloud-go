@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.41] - 2026-12-28
+
+### Fixed
+
+- Console listeners written as bracketed IPv6 loopback or wildcard addresses are classified as local.
+- Image uploads accept a body up to the declared size limit.
+- A cancelled job stays queued, and a job timeout stays classified as a timeout.
+- Disabling an account revokes its API tokens.
+- A host health sample with a non-finite load is rejected before placement.
+- Batch delete includes crashed virtual machines.
+- Restoring a snapshot that does not exist is rejected.
+- Duplicate or unsafe IP pool names are rejected.
+- Creating a volume rejects a duplicate name or a capacity above the limit.
+
 ## [0.4.40] - 2026-12-28
 
 ### Security
