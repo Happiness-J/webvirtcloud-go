@@ -48,6 +48,7 @@ type Server struct {
 	audit           *audit.Recorder
 	ldap            *auth.LDAPAuthenticator
 	hooks           *webhook.Client
+	alertEdges      *alertEdges
 	tokens          *console.Tokens
 	proxy           *console.Proxy
 	log             *slog.Logger
@@ -153,6 +154,7 @@ func NewWithHooks(cfg config.Config, db *store.Store, cipher *secret.Cipher, run
 		audit:           recorder,
 		ldap:            ldapAuth,
 		hooks:           hooks,
+		alertEdges:      &alertEdges{},
 		tokens:          tokens,
 		log:             log,
 		tmpl:            tmpl,
