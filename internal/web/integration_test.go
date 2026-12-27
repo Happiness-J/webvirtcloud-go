@@ -545,6 +545,10 @@ func TestWebIntegration(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("viewer jobs status=%d", status)
 	}
+	status, _, _ = viewer.request(http.MethodPost, "/jobs/"+slowID+"/cancel", url.Values{"_csrf": {viewer.csrf("/jobs/" + slowID)}})
+	if status != http.StatusForbidden {
+		t.Fatalf("viewer cancel job status=%d, want 403", status)
+	}
 	status, body, _ = viewer.request(http.MethodGet, "/hosts/"+host.ID+"/vms/web-prod", nil)
 	if status != http.StatusOK || strings.Contains(body, "电源与生命周期") {
 		t.Fatalf("viewer VM detail status=%d must not expose mutation controls", status)
