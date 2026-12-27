@@ -374,6 +374,81 @@ func TestInstallerUpgradeBacksUpAndRollsBackBinary(t *testing.T) {
 	}
 }
 
+func TestInstallerUninstallKeepsConfigAndData(t *testing.T) {
+	script := filepath.Join("..", "..", "deploy", "install-ubuntu-local.sh")
+	root := t.TempDir()
+	unit := filepath.Join(root, "webvirtcloud-go.service")
+	binary := filepath.Join(root, "wvc")
+	configDir := filepath.Join(root, "config")
+	dataDir := filepath.Join(root, "data")
+	backupDir := filepath.Join(root, "backups")
+	for _, dir := range []string{configDir, dataDir, backupDir} {
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(configDir, "env"), []byte("kept\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, "disk.qcow2"), []byte("disk"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(unit, []byte("[Unit]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(binary, []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(root, "systemctl.log")
+	systemctl := filepath.Join(root, "systemctl")
+	if err := os.WriteFile(systemctl, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"${INSTALLER_SYSTEMCTL_LOG}\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command("bash", script, "--uninstall")
+	cmd.Env = append(os.Environ(),
+		"INSTALLER_SYSTEMCTL="+systemctl,
+		"INSTALLER_SYSTEMCTL_LOG="+logPath,
+		"INSTALLER_UNIT_PATH="+unit,
+		"INSTALLER_BINARY_PATH="+binary,
+		"INSTALLER_UNIT_NAME=webvirtcloud-go",
+		"INSTALLER_CONFIG_DIR="+configDir,
+		"INSTALLER_DATA_DIR="+dataDir,
+		"INSTALLER_BINARY_BACKUP_DIR="+backupDir,
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("uninstall: %v\n%s", err, out)
+	}
+	text := string(out)
+	for _, kept := range []string{configDir, dataDir, backupDir} {
+		if !strings.Contains(text, kept) {
+			t.Fatalf("uninstall output does not name kept path %s: %s", kept, text)
+		}
+	}
+	if !strings.Contains(text, "were not deleted") || !strings.Contains(text, "Remove them manually") {
+		t.Fatalf("uninstall output = %s", text)
+	}
+	for _, path := range []string{unit, binary} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("%s still exists: %v", path, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(configDir, "env")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dataDir, "disk.qcow2")); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(log) != "disable --now webvirtcloud-go\ndaemon-reload\n" {
+		t.Fatalf("systemctl = %q", log)
+	}
+}
+
 func writeInstallerBinary(t *testing.T, path, version string) {
 	t.Helper()
 	body := "#!/bin/sh\nprintf '%s\\n' 'wvc " + version + "'\n"
