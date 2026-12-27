@@ -238,56 +238,47 @@ func ValidateURI(uri string) error {
 	return nil
 }
 
-// CheckSSHFiles explains a qemu+ssh connection that OpenSSH would reject
-// before libvirt reports a generic failure. keyfile and known_hosts are
-// optional; when present they must be readable regular files on this host.
-// A private key must not be group- or world-accessible. SSH itself stops
-// after ConnectTimeout (10s) when the host does not answer. Other schemes
-// are ignored so local and TLS URIs stay syntax-only.
+// CheckSSHFiles explains a qemu+ssh URI before it is saved. keyfile and
+// known_hosts stay optional. When present they must be absolute paths whose
+// basename is a single file name. OpenSSH still reads the files itself.
+// A path is not opened here. Host key mismatch is reported by OpenSSH as
+// "Host key verification failed". An unanswered host fails after the SSH
+// ConnectTimeout of 10 seconds. Other schemes are ignored.
 func CheckSSHFiles(uri string) error {
 	u, err := url.Parse(uri)
 	if err != nil || u.Scheme != "qemu+ssh" {
 		return nil
 	}
 	query := u.Query()
-	return checkSSHMaterial(query.Get("keyfile"), query.Get("known_hosts"), query.Get("knownhosts"))
-}
-
-func checkSSHMaterial(keyfile, knownHosts, knownHostsAlias string) error {
-	known := knownHosts
+	known := query.Get("known_hosts")
 	if known == "" {
-		known = knownHostsAlias
+		known = query.Get("knownhosts")
 	}
-	if known != "" {
-		info, err := os.Stat(known)
-		if err != nil {
-			if os.IsNotExist(err) {
-				return fmt.Errorf("SSH known_hosts 文件不存在: %s", known)
-			}
-			return fmt.Errorf("SSH known_hosts 无法读取: %s", known)
-		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("SSH known_hosts 必须是普通文件")
-		}
+	if err := sshMaterialName(known, "known_hosts"); err != nil {
+		return err
 	}
-	if keyfile != "" {
-		info, err := os.Stat(keyfile)
-		if err != nil {
-			if os.IsNotExist(err) {
-				return fmt.Errorf("SSH 私钥不存在: %s", keyfile)
-			}
-			return fmt.Errorf("SSH 私钥无法读取: %s", keyfile)
-		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("SSH 私钥必须是普通文件")
-		}
-		if info.Mode().Perm()&0o077 != 0 {
-			return fmt.Errorf("SSH 私钥权限过宽（当前 %o，不能被同组或其他用户读取）", info.Mode().Perm())
-		}
+	if err := sshMaterialName(query.Get("keyfile"), "私钥"); err != nil {
+		return err
 	}
 	return nil
 }
 
+func sshMaterialName(path, label string) error {
+	if path == "" {
+		return nil
+	}
+	if !filepath.IsAbs(path) {
+		return fmt.Errorf("SSH %s 必须是绝对路径", label)
+	}
+	if strings.Contains(path, "..") {
+		return fmt.Errorf("SSH %s 路径无效", label)
+	}
+	base := filepath.Base(path)
+	if base != path[strings.LastIndex(path, "/")+1:] {
+		return fmt.Errorf("SSH %s 路径无效", label)
+	}
+	return nil
+}
 func containsControl(value string) bool {
 	for _, r := range value {
 		if r < 0x20 || r == 0x7f {
