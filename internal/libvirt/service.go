@@ -374,6 +374,14 @@ func (s *Service) ListBackups(ctx context.Context, hostID, name string) ([]Backu
 }
 
 func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Snapshot, error) {
+	return s.listSnapshots(ctx, hostID, name, true)
+}
+
+func (s *Service) ListSnapshotNames(ctx context.Context, hostID, name string) ([]Snapshot, error) {
+	return s.listSnapshots(ctx, hostID, name, false)
+}
+
+func (s *Service) listSnapshots(ctx context.Context, hostID, name string, withXML bool) ([]Snapshot, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
@@ -406,6 +414,9 @@ func (s *Service) ListSnapshots(ctx context.Context, hostID, name string) ([]Sna
 			snapshot.Current = true
 		}
 		out = append(out, snapshot)
+	}
+	if !withXML {
+		return orderSnapshots(out), nil
 	}
 	for i := range out {
 		xmlRes, xmlErr := s.run(ctx, hostID, []string{"snapshot-dumpxml", name, "--snapshotname", out[i].Name}, 10*time.Second)
