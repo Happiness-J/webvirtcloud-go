@@ -6,9 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Security
+## [0.4.36] - 2026-12-27
 
-- Audit CSV export prefixes formula cells after leading spaces, tabs, or line breaks, so a name beginning with `=`, `+`, `-`, or `@` is not treated as a spreadsheet formula.
+### Fixed
+
+- Checkpoint times printed by virsh without a timezone are read as local time. A time that already includes an offset keeps that offset, so backup age is not shifted across time zones or daylight-saving boundaries.
 
 ## [0.4.35] - 2026-12-27
 
