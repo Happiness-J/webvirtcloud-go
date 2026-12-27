@@ -278,3 +278,15 @@ func TestBatchSnapshotRejectsNameBeforeQueue(t *testing.T) {
 		t.Fatal("path-like batch snapshot name was accepted")
 	}
 }
+
+func TestBatchMigrateRejectsBadTarget(t *testing.T) {
+	for _, target := range []string{"", "qemu:///system", "qemu+tcp://host/system", "qemu+ssh://host/system extra"} {
+		if _, _, err := batchArgs("migrate", "web", "", target); err == nil {
+			t.Fatalf("batch migrate accepted %q", target)
+		}
+	}
+	args, destructive, err := batchArgs("migrate", "web", "", "qemu+ssh://host/system")
+	if err != nil || !destructive || len(args) != 4 || args[3] != "qemu+ssh://host/system" {
+		t.Fatalf("batch migrate args = %#v destructive=%v err=%v", args, destructive, err)
+	}
+}

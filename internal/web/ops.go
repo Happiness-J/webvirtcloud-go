@@ -664,8 +664,8 @@ func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
 		return actionArgs("snapshot-create", name, snapshot)
 	case "migrate":
 		target = strings.TrimSpace(target)
-		if target == "" {
-			return nil, true, fmt.Errorf("迁移目标不能为空")
+		if err := command.ValidateMigrationURIPublic(target); err != nil {
+			return nil, true, err
 		}
 		return []string{"migrate", name, "--live", target}, true, nil
 	default:
