@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Batch delete, snapshot delete, and backup create or delete check every selected VM before queueing. A missing grant, empty selection, more than 50 VMs, a protected VM, a missing or duplicate recovery point, or a recovery point that still has children cancels the whole batch. A failure after some jobs are queued names how many were submitted and says those jobs are not rolled back.
+
+
 ## [0.4.37] - 2026-12-27
 
 ### Fixed

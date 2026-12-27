@@ -178,15 +178,19 @@ func formatCPUTime(nanos uint64) string {
 }
 
 var batchVMActionLabels = map[string]string{
-	"start":         "启动",
-	"snapshot":      "快照",
-	"migrate":       "迁移",
-	"shutdown":      "正常关机",
-	"reboot":        "重启",
-	"suspend":       "挂起",
-	"resume":        "恢复",
-	"autostart-on":  "启用自启动",
-	"autostart-off": "取消自启动",
+	"start":           "启动",
+	"snapshot":        "快照",
+	"snapshot-delete": "删除快照",
+	"backup":          "备份",
+	"backup-delete":   "删除备份",
+	"delete":          "删除",
+	"migrate":         "迁移",
+	"shutdown":        "正常关机",
+	"reboot":          "重启",
+	"suspend":         "挂起",
+	"resume":          "恢复",
+	"autostart-on":    "启用自启动",
+	"autostart-off":   "取消自启动",
 }
 
 func normalizeBatchVMNames(values []string) ([]string, error) {
@@ -237,8 +241,11 @@ func batchActionCompatible(action, state string) bool {
 		// or still-shutting-down domain cannot take that path; offline
 		// migration is a different command and is not offered here.
 		return state == "running" || state == "paused"
-	case "autostart-on", "autostart-off", "snapshot":
+	case "autostart-on", "autostart-off", "snapshot", "snapshot-delete", "backup", "backup-delete":
 		return true
+	case "delete":
+		// undefine refuses a running domain. Match that rule before a job.
+		return state == "shut off"
 	default:
 		return false
 	}
@@ -246,7 +253,7 @@ func batchActionCompatible(action, state string) bool {
 
 func batchNeedsConfirmation(action string) bool {
 	switch action {
-	case "shutdown", "reboot", "suspend", "migrate":
+	case "shutdown", "reboot", "suspend", "migrate", "delete", "snapshot-delete", "backup-delete":
 		return true
 	default:
 		return false
@@ -274,7 +281,7 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if batchNeedsConfirmation(action) && r.Form.Get("confirm") != "yes" {
-		s.redirectError(w, r, opsURL, "批量关机、重启、挂起或热迁移需要显式确认")
+		s.redirectError(w, r, opsURL, "批量关机、重启、挂起、热迁移、删除虚拟机、删除快照或删除备份需要显式确认")
 		return
 	}
 	domains, err := s.libvirt.ListDomains(r.Context(), host.ID)
@@ -311,28 +318,80 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if action == "snapshot" {
-		snapshot, err := batchSnapshotName(r.Form.Get("snapshot"))
+	point := ""
+	if action == "snapshot" || action == "snapshot-delete" || action == "backup" || action == "backup-delete" {
+		var err error
+		point, err = batchSnapshotName(r.Form.Get("snapshot"))
 		if err != nil {
-			s.redirectError(w, r, opsURL, "快照名称无效")
+			s.redirectError(w, r, opsURL, "恢复点名称无效")
 			return
 		}
 		for _, name := range names {
-			snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, name)
-			if snapErr != nil {
-				s.logRequestError(r, "load batch snapshots", snapErr)
-				s.redirectError(w, r, opsURL, fmt.Sprintf("无法读取虚拟机 %s 的快照，批量创建未提交", name))
+			if action == "snapshot" || action == "snapshot-delete" {
+				snapshots, snapErr := s.libvirt.ListSnapshots(r.Context(), host.ID, name)
+				if snapErr != nil {
+					s.logRequestError(r, "load batch snapshots", snapErr)
+					s.redirectError(w, r, opsURL, fmt.Sprintf("无法读取虚拟机 %s 的快照，批量操作未提交", name))
+					return
+				}
+				taken := batchSnapshotTaken(snapshots, point)
+				if action == "snapshot" && taken {
+					s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已有同名快照，请换一个名称。现有快照和磁盘都没有被修改。", name))
+					return
+				}
+				if action == "snapshot-delete" {
+					if !taken {
+						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 没有名为 %s 的快照，批量删除未提交", name, point))
+						return
+					}
+					if childErr := snapshotDeleteError(snapshots, point); childErr != nil {
+						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s：%s。批量删除未提交，已有快照没有被修改。", name, childErr.Error()))
+						return
+					}
+				}
+			}
+			if action == "backup" || action == "backup-delete" {
+				backups, backupErr := s.libvirt.ListBackups(r.Context(), host.ID, name)
+				if backupErr != nil {
+					s.logRequestError(r, "load batch backups", backupErr)
+					s.redirectError(w, r, opsURL, fmt.Sprintf("无法读取虚拟机 %s 的检查点，批量操作未提交", name))
+					return
+				}
+				taken := knownCheckpoint(backups, point)
+				if action == "backup" && taken {
+					s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已有同名检查点，请换一个名称。现有检查点和磁盘都没有被修改。", name))
+					return
+				}
+				if action == "backup-delete" {
+					if !taken {
+						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 没有名为 %s 的检查点，批量删除未提交", name, point))
+						return
+					}
+					if childErr := checkpointDeleteError(backups, point); childErr != nil {
+						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s：%s。批量删除未提交，已有检查点没有被修改。", name, childErr.Error()))
+						return
+					}
+				}
+			}
+		}
+	}
+	if action == "delete" {
+		for _, name := range names {
+			protected, protectErr := s.vmDeleteProtected(r.Context(), host.ID, name)
+			if protectErr != nil {
+				s.logRequestError(r, "load batch delete protection", protectErr)
+				s.redirectError(w, r, opsURL, fmt.Sprintf("无法核对虚拟机 %s 的删除保护，批量删除未提交", name))
 				return
 			}
-			if batchSnapshotTaken(snapshots, snapshot) {
-				s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已有同名快照，请换一个名称。现有快照和磁盘都没有被修改。", name))
+			if protected {
+				s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已开启删除保护，批量删除未提交", name))
 				return
 			}
 		}
 	}
 	jobIDs := make([]string, 0, len(names))
 	for _, name := range names {
-		args, _, err := batchArgs(action, name, r.Form.Get("snapshot"), r.Form.Get("target"))
+		args, _, err := batchArgs(action, name, point, r.Form.Get("target"))
 		if err != nil {
 			s.redirectError(w, r, opsURL, err.Error())
 			return
@@ -662,6 +721,14 @@ func batchArgs(action, name, snapshot, target string) ([]string, bool, error) {
 			snapshot = "batch"
 		}
 		return actionArgs("snapshot-create", name, snapshot)
+	case "snapshot-delete":
+		return actionArgs("snapshot-delete", name, snapshot)
+	case "backup":
+		return actionArgs("backup-create", name, snapshot)
+	case "backup-delete":
+		return actionArgs("backup-delete", name, snapshot)
+	case "delete":
+		return actionArgs("undefine", name, "")
 	case "migrate":
 		target = strings.TrimSpace(target)
 		if err := command.ValidateMigrationURIPublic(target); err != nil {

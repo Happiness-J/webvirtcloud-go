@@ -20,13 +20,18 @@
       <option value="start">启动</option><option value="shutdown">正常关机</option><option value="reboot">重启</option>
       <option value="suspend">挂起</option><option value="resume">恢复</option>
       <option value="autostart-on">启用自启动</option><option value="autostart-off">取消自启动</option>
-      <option value="snapshot">创建快照</option><option value="migrate">热迁移</option>
+      <option value="snapshot">创建快照</option><option value="snapshot-delete">删除快照</option>
+      <option value="backup">创建备份</option><option value="backup-delete">删除备份</option>
+      <option value="delete">删除虚拟机</option><option value="migrate">热迁移</option>
     </select></label>
     <label data-batch-field="snapshot">快照名<input name="snapshot" placeholder="batch" maxlength="64"></label>
+    <label data-batch-field="snapshot-delete">快照名<input name="snapshot" placeholder="要删除的快照" maxlength="64"></label>
+    <label data-batch-field="backup">备份名<input name="snapshot" placeholder="要创建的检查点" maxlength="64"></label>
+    <label data-batch-field="backup-delete">备份名<input name="snapshot" placeholder="要删除的检查点" maxlength="64"></label>
     <label data-batch-field="migrate">迁移目标<input name="target" placeholder="qemu+ssh://迁移目标/system" maxlength="256"></label>
-    <label class="confirm"><input type="checkbox" name="confirm" value="yes">关机、重启、挂起或热迁移时勾选确认</label>
-    <button class="btn primary" data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启、挂起和热迁移会影响业务可用性，确定继续吗？">执行批量任务</button>
-    <span class="hint">单次最多 50 台。启动和自启动可以直接提交；关机、重启、挂起和热迁移必须勾选确认。热迁移只接受运行中或已挂起的虚拟机，已关机或正在关机的不会入队。正常关机只接受运行中的虚拟机；已挂起的请先恢复，再关机。状态不匹配时整批不会提交。</span>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes">关机、重启、挂起、热迁移或删除时勾选确认</label>
+    <button class="btn primary" data-confirm="将对已勾选的虚拟机批量提交任务。关机、重启、挂起、热迁移和删除会影响业务可用性，确定继续吗？">执行批量任务</button>
+    <span class="hint">单次最多 50 台。一台没有授权时整批不会提交。启动和自启动可以直接提交；关机、重启、挂起、热迁移、删除虚拟机、删除快照和删除备份必须勾选确认。热迁移只接受运行中或已挂起的虚拟机，已关机或正在关机的不会入队。正常关机只接受运行中的虚拟机；已挂起的请先恢复，再关机。删除虚拟机只接受已关机且未开启删除保护的虚拟机。快照和备份对每台使用同一个名称，缺同名恢复点、已有同名恢复点或仍有子恢复点时整批不会提交。状态不匹配时整批不会提交。提交到一半失败时，已入队的任务不会撤回，页面会写明已提交数量和失败原因。</span>
   </form>
   {{end}}
   <div class="table-wrap"><table class="ops-table"><thead><tr><th><input type="checkbox" data-select-all="vm-batch" aria-label="全选虚拟机"></th><th>名称</th><th>标签</th><th>ID</th><th>状态</th><th>自启动 <button type="button" class="help-tip" aria-label="说明" data-tip="差异只说明电源状态和自启动不一致。要改自启动，用上面的批量操作逐项确认，这里的标记不会自动修改。">?</button></th><th>vCPU</th><th>内存实际占用</th><th>内存上限</th><th>累计 CPU 时间</th></tr></thead><tbody>
