@@ -41,4 +41,7 @@ func TestSnapshotRowDeleteConfirms(t *testing.T) {
 	if !strings.Contains(string(data), `data-confirm="确定删除检查点 {{.Name}} 吗？有子检查点时会拒绝，不会级联删除。没有子检查点时，删除后无法从这个名称复核备份链。"`) {
 		t.Fatal("backup row delete has no confirmation")
 	}
+	if !strings.Contains(string(data), `name="target" placeholder="qemu+ssh://目标主机/system"`) || strings.Contains(string(data), `name="snapshot" placeholder="qemu+ssh://`) {
+		t.Fatal("migrate form still labels the target as a snapshot")
+	}
 }

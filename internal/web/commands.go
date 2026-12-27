@@ -391,7 +391,11 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 	} else if action == "migrate" {
 		bandwidth := strings.TrimSpace(r.Form.Get("bandwidth"))
 		encrypted := r.Form.Get("encrypted") == "yes"
-		args, err = migrationArgs(vmName, operand, bandwidth, encrypted)
+		target := strings.TrimSpace(r.Form.Get("target"))
+		if target == "" {
+			target = operand
+		}
+		args, err = migrationArgs(vmName, target, bandwidth, encrypted)
 		if err != nil {
 			s.redirectError(w, r, vmRedirect(host.ID, vmName), err.Error())
 			return
