@@ -396,6 +396,26 @@ func runningJobProgress(job *store.Job) string {
 	}
 }
 
+// classifyJobRun separates cancellation and timeout from command failures.
+// A killed command can still leave a libvirt line such as "already exists"
+// in its output. That line must not replace the timeout or cancel result.
+func classifyJobRun(ctx context.Context, runErr error, tool string, args []string, output string) (status, message string, done bool) {
+	switch ctx.Err() {
+	case context.Canceled:
+		return "cancelled", "任务已取消", true
+	case context.DeadlineExceeded:
+		return "failed", "命令执行超时", true
+	}
+	if runErr == nil {
+		return "", "", false
+	}
+	message = "命令执行失败，请查看任务输出"
+	if note := commandFailureNote(tool, args, output); note != "" {
+		message = note
+	}
+	return "failed", message, true
+}
+
 func (w *Worker) runJobSafely(ctx context.Context, job *store.Job) (status, output, errText string) {
 	defer w.recoverJobPanic(job, &status, &output, &errText)
 	return w.runJob(ctx, job)
@@ -503,19 +523,8 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 	start := time.Now()
 	result, err := w.runner.Run(ctx, req)
 	output := command.RedactOutput(job.Tool, args, result.Output())
-
-	if ctx.Err() == context.Canceled {
-		return "cancelled", output, "任务已取消"
-	}
-	if err != nil {
-		message := "命令执行失败，请查看任务输出"
-		if ctx.Err() == context.DeadlineExceeded {
-			message = "命令执行超时"
-		}
-		if note := commandFailureNote(job.Tool, args, output); note != "" {
-			message = note
-		}
-		return "failed", output, message
+	if status, message, done := classifyJobRun(ctx, err, job.Tool, args, output); done {
+		return status, output, message
 	}
 	w.log.Info("job command finished", "job_id", job.ID, "tool", job.Tool, "target", target.Label, "duration", time.Since(start).String())
 	if job.Kind == "backup-policy" {
