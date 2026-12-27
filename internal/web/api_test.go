@@ -3,6 +3,9 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -126,6 +129,36 @@ func TestWriteAPIErrorUsesStableResponseShape(t *testing.T) {
 	}
 	if response.Code != "libvirt_unavailable" || response.Error == "" || response.RequestID != "req_test" {
 		t.Fatalf("unexpected response: %#v", response)
+	}
+}
+
+func TestHiddenHostReadsLookMissing(t *testing.T) {
+	server := &Server{log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	hidden := errors.New("hidden host")
+	for _, tc := range []struct {
+		name string
+		err  error
+		code int
+		body string
+	}{
+		{name: "denied", err: errHostForbidden, code: http.StatusNotFound, body: "host_not_found"},
+		{name: "lookup", err: hidden, code: http.StatusInternalServerError, body: "internal_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "http://panel.example/api/v1/hosts/host/vms", nil)
+			recorder := httptest.NewRecorder()
+			if !server.writeHiddenHostAPI(recorder, request, tc.err, "list") {
+				t.Fatal("visible host was treated as hidden")
+			}
+			if recorder.Code != tc.code || !strings.Contains(recorder.Body.String(), tc.body) {
+				t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+			}
+		})
+	}
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "http://panel.example/api/v1/hosts/host/vms", nil)
+	if server.writeHiddenHostAPI(recorder, request, nil, "list") {
+		t.Fatal("nil visibility error was rejected")
 	}
 }
 
