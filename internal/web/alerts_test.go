@@ -47,3 +47,17 @@ func TestAlertThresholdRange(t *testing.T) {
 		t.Fatal("boundary threshold rejected")
 	}
 }
+
+func TestAlertEdgesNotifyOnceAndRecover(t *testing.T) {
+	edges := &alertEdges{}
+	var actions []string
+	send := func(action string, _ map[string]any) { actions = append(actions, action) }
+	detail := map[string]any{"metric": "cpu"}
+	edges.notify(send, "host|cpu", alertAction(true), detail, true)
+	edges.notify(send, "host|cpu", alertAction(true), detail, true)
+	edges.notify(send, "host|cpu", alertAction(false), detail, false)
+	edges.notify(send, "host|cpu", alertAction(false), detail, false)
+	if len(actions) != 2 || actions[0] != "resource.threshold" || actions[1] != "resource.recovered" {
+		t.Fatalf("actions = %#v", actions)
+	}
+}
