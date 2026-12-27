@@ -602,6 +602,37 @@ func TestJobDedupeKeyIsKeyedAndFieldBound(t *testing.T) {
 	}
 }
 
+func TestListJobsPageStableWhenCreatedTogether(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "admin")
+	host := createTestHost(t, db)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	first, second := "job_a_"+randomHex(t, 4), "job_b_"+randomHex(t, 4)
+	if first > second {
+		first, second = second, first
+	}
+	for _, jobID := range []string{second, first} {
+		if _, err := db.pool.Exec(ctx, `INSERT INTO jobs(id,user_id,host_id,kind,label,tool,args_json,status,created_at)
+			VALUES ($1,$2,$3,'command','same-second','virsh','[]','succeeded',$4)`, jobID, user.ID, host.ID, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page, err := db.ListJobsPage(ctx, user.ID, true, "succeeded", 1, 0)
+	if err != nil || len(page) != 1 || page[0].ID != second {
+		t.Fatalf("first page = %+v, %v; want newer id %s", page, err, second)
+	}
+	page, err = db.ListJobsPage(ctx, user.ID, true, "succeeded", 1, 1)
+	if err != nil || len(page) != 1 || page[0].ID != first {
+		t.Fatalf("second page = %+v, %v; want older id %s", page, err, first)
+	}
+	again, err := db.ListJobsPage(ctx, user.ID, true, "succeeded", 2, 0)
+	if err != nil || len(again) != 2 || again[0].ID != second || again[1].ID != first {
+		t.Fatalf("stable order = %+v, %v", again, err)
+	}
+}
+
 func TestJobEncryptionAndWorkerOwnership(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
