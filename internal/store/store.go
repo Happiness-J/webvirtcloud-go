@@ -947,6 +947,13 @@ func (s *Store) SetUserDisabled(ctx context.Context, id string, disabled bool) e
 		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
 			return err
 		}
+		// A personal API token is another login credential. Disabling the
+		// account already drops sessions; leaving the token usable would keep
+		// the disabled account able to call the API until it expires.
+		if _, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at=now()
+			WHERE user_id=$1 AND revoked_at IS NULL`, id); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }

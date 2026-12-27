@@ -497,6 +497,40 @@ func TestPasswordChangeRevokesAPIToken(t *testing.T) {
 	}
 }
 
+func TestDisableUserRevokesAPIToken(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "operator")
+	exp := time.Now().Add(time.Hour)
+	token := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "script", TokenHash: "disable-token", Role: "operator", ExpiresAt: &exp}
+	if err := db.CreateAPIToken(ctx, token); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateSession(ctx, "disable-session", user.ID, user.PasswordHash, "csrf", time.Now().Add(time.Hour), "127.0.0.1", "test", 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetUserDisabled(ctx, user.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.LookupAPIToken(ctx, token.TokenHash); !IsNotFound(err) {
+		t.Fatalf("disabled account token still resolved: %v", err)
+	}
+	var sessions int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE user_id=$1`, user.ID).Scan(&sessions); err != nil {
+		t.Fatal(err)
+	}
+	if sessions != 0 {
+		t.Fatalf("sessions after disable = %d", sessions)
+	}
+	if err := db.SetUserDisabled(ctx, user.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.LookupAPIToken(ctx, token.TokenHash); !IsNotFound(err) {
+		t.Fatalf("re-enabled account revived the revoked token: %v", err)
+	}
+}
+
 func TestCreateSessionConcurrentLimit(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
