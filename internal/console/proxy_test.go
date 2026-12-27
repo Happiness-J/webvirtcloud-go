@@ -135,6 +135,10 @@ func TestLocalConsoleAddressRewrite(t *testing.T) {
 		{address: "localhost", rewrite: "host.docker.internal", want: "host.docker.internal"},
 		{address: "0.0.0.0", rewrite: "host.docker.internal", want: "host.docker.internal"},
 		{address: "192.168.10.20", rewrite: "host.docker.internal", want: "192.168.10.20"},
+		{address: "[::1]", rewrite: "host.docker.internal", want: "host.docker.internal"},
+		{address: "[::]", rewrite: "host.docker.internal", want: "host.docker.internal"},
+		{address: "[::1]:5900", rewrite: "host.docker.internal", want: "host.docker.internal"},
+		{address: "10.1.2.3:5900", rewrite: "host.docker.internal", want: "10.1.2.3:5900"},
 	}
 	for _, tc := range tests {
 		if got := localConsoleAddress(tc.address, tc.rewrite); got != tc.want {
@@ -157,6 +161,10 @@ func TestRemoteConsoleAddress(t *testing.T) {
 		{name: "localhost fallback", managementHost: "libvirt.example", address: "localhost", want: "libvirt.example"},
 		{name: "wildcard fallback", managementHost: "libvirt.example", address: "0.0.0.0", want: "libvirt.example"},
 		{name: "ipv6 wildcard fallback", managementHost: "libvirt.example", address: "::", want: "libvirt.example"},
+		{name: "bracketed ipv6 loopback", managementHost: "libvirt.example", address: "[::1]", want: "libvirt.example"},
+		{name: "bracketed ipv6 wildcard", managementHost: "libvirt.example", address: "[::]", want: "libvirt.example"},
+		{name: "bracketed ipv6 with port", managementHost: "libvirt.example", address: "[::1]:5900", want: "libvirt.example"},
+		{name: "non-loopback host port stays", managementHost: "libvirt.example", address: "10.1.2.3:5900", want: "10.1.2.3:5900"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

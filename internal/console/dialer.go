@@ -201,6 +201,13 @@ func isLoopbackOrUnspecified(address string) bool {
 	if address == "" || strings.EqualFold(address, "localhost") {
 		return true
 	}
+	// libvirt writes IPv6 listeners as [addr] or [addr]:port. Leave a real
+	// host:port untouched so a non-loopback endpoint is not rewritten.
+	if host, _, err := net.SplitHostPort(address); err == nil {
+		address = host
+	} else {
+		address = strings.Trim(address, "[]")
+	}
 	ip := net.ParseIP(address)
 	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
 }
