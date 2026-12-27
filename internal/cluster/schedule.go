@@ -4,6 +4,7 @@ package cluster
 
 import (
 	"fmt"
+	"math"
 	"sort"
 )
 
@@ -104,7 +105,7 @@ func eligible(host Host, sourceID string) bool {
 	if host.ID == "" || host.ID == sourceID || !host.Enabled || host.Maintenance || !host.Reachable {
 		return false
 	}
-	if host.CPUPercent < 0 || host.CPUPercent > 100 || host.MemPercent < 0 || host.MemPercent > 100 || host.RunningVMs < 0 {
+	if !finitePercent(host.CPUPercent) || !finitePercent(host.MemPercent) || host.RunningVMs < 0 {
 		return false
 	}
 	return true
@@ -156,4 +157,8 @@ func containsSpace(value string) bool {
 		}
 	}
 	return false
+}
+
+func finitePercent(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= 0 && value <= 100
 }

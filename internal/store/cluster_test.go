@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"math"
 	"testing"
 )
 
@@ -19,6 +20,12 @@ func TestHostHealthRange(t *testing.T) {
 	db := &Store{}
 	if err := db.RecordHostHealth(context.TODO(), HostHealth{CPUPercent: 120}); err == nil {
 		t.Fatal("cpu over 100 accepted")
+	}
+	if err := db.RecordHostHealth(context.TODO(), HostHealth{CPUPercent: math.NaN()}); err == nil {
+		t.Fatal("non-finite cpu accepted")
+	}
+	if err := db.RecordHostCapacity(context.TODO(), HostCapacitySample{HostID: "host", CPUPercent: math.Inf(1)}); err == nil {
+		t.Fatal("non-finite capacity accepted")
 	}
 }
 
