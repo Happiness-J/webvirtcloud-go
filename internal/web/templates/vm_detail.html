@@ -84,9 +84,9 @@
 <section class="panel">
   <section class="panel"><h2>配置清单<button type="button" class="help-tip" aria-label="说明" data-tip="导出一份用于复核和复制的虚拟机配置清单。清单不包含连接地址、密码或密钥。">?</button></h2><p class="hint">用来在变更前保存可读配置。下载只包含名称、状态、资源、磁盘和地址摘要。</p><a class="btn" href="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/manifest">下载配置清单</a></section><h2>名称</h2><form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/rename" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><input name="new_name" placeholder="新名称" maxlength="128" required><button class="btn">重命名</button></form><h2>克隆、迁移和 USB</h2>
 {{template "vmcloneform" .}}
-  <p class="hint">迁移前检查只读取磁盘路径、主机探活和活动任务。它不会启动迁移。本地镜像目录中的磁盘会被视为不共享。</p>
+  <p class="hint">迁移前检查只读取磁盘路径、主机探活和活动任务。它不会启动迁移。共享存储只认网络磁盘、已登记的块设备路径，或 host:/export 形式；本地目录即使挂了网络文件系统也会被视为不共享。</p>
   <p class="hint">同机没有第二台可达主机，也没有共享存储时，在线迁移保持禁用。这不是同机复制；跨机迁移仍要另一台物理机和双方都能访问的共享磁盘，本页不能代替这两项。</p>
-  {{if .Data.MigrationCheck.OK}}<p class="hint">当前只读检查没有发现阻断项。</p>{{else}}<ul class="hint">{{range .Data.MigrationCheck.Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{if .Data.MigrationCheck.OK}}<p class="hint">当前只读检查没有发现阻断项。页面上的通过只表示存在其他可用主机；手动提交时仍会按填写的目标地址再核对一次。</p>{{else}}<ul class="hint">{{range .Data.MigrationCheck.Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}
   <section class="panel"><h2>在线迁移向导<button type="button" class="help-tip" aria-label="说明" data-tip="向导只在迁移前检查通过后允许手动提交。它不会自动选择目标或自动迁移。">?</button></h2><p class="hint">用来在确认共享存储、目标可达和没有任务锁冲突后，手动发起一次迁移。检查未通过时按钮保持禁用。</p>
   {{if and (or (eq .Data.Detail.Domain.State "running") (eq .Data.Detail.Domain.State "paused")) .Data.MigrationCheck.OK}}
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="inline-form">
