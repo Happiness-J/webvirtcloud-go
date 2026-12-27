@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.35] - 2026-12-27
+
+### Fixed
+
+- An operator can act only on hosts granted to that account. A host outside the grant is refused before a job is queued.
+- Canceling a job requires the operator role. A viewer no longer gets a cancel control, and the jobs list still supplies the viewer CSRF token.
+- Desktop views list only virtual machines assigned to the account.
+- A resource alert is sent when a threshold is crossed and when it recovers, not on every sample while it stays breached.
+- Saving a qemu+ssh host checks the known_hosts file and private key before the host is stored. A path that is unsafe is refused without reading it.
+- The job list keeps a stable order when two jobs share a timestamp.
+- Deleting a snapshot keeps its parent link. A parent line that starts with a dash is not treated as an option, and a running external snapshot revert stays refused.
+- A VM template refuses cloud-init user data that is not a safe field set.
+- Importing VM XML refuses an unsafe definition. Export writes only inside the chosen directory, and the exported file is owner-only. Secrets are not copied into the export.
+- Device edits use a bounded timeout and do not share host state with another edit.
+- The OpenAPI document version is 0.4.35, matching this release.
+
 ## [0.4.34] - 2026-12-27
 
 ### Security
