@@ -127,10 +127,10 @@ case "$cmd" in
   checkpoint-list)
     case " $* " in
       *" --parent "*)
-        printf ' Name      Creation Time               Parent\n'
-        printf '---------------------------------------------------\n'
-        printf ' nightly   2026-11-11 00:00:00 +0800   -\n'
-        printf ' hourly    2026-11-11 01:00:00 +0800   nightly\n'
+        printf '%s\n' ' Name      Creation Time               Parent'
+        printf '%s\n' '---------------------------------------------------'
+        printf '%s\n' ' nightly   2026-11-11 00:00:00 +0800   -'
+        printf '%s\n' ' hourly    2026-11-11 01:00:00 +0800   nightly'
         ;;
       *) printf 'fake virsh checkpoint-list needs --parent\n' >&2; exit 1 ;;
     esac
