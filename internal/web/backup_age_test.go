@@ -23,6 +23,15 @@ func TestBackupFreshness(t *testing.T) {
 	if stale.Status != "stale" || !strings.Contains(stale.When, "2026-11-01") {
 		t.Fatalf("stale = %#v", stale)
 	}
+	local := time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local)
+	parsed, ok := parseBackupTime("2026-11-20 00:00:00")
+	if !ok || !parsed.Equal(local) {
+		t.Fatalf("naive = %s ok=%v", parsed, ok)
+	}
+	offset, ok := parseBackupTime("2026-11-20T00:00:00Z")
+	if !ok || offset.Location() != time.UTC {
+		t.Fatalf("offset = %s ok=%v", offset, ok)
+	}
 }
 
 func TestVMDetailRendersBackupAge(t *testing.T) {
