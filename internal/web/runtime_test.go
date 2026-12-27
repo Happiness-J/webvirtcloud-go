@@ -260,6 +260,11 @@ func TestInstallerDoesNotPrintBootstrapPassword(t *testing.T) {
 		!strings.Contains(script, `setfacl -R -m "u:${SERVICE_USER}:rwX" "${IMAGE_DIR}"`) {
 		t.Fatal("installer is missing reviewed image directory ACL support")
 	}
+	if !strings.Contains(script, "installer_install_binary") ||
+		!strings.Contains(script, "installer_rollback_binary") ||
+		!strings.Contains(script, "wvc.previous.") {
+		t.Fatal("installer upgrade does not keep a previous binary for rollback")
+	}
 	if !strings.Contains(script, "systemctl restart webvirtcloud-go") {
 		t.Fatal("installer can install a new binary without restarting the running service")
 	}
@@ -279,6 +284,101 @@ func TestInstallerDoesNotPrintBootstrapPassword(t *testing.T) {
 	if !strings.Contains(script, `"${PROJECT_DIR}/deploy/60-webvirtcloud-go.rules"`) ||
 		!strings.Contains(script, "/etc/polkit-1/rules.d/60-webvirtcloud-go.rules") {
 		t.Fatal("installer does not install the scoped libvirt secure-domain policy")
+	}
+}
+
+func TestInstallerUpgradeBacksUpAndRollsBackBinary(t *testing.T) {
+	script := filepath.Join("..", "..", "deploy", "install-ubuntu-local.sh")
+	root := t.TempDir()
+	binDir := filepath.Join(root, "bin")
+	backupDir := filepath.Join(root, "backups")
+	if err := os.Mkdir(binDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	newPath := filepath.Join(binDir, "new")
+	target := filepath.Join(root, "wvc")
+	writeInstallerBinary(t, newPath, "v-new")
+	if err := os.WriteFile(target, []byte("previous-bytes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command("bash", script, "--install-binary", newPath, target, backupDir)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	fields := strings.Fields(strings.TrimSpace(string(out)))
+	if len(fields) != 2 || fields[0] != "true" || !strings.HasPrefix(fields[1], backupDir+string(os.PathSeparator)) {
+		t.Fatalf("install report = %q", out)
+	}
+	got, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "#!/bin/sh\nprintf '%s\\n' 'wvc v-new'\n" {
+		t.Fatalf("installed binary = %q", got)
+	}
+	previous, err := os.ReadFile(fields[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(previous) != "previous-bytes" {
+		t.Fatalf("backup = %q", previous)
+	}
+
+	restartLog := filepath.Join(root, "restart.log")
+	systemctl := filepath.Join(binDir, "systemctl")
+	if err := os.WriteFile(systemctl, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"${INSTALLER_RESTART_LOG}\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rollback := exec.Command("bash", script, "--rollback-binary", target, fields[1], "true")
+	rollback.Env = append(os.Environ(), "INSTALLER_SYSTEMCTL="+systemctl, "INSTALLER_RESTART_LOG="+restartLog)
+	if err := rollback.Run(); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != "previous-bytes" {
+		t.Fatalf("rolled back binary = %q", restored)
+	}
+	restart, err := os.ReadFile(restartLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restart) != "restart webvirtcloud-go\n" {
+		t.Fatalf("restart = %q", restart)
+	}
+
+	notExecutable := filepath.Join(binDir, "not-executable")
+	badVersion := filepath.Join(binDir, "bad-version")
+	if err := os.WriteFile(notExecutable, []byte("#!/bin/sh\nprintf '%s\\n' 'wvc v-bad'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(badVersion, []byte("#!/bin/sh\nprintf '%s\\n' 'not-wvc'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{notExecutable, badVersion} {
+		rejected := exec.Command("bash", script, "--install-binary", path, target, backupDir)
+		if err := rejected.Run(); err == nil {
+			t.Fatalf("%s was accepted", path)
+		}
+	}
+	unchanged, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(unchanged) != "previous-bytes" {
+		t.Fatal("rejected binary replaced the installed binary")
+	}
+}
+
+func writeInstallerBinary(t *testing.T, path, version string) {
+	t.Helper()
+	body := "#!/bin/sh\nprintf '%s\\n' 'wvc " + version + "'\n"
+	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
 	}
 }
 
