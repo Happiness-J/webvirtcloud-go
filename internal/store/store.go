@@ -2584,8 +2584,11 @@ func (s *Store) RecentAuditPage(ctx context.Context, limit, offset int) ([]Audit
 }
 
 func (s *Store) SearchAuditPage(ctx context.Context, filter AuditFilter, limit, offset int) ([]Audit, error) {
-	if limit <= 0 || limit > 500 {
+	if limit <= 0 {
 		limit = 50
+	}
+	if limit > 500 {
+		limit = 500
 	}
 	if offset < 0 {
 		offset = 0

@@ -89,6 +89,10 @@ func TestAuditDetailText(t *testing.T) {
 	if got != "sessions_revoked=true, username=admin" {
 		t.Fatalf("detail = %q", got)
 	}
+	got = auditDetailText(map[string]any{"password": "secret-value", "api_token": "tok", "username": "admin"})
+	if strings.Contains(got, "secret-value") || strings.Contains(got, "=tok") || !strings.Contains(got, "username=admin") || !strings.Contains(got, "password=") || !strings.Contains(got, "api_token=") {
+		t.Fatalf("sensitive detail leaked: %q", got)
+	}
 }
 
 func TestAuditActionName(t *testing.T) {
