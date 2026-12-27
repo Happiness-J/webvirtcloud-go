@@ -3284,7 +3284,9 @@ func (s *Server) libraryReferences(r *http.Request) (names []string, incomplete 
 }
 
 func (s *Server) imageLibraryUpload(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseMultipartForm(64 << 20); err != nil {
+	// Memory spills to disk after 32 MiB. The file itself is still capped at
+	// libraryUploadLimit while streaming into the image directory.
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		s.logRequestError(r, "parse image upload", err)
 		s.redirectError(w, r, "/images", "上传内容无效")
 		return
@@ -3306,7 +3308,7 @@ func (s *Server) imageLibraryUpload(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, "/images", "文件名只允许字母、数字、点和短横线")
 		return
 	}
-	if err := saveLibraryUpload(s.cfg.ImageDir, header.Filename, file, 512<<20); err != nil {
+	if err := saveLibraryUpload(s.cfg.ImageDir, header.Filename, file, libraryUploadLimit); err != nil {
 		s.redirectError(w, r, "/images", err.Error())
 		return
 	}

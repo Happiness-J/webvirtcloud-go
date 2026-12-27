@@ -169,6 +169,8 @@ func librarySHA256(dir, name string) (string, error) {
 	return hex.EncodeToString(sum.Sum(nil)), nil
 }
 
+const libraryUploadLimit int64 = 512 << 20
+
 func saveLibraryUpload(dir, name string, body io.Reader, limit int64) error {
 	return saveLibraryBody(dir, name, body, limit, -1, nil)
 }
@@ -474,7 +476,7 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 	if response.ContentLength <= 0 {
 		return fmt.Errorf("镜像没有声明大小")
 	}
-	if response.ContentLength > 512<<20 {
+	if response.ContentLength > libraryUploadLimit {
 		return fmt.Errorf("镜像超过大小限制")
 	}
 	if err := saveLibraryDownload(dir, name, response.Body, response.ContentLength, checksum, nil); err != nil {
@@ -484,7 +486,7 @@ func readLibraryResponse(dir, name, checksum string, get func() (*http.Response,
 }
 
 func saveLibraryDownload(dir, name string, body io.Reader, expected int64, checksum string, deadline <-chan struct{}) error {
-	return saveLibraryBodyChecksum(dir, name, body, 512<<20, expected, checksum, deadline)
+	return saveLibraryBodyChecksum(dir, name, body, libraryUploadLimit, expected, checksum, deadline)
 }
 
 func libraryFetchError(err error) error {

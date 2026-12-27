@@ -718,7 +718,9 @@ func (w *statusWriter) Push(target string, opts *http.PushOptions) error {
 
 func (s *Server) maxBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Body != nil {
+		if r.Body != nil && r.URL.Path != "/images/upload" {
+			// Image uploads declare a 512 MiB file limit and parse the
+			// multipart body themselves. Every other route stays at 2 MiB.
 			r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
 		}
 		next.ServeHTTP(w, r)
