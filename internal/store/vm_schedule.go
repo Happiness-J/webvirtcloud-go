@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"webvirtcloud-go/internal/id"
@@ -91,6 +92,15 @@ func (db *Store) ListVMSchedules(ctx context.Context, hostID, vmName string) ([]
 }
 
 func (db *Store) MarkVMScheduleRun(ctx context.Context, id string, next time.Time) error {
-	_, err := db.pool.Exec(ctx, `UPDATE vm_schedules SET next_run_at=$2 WHERE id=$1`, id, next)
-	return err
+	if strings.TrimSpace(id) == "" || next.IsZero() {
+		return fmt.Errorf("定时任务无法推进")
+	}
+	tag, err := db.pool.Exec(ctx, `UPDATE vm_schedules SET next_run_at=$2 WHERE id=$1 AND enabled`, id, next)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("定时任务已停用")
+	}
+	return nil
 }

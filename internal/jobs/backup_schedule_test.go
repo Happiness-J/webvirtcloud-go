@@ -3,8 +3,10 @@ package jobs
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"webvirtcloud-go/internal/command"
+	"webvirtcloud-go/internal/store"
 )
 
 func TestScheduledCheckpointArgsOmitRetain(t *testing.T) {
@@ -344,5 +346,25 @@ func TestPruneRejectsCheckpointNamesOutsideTheJobPolicy(t *testing.T) {
 	}
 	if _, err := command.JobMinimumRole("vm-action", "virsh", []string{"checkpoint-delete", "web", "auto-20261221-180000"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestNextScheduleRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 27, 10, 30, 0, 0, loc)
+	item := store.VMSchedule{IntervalHours: 24, NextRunAt: time.Date(2026, 12, 25, 9, 0, 0, 0, loc)}
+	next := nextScheduleRun(item, now)
+	if !next.After(now) || next.Location() != loc || next.Hour() != 9 {
+		t.Fatalf("next = %s", next)
+	}
+	if next.Sub(now) > 24*time.Hour {
+		t.Fatalf("next skipped more than one interval: %s", next)
+	}
+	again := nextScheduleRun(store.VMSchedule{IntervalHours: 24, NextRunAt: next}, next.Add(time.Second))
+	if !again.After(next) || again.Sub(next) != 24*time.Hour {
+		t.Fatalf("second tick = %s", again)
 	}
 }
