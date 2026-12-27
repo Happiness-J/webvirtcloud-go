@@ -50,9 +50,16 @@ func backupFreshness(items []libvirt.Backup, now time.Time) backupAge {
 
 func parseBackupTime(value string) (time.Time, bool) {
 	value = strings.TrimSpace(value)
-	layouts := []string{time.RFC3339, "2006-01-02 15:04:05 -0700", "2006-01-02 15:04:05", "2006-01-02"}
-	for _, layout := range layouts {
-		if when, err := time.Parse(layout, value); err == nil {
+	if when, err := time.Parse(time.RFC3339, value); err == nil {
+		return when, true
+	}
+	if when, err := time.Parse("2006-01-02 15:04:05 -0700", value); err == nil {
+		return when, true
+	}
+	// virsh prints checkpoint times without a zone. They are the host clock,
+	// not UTC; treating them as UTC shifts freshness across zones and DST.
+	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02"} {
+		if when, err := time.ParseInLocation(layout, value, time.Local); err == nil {
 			return when, true
 		}
 	}
