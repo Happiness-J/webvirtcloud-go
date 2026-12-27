@@ -452,6 +452,28 @@ func TestSecretGetValueIsNotReadOnly(t *testing.T) {
 	}
 }
 
+func TestCommandLineRedactsSecrets(t *testing.T) {
+	got := CommandLine("virt-customize", []string{"--password", "root:password:s3cret-value", "--root-password", "password:other-secret"})
+	if strings.Contains(got, "s3cret-value") || strings.Contains(got, "other-secret") {
+		t.Fatalf("command line kept a password: %s", got)
+	}
+	if !strings.Contains(got, "root:password:[redacted]") || !strings.Contains(got, "--root-password") {
+		t.Fatalf("command line lost the password selector: %s", got)
+	}
+	label := RedactLabel("virt-sysprep", "virt-sysprep --password root:password:s3cret-value")
+	if strings.Contains(label, "s3cret-value") {
+		t.Fatalf("stored label kept a password: %s", label)
+	}
+	output := RedactOutput("virsh", []string{"set-user-password", "web", "root", "s3cret-value"}, "set password s3cret-value\n")
+	if strings.Contains(output, "s3cret-value") || !strings.Contains(output, "[redacted]") {
+		t.Fatalf("task output kept a password: %s", output)
+	}
+	plain := RedactOutput("virsh", []string{"start", "web"}, "Domain web started\n")
+	if plain != "Domain web started\n" {
+		t.Fatalf("ordinary output changed: %s", plain)
+	}
+}
+
 func TestCommandLineQuotes(t *testing.T) {
 	got := CommandLine("virsh", []string{"snapshot-create-as", "vm", "name with space"})
 	if !strings.Contains(got, "'name with space'") {
