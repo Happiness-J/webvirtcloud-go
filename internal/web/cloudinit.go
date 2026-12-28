@@ -107,10 +107,10 @@ func guestHostAddress(address string) error {
 }
 
 // usableDNSAddress rejects an address cloud-init would write as a resolver
-// that no guest can query. Unspecified, multicast, broadcast, link-local,
-// loopback, IPv4-mapped, and zone-scoped addresses parse as IPs, and an IPv4
-// resolver on an IPv6-only address is a different family from the interface
-// netplan configures. An IPv4-mapped address looks like IPv6 but names an
+// that no guest can query. Unspecified, multicast, limited broadcast,
+// link-local, loopback, IPv4-mapped, and zone-scoped addresses parse as IPs,
+// and an IPv4 resolver on an IPv6-only address is a different family from the
+// interface netplan configures. An IPv4-mapped address looks like IPv6 but names an
 // IPv4 resolver the guest stack may not query. Loopback names a resolver on
 // the guest itself, which is not running when the interface comes up.
 func usableDNSAddress(server string) error {
@@ -121,6 +121,9 @@ func usableDNSAddress(server string) error {
 	if err != nil || !ip.IsValid() || ip.Zone() != "" || ip.Is4In6() || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsLoopback() {
 		return fmt.Errorf("DNS 地址无效")
 	}
+	// 255.255.255.255 is the limited broadcast, not a resolver. It is outside
+	// every ordinary guest prefix, so the on-subnet broadcast check never
+	// sees it. netplan would still write it as a nameserver.
 	if ip.Is4() && ip == netip.MustParseAddr("255.255.255.255") {
 		return fmt.Errorf("DNS 地址无效")
 	}
