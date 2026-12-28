@@ -199,12 +199,17 @@ func (s *Service) DomainInfo(ctx context.Context, hostID, name string) (map[stri
 	res, err := s.runBounded(ctx, hostID, []string{"dominfo", name}, 10*time.Second)
 	if err != nil {
 		output := strings.TrimSpace(res.Output())
-		if strings.Contains(output, "failed to get domain") {
+		if domainMissing(output) {
 			return nil, fmt.Errorf("%w: %s", ErrDomainNotFound, output)
 		}
 		return nil, fmt.Errorf("%w: %s", err, output)
 	}
 	return ParseKeyValue(res.Stdout), nil
+}
+
+func domainMissing(output string) bool {
+	text := strings.ToLower(output)
+	return strings.Contains(text, "failed to get domain") || strings.Contains(output, "无法获得域")
 }
 
 func (s *Service) DomainXML(ctx context.Context, hostID, name string) (string, error) {
