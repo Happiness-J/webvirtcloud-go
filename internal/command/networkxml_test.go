@@ -27,6 +27,12 @@ func TestNetworkXML(t *testing.T) {
 	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "169.254.0.0", Prefix: 16}); err == nil || err.Error() != "网络地址无效" {
 		t.Fatalf("link-local network accepted: %v", err)
 	}
+	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "224.0.0.0", Prefix: 4}); err == nil || err.Error() != "网络地址无效" {
+		t.Fatalf("multicast network accepted: %v", err)
+	}
+	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "239.0.0.0", Prefix: 8}); err == nil || err.Error() != "网络地址无效" {
+		t.Fatalf("multicast 239/8 network accepted: %v", err)
+	}
 	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "240.0.0.0", Prefix: 8}); err == nil || err.Error() != "网络地址无效" {
 		t.Fatalf("reserved network accepted: %v", err)
 	}

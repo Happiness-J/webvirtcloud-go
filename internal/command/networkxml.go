@@ -37,10 +37,11 @@ func NetworkXML(def NetworkDefinition) (string, error) {
 		ip, err := netip.ParseAddr(def.Address)
 		// 255.255.255.0 parses as an ordinary network address, but its gateway
 		// is the limited broadcast address. 169.254.0.0 is link-local: its
-		// gateway would also be link-local. 240.0.0.0/4 is reserved for future
-		// use, so its gateway would be reserved too. libvirt would define a
-		// network no guest can use.
-		if err != nil || !ip.Is4() || ip.IsUnspecified() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || reservedIPv4Network(ip) {
+		// gateway would also be link-local. 224.0.0.0 is multicast: its gateway
+		// would also be multicast. 240.0.0.0/4 is reserved for future use, so
+		// its gateway would be reserved too. libvirt would define a network no
+		// guest can use.
+		if err != nil || !ip.Is4() || ip.IsUnspecified() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || multicastIPv4Network(ip) || reservedIPv4Network(ip) {
 			return "", fmt.Errorf("网络地址无效")
 		}
 		if def.Prefix < 8 || def.Prefix > 29 {
@@ -72,6 +73,15 @@ func NetworkXML(def NetworkDefinition) (string, error) {
 		return "", fmt.Errorf("网络模式无效")
 	}
 	return fmt.Sprintf("<network><name>%s</name>%s</network>", def.Name, body), nil
+}
+
+func multicastIPv4Network(ip netip.Addr) bool {
+	if !ip.Is4() {
+		return false
+	}
+	// 224.0.0.0/4 is multicast. The gateway is the next address, so
+	// 224.0.0.0 would define 224.0.0.1, which is multicast too.
+	return ip.Compare(netip.MustParseAddr("224.0.0.0")) >= 0 && ip.Compare(netip.MustParseAddr("240.0.0.0")) < 0
 }
 
 func reservedIPv4Network(ip netip.Addr) bool {
