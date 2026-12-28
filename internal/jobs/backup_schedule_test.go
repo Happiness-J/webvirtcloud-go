@@ -1,11 +1,16 @@
 package jobs
 
 import (
+	"context"
+	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"webvirtcloud-go/internal/command"
+	"webvirtcloud-go/internal/config"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -463,6 +468,53 @@ func TestSnapshotsFromParentTable(t *testing.T) {
 	root := snapshotsFromTable([][]string{{"auto-20261225-010000", "2026-12-25 09:00", "shutoff", "-"}})
 	if len(root) != 1 || root[0].Parent != "" {
 		t.Fatalf("root = %#v", root)
+	}
+}
+
+func TestManualSnapshotDoesNotStartRetention(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "virsh")
+	body := `#!/bin/sh
+printf '%s\n' "$@" >> "$VIRSH_LOG"
+if [ "$1" = snapshot-list ]; then
+  printf '%s\n' " Name                 Creation Time          State     Parent" "----------------------------------------------------------" " auto-20261225-010000 2026-12-25 09:00:00 running  -"
+  exit 0
+fi
+if [ "$1" = snapshot-delete ]; then
+  echo "deleted $3" >&2
+  exit 0
+fi
+exit 0
+`
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(t.TempDir(), "virsh.log")
+	t.Setenv("VIRSH_LOG", logPath)
+	runner := command.NewRunner(config.Config{
+		VirshBin: script, QemuImgBin: "missing-qemu-img", QemuIOBin: "missing-qemu-io",
+		QemuNbdBin: "missing-qemu-nbd", SSHBin: "missing-ssh", RemotePATH: "/usr/bin:/bin",
+		MaxOutputBytes: 4096, MaxArgs: 32, MaxStdinBytes: 1024,
+		CommandTimeout: 5 * time.Second, MaxTimeout: time.Minute,
+	})
+	worker := &Worker{runner: runner, log: slog.New(slog.DiscardHandler)}
+	target, err := command.ResolveTarget("qemu:///session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manual := &store.Job{
+		ID: "job-manual", UserID: "user-1", Kind: "vm-action",
+		ArgsJSON:  `["snapshot-create-as","web","auto-20261228-010000"]`,
+		DedupeKey: "manual",
+	}
+	if note := worker.pruneScheduledSnapshots(context.Background(), manual, target); note != "" {
+		t.Fatalf("manual snapshot started retention: %q", note)
+	}
+	logged, err := os.ReadFile(logPath)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(logged), "snapshot-") {
+		t.Fatalf("manual snapshot talked to virsh: %s", logged)
 	}
 }
 
