@@ -168,6 +168,26 @@ Domain: 'db-staging'
 	if stats[1].Name != "db-staging" || stats[1].State != "shut off" {
 		t.Fatalf("unexpected stopped stats: %#v", stats[1])
 	}
+	if stats[0].VCPUs != 4 {
+		t.Fatalf("vcpus = %d, want vcpu.current", stats[0].VCPUs)
+	}
+}
+
+func TestParseDomainStatsCountsVCPUStateLines(t *testing.T) {
+	output := `Domain: 'openclaw'
+  state.state=1
+  cpu.time=426051195000
+  vcpu.0.state=1
+  vcpu.0.time=100
+  vcpu.1.state=1
+  vcpu.1.time=100
+  vcpu.7.state=1
+  vcpu.7.time=100
+`
+	stats := ParseDomainStats(output)
+	if len(stats) != 1 || stats[0].VCPUs != 3 || stats[0].CPUTimeNanos != 426051195000 {
+		t.Fatalf("stats = %#v", stats)
+	}
 }
 
 func TestParseKiBValue(t *testing.T) {

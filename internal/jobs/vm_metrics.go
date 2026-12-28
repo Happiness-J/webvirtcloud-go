@@ -42,7 +42,7 @@ func (w *Worker) sampleHostVMMetrics(ctx context.Context, host store.Host) {
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	result, err := w.runner.Run(probeCtx, target.Request("virsh", []string{"domstats", "--state", "--cpu-total", "--balloon", "--block", "--interface"}, "", true, 8*time.Second))
+	result, err := w.runner.Run(probeCtx, target.Request("virsh", []string{"domstats", "--state", "--cpu-total", "--vcpu", "--balloon", "--block", "--interface"}, "", true, 8*time.Second))
 	if err != nil {
 		w.log.Warn("sample vm metrics", "host_id", host.ID, "error", err)
 		return
