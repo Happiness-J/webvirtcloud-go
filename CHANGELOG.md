@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A static cloud-init IPv6 gateway cannot be the last address of the guest prefix. Prefixes of /96 and shorter used to wrap the address walk and accept that address. An address inside the prefix is unchanged.
+
 - A static cloud-init gateway cannot be the subnet broadcast address. The last address of the guest prefix is rejected before the seed is written, the same as a gateway outside the subnet. A host address on that subnet is unchanged.
 
 - A static cloud-init gateway must be a host on the guest address subnet. A gateway on another network, or the subnet's network address, is rejected before the seed is written. An address and gateway on the same subnet are unchanged.
