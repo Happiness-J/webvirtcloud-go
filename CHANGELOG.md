@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.50] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init address or gateway on a /31 or /127 prefix is a usable host. Both addresses on that point-to-point prefix are accepted. A network or broadcast address on a wider prefix is still rejected.
+
 ## [0.4.49] - 2026-12-28
 
 ### Fixed

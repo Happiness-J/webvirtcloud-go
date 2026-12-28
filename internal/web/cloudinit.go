@@ -69,15 +69,14 @@ func (s cloudInitSpec) validate() error {
 // would install a default route the interface cannot reach.
 // guestHostAddress requires the static address to be a host on its prefix.
 // The network address and the broadcast address are valid CIDRs, but they
-// cannot be assigned to the interface cloud-init configures.
+// cannot be assigned to the interface cloud-init configures. A /31 or /127
+// has no broadcast: both addresses are usable point-to-point hosts.
 func guestHostAddress(address string) error {
 	prefix, err := netip.ParsePrefix(address)
 	if err != nil {
 		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
 	}
-	network := prefix.Masked()
-	ip := prefix.Addr()
-	if ip == network.Addr() || ip == broadcastAddress(network) {
+	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
 		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")
 	}
 	return nil
@@ -93,10 +92,22 @@ func gatewayOnAddress(address, gateway string) error {
 		return fmt.Errorf("网关地址无效")
 	}
 	network := prefix.Masked()
-	if prefix.Addr().BitLen() != ip.BitLen() || !network.Contains(ip) || ip == network.Addr() || ip == broadcastAddress(network) {
+	if prefix.Addr().BitLen() != ip.BitLen() || !network.Contains(ip) || reservedPrefixAddress(network, ip) {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
+}
+
+func prefixHasBroadcast(network netip.Prefix) bool {
+	bits := network.Bits()
+	return bits >= 0 && network.Addr().BitLen()-bits >= 2
+}
+
+func reservedPrefixAddress(network netip.Prefix, ip netip.Addr) bool {
+	if prefixHasBroadcast(network) && (ip == network.Addr() || ip == broadcastAddress(network)) {
+		return true
+	}
+	return false
 }
 
 func broadcastAddress(network netip.Prefix) netip.Addr {
