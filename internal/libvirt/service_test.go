@@ -17,6 +17,24 @@ import (
 	"webvirtcloud-go/internal/store"
 )
 
+func TestCanonicalHostStatsReadsLocalizedNodeInfo(t *testing.T) {
+	got := canonicalHostStats(ParseKeyValue("CPU 型号：        x86_64\nCPU：               8\nCPU 频率：        1800 MHz\nCPU socket：        1\n每个 socket 的内核数： 8\n每个内核的线程数： 1\nNUMA 单元：       1\n内存大小：      64307964 KiB\n"))
+	if got["CPU model"] != "x86_64" || got["CPU(s)"] != "8" || got["CPU frequency"] != "1800 MHz" || got["CPU socket(s)"] != "1" || got["Core(s) per socket"] != "8" || got["Thread(s) per core"] != "1" || got["NUMA cell(s)"] != "1" || got["Memory size"] != "64307964 KiB" {
+		t.Fatalf("localized nodeinfo = %#v", got)
+	}
+	english := canonicalHostStats(ParseKeyValue("CPU model:           x86_64\nCPU(s):              8\nMemory size:         64307964 KiB\n"))
+	if english["CPU model"] != "x86_64" || english["CPU(s)"] != "8" || english["Memory size"] != "64307964 KiB" {
+		t.Fatalf("english nodeinfo = %#v", english)
+	}
+}
+
+func TestCanonicalHostStatsReadsLocalizedCPU(t *testing.T) {
+	got := canonicalHostStats(ParseKeyValue("用法：        29.3%\n用户：        24.4%\n系统：         4.9%\n闲置：        69.1%\niowait:           0.9%\n客户机：      0.8%\n"))
+	if got["usage"] != "29.3%" || got["user"] != "24.4%" || got["system"] != "4.9%" || got["idle"] != "69.1%" || got["iowait"] != "0.9%" || got["guest"] != "0.8%" {
+		t.Fatalf("localized cpu = %#v", got)
+	}
+}
+
 func TestParseTableDomains(t *testing.T) {
 	output := ` Id   Name         State
 ------------------------------
