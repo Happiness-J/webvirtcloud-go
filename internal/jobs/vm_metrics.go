@@ -91,7 +91,9 @@ func metricSampleFromStats(hostID string, item libvirt.DomainResourceStats, prev
 		if percent > 100 {
 			percent = 100
 		}
-		sample.CPUPercent = percent
+		// The first sample leaves this nil. A later interval, including a
+		// guest whose counter stayed at zero, is a measurement.
+		sample.CPUPercent = &percent
 	}
 	return sample
 }

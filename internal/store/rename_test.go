@@ -21,7 +21,7 @@ func TestRenameVMReferencesMovesAllHostRecords(t *testing.T) {
 	if err := db.SaveBackupPolicy(ctx, BackupPolicy{HostID: host.ID, VMName: oldName, IntervalHours: 24, RetainCount: 3, Enabled: true, NextRunAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AddMetricSample(ctx, MetricSample{HostID: host.ID, VMName: oldName, CPUPercent: 1, SampledAt: time.Now()}); err != nil {
+	if err := db.AddMetricSample(ctx, MetricSample{HostID: host.ID, VMName: oldName, CPUPercent: metricFloat(1), SampledAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.SaveAlertRule(ctx, AlertRule{HostID: host.ID, VMName: oldName, Metric: "cpu", Threshold: 80, Enabled: true}); err != nil {
@@ -129,3 +129,5 @@ func TestRenameVMReferencesKeepsBothWhenNameTaken(t *testing.T) {
 		t.Fatalf("new policy = %+v, %v", newPolicy, err)
 	}
 }
+
+func metricFloat(value float64) *float64 { return &value }
