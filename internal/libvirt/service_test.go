@@ -103,6 +103,31 @@ func TestParseTableKeepsWideSnapshotNames(t *testing.T) {
 	}
 }
 
+func TestCanonicalNetworkInfoKeepsLocalizedActiveNetwork(t *testing.T) {
+	raw := `名称:       muse-nat
+UUID:           05b195a1-14b7-47b8-87cd-01b7a2bc532f
+活跃:       是
+持久:       是
+自动启动: 是
+桥接:       virbr-muse
+`
+	got := canonicalNetworkInfo(ParseKeyValue(raw))
+	if got["Active"] != "yes" || got["Persistent"] != "yes" || got["Autostart"] != "yes" {
+		t.Fatalf("localized flags = %#v", got)
+	}
+	if got["Name"] != "muse-nat" || got["Bridge"] != "virbr-muse" || got["UUID"] == "" {
+		t.Fatalf("identity = %#v", got)
+	}
+	inactive := canonicalNetworkInfo(ParseKeyValue("活跃:       否\n持久:       是\n"))
+	if inactive["Active"] != "no" || inactive["Persistent"] != "yes" {
+		t.Fatalf("inactive network = %#v", inactive)
+	}
+	english := canonicalNetworkInfo(ParseKeyValue("Active:         yes\nPersistent:     yes\nAutostart:      yes\nBridge:         virbr0\n"))
+	if english["Active"] != "yes" || english["Persistent"] != "yes" || english["Autostart"] != "yes" || english["Bridge"] != "virbr0" {
+		t.Fatalf("english network info changed: %#v", english)
+	}
+}
+
 func TestCanonicalPoolInfoKeepsLocalizedActivePool(t *testing.T) {
 	raw := `名称:       images
 UUID:           1585ed4d-805a-44d2-a783-2d70c54941e3

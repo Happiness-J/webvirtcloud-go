@@ -872,6 +872,32 @@ func (s *Service) PoolInfo(ctx context.Context, hostID, pool string) (map[string
 	return canonicalPoolInfo(ParseKeyValue(res.Stdout)), nil
 }
 
+// canonicalNetworkInfo maps a localized virsh net-info report onto the English
+// field names the network list already reads. zh_CN prints 活跃：是, so a
+// lookup of Active otherwise leaves an up network unmarked and a NIC cannot
+// attach to it. English keys pass through. Unknown keys stay so a newer
+// field is not dropped.
+func canonicalNetworkInfo(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"名称": "Name", "活跃": "Active", "持久": "Persistent", "自动启动": "Autostart",
+		"桥接": "Bridge",
+	}
+	values := map[string]string{"是": "yes", "否": "no"}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		if key == "Active" || key == "Persistent" || key == "Autostart" {
+			if canonical, ok := values[value]; ok {
+				value = canonical
+			}
+		}
+		out[key] = value
+	}
+	return out
+}
+
 // canonicalPoolInfo maps a localized virsh pool-info report onto the English
 // field names callers already read. zh_CN prints 状态：运行 and 可用, so a
 // lookup of State or Available otherwise misses an active pool and its free
@@ -1422,7 +1448,7 @@ func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, e
 		networkName := out[i].Name
 		infoRes, infoErr := s.run(ctx, hostID, []string{"net-info", networkName}, 10*time.Second)
 		if infoErr == nil {
-			info := ParseKeyValue(infoRes.Stdout)
+			info := canonicalNetworkInfo(ParseKeyValue(infoRes.Stdout))
 			if info["Active"] == "yes" {
 				out[i].State = "active"
 			} else if info["Active"] == "no" {
