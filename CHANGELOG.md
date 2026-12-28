@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Moving a volume between pools no longer leaves the export in the source pool. After the import, the panel deletes the staging volume. A later pool refresh does not keep that copy.
+
 - A Chinese virtual network report is read as active. virsh net-info prints 活跃：是, and that field now matches the English Active value. Attaching a NIC can see the network. An inactive network stays inactive, and an English report is unchanged.
 
 - A Chinese host CPU sample keeps its idle percent. virsh nodecpustats prints 闲置： instead of idle, and that field now matches the English idle value. Host health and placement can read the CPU percent. An English sample is unchanged.
