@@ -21,6 +21,17 @@ func TestProbeCPUPercentMatchesOperationsIdle(t *testing.T) {
 	}
 }
 
+func TestProbeCPUPercentReadsLocalizedIdle(t *testing.T) {
+	output := "用法：        17.6%\n用户：        14.8%\n系统：         2.8%\n闲置：        80.3%\niowait:           0.3%\n客户机：      1.9%\n"
+	if got := cpuUsedPercent(output); got < 19.69 || got > 19.71 {
+		t.Fatalf("localized cpu = %v, want 100-idle", got)
+	}
+	english := "usage:           13.7%\nuser:            11.2%\nsystem:           2.5%\nidle:            85.4%\niowait:           0.0%\nguest:            0.9%\n"
+	if got := cpuUsedPercent(english); got < 14.59 || got > 14.61 {
+		t.Fatalf("english cpu changed = %v", got)
+	}
+}
+
 func TestProbeMemoryPercentMatchesOperationsAvailable(t *testing.T) {
 	output := "total  : 1000000 KiB\nfree   : 250000 KiB\nbuffers: 50000 KiB\ncached : 200000 KiB\n"
 	if got := memoryUsedPercent(output); got != 50 {
