@@ -822,8 +822,12 @@ func (s *Service) PowerRequest(ctx context.Context, hostID, name string) (string
 
 func parsePowerRequest(output string) string {
 	state := strings.ToLower(strings.TrimSpace(output))
+	// zh_CN virsh prints "运行 (关机)" for the same pending ACPI shutdown
+	// that English reports as "running (shutdown)". The plain shut-off
+	// state is only "关闭", so matching the parenthesized reason does not
+	// treat a stopped guest as waiting to power off.
 	switch {
-	case strings.Contains(state, "shutdown"):
+	case strings.Contains(state, "shutdown") || strings.Contains(state, "(关机)"):
 		return "guest 已收到 ACPI 关机请求，正在等待操作系统完成关机"
 	case strings.Contains(state, "reboot") || strings.Contains(state, "crashed"):
 		return ""
