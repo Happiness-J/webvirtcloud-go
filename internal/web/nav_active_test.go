@@ -58,3 +58,46 @@ func TestTopNavMarksOnlyTheCurrentAuditOrWebhookPage(t *testing.T) {
 		})
 	}
 }
+
+func TestAccountPageMarksOnlyTheUsernameLink(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{
+		Title: "修改密码",
+		Nav:   "account",
+		CSRF:  "csrf",
+		User:  &store.User{Username: "ops-demo", Role: "admin"},
+	}
+	var rendered strings.Builder
+	if err := templates["account_password"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	want := `class="active" aria-current="page" href="/account/security"`
+	if strings.Count(body, `class="active"`) != 1 {
+		t.Fatalf("active class count = %d, want 1\n%s", strings.Count(body, `class="active"`), body)
+	}
+	if strings.Count(body, `aria-current="page"`) != 1 {
+		t.Fatalf("aria-current count = %d, want 1", strings.Count(body, `aria-current="page"`))
+	}
+	if !strings.Contains(body, want) {
+		t.Fatalf("missing %s", want)
+	}
+	if strings.Contains(body, `class="active" href="/"`) || strings.Contains(body, `class="active" href="/hosts"`) {
+		t.Fatal("a top nav item is also active")
+	}
+}
+
+func TestStatusNameLabelsAnActiveNetwork(t *testing.T) {
+	if got := statusName("active"); got != "运行中" {
+		t.Fatalf("statusName(active) = %q, want 运行中", got)
+	}
+	if got := statusName("running"); got != "运行中" {
+		t.Fatalf("statusName(running) = %q", got)
+	}
+	if got := statusName("inactive"); got != "停止" {
+		t.Fatalf("statusName(inactive) = %q", got)
+	}
+}
