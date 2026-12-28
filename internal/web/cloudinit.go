@@ -68,10 +68,11 @@ func (s cloudInitSpec) validate() error {
 	return nil
 }
 
-// gatewayOnAddress requires the static route to be a different host on the
-// guest subnet. A gateway outside that prefix, or the guest address itself,
-// is still a valid IP, but cloud-init would install a default route the
-// interface cannot reach.
+// gatewayOnAddress requires the static route to be a different usable host
+// on the guest subnet. A gateway outside that prefix, or the guest address
+// itself, is still a valid IP, but cloud-init would install a default route
+// the interface cannot reach. Loopback, unspecified, and link-local next
+// hops are rejected for the same reason.
 // guestHostAddress requires the static address to be a host on its prefix.
 // The network address and the broadcast address are valid CIDRs, but they
 // cannot be assigned to the interface cloud-init configures. A /31 or /127
@@ -160,7 +161,18 @@ func gatewayOnAddress(address, gateway string) error {
 		return fmt.Errorf("网关地址无效")
 	}
 	network := prefix.Masked()
-	if prefix.Addr().BitLen() != ip.BitLen() || !network.Contains(ip) || reservedPrefixAddress(network, ip) || ip == prefix.Addr() {
+	if prefix.Addr().BitLen() != ip.BitLen() || !network.Contains(ip) || ip == prefix.Addr() {
+		return fmt.Errorf("网关必须在客户机地址所在网段内")
+	}
+	// A loopback, unspecified, or link-local next hop can sit inside a
+	// prefix the guest accepted, but cloud-init would install a default
+	// route the interface cannot use. Check this before the network and
+	// broadcast rule: those addresses overlap unspecified and link-local
+	// ranges, and the next hop is still unusable.
+	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		return fmt.Errorf("网关不能使用环回地址、未指定地址或链路本地地址")
+	}
+	if reservedPrefixAddress(network, ip) {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
