@@ -369,15 +369,9 @@ func (s *Server) vmBatchAction(w http.ResponseWriter, r *http.Request) {
 					s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 已有同名检查点，请换一个名称。现有检查点和磁盘都没有被修改。", name))
 					return
 				}
-				if action == "backup-delete" {
-					if !taken {
-						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 没有名为 %s 的检查点，批量删除未提交", name, point))
-						return
-					}
-					if childErr := checkpointDeleteError(backups, point); childErr != nil {
-						s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s：%s。批量删除未提交，已有检查点没有被修改。", name, childErr.Error()))
-						return
-					}
+				if action == "backup-delete" && !taken {
+					s.redirectError(w, r, opsURL, fmt.Sprintf("虚拟机 %s 没有名为 %s 的检查点，批量删除未提交", name, point))
+					return
 				}
 			}
 		}

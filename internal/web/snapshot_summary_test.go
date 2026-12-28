@@ -242,34 +242,30 @@ func TestCheckpointNeedsRunningGuest(t *testing.T) {
 	}
 }
 
-func TestCheckpointDeleteRejectsParentWithChildren(t *testing.T) {
+func TestCheckpointParentDeleteIsAllowed(t *testing.T) {
 	items := []libvirt.Backup{
 		{Name: "base"},
 		{Name: "child", Parent: "base"},
 		{Name: "other"},
 	}
-	err := checkpointDeleteError(items, "base")
-	if err == nil || !strings.Contains(err.Error(), "base") || !strings.Contains(err.Error(), "1") || !strings.Contains(err.Error(), "不会级联") {
-		t.Fatalf("parent checkpoint delete = %v", err)
+	if !knownCheckpoint(items, "base") || !knownCheckpoint(items, "child") {
+		t.Fatal("parent and child must both stay addressable before delete")
 	}
-	if err := checkpointDeleteError(items, "child"); err != nil {
-		t.Fatalf("leaf checkpoint delete = %v", err)
-	}
-	if err := checkpointDeleteError(items, "missing"); err != nil {
-		t.Fatalf("unknown checkpoint delete = %v", err)
-	}
-	if err := checkpointDeleteError(items, ""); err != nil {
-		t.Fatalf("empty checkpoint delete = %v", err)
+	if items[1].Parent != "base" {
+		t.Fatal("child parent changed before delete")
 	}
 }
 
-func TestCheckpointDeleteCopyRefusesChildren(t *testing.T) {
+func TestCheckpointDeleteCopyAllowsParent(t *testing.T) {
 	data, err := os.ReadFile("templates/vm_detail.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	body := string(data)
-	if !strings.Contains(body, "有子检查点时会拒绝，不会级联删除") {
-		t.Fatal("checkpoint delete still implies a parent can be removed while children remain")
+	if strings.Contains(body, "有子检查点时会拒绝") {
+		t.Fatal("checkpoint delete still refuses a parent while a child remains")
+	}
+	if !strings.Contains(body, "子检查点会改接到上一份检查点") {
+		t.Fatal("checkpoint delete no longer explains that the child is reparented")
 	}
 }

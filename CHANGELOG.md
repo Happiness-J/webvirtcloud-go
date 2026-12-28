@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Deleting a parent incremental checkpoint is allowed while a child still names it. libvirt removes that checkpoint and reparents the child instead of rejecting the delete. The child and its disk bitmap stay. A shut-off guest is still refused.
+
 - A Chinese storage volume list no longer splits the path. The header 名称 and 路径 are separate columns, so the volume name and its full path stay intact. English tables with an internal space, such as Creation Time, are unchanged.
 
 - A clone or rename no longer treats a free name as unavailable when libvirt is localized. `dominfo` reports a missing guest as 无法获得域, and that message is now the same not-found result as the English text. A connection failure is unchanged.

@@ -183,8 +183,8 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"backup-delete"}, "snapshot": {"nightly"}, "confirm": {"yes"},
 	})
-	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "子检查点") || jobCount(t, db, ctx) != beforeParentCheckpoint {
-		t.Fatalf("parent checkpoint delete status=%d final=%s body=%s", status, final, body)
+	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeParentCheckpoint+1 {
+		t.Fatalf("parent checkpoint delete status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
 	}
 	beforeLeafCheckpoint := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{

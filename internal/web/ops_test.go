@@ -328,8 +328,8 @@ func TestBatchDeleteSnapshotAndBackupArgs(t *testing.T) {
 	if !knownCheckpoint(chain, "nightly") {
 		t.Fatal("existing checkpoint was treated as missing")
 	}
-	if err := checkpointDeleteError(chain, "base"); err == nil {
-		t.Fatal("batch backup delete accepted a parent that still has a child")
+	if !knownCheckpoint(chain, "base") {
+		t.Fatal("batch backup delete lost the parent checkpoint")
 	}
 }
 
