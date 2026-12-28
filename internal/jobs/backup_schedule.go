@@ -89,11 +89,25 @@ func backupTargetLabel(kind string) string {
 }
 
 // pruneScheduledCheckpoints keeps the newest retain checkpoints after a
-// scheduled checkpoint is created. It only deletes checkpoints that no longer
-// have children, oldest first. A parent kept out of the retain window is
-// left in place while any child, including a retained child, still names it. Retention failure is recorded on the successful create job
-// instead of failing the checkpoint that already exists.
+// scheduled checkpoint is created. Only the system backup job, and only a
+// name produced by scheduledCheckpointArgs (auto-YYYYMMDD-HHMMSS), may start
+// retention. Creating a checkpoint by hand does not list or delete anything.
+// It only deletes checkpoints that no longer have children, oldest first.
+// A parent kept out of the retain window is left in place while any child,
+// including a retained child, still names it. Retention failure is recorded
+// on the successful create job instead of failing the checkpoint that
+// already exists.
 func (w *Worker) pruneScheduledCheckpoints(ctx context.Context, job *store.Job, target command.Target) string {
+	// Only the scheduler's own create job may delete older checkpoints.
+	// A manual checkpoint-create-as uses the same backup-policy kind, so
+	// kind alone would apply scheduled retention to a hand-created point.
+	if job.UserID != "system:backup" || !strings.HasPrefix(job.DedupeKey, "backup:") {
+		return ""
+	}
+	name := checkpointArgName(job.ArgsJSON)
+	if !scheduledSnapshotName(name) {
+		return ""
+	}
 	policy, err := w.store.BackupPolicyForVM(ctx, job.HostID, checkpointVMName(job.ArgsJSON))
 	if err != nil {
 		w.log.Warn("load backup policy for retention", "job_id", job.ID, "error", err)
@@ -138,11 +152,27 @@ func (w *Worker) pruneScheduledCheckpoints(ctx context.Context, job *store.Job, 
 }
 
 func checkpointVMName(argsJSON string) string {
-	var args []string
-	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil || len(args) < 2 {
+	args := checkpointCreateArgs(argsJSON)
+	if args == nil {
 		return ""
 	}
 	return args[1]
+}
+
+func checkpointArgName(argsJSON string) string {
+	args := checkpointCreateArgs(argsJSON)
+	if args == nil {
+		return ""
+	}
+	return args[3]
+}
+
+func checkpointCreateArgs(argsJSON string) []string {
+	var args []string
+	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil || len(args) != 4 || args[0] != "checkpoint-create-as" || args[2] != "--name" {
+		return nil
+	}
+	return args
 }
 
 type checkpointNode struct {

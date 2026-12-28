@@ -471,6 +471,61 @@ func TestSnapshotsFromParentTable(t *testing.T) {
 	}
 }
 
+func TestManualCheckpointDoesNotStartRetention(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "virsh")
+	body := `#!/bin/sh
+printf '%s\n' "$@" >> "$VIRSH_LOG"
+if [ "$1" = checkpoint-list ]; then
+  printf '%s\n' " Name                 Creation Time          Parent" "-----------------------------------------------" " auto-20261225-010000 2026-12-25 09:00:00 -"
+  exit 0
+fi
+if [ "$1" = checkpoint-delete ]; then
+  echo "deleted $3" >&2
+  exit 0
+fi
+exit 0
+`
+	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(t.TempDir(), "virsh.log")
+	t.Setenv("VIRSH_LOG", logPath)
+	runner := command.NewRunner(config.Config{
+		VirshBin: script, QemuImgBin: "missing-qemu-img", QemuIOBin: "missing-qemu-io",
+		QemuNbdBin: "missing-qemu-nbd", SSHBin: "missing-ssh", RemotePATH: "/usr/bin:/bin",
+		MaxOutputBytes: 4096, MaxArgs: 32, MaxStdinBytes: 1024,
+		CommandTimeout: 5 * time.Second, MaxTimeout: time.Minute,
+	})
+	worker := &Worker{runner: runner, log: slog.New(slog.DiscardHandler)}
+	target, err := command.ResolveTarget("qemu:///session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manual := &store.Job{
+		ID: "job-manual", UserID: "user-1", Kind: "backup-policy",
+		ArgsJSON:  `["checkpoint-create-as","web","--name","auto-20261228-010000"]`,
+		DedupeKey: "manual",
+	}
+	if note := worker.pruneScheduledCheckpoints(context.Background(), manual, target); note != "" {
+		t.Fatalf("manual checkpoint started retention: %q", note)
+	}
+	scheduledName := &store.Job{
+		ID: "job-named", UserID: "system:backup", Kind: "backup-policy",
+		ArgsJSON:  `["checkpoint-create-as","web","--name","nightly"]`,
+		DedupeKey: "backup:policy-1:2026-12-28T01:00:00Z",
+	}
+	if note := worker.pruneScheduledCheckpoints(context.Background(), scheduledName, target); note != "" {
+		t.Fatalf("non-automatic checkpoint name started retention: %q", note)
+	}
+	logged, err := os.ReadFile(logPath)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(logged), "checkpoint-") {
+		t.Fatalf("manual checkpoint talked to virsh: %s", logged)
+	}
+}
+
 func TestManualSnapshotDoesNotStartRetention(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "virsh")
 	body := `#!/bin/sh
