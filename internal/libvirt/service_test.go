@@ -287,6 +287,47 @@ func TestParseKiBValue(t *testing.T) {
 	}
 }
 
+func TestCanonicalDomainInfoKeepsLocalizedRunningGuest(t *testing.T) {
+	raw := `Id:             -
+名称:           web-01
+UUID:           1585ed4d-805a-44d2-a783-2d70c54941e3
+OS 类型:        hvm
+状态:           运行
+CPU:            4
+CPU 时间:       12.5s
+最大内存:       8388608 KiB
+使用的内存:     2097152 KiB
+持久:           是
+自动启动:       启用
+管理的保存:     否
+安全性模式:     none
+安全性 DOI:     0
+`
+	info := CanonicalDomainInfo(ParseKeyValue(raw))
+	domain := domainFromInfo("web-01", info)
+	if domain.State != "running" || domain.Autostart != "enable" || domain.VCPUs != 4 {
+		t.Fatalf("localized identity = %#v info=%#v", domain, info)
+	}
+	if domain.MaxMemoryKiB != 8388608 || domain.UsedMemoryKiB != 2097152 {
+		t.Fatalf("localized memory = %#v", domain)
+	}
+	if info["OS Type"] != "hvm" || info["CPU time"] != "12.5s" || info["Persistent"] != "yes" || info["Managed save"] != "no" {
+		t.Fatalf("localized fields = %#v", info)
+	}
+	stopped := CanonicalDomainInfo(ParseKeyValue("状态:           关闭\n自动启动:       禁用\n"))
+	if stopped["State"] != "shut off" || stopped["Autostart"] != "disable" {
+		t.Fatalf("stopped guest = %#v", stopped)
+	}
+	paused := CanonicalDomainInfo(ParseKeyValue("状态:           已暂停\n"))
+	if paused["State"] != "paused" {
+		t.Fatalf("paused guest = %#v", paused)
+	}
+	english := CanonicalDomainInfo(ParseKeyValue("State:          running\nCPU(s):         2\nMax memory:     1048576 KiB\nUsed memory:    524288 KiB\nAutostart:      disable\n"))
+	if english["State"] != "running" || english["CPU(s)"] != "2" || english["Max memory"] != "1048576 KiB" || english["Used memory"] != "524288 KiB" || english["Autostart"] != "disable" {
+		t.Fatalf("english domain info changed: %#v", english)
+	}
+}
+
 func TestDomainFromInfoPopulatesResourceFields(t *testing.T) {
 	domain := domainFromInfo("web-01", map[string]string{
 		"Id":          "7",

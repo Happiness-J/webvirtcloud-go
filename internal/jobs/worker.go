@@ -583,7 +583,7 @@ func (w *Worker) settleLiveMemory(ctx context.Context, job *store.Job, target co
 	if err != nil {
 		return "内存调整命令已结束，但无法读取运行中的内存。请用 virsh dominfo 确认；没有 balloon 设备时在线调整不会生效。"
 	}
-	info := libvirt.ParseKeyValue(result.Stdout)
+	info := libvirt.CanonicalDomainInfo(libvirt.ParseKeyValue(result.Stdout))
 	got := memoryKiB(info["Used memory"])
 	if got == wantKiB {
 		return ""
@@ -691,7 +691,7 @@ func readDomainState(ctx context.Context, runner *command.Runner, target command
 	if err != nil {
 		return "", err
 	}
-	state := strings.TrimSpace(libvirt.ParseKeyValue(result.Stdout)["State"])
+	state := strings.TrimSpace(libvirt.CanonicalDomainInfo(libvirt.ParseKeyValue(result.Stdout))["State"])
 	if state == "" {
 		return "", fmt.Errorf("dominfo has no state")
 	}

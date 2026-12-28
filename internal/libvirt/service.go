@@ -204,7 +204,48 @@ func (s *Service) DomainInfo(ctx context.Context, hostID, name string) (map[stri
 		}
 		return nil, fmt.Errorf("%w: %s", err, output)
 	}
-	return ParseKeyValue(res.Stdout), nil
+	return CanonicalDomainInfo(ParseKeyValue(res.Stdout)), nil
+}
+
+// CanonicalDomainInfo maps a localized virsh dominfo report onto the English
+// field names callers already read. zh_CN prints 状态：运行 and 使用的内存,
+// so a lookup of State or Used memory otherwise leaves a running guest blank
+// and blocks its console. English keys pass through. Unknown keys stay so a
+// newer field is not dropped.
+func CanonicalDomainInfo(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"名称": "Name", "状态": "State", "OS 类型": "OS Type",
+		"CPU": "CPU(s)", "CPU 时间": "CPU time",
+		"最大内存": "Max memory", "使用的内存": "Used memory",
+		"持久": "Persistent", "自动启动": "Autostart",
+		"管理的保存": "Managed save", "安全性模式": "Security model",
+		"安全性 DOI": "Security DOI", "消息": "Messages",
+	}
+	states := map[string]string{
+		"运行": "running", "关闭": "shut off", "已暂停": "paused",
+		"闲置": "idle", "崩溃": "crashed", "挂起": "pmsuspended",
+	}
+	flags := map[string]string{
+		"是": "yes", "否": "no", "启用": "enable", "禁用": "disable",
+	}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		switch key {
+		case "State":
+			if canonical, ok := states[value]; ok {
+				value = canonical
+			}
+		case "Persistent", "Autostart", "Managed save":
+			if canonical, ok := flags[value]; ok {
+				value = canonical
+			}
+		}
+		out[key] = value
+	}
+	return out
 }
 
 func domainMissing(output string) bool {
