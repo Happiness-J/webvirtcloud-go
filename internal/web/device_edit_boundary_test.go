@@ -233,7 +233,7 @@ func TestVMDeviceEditBoundariesStayIsolated(t *testing.T) {
 	}
 	accept("hot disk", action, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"disk-attach"}, "snapshot": {"/var/lib/libvirt/images/data.qcow2"},
-	}, "virsh", "attach-disk", "web-prod", "/var/lib/libvirt/images/data.qcow2", "vdb", "--targetbus", "virtio", "--live", "--config")
+	}, "virsh", "attach-disk", "web-prod", "/var/lib/libvirt/images/data.qcow2", "vdb", "--targetbus", "virtio", "--subdriver", "qcow2", "--live", "--config")
 	accept("hot nic", action, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"nic-attach"}, "network": {"default"},
 	}, "virsh", "attach-interface", "web-prod", "network", "default", "--model", "virtio", "--live", "--config")
