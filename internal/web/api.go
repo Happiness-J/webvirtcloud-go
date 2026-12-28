@@ -331,10 +331,7 @@ func (s *Server) apiVMDelete(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, http.StatusConflict, "vm_must_be_stopped", "Shut down the VM before deleting its libvirt definition")
 		return
 	}
-	args := []string{"undefine", vmName, "--snapshots-metadata", "--checkpoints-metadata", "--nvram"}
-	if request.DeleteStorage {
-		args = append(args, "--remove-all-storage")
-	}
+	args := undefineArgs(vmName, request.DeleteStorage)
 	minimumRole, err := command.JobMinimumRole("vm-action", "virsh", args)
 	if err != nil || !command.RoleAllows("admin", minimumRole) {
 		writeAPIError(w, r, http.StatusInternalServerError, "policy_error", "Delete policy is unavailable")

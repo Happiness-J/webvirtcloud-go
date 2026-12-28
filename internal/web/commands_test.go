@@ -137,6 +137,21 @@ func TestGuestFilesystemFreezeArgs(t *testing.T) {
 	}
 }
 
+func TestUndefineArgsRemovesNVRAMWithoutTouchingDisks(t *testing.T) {
+	kept := undefineArgs("onyx", false)
+	if strings.Join(kept, " ") != "undefine onyx --snapshots-metadata --checkpoints-metadata --nvram" {
+		t.Fatalf("kept disks = %#v", kept)
+	}
+	removed := undefineArgs("onyx", true)
+	if strings.Join(removed, " ") != "undefine onyx --snapshots-metadata --checkpoints-metadata --nvram --remove-all-storage" {
+		t.Fatalf("removed disks = %#v", removed)
+	}
+	panel, destructive, err := actionArgs("undefine", "onyx", "")
+	if err != nil || !destructive || strings.Join(panel, " ") != strings.Join(kept, " ") {
+		t.Fatalf("panel undefine = %#v destructive=%v err=%v", panel, destructive, err)
+	}
+}
+
 func TestVMTransferArgs(t *testing.T) {
 	args, err := exportArgs("web-01", "/var/lib/libvirt/exports")
 	if err != nil || strings.Join(args, " ") != "dumpxml --inactive web-01" {

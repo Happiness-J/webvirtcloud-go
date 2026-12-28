@@ -244,6 +244,18 @@ func externalSnapshotFiles(snapshot string, disks []libvirt.BlockDevice, directo
 	return files, nil
 }
 
+// undefineArgs builds a confirmed domain deletion. --nvram removes
+// /domain/os/nvram when that file exists. libvirt ignores the flag when
+// the domain has no NVRAM, so a BIOS guest is unchanged. Disks are removed
+// only when the caller explicitly confirmed storage deletion.
+func undefineArgs(vm string, deleteStorage bool) []string {
+	args := []string{"undefine", vm, "--snapshots-metadata", "--checkpoints-metadata", "--nvram"}
+	if deleteStorage {
+		args = append(args, "--remove-all-storage")
+	}
+	return args
+}
+
 func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 	switch action {
 	case "start":
@@ -267,7 +279,7 @@ func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 	case "autostart-off":
 		return []string{"autostart", "--disable", vm}, false, nil
 	case "undefine":
-		return []string{"undefine", vm}, true, nil
+		return undefineArgs(vm, false), true, nil
 	case "clone":
 		return nil, false, fmt.Errorf("克隆参数由专用流程生成")
 	case "migrate":
@@ -919,7 +931,7 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 		switch strings.TrimSpace(r.Form.Get("remove_storage")) {
 		case "", "no":
 		case "yes":
-			args = append(args, "--remove-all-storage")
+			args = undefineArgs(vmName, true)
 			label = fmt.Sprintf("%s: %s（同时删除磁盘）", vmName, action)
 		default:
 			s.redirectError(w, r, "/hosts/"+host.ID+"/vms/"+url.PathEscape(vmName), "磁盘处理方式无效")

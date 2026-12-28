@@ -290,7 +290,7 @@ func TestBatchSnapshotRejectsNameBeforeQueue(t *testing.T) {
 
 func TestBatchDeleteSnapshotAndBackupArgs(t *testing.T) {
 	deleteArgs, destructive, err := batchArgs("delete", "web", "", "")
-	if err != nil || !destructive || len(deleteArgs) != 2 || deleteArgs[0] != "undefine" || deleteArgs[1] != "web" {
+	if err != nil || !destructive || len(deleteArgs) != 5 || deleteArgs[0] != "undefine" || deleteArgs[1] != "web" || deleteArgs[2] != "--snapshots-metadata" || deleteArgs[3] != "--checkpoints-metadata" || deleteArgs[4] != "--nvram" {
 		t.Fatalf("batch delete args = %#v destructive=%v err=%v", deleteArgs, destructive, err)
 	}
 	snapArgs, _, err := batchArgs("snapshot-delete", "web", "nightly", "")
