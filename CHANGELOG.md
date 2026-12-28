@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.76] - 2026-12-28
+
+### Fixed
+
+- An IP pool cannot use a deprecated IPv6 site-local prefix. `fec0::/10` and `fec0::/127` are rejected before the pool is stored. A usable global prefix is unchanged.
+
 ## [0.4.75] - 2026-12-28
 
 ### Fixed

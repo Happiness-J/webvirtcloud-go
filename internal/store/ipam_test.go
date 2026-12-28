@@ -70,6 +70,12 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("2001:db8::/127"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("documentation point-to-point prefix = %v", err)
 	}
+	if _, err = canonicalPoolPrefix("fec0::/10"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("site-local prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("fec0::/127"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("site-local point-to-point prefix = %v", err)
+	}
 	if prefix, err = canonicalPoolPrefix("2001:db9::/64"); err != nil || prefix.String() != "2001:db9::/64" {
 		t.Fatalf("usable ipv6 = %s %v", prefix, err)
 	}
@@ -172,6 +178,9 @@ func TestAllocateIPSkipsIPv6SubnetRouterAnycast(t *testing.T) {
 	ctx := context.Background()
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "docs", CIDR: "2001:db8::/32"}); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("documentation pool = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "site", CIDR: "fec0::/10"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("site-local pool = %v", err)
 	}
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "v6", CIDR: "2001:db9::/127"}); err != nil {
 		t.Fatal(err)
