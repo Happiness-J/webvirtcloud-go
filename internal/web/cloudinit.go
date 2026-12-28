@@ -91,7 +91,8 @@ func guestHostAddress(address string) error {
 	// CIDRs, but they are not an address the guest can use as its static
 	// interface address. Link-local multicast is only part of that range.
 	// 240.0.0.0/4 is reserved for future use: the guest stack will not use
-	// it as a static interface address.
+	// it as a static interface address. 2001:db8::/32 is documentation
+	// (RFC 3849) and is not an address the guest can use either.
 	ip := prefix.Addr()
 	if ip.IsLoopback() {
 		return fmt.Errorf("客户机地址不能使用环回地址")
@@ -101,6 +102,9 @@ func guestHostAddress(address string) error {
 	}
 	if ip.IsMulticast() {
 		return fmt.Errorf("客户机地址不能使用组播地址")
+	}
+	if documentationIPv6Address(ip) {
+		return fmt.Errorf("客户机地址不能使用文档地址")
 	}
 	if reservedIPv4Address(ip) {
 		return fmt.Errorf("客户机地址不能使用保留地址")
@@ -113,7 +117,8 @@ func guestHostAddress(address string) error {
 
 // usableDNSAddress rejects an address cloud-init would write as a resolver
 // that no guest can query. Unspecified, multicast, limited broadcast,
-// link-local, loopback, IPv4-mapped, and zone-scoped addresses parse as IPs,
+// link-local, loopback, documentation, IPv4-mapped, and zone-scoped addresses
+// parse as IPs,
 // and an IPv4 resolver on an IPv6-only address is a different family from the
 // interface netplan configures. An IPv4-mapped address looks like IPv6 but names an
 // IPv4 resolver the guest stack may not query. Loopback names a resolver on
@@ -131,6 +136,11 @@ func usableDNSAddress(server string) error {
 	// sees it. netplan would still write it as a nameserver. 240.0.0.0/4 is
 	// reserved for future use and is not a resolver either.
 	if ip.Is4() && (ip == netip.MustParseAddr("255.255.255.255") || reservedIPv4Address(ip)) {
+		return fmt.Errorf("DNS 地址无效")
+	}
+	// 2001:db8::/32 is documentation (RFC 3849). It parses as a global
+	// address, but a guest cannot query a resolver there.
+	if documentationIPv6Address(ip) {
 		return fmt.Errorf("DNS 地址无效")
 	}
 	return nil
@@ -192,6 +202,12 @@ func gatewayOnAddress(address, gateway string) error {
 	if ip.IsMulticast() {
 		return fmt.Errorf("网关不能使用组播地址")
 	}
+	// 2001:db8::/32 is documentation (RFC 3849). A prefix inside that range,
+	// or a wide prefix that contains one of those addresses, would install
+	// it as the default route. The guest stack cannot use that next hop.
+	if documentationIPv6Address(ip) {
+		return fmt.Errorf("网关不能使用文档地址")
+	}
 	// 240.0.0.0/4 is reserved. A prefix inside that range, or a wide prefix
 	// that contains one of those addresses, would install it as the default
 	// route. The guest stack cannot use that next hop.
@@ -202,6 +218,14 @@ func gatewayOnAddress(address, gateway string) error {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
+}
+
+func documentationIPv6Address(ip netip.Addr) bool {
+	if !ip.Is6() || ip.Is4In6() {
+		return false
+	}
+	// 2001:db8::/32 is the documentation prefix (RFC 3849).
+	return ip.Compare(netip.MustParseAddr("2001:db8::")) >= 0 && ip.Compare(netip.MustParseAddr("2001:db9::")) < 0
 }
 
 func reservedIPv4Address(ip netip.Addr) bool {
