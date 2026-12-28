@@ -85,7 +85,9 @@ func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
 	}
 	// 240.0.0.0/4 is reserved for future use. A pool in that range would
 	// allocate addresses no guest can use, including the limited broadcast.
-	if reservedIPv4Prefix(masked) {
+	// ff00::/8 is multicast and fe80::/10 is link-local. Neither can be
+	// assigned to a guest from this pool.
+	if reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
 		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
 	}
 	return masked, nil
@@ -97,6 +99,17 @@ func reservedIPv4Prefix(prefix netip.Prefix) bool {
 		return false
 	}
 	return ip.Compare(netip.MustParseAddr("240.0.0.0")) >= 0
+}
+
+func unusableIPv6Prefix(prefix netip.Prefix) bool {
+	ip := prefix.Addr()
+	if !ip.Is6() || ip.Is4In6() {
+		return false
+	}
+	// ff00::/8 is multicast. fe80::/10 is link-local unicast. Both parse as
+	// ordinary prefixes, but a guest cannot use an address allocated from them.
+	return ip.Compare(netip.MustParseAddr("ff00::")) >= 0 ||
+		(ip.Compare(netip.MustParseAddr("fe80::")) >= 0 && ip.Compare(netip.MustParseAddr("fec0::")) < 0)
 }
 
 func prefixesOverlap(left, right netip.Prefix) bool {
