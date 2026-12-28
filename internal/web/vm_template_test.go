@@ -120,6 +120,13 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(pointToPointV6); err != nil {
 		t.Fatalf("ipv6 point-to-point host = %v", err)
 	}
+	mappedAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "::ffff:192.0.2.10/128", Gateway: "2001:db8::1",
+	}
+	if err := validateVMTemplate(mappedAddress); err == nil || err.Error() != "客户机地址必须使用 CIDR，例如 192.0.2.10/24" {
+		t.Fatalf("ipv4-mapped guest address = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
