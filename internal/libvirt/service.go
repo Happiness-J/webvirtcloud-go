@@ -1784,6 +1784,7 @@ func nonEmptyLines(output string) []string {
 
 var tableColumnSeparator = regexp.MustCompile(`\s{2,}`)
 var tableHeaderCell = regexp.MustCompile(`\S+(?: \S+)*`)
+var tableHeaderGap = regexp.MustCompile(`\s{2,}`)
 
 func ParseTable(output string) [][]string {
 	lines := strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n")
@@ -1833,7 +1834,20 @@ func ParseTable(output string) [][]string {
 // a fixed delimiter. Using the header's column offsets preserves repeated and
 // leading spaces inside names, snapshot descriptions, and storage paths.
 func tableColumnPositions(header string) []int {
-	matches := tableHeaderCell.FindAllStringIndex(strings.TrimRight(header, " \t"), -1)
+	trimmed := strings.TrimRight(header, " \t")
+	// A localized header can be two wide labels separated by one gap, such
+	// as " 名称   路径". The word regex treats that whole line as one cell
+	// because neither label contains ASCII spaces, and the data row is then
+	// cut inside the path. Split on the same wide gap virsh uses between
+	// columns. Single spaces stay inside a label such as "Creation Time".
+	if gaps := tableHeaderGap.FindAllStringIndex(trimmed, -1); len(gaps) > 0 {
+		positions := []int{0}
+		for _, gap := range gaps {
+			positions = append(positions, displayWidth(trimmed[:gap[1]]))
+		}
+		return positions
+	}
+	matches := tableHeaderCell.FindAllStringIndex(trimmed, -1)
 	positions := make([]int, 0, len(matches))
 	for _, match := range matches {
 		if strings.TrimSpace(header[match[0]:match[1]]) != "" {
@@ -1841,6 +1855,14 @@ func tableColumnPositions(header string) []int {
 		}
 	}
 	return positions
+}
+
+func displayWidth(value string) int {
+	width := 0
+	for _, r := range value {
+		width += runeDisplayWidth(r)
+	}
+	return width
 }
 
 func splitFixedColumns(line string, starts []int) []string {

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A Chinese storage volume list no longer splits the path. The header 名称 and 路径 are separate columns, so the volume name and its full path stay intact. English tables with an internal space, such as Creation Time, are unchanged.
+
 - A clone or rename no longer treats a free name as unavailable when libvirt is localized. `dominfo` reports a missing guest as 无法获得域, and that message is now the same not-found result as the English text. A connection failure is unchanged.
 
 - A memory alert must name one virtual machine. A blank name is not a host memory percent, and storing it applied one firing flag to every guest. Host CPU alerts still use the empty name.

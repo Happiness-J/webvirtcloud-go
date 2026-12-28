@@ -85,6 +85,19 @@ func TestParseTableKeepsWideSnapshotNames(t *testing.T) {
 	}
 }
 
+func TestParseTableKeepsLocalizedVolumeColumns(t *testing.T) {
+	output := " 名称   路径\n" +
+		"--------------------------------------\n" +
+		" src    /var/tmp/wvc-rt-vol-1224/src\n"
+	rows := ParseTable(output)
+	if len(rows) != 1 {
+		t.Fatalf("rows = %#v", rows)
+	}
+	if rows[0][0] != "src" || rows[0][1] != "/var/tmp/wvc-rt-vol-1224/src" {
+		t.Fatalf("volume row = %#v", rows[0])
+	}
+}
+
 func TestParseMaxVCPUs(t *testing.T) {
 	tests := []struct {
 		name   string
