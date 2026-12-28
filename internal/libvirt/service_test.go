@@ -36,6 +36,24 @@ func TestParseKeyValue(t *testing.T) {
 	}
 }
 
+func TestCanonicalVolumeInfoKeepsLocalizedSize(t *testing.T) {
+	raw := "名称：       disk.qcow2\n类型：       文件\n容量：       64.00 MiB\n分配：       196.00 KiB\n"
+	got := canonicalVolumeInfo(ParseKeyValue(raw))
+	if got["Name"] != "disk.qcow2" || got["Type"] != "文件" {
+		t.Fatalf("identity = %#v", got)
+	}
+	if got["Capacity"] != "64.00 MiB" || got["Allocation"] != "196.00 KiB" {
+		t.Fatalf("localized sizes = %#v", got)
+	}
+	if readableCapacity(got["Capacity"]) != "64.0 MiB" || readableCapacity(got["Allocation"]) != "196.0 KiB" {
+		t.Fatalf("readable sizes = %q %q", readableCapacity(got["Capacity"]), readableCapacity(got["Allocation"]))
+	}
+	english := canonicalVolumeInfo(ParseKeyValue("Name:           disk.qcow2\nType:           file\nCapacity:       64.00 MiB\nAllocation:     196.00 KiB\n"))
+	if english["Type"] != "file" || english["Capacity"] != "64.00 MiB" || english["Allocation"] != "196.00 KiB" {
+		t.Fatalf("english volume info changed: %#v", english)
+	}
+}
+
 func TestParseTablePreservesSpacesInsideColumns(t *testing.T) {
 	output := ` Name                 Path
 --------------------------------------------------------------
