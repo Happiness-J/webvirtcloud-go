@@ -31,7 +31,11 @@ func (w *Worker) enqueueDueVMSchedules(ctx context.Context) {
 		if due.IsZero() {
 			due = time.Now()
 		}
-		args, label, kind := scheduleJob(item, due)
+		args, label, kind, err := scheduleJob(item, due)
+		if err != nil {
+			w.log.Warn("reject vm schedule", "schedule", item.ID, "error", err)
+			continue
+		}
 		raw, err := json.Marshal(args)
 		if err != nil {
 			w.log.Warn("encode vm schedule", "schedule", item.ID, "error", err)
@@ -65,13 +69,20 @@ func nextScheduleRun(item store.VMSchedule, now time.Time) time.Time {
 	return next
 }
 
-func scheduleJob(item store.VMSchedule, due time.Time) ([]string, string, string) {
+func scheduleJob(item store.VMSchedule, due time.Time) ([]string, string, string, error) {
 	switch item.Kind {
 	case "snapshot":
 		name := fmt.Sprintf("auto-%s", due.UTC().Format("20060102-150405"))
-		return []string{"snapshot-create-as", item.VMName, name}, fmt.Sprintf("定时快照 %s · 保留 %d", item.VMName, item.RetainCount), "vm-action"
+		return []string{"snapshot-create-as", item.VMName, name}, fmt.Sprintf("定时快照 %s · 保留 %d", item.VMName, item.RetainCount), "vm-action", nil
+	case "power":
+		// A stored row can outlive the save-time check. Only the two actions
+		// the scheduler is allowed to run may become a job.
+		if item.PowerAction != "start" && item.PowerAction != "shutdown" {
+			return nil, "", "", fmt.Errorf("电源动作无效")
+		}
+		return []string{item.PowerAction, item.VMName}, "定时电源 " + item.VMName, "vm-action", nil
 	default:
-		return []string{item.PowerAction, item.VMName}, "定时电源 " + item.VMName, "vm-action"
+		return nil, "", "", fmt.Errorf("定时任务类型无效")
 	}
 }
 

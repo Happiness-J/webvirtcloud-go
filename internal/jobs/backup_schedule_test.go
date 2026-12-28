@@ -361,18 +361,33 @@ func TestScheduledSnapshotUsesDueInstantAndDedupe(t *testing.T) {
 	}
 	due := time.Date(2026, 12, 25, 9, 0, 0, 0, loc)
 	item := store.VMSchedule{ID: "sched-1", VMName: "web", Kind: "snapshot", RetainCount: 3, NextRunAt: due}
-	args, label, kind := scheduleJob(item, due)
-	if kind != "vm-action" || label != "定时快照 web · 保留 3" || strings.Join(args, " ") != "snapshot-create-as web auto-20261225-010000" {
-		t.Fatalf("snapshot job = %#v %q %s", args, label, kind)
+	args, label, kind, err := scheduleJob(item, due)
+	if err != nil || kind != "vm-action" || label != "定时快照 web · 保留 3" || strings.Join(args, " ") != "snapshot-create-as web auto-20261225-010000" {
+		t.Fatalf("snapshot job = %#v %q %s %v", args, label, kind, err)
 	}
-	again, _, _ := scheduleJob(item, due)
-	if strings.Join(again, " ") != strings.Join(args, " ") {
-		t.Fatalf("same due instant changed name: %#v", again)
+	again, _, _, againErr := scheduleJob(item, due)
+	if againErr != nil || strings.Join(again, " ") != strings.Join(args, " ") {
+		t.Fatalf("same due instant changed name: %#v %v", again, againErr)
 	}
 	power := store.VMSchedule{Kind: "power", VMName: "web", PowerAction: "shutdown"}
-	args, label, kind = scheduleJob(power, due)
-	if kind != "vm-action" || label != "定时电源 web" || strings.Join(args, " ") != "shutdown web" {
-		t.Fatalf("power job = %#v %q %s", args, label, kind)
+	args, label, kind, err = scheduleJob(power, due)
+	if err != nil || kind != "vm-action" || label != "定时电源 web" || strings.Join(args, " ") != "shutdown web" {
+		t.Fatalf("power job = %#v %q %s %v", args, label, kind, err)
+	}
+}
+
+func TestScheduleJobRejectsPowerActionsOutsideStartAndShutdown(t *testing.T) {
+	due := time.Date(2026, 12, 25, 1, 0, 0, 0, time.UTC)
+	for _, action := range []string{"destroy", "undefine", "reboot", "suspend", "start --paused", ""} {
+		item := store.VMSchedule{Kind: "power", VMName: "web", PowerAction: action, NextRunAt: due}
+		if _, _, _, err := scheduleJob(item, due); err == nil {
+			t.Fatalf("scheduled power accepted %q", action)
+		}
+	}
+	item := store.VMSchedule{Kind: "power", VMName: "web", PowerAction: "start", NextRunAt: due}
+	args, _, _, err := scheduleJob(item, due)
+	if err != nil || strings.Join(args, " ") != "start web" {
+		t.Fatalf("start = %#v %v", args, err)
 	}
 }
 
