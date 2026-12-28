@@ -192,7 +192,7 @@ func TestLibraryFetchTargetRejectsUnsafeAddresses(t *testing.T) {
 
 func TestDownloadLibraryKeepsFailureReasons(t *testing.T) {
 	dir := t.TempDir()
-	body := []byte("iso-bytes")
+	body := isoPrimaryVolume("iso-bytes")
 	sum := sha256.Sum256(body)
 	listener, err := net.Listen("tcp", "127.0.0.1:45959")
 	if err != nil {
@@ -294,7 +294,7 @@ func TestPresetLibraryRejectsPlainHTTPDowngrade(t *testing.T) {
 
 func TestImageUploadAllowsDeclaredLimit(t *testing.T) {
 	dir := t.TempDir()
-	payload := bytes.Repeat([]byte("A"), 3<<20)
+	payload := isoPrimaryVolume(strings.Repeat("A", 3<<20))
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
 	part, err := writer.CreateFormFile("file", "big.iso")
@@ -347,13 +347,55 @@ func (b neverEnding) Read(p []byte) (int, error) {
 	return len(p), nil
 }
 
+func isoPrimaryVolume(payload string) []byte {
+	body := make([]byte, 0x8006+len(payload))
+	copy(body[0x8001:], []byte("CD001"))
+	copy(body[0x8006:], payload)
+	return body
+}
+
+func TestSaveLibraryUploadRejectsMismatchedFormat(t *testing.T) {
+	dir := t.TempDir()
+	cases := []struct {
+		name string
+		body string
+	}{
+		{name: "notes.iso", body: "this is not an iso"},
+		{name: "notes.qcow2", body: "this is not qcow"},
+		{name: "notes.vmdk", body: "this is not vmdk"},
+	}
+	for _, tc := range cases {
+		err := saveLibraryUpload(dir, tc.name, strings.NewReader(tc.body), 1024)
+		if err == nil || !strings.Contains(err.Error(), "格式") {
+			t.Fatalf("%s format = %v", tc.name, err)
+		}
+		if _, statErr := os.Stat(filepath.Join(dir, tc.name)); !os.IsNotExist(statErr) {
+			t.Fatalf("%s remains: %v", tc.name, statErr)
+		}
+	}
+	if err := saveLibraryUpload(dir, "disk.raw", strings.NewReader("raw-bytes"), 1024); err != nil {
+		t.Fatal(err)
+	}
+	iso := isoPrimaryVolume("")
+	if err := saveLibraryUpload(dir, "installer.iso", bytes.NewReader(iso), int64(len(iso))); err != nil {
+		t.Fatal(err)
+	}
+	qcow := append([]byte("QFI\xfb"), bytes.Repeat([]byte{0}, 12)...)
+	if err := saveLibraryUpload(dir, "disk.qcow2", bytes.NewReader(qcow), int64(len(qcow))); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveLibraryUpload(dir, "disk.vmdk", bytes.NewReader([]byte("KDMVrest")), 1024); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSaveLibraryUploadKeepsReferencedName(t *testing.T) {
 	dir := t.TempDir()
-	original := []byte("original-iso")
+	original := isoPrimaryVolume("original-iso")
 	if err := os.WriteFile(filepath.Join(dir, "installer.iso"), original, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	err := saveLibraryUpload(dir, "installer.iso", strings.NewReader("replaced"), 1024)
+	err := saveLibraryUpload(dir, "installer.iso", bytes.NewReader(isoPrimaryVolume("replaced")), 1024*1024)
 	if err == nil || !strings.Contains(err.Error(), "已存在") {
 		t.Fatalf("overwrite = %v", err)
 	}
@@ -361,7 +403,7 @@ func TestSaveLibraryUploadKeepsReferencedName(t *testing.T) {
 	if readErr != nil || !bytes.Equal(got, original) {
 		t.Fatalf("existing image changed: %q %v", got, readErr)
 	}
-	if err := saveLibraryUpload(dir, "fresh.iso", strings.NewReader("fresh"), 1024); err != nil {
+	if err := saveLibraryUpload(dir, "fresh.iso", bytes.NewReader(isoPrimaryVolume("fresh")), 1024*1024); err != nil {
 		t.Fatal(err)
 	}
 	if _, statErr := os.Stat(filepath.Join(dir, "fresh.iso")); statErr != nil {
