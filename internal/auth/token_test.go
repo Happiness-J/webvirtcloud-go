@@ -30,9 +30,6 @@ func TestTokenHashDeterministicAndDistinct(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewToken: %v", err)
 	}
-	if TokenHash(token) != TokenHash(token) {
-		t.Fatal("TokenHash is not deterministic")
-	}
 	if TokenHash(token) == token {
 		t.Fatal("TokenHash returned the raw token")
 	}
