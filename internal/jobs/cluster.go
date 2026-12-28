@@ -241,12 +241,42 @@ func memoryUsedPercentPresent(output string) (float64, bool) {
 
 func field(output, name string) string {
 	for _, line := range strings.Split(output, "\n") {
+		// zh_CN virsh prints a fullwidth colon, so "闲置： 80.3%" has no
+		// ASCII separator. Treating that colon as the same delimiter keeps
+		// the sample instead of dropping the line.
+		line = strings.ReplaceAll(line, "：", ":")
 		key, value, ok := strings.Cut(line, ":")
-		if ok && strings.EqualFold(strings.TrimSpace(key), name) {
+		if !ok {
+			continue
+		}
+		key = canonicalHostStat(strings.TrimSpace(key))
+		if strings.EqualFold(key, name) {
 			return strings.TrimSpace(value)
 		}
 	}
 	return ""
+}
+
+// canonicalHostStat maps a localized nodecpustats label onto the English
+// field the host probe already reads. zh_CN prints 闲置 instead of idle, so
+// a lookup of idle otherwise misses the sample and the last CPU percent is
+// kept. English keys pass through. Unknown keys stay so a newer field is
+// not dropped.
+func canonicalHostStat(key string) string {
+	switch key {
+	case "闲置":
+		return "idle"
+	case "用户":
+		return "user"
+	case "系统":
+		return "system"
+	case "客户机":
+		return "guest"
+	case "用法":
+		return "usage"
+	default:
+		return key
+	}
 }
 
 func numberField(output, name string) float64 {

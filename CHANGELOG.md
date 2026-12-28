@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A Chinese host CPU sample keeps its idle percent. virsh nodecpustats prints 闲置： instead of idle, and that field now matches the English idle value. Host health and placement can read the CPU percent. An English sample is unchanged.
+
 - A Chinese volume report keeps its size. virsh vol-info prints 容量： and 分配： with a fullwidth colon, and those fields now match Capacity and Allocation. The storage page can show the volume capacity. An English report is unchanged.
 
 - A Chinese storage pool report is read as an active pool with free space. virsh pool-info prints 状态：运行 and 可用, and those fields now match the English State and Available values. Creating, growing, or moving a volume can see the pool. An English report is unchanged.
