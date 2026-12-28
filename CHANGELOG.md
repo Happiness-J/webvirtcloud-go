@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.53] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init DNS address cannot be the guest address or a link-local address. Both are rejected before the seed is written. A different resolver on the same address family is unchanged.
+
 ## [0.4.52] - 2026-12-28
 
 ### Fixed
