@@ -62,6 +62,23 @@ func TestNetworkXMLCustomDHCPAndStaticHost(t *testing.T) {
 	}
 }
 
+func TestNetworkXMLWidePrefixKeepsBroadcast(t *testing.T) {
+	network := netip.MustParsePrefix("10.0.0.0/8")
+	if got := lastAddress(network); got != netip.MustParseAddr("10.255.255.255") {
+		t.Fatalf("last = %s", got)
+	}
+	if _, err := DHCPHostXML(network, "52:54:00:aa:bb:cc", "10.255.255.255"); err == nil || err.Error() != "静态地址不能使用网络地址、网关或广播地址" {
+		t.Fatalf("wide broadcast err = %v", err)
+	}
+	if _, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "10.0.0.0", Prefix: 8, DHCP: DHCPRange{Start: "10.0.0.10", End: "10.255.255.255"}}); err == nil {
+		t.Fatal("wide prefix accepted the broadcast address")
+	}
+	xmlText, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "10.0.0.0", Prefix: 8})
+	if err != nil || ValidateNetworkXML(xmlText) != nil || !strings.Contains(xmlText, "end='10.255.255.254'") {
+		t.Fatalf("wide xml=%q err=%v", xmlText, err)
+	}
+}
+
 func TestNetworkXMLSmallPrefixAvoidsGateway(t *testing.T) {
 	xmlText, err := NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "192.0.2.0", Prefix: 29})
 	if err != nil || ValidateNetworkXML(xmlText) != nil {
