@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"webvirtcloud-go/internal/id"
@@ -1299,11 +1300,22 @@ func (s *Store) ClaimConsoleToken(ctx context.Context, tokenHash string, expires
 }
 
 func (s *Store) PurgeExpiredConsoleTokens(ctx context.Context) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM console_token_uses WHERE expires_at <= now()`)
+	return s.purgeExpiredConsoleTokens(ctx, s.pool)
+}
+
+// purgeExpiredConsoleTokens keeps a consumed token until the second stored in
+// expires_at has passed. Validate still accepts that second, so deleting the
+// row at expires_at <= now() lets the same token be claimed again.
+func (s *Store) purgeExpiredConsoleTokens(ctx context.Context, q consoleTokenDB) (int64, error) {
+	tag, err := q.Exec(ctx, `DELETE FROM console_token_uses WHERE expires_at < date_trunc('second', now())`)
 	if err != nil {
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+type consoleTokenDB interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
 // ReserveLoginAttempt atomically checks all login limits and records one
