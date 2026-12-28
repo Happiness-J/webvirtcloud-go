@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.67] - 2026-12-28
+
+### Fixed
+
+- A virtual network cannot use a reserved IPv4 network address. `240.0.0.0/8` and `255.0.0.0/8` are rejected before the definition is written. A usable private network address is unchanged.
+
 ## [0.4.66] - 2026-12-28
 
 ### Fixed
