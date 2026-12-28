@@ -104,3 +104,11 @@ func (db *Store) MarkVMScheduleRun(ctx context.Context, id string, next time.Tim
 	}
 	return nil
 }
+
+func (db *Store) VMScheduleForVM(ctx context.Context, hostID, vmName, kind string) (VMSchedule, error) {
+	var item VMSchedule
+	err := db.pool.QueryRow(ctx, `SELECT id,host_id,vm_name,kind,interval_hours,retain_count,power_action,enabled,next_run_at
+		FROM vm_schedules WHERE host_id=$1 AND vm_name=$2 AND kind=$3`, hostID, vmName, kind).Scan(
+		&item.ID, &item.HostID, &item.VMName, &item.Kind, &item.IntervalHours, &item.RetainCount, &item.PowerAction, &item.Enabled, &item.NextRunAt)
+	return item, err
+}
