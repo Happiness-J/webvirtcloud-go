@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The top navigation underlines only the current page. 审计 is active on `/audit`, and Webhook is active on `/webhooks`.
+
 ## [0.4.76] - 2026-12-28
 
 ### Fixed
