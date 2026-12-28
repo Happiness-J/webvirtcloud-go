@@ -106,6 +106,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(guestIPv6Short); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
 		t.Fatalf("guest ipv6 short prefix last address = %v", err)
 	}
+	pointToPoint := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.1/31", Gateway: "192.0.2.0",
+	}
+	if err := validateVMTemplate(pointToPoint); err != nil {
+		t.Fatalf("ipv4 point-to-point host = %v", err)
+	}
+	pointToPointV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::1/127", Gateway: "2001:db8::",
+	}
+	if err := validateVMTemplate(pointToPointV6); err != nil {
+		t.Fatalf("ipv6 point-to-point host = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
