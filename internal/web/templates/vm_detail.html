@@ -1066,7 +1066,7 @@
   <details class="fold-group">
     <summary>定时任务与备份 <button type="button" class="help-tip" aria-label="说明" data-tip="设置定时快照或核对增量备份时再展开。这里只配置和复核，不会自动恢复虚拟机。">?</button></summary>
     <div class="fold-body">
-<section class="panel"><h2>定时快照与电源<button type="button" class="help-tip" aria-label="说明" data-tip="到期后自动创建静默快照或执行开机、关机。保留数量用于限制自动快照。">?</button></h2>
+<section class="panel"><h2>定时快照与电源<button type="button" class="help-tip" aria-label="说明" data-tip="到期后自动创建静默快照或执行开机、关机。保留数量只删除更旧的自动快照，手工快照不动。">?</button></h2>
 <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/schedule" class="inline-form">
   <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="kind" value="snapshot">
   <label>快照周期小时<input name="interval_hours" type="number" min="1" max="168" value="24" required></label>
@@ -1080,6 +1080,7 @@
   <button class="btn">保存定时电源</button>
 </form>
 {{if .Data.Schedules}}<table><thead><tr><th>类型</th><th>周期</th><th>下次</th><th></th></tr></thead><tbody>{{range .Data.Schedules}}<tr><td>{{if eq .Kind "snapshot"}}快照 · 保留 {{.RetainCount}}{{else}}电源 · {{.PowerAction}}{{end}}</td><td>{{.IntervalHours}} 小时</td><td class="muted">{{date .NextRunAt}}</td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/schedule/delete" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="kind" value="{{.Kind}}"><button class="btn danger" data-confirm="确定删除这个定时任务吗？">删除</button></form></td></tr>{{end}}</tbody></table>{{else}}<p class="empty">还没有定时快照或电源动作。</p>{{end}}
+<p class="hint">到期后由面板创建静默快照，并按保留数量删除更旧的自动快照。手工快照不计入、也不会被删除。</p>
 </section>
 <section class="panel">
   <h3>备份新旧 <button type="button" class="help-tip" aria-label="说明" data-tip="看最近一次增量检查点距现在有多久。超过两周算过期，从来没有检查点会单独标出。这里只提示，不会创建备份，也不会恢复。">?</button></h3>

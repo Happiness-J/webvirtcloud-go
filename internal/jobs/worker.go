@@ -540,6 +540,9 @@ func (w *Worker) runJob(ctx context.Context, job *store.Job) (string, string, st
 			output = strings.TrimSpace(output + "\n" + note)
 		}
 	}
+	if note := w.pruneScheduledSnapshots(ctx, job, target); note != "" {
+		output = strings.TrimSpace(output + "\n" + note)
+	}
 	if note := w.settleGuestShutdown(ctx, job, target, args); note != "" {
 		return "failed", output, note
 	}

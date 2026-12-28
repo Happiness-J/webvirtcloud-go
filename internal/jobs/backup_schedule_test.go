@@ -410,3 +410,69 @@ func TestNextBackupRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
 		t.Fatalf("second tick = %s", again)
 	}
 }
+
+func TestSnapshotPruneKeepsNewestAutomaticOnly(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "auto-20261225-010000", Created: "2026-12-25 09:00", Parent: ""},
+		{Name: "before upgrade", Created: "2026-12-26 09:00", Parent: "auto-20261225-010000"},
+		{Name: "auto-20261227-010000", Created: "2026-12-27 09:00", Parent: "before upgrade"},
+		{Name: "auto-20261228-010000", Created: "2026-12-28 09:00", Parent: "auto-20261227-010000"},
+	}
+	got := snapshotNamesToPrune(items, 2)
+	if join(got) != "auto-20261225-010000" {
+		t.Fatalf("prune = %#v, want only the oldest automatic snapshot", got)
+	}
+	if snapshotNamesToPrune(items, 0) != nil || snapshotNamesToPrune(items, 3) != nil {
+		t.Fatal("invalid or sufficient retain pruned snapshots")
+	}
+}
+
+func TestSnapshotPruneDeletesChildBeforeParent(t *testing.T) {
+	items := []checkpointNode{
+		{Name: "auto-20261225-010000", Created: "2026-12-25 09:00"},
+		{Name: "auto-20261226-010000", Created: "2026-12-26 09:00", Parent: "auto-20261225-010000"},
+		{Name: "auto-20261227-010000", Created: "2026-12-27 09:00", Parent: "auto-20261226-010000"},
+	}
+	got := snapshotNamesToPrune(items, 1)
+	if join(got) != "auto-20261226-010000 auto-20261225-010000" {
+		t.Fatalf("prune = %#v, want child before parent", got)
+	}
+}
+
+func TestSnapshotPruneRejectsNamesOutsideTheSchedule(t *testing.T) {
+	for _, name := range []string{"--metadata", "../snap", "auto-20261225-010000-extra", "manual"} {
+		args := []string{"snapshot-delete", "web", name}
+		if _, err := command.JobMinimumRole("vm-action", "virsh", args); err == nil && (name == "--metadata" || name == "../snap") {
+			t.Fatalf("snapshot prune accepted %q", name)
+		}
+		if scheduledSnapshotName(name) {
+			t.Fatalf("manual or malformed name counted as automatic: %q", name)
+		}
+	}
+	if !scheduledSnapshotName("auto-20261225-010000") {
+		t.Fatal("scheduled snapshot name was rejected")
+	}
+}
+
+func TestSnapshotsFromParentTable(t *testing.T) {
+	rows := [][]string{{"auto-20261225-010000", "2026-12-25 09:00", "running", "before upgrade"}}
+	got := snapshotsFromTable(rows)
+	if len(got) != 1 || got[0].Name != "auto-20261225-010000" || got[0].Created != "2026-12-25 09:00" || got[0].Parent != "before upgrade" {
+		t.Fatalf("parsed = %#v", got)
+	}
+	root := snapshotsFromTable([][]string{{"auto-20261225-010000", "2026-12-25 09:00", "shutoff", "-"}})
+	if len(root) != 1 || root[0].Parent != "" {
+		t.Fatalf("root = %#v", root)
+	}
+}
+
+func TestScheduledSnapshotVM(t *testing.T) {
+	if scheduledSnapshotVM(`["snapshot-create-as","web","auto-20261225-010000"]`) != "web" {
+		t.Fatal("vm name missing")
+	}
+	for _, raw := range []string{`["shutdown","web"]`, `[]`, `not-json`} {
+		if scheduledSnapshotVM(raw) != "" {
+			t.Fatalf("non-snapshot job parsed a vm from %s", raw)
+		}
+	}
+}
