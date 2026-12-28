@@ -2007,6 +2007,18 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	visible, err := s.auditVisibleHosts(r)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if visible != nil {
+		if filter.HostID != "" && !auditHostVisible(filter.HostID, visible) {
+			s.renderError(w, r, http.StatusForbidden, "权限不足", "当前账号没有该主机的授权。")
+			return
+		}
+		filter.VisibleHostIDs = visible
+	}
 	page := parsePage(r.URL.Query().Get("page"))
 	const pageSize = 100
 	audits, err := s.db.SearchAuditPage(r.Context(), filter, pageSize+1, (page-1)*pageSize)
@@ -2025,12 +2037,12 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 			hostNames[host.ID] = host.Name
 		}
 	}
-	actions, err := s.db.ListAuditActions(r.Context())
+	actions, err := s.db.ListVisibleAuditActions(r.Context(), filter.VisibleHostIDs)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	actors, err := s.db.ListAuditActors(r.Context())
+	actors, err := s.db.ListVisibleAuditActors(r.Context(), filter.VisibleHostIDs)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -2057,6 +2069,18 @@ func (s *Server) auditExport(w http.ResponseWriter, r *http.Request) {
 	filter, ok := s.auditFilter(w, r)
 	if !ok {
 		return
+	}
+	visible, err := s.auditVisibleHosts(r)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if visible != nil {
+		if filter.HostID != "" && !auditHostVisible(filter.HostID, visible) {
+			s.renderError(w, r, http.StatusForbidden, "权限不足", "当前账号没有该主机的授权。")
+			return
+		}
+		filter.VisibleHostIDs = visible
 	}
 	audits, err := s.db.SearchAuditPage(r.Context(), filter, 500, 0)
 	if err != nil {
@@ -2090,6 +2114,38 @@ func (s *Server) auditExport(w http.ResponseWriter, r *http.Request) {
 			entry.Action, csvSafeCell(entry.ActorName), csvSafeCell(host), csvSafeCell(entry.RemoteIP), csvSafeCell(auditDetailText(entry.Detail))})
 	}
 	writer.Flush()
+}
+
+// auditVisibleHosts returns nil when the caller may see every host. A
+// non-nil slice, including an empty one, is the exact host set that audit
+// rows may name. Rows with no host stay visible because they are account
+// events rather than another host's activity.
+func (s *Server) auditVisibleHosts(r *http.Request) ([]string, error) {
+	sess, _ := sessionFrom(r.Context())
+	if sess.User.Role == "admin" || strings.HasPrefix(sess.User.ID, store.SystemUserIDPrefix) {
+		return nil, nil
+	}
+	granted, err := s.db.ListHostAccess(r.Context(), sess.User.ID)
+	if err != nil {
+		return nil, err
+	}
+	if len(granted) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(granted))
+	for _, item := range granted {
+		ids = append(ids, item.HostID)
+	}
+	return ids, nil
+}
+
+func auditHostVisible(hostID string, visible []string) bool {
+	for _, id := range visible {
+		if id == hostID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) auditFilter(w http.ResponseWriter, r *http.Request) (store.AuditFilter, bool) {

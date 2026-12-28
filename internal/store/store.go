@@ -212,13 +212,14 @@ type Audit struct {
 }
 
 type AuditFilter struct {
-	Query  string
-	Action string
-	Actor  string
-	HostID string
-	VMName string
-	Since  time.Time
-	Until  time.Time
+	Query          string
+	Action         string
+	Actor          string
+	HostID         string
+	VMName         string
+	Since          time.Time
+	Until          time.Time
+	VisibleHostIDs []string
 }
 
 type QueueStats struct {
@@ -2673,6 +2674,10 @@ func (s *Store) SearchAuditPage(ctx context.Context, filter AuditFilter, limit, 
 		args = append(args, filter.Until)
 		where = append(where, fmt.Sprintf("a.created_at < $%d", len(args)))
 	}
+	if filter.VisibleHostIDs != nil {
+		args = append(args, filter.VisibleHostIDs)
+		where = append(where, fmt.Sprintf("(a.host_id = '' OR a.host_id = ANY($%d::text[]))", len(args)))
+	}
 	query := `SELECT a.actor_id,a.actor_name,a.action,a.host_id,a.vm_name,a.detail::text,a.remote_ip,a.created_at FROM audit_logs a LEFT JOIN hosts h ON a.host_id = h.id`
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
@@ -2698,7 +2703,18 @@ func (s *Store) SearchAuditPage(ctx context.Context, filter AuditFilter, limit, 
 }
 
 func (s *Store) ListAuditActors(ctx context.Context) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT actor_name FROM audit_logs WHERE actor_name <> '' ORDER BY actor_name`)
+	return s.ListVisibleAuditActors(ctx, nil)
+}
+
+func (s *Store) ListVisibleAuditActors(ctx context.Context, hostIDs []string) ([]string, error) {
+	query := `SELECT DISTINCT actor_name FROM audit_logs WHERE actor_name <> ''`
+	var args []any
+	if hostIDs != nil {
+		args = append(args, hostIDs)
+		query += ` AND (host_id = '' OR host_id = ANY($1::text[]))`
+	}
+	query += ` ORDER BY actor_name`
+	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -2715,7 +2731,18 @@ func (s *Store) ListAuditActors(ctx context.Context) ([]string, error) {
 }
 
 func (s *Store) ListAuditActions(ctx context.Context) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT action FROM audit_logs ORDER BY action`)
+	return s.ListVisibleAuditActions(ctx, nil)
+}
+
+func (s *Store) ListVisibleAuditActions(ctx context.Context, hostIDs []string) ([]string, error) {
+	query := `SELECT DISTINCT action FROM audit_logs`
+	var args []any
+	if hostIDs != nil {
+		args = append(args, hostIDs)
+		query += ` WHERE host_id = '' OR host_id = ANY($1::text[])`
+	}
+	query += ` ORDER BY action`
+	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
