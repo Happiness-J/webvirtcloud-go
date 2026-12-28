@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A static cloud-init guest address cannot be loopback. `127.0.0.10/8` and `::1/128` are rejected before the seed is written. A host address outside loopback is unchanged.
+
 ## [0.4.58] - 2026-12-28
 
 ### Fixed

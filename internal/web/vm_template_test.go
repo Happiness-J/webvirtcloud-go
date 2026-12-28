@@ -127,6 +127,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(mappedAddress); err == nil || err.Error() != "客户机地址必须使用 CIDR，例如 192.0.2.10/24" {
 		t.Fatalf("ipv4-mapped guest address = %v", err)
 	}
+	loopbackAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "127.0.0.10/8", Gateway: "127.0.0.1",
+	}
+	if err := validateVMTemplate(loopbackAddress); err == nil || err.Error() != "客户机地址不能使用环回地址" {
+		t.Fatalf("ipv4 loopback guest address = %v", err)
+	}
+	loopbackV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "::1/128", Gateway: "::",
+	}
+	if err := validateVMTemplate(loopbackV6); err == nil || err.Error() != "客户机地址不能使用环回地址" {
+		t.Fatalf("ipv6 loopback guest address = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",

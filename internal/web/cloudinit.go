@@ -83,6 +83,11 @@ func guestHostAddress(address string) error {
 	if err != nil || prefix.Addr().Is4In6() {
 		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
 	}
+	// Loopback is a valid host address, but cloud-init would assign it to
+	// the guest NIC. The guest stack already owns 127.0.0.0/8 and ::1.
+	if prefix.Addr().IsLoopback() {
+		return fmt.Errorf("客户机地址不能使用环回地址")
+	}
 	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
 		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")
 	}
