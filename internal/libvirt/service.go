@@ -977,7 +977,7 @@ func (s *Service) ListVolumes(ctx context.Context, hostID, pool string) ([]Volum
 		if infoErr != nil {
 			return
 		}
-		info := ParseKeyValue(infoRes.Stdout)
+		info := canonicalVolumeInfo(ParseKeyValue(infoRes.Stdout))
 		out[i].Type = info["Type"]
 		out[i].Capacity = readableCapacity(info["Capacity"])
 		out[i].Allocation = readableCapacity(info["Allocation"])
@@ -1004,6 +1004,24 @@ func FilesystemFromPath(path string) string {
 		}
 		return "未知容器"
 	}
+}
+
+// canonicalVolumeInfo maps a localized virsh vol-info report onto the English
+// field names the storage page reads. zh_CN prints 容量 and 分配, so a lookup
+// of Capacity or Allocation otherwise leaves the volume size blank. English
+// keys pass through. Unknown keys stay so a newer field is not dropped.
+func canonicalVolumeInfo(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"名称": "Name", "类型": "Type", "容量": "Capacity", "分配": "Allocation",
+	}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		out[key] = value
+	}
+	return out
 }
 
 func readableCapacity(value string) string {
@@ -1955,6 +1973,10 @@ func isWideRune(r rune) bool {
 func ParseKeyValue(output string) map[string]string {
 	out := make(map[string]string)
 	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		// zh_CN virsh prints a fullwidth colon, so "容量： 64.00 MiB" has no
+		// ASCII separator. Treating that colon as the same delimiter keeps
+		// the size instead of dropping the line.
+		line = strings.ReplaceAll(line, "：", ":")
 		key, value, ok := strings.Cut(line, ":")
 		if !ok {
 			continue
