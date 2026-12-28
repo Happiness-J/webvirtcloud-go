@@ -1012,7 +1012,7 @@ func presentDHCPLeases(output string, readErr error) string {
 	var rows []string
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "Expiry Time") || strings.HasPrefix(trimmed, "---") {
+		if trimmed == "" || dhcpLeaseHeader(trimmed) || strings.HasPrefix(trimmed, "---") {
 			continue
 		}
 		rows = append(rows, line)
@@ -1021,6 +1021,15 @@ func presentDHCPLeases(output string, readErr error) string {
 		return "当前没有 DHCP 租约。"
 	}
 	return strings.Join(rows, "\n")
+}
+
+func dhcpLeaseHeader(line string) bool {
+	switch {
+	case strings.HasPrefix(line, "Expiry Time"), strings.HasPrefix(line, "到期时间"):
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Server) renderStorageDiagnostic(w http.ResponseWriter, r *http.Request, host store.Host, pool string) {
