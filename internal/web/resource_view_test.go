@@ -124,3 +124,43 @@ func TestMobileNavWrapsAndTablesScrollInsidePanels(t *testing.T) {
 		t.Fatal("mobile nav still scrolls its items out of view")
 	}
 }
+
+func TestJobSectionsStackAndVMStatusPillsWrap(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".panel > h2 { display: block; width: 100%; margin: 18px 0 10px; clear: both; }",
+		".panel > h2:first-child { margin-top: 0; }",
+		".plain-list{display:block;width:100%;margin:8px 0 18px;padding-left:18px;color:var(--muted)}",
+		".status-pills { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; max-width: 100%; white-space: normal; }",
+		"td:has(.status-pills) { white-space: normal; }",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("layout CSS missing %s", rule)
+		}
+	}
+	if strings.Contains(style, "h1, h2, h3 { display: flex;") {
+		t.Fatal("section headings are still a nowrap flex row, so the next heading shares the list line")
+	}
+	jobs, err := os.ReadFile("templates/jobs.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(jobs)
+	start := strings.Index(body, "启动仍失败")
+	list := strings.Index(body, `class="plain-list"`)
+	next := strings.Index(body, "最近失败归类")
+	if start < 0 || list < start || next < list {
+		t.Fatal("failed-start list is not a block between its heading and the next section")
+	}
+	vms, err := os.ReadFile("templates/vms.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(vms), `class="status-pills"`) {
+		t.Fatal("vm status cell no longer uses wrapping pills")
+	}
+}
