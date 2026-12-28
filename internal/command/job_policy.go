@@ -534,8 +534,11 @@ func validHAXML(value string) bool {
 }
 
 func validHypervisorType(value string) bool {
+	// virt-host-validate 12 accepts qemu, lxc, bhyve, and ch. xen, vmx, and
+	// the libvirt test driver exit as "unsupported hypervisor name" and are
+	// not a host health check.
 	switch value {
-	case "qemu", "lxc", "xen", "bhyve", "vmx", "test":
+	case "qemu", "lxc", "bhyve", "ch":
 		return true
 	default:
 		return false

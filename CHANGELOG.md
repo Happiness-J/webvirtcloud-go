@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A host health check no longer accepts xen, vmx, or the libvirt test driver. virt-host-validate rejects those names before it checks the host, so the job is refused instead of being queued as a failed check. qemu, lxc, bhyve, and ch still run.
+
 - A viewer API token cannot keep the desktop role. Viewer and desktop share a rank, so the old comparison left start and shutdown on a viewer bearer token. The token now stays a viewer. An operator or admin token still cannot mint desktop, and a real desktop token is unchanged.
 
 - Hot-adding a virtio disk names its image format. A qcow2 or raw volume is attached with `--subdriver`, so the guest sees the filesystem instead of the container file. A path without a known disk extension is refused before a job is queued. USB block devices are unchanged.
