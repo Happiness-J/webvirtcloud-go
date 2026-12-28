@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.73] - 2026-12-28
+
+### Fixed
+
+- An IP pool no longer allocates the IPv6 subnet-router anycast. `2001:db8::/127` hands out `2001:db8::1`, and a `/128` still uses its only address. An IPv4 pool is unchanged.
+
 ## [0.4.72] - 2026-12-28
 
 ### Fixed
