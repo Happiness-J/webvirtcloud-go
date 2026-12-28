@@ -37,10 +37,11 @@ func (w *Worker) reconcileCluster(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		view := w.probeHost(ctx, host, previous[host.ID])
+		view, statsKnown := w.probeHost(ctx, host, previous[host.ID])
 		views = append(views, view)
 		// History is append-only and read-only. Recording it never places or migrates a VM.
-		if view.Reachable {
+		// A reachable host with a missing CPU or memory sample is not written as 0%.
+		if view.Reachable && statsKnown {
 			if err := w.store.RecordHostCapacity(ctx, store.HostCapacitySample{
 				HostID: host.ID, CPUPercent: view.CPUPercent, MemPercent: view.MemPercent, RunningVMs: view.RunningVMs,
 			}); err != nil {
@@ -88,22 +89,23 @@ func (w *Worker) reconcileCluster(ctx context.Context) {
 	}
 }
 
-func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.HostHealth) cluster.Host {
+func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.HostHealth) (cluster.Host, bool) {
 	view := cluster.Host{ID: host.ID, Name: host.Name, Enabled: host.Enabled, Maintenance: host.Maintenance}
 	if !host.Enabled {
 		// A disabled host is an operator choice, not an outage. Probing it would
 		// still show a live load and could mark the host unreachable.
-		return view
+		return view, false
 	}
 	uri, err := w.cipher.OpenFor("host:"+host.ID, host.URICiphertext)
 	if err != nil {
-		return view
+		return view, false
 	}
 	view.URI = strings.TrimSpace(uri)
 	probeCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	target, err := command.ResolveTarget(view.URI)
 	reachable := false
+	statsKnown := false
 	if err == nil {
 		result, runErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"list", "--name"}, "", true, 4*time.Second))
 		reachable = runErr == nil
@@ -111,11 +113,8 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 			view.RunningVMs = countRunning(result.Stdout)
 			cpu, cpuErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodecpustats", "--percent"}, "", true, 4*time.Second))
 			mem, memErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodememstats"}, "", true, 4*time.Second))
-			if cpuErr == nil {
-				view.CPUPercent = cpuUsedPercent(cpu.Stdout)
-			}
-			if memErr == nil {
-				view.MemPercent = memoryUsedPercent(mem.Stdout)
+			if cpuErr == nil && memErr == nil {
+				view.CPUPercent, view.MemPercent, statsKnown = hostLoadSample(cpu.Stdout, mem.Stdout, previous)
 			}
 		}
 	}
@@ -133,7 +132,7 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 	if err := w.store.RecordHostHealth(ctx, health); err != nil {
 		w.log.Warn("record host health", "host_id", host.ID, "error", err)
 	}
-	return view
+	return view, statsKnown
 }
 
 func nextHostHealthFailures(previous int) int {
@@ -169,37 +168,63 @@ func countRunning(value string) int {
 // complement of idle. nodecpustats "usage" also folds in iowait and guest
 // time, so the two readings disagree on the same sample.
 func cpuUsedPercent(output string) float64 {
-	raw := field(output, "idle")
-	if raw == "" {
+	used, ok := cpuUsedPercentPresent(output)
+	if !ok {
 		return 0
 	}
-	idle := percent(raw)
-	if strings.TrimSpace(raw) != "" && idle == 0 && !strings.HasPrefix(strings.TrimSpace(raw), "0") {
-		return 0
+	return used
+}
+
+// cpuUsedPercentPresent reports whether idle was a percentage. A missing or
+// unparsable idle line is not zero use: nodecpustats can omit it while the
+// host is still answering virsh list.
+func cpuUsedPercentPresent(output string) (float64, bool) {
+	raw := strings.TrimSpace(field(output, "idle"))
+	if raw == "" {
+		return 0, false
+	}
+	idle, ok := percentPresent(raw)
+	if !ok {
+		return 0, false
 	}
 	used := 100 - idle
 	if used < 0 {
-		return 0
+		used = 0
 	}
 	if used > 100 {
-		return 100
+		used = 100
 	}
-	return used
+	return used, true
 }
 
 // memoryUsedPercent matches the operations page. Free alone treats cache as
 // used; buffers and cache are still available to the host.
 func memoryUsedPercent(output string) float64 {
+	used, ok := memoryUsedPercentPresent(output)
+	if !ok {
+		return 0
+	}
+	return used
+}
+
+// memoryUsedPercentPresent reports whether total and free were usable.
+// Free above the total, or a sample with no total, is not zero use.
+func memoryUsedPercentPresent(output string) (float64, bool) {
+	totalRaw := strings.TrimSpace(field(output, "total"))
+	freeRaw := strings.TrimSpace(field(output, "free"))
+	if totalRaw == "" || freeRaw == "" {
+		return 0, false
+	}
 	total := numberField(output, "total")
 	free := numberField(output, "free")
 	if total <= 0 || free < 0 || free > total {
-		return 0
+		return 0, false
 	}
 	available := free + numberField(output, "buffers") + numberField(output, "cached")
 	if available > total {
 		available = total
 	}
-	return (total - available) / total * 100
+	return (total - available) / total * 100, true
 }
 
 func field(output, name string) string {
@@ -225,10 +250,22 @@ func numberField(output, name string) float64 {
 	return number
 }
 
-func percent(value string) float64 {
+func percentPresent(value string) (float64, bool) {
 	number, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(value), "%"), 64)
 	if err != nil || number < 0 || number > 100 {
-		return 0
+		return 0, false
 	}
-	return number
+	return number, true
+}
+
+// hostLoadSample reads CPU and memory the same way as the operations page.
+// Either sample missing keeps the previous percentages and reports the
+// observation as unknown, including when there is no previous sample.
+func hostLoadSample(cpu, mem string, previous store.HostHealth) (float64, float64, bool) {
+	cpuUsed, cpuKnown := cpuUsedPercentPresent(cpu)
+	memUsed, memKnown := memoryUsedPercentPresent(mem)
+	if !cpuKnown || !memKnown {
+		return previous.CPUPercent, previous.MemPercent, false
+	}
+	return cpuUsed, memUsed, true
 }
