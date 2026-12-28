@@ -25,6 +25,11 @@ func TestDomainUsesNetworkIgnoresHostBridge(t *testing.T) {
 	if DomainUsesNetwork("<domain>", "lab") {
 		t.Fatal("unreadable XML was treated as attached")
 	}
+	inactive := `<domain><devices><interface type='network'><source network='other'/></interface></devices></domain>`
+	live := `<domain><devices><interface type='network'><source network='lab'/></interface></devices></domain>`
+	if !DomainUsesNetwork(inactive+"\n"+live, "lab") {
+		t.Fatal("live-only interface after the inactive XML was ignored")
+	}
 }
 
 func TestNetworkUsersKeepsAttachedGuestsAndIgnoresBridges(t *testing.T) {
