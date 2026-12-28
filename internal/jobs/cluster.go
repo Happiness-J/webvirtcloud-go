@@ -250,14 +250,6 @@ func numberField(output, name string) float64 {
 	return number
 }
 
-func percent(value string) float64 {
-	number, ok := percentPresent(value)
-	if !ok {
-		return 0
-	}
-	return number
-}
-
 func percentPresent(value string) (float64, bool) {
 	number, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(value), "%"), 64)
 	if err != nil || number < 0 || number > 100 {
