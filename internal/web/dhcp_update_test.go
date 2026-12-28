@@ -34,4 +34,7 @@ func TestDHCPHostUpdate(t *testing.T) {
 	if _, err = dhcpHostUpdate("lab", "192.0.2.0", "24", "not-a-mac", "192.0.2.40", false, false); err == nil {
 		t.Fatal("invalid mac accepted")
 	}
+	if _, err = dhcpHostUpdate("lab", "192.0.2.0", "24", "52:54:00:aa:bb:cc", "192.0.2.1", false, true); err == nil || err.Error() != "静态地址不能使用网络地址、网关或广播地址" {
+		t.Fatal("gateway accepted as a static lease")
+	}
 }
