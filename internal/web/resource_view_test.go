@@ -95,3 +95,32 @@ func TestResourceHeadingKeepsItsWidthOnNarrowScreens(t *testing.T) {
 		t.Fatal("narrow panel heads still keep the heading and note on one line")
 	}
 }
+
+func TestMobileNavWrapsAndTablesScrollInsidePanels(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	start := strings.Index(style, "@media (max-width: 720px)")
+	if start < 0 {
+		t.Fatal("mobile layout rules missing")
+	}
+	end := strings.Index(style[start:], "@media (prefers-reduced-motion: reduce)")
+	if end < 0 {
+		t.Fatal("mobile layout rules have no closing query")
+	}
+	mobile := style[start : start+end]
+	for _, rule := range []string{
+		".topbar nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; overflow: visible; }",
+		".panel, .panel-body { min-width: 0; max-width: 100%; overflow-x: auto; }",
+		".panel table, .panel-body table { width: max-content; min-width: 100%; }",
+	} {
+		if !strings.Contains(mobile, rule) {
+			t.Fatalf("mobile CSS missing %s", rule)
+		}
+	}
+	if strings.Contains(mobile, ".topbar nav { order: 3; flex: 1 0 100%; }") {
+		t.Fatal("mobile nav still scrolls its items out of view")
+	}
+}

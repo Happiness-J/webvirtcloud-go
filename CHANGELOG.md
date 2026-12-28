@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- On a narrow screen the top navigation wraps, so 审计, Webhook, 用户 / LDAP, and OpenAPI stay visible instead of sitting in a hidden horizontal scroll. Tables inside a panel scroll within that panel instead of clipping at the right edge.
+
 - Deleting a shut-off virtual machine passes `--nvram`, so a UEFI domain is not left defined with the error `cannot undefine domain with nvram`. Disks stay unless storage removal was explicitly confirmed. A domain without NVRAM still uses the same confirmed delete.
 
 - The top navigation underlines only the current page. 审计 is active on `/audit`, and Webhook is active on `/webhooks`.
