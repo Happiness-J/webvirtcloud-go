@@ -176,6 +176,34 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(sameFamilyDNS); err != nil {
 		t.Fatalf("ipv6 dns = %v", err)
 	}
+	linkLocalDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "169.254.1.1",
+	}
+	if err := validateVMTemplate(linkLocalDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("link-local dns = %v", err)
+	}
+	linkLocalDNSV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "fe80::1",
+	}
+	if err := validateVMTemplate(linkLocalDNSV6); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("ipv6 link-local dns = %v", err)
+	}
+	selfDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.10",
+	}
+	if err := validateVMTemplate(selfDNS); err == nil || err.Error() != "DNS 地址不能是客户机地址" {
+		t.Fatalf("dns equals guest = %v", err)
+	}
+	selfDNSV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::10",
+	}
+	if err := validateVMTemplate(selfDNSV6); err == nil || err.Error() != "DNS 地址不能是客户机地址" {
+		t.Fatalf("ipv6 dns equals guest = %v", err)
+	}
 }
 
 func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {
