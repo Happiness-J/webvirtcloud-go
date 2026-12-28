@@ -378,6 +378,13 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(pointDNS); err != nil {
 		t.Fatalf("point-to-point dns = %v", err)
 	}
+	limitedBroadcastDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "255.255.255.255",
+	}
+	if err := validateVMTemplate(limitedBroadcastDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("limited broadcast dns = %v", err)
+	}
 }
 
 func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {

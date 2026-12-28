@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.65] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init DNS address cannot be the limited broadcast. `255.255.255.255` is rejected before the seed is written. A usable resolver address is unchanged.
+
 ## [0.4.64] - 2026-12-28
 
 ### Fixed
