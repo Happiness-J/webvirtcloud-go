@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.61] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init guest address cannot be unspecified or link-local. `0.0.0.0/8`, `::/128`, `169.254.1.10/16`, and `fe80::10/64` are rejected before the seed is written. A global or private host address is unchanged.
+
 ## [0.4.60] - 2026-12-28
 
 ### Fixed
