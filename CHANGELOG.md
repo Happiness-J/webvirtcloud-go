@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.55] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init DNS address cannot be loopback. `127.0.0.1` and `::1` are rejected before the seed is written. A different resolver on the same address family is unchanged.
+
 ## [0.4.54] - 2026-12-28
 
 ### Fixed
