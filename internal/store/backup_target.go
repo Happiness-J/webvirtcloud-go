@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"strings"
 	"time"
 )
@@ -33,7 +34,7 @@ func ValidBackupTarget(kind, ref string) error {
 		}
 	case "nfs":
 		host, path, ok := strings.Cut(ref, ":")
-		if !ok || host == "" || !strings.HasPrefix(path, "/") || strings.Contains(path, "..") {
+		if !ok || !validNFSHost(host) || !strings.HasPrefix(path, "/") || strings.Contains(path, "..") {
 			return fmt.Errorf("NFS 目标必须是主机:/导出路径")
 		}
 	case "s3":
@@ -102,6 +103,30 @@ func (db *Store) ListBackupDrills(ctx context.Context, hostID, vmName string) ([
 		out = append(out, item)
 	}
 	return out, rows.Err()
+}
+
+func validNFSHost(host string) bool {
+	if host == "" || strings.Contains(host, "/") {
+		return false
+	}
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.IsValid() && !ip.IsUnspecified() && !ip.IsLoopback() && !ip.IsMulticast() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast()
+	}
+	if len(host) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(host, ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		for _, r := range label {
+			if r == '-' || (r >= '0' && r <= '9') || (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') {
+				continue
+			}
+			return false
+		}
+	}
+	return true
 }
 
 // backupTargetHasCredentials rejects userinfo and query secrets. The address
