@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Creating a checkpoint by hand no longer applies scheduled retention. A manual checkpoint uses the same job kind as the system schedule, so kind alone is not enough. Only the system backup job, and only a name it generated, may delete older checkpoints.
+
 - A host probe with no CPU idle reading, or no usable memory total, keeps the last measured load. The missing sample is not stored as 0% and is not added to capacity history, so placement does not treat the host as idle. A real idle reading of zero is still recorded.
 - Creating a snapshot by hand no longer applies scheduled retention. Only the system schedule job, and only a name it generated, may delete older automatic snapshots. A manual snapshot whose name looks like an automatic one does not list or delete anything.
 - A scheduled virtual-machine snapshot is named from its recorded due time and deduped on that instant. A late worker tick or a second tick in the same second does not create another snapshot, and a retry after the job was queued stays the same job.
