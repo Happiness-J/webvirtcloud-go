@@ -56,25 +56,31 @@ func TestProbeSampleKeepsLastLoadWhenStatsMissing(t *testing.T) {
 	cpu := "user: 6.8%\nsystem: 3.1%\nidle: 88.2%\niowait: 0.8%\n"
 	mem := "total  : 1000000 KiB\nfree   : 250000 KiB\nbuffers: 50000 KiB\ncached : 200000 KiB\n"
 	previous := store.HostHealth{CPUPercent: 40, MemPercent: 55}
-	cpuPercent, memPercent, known := hostLoadSample(cpu, mem, previous)
+	cpuPercent, memPercent, known := hostLoadSample(cpu, mem, previous, true)
 	if !known || cpuPercent < 11.79 || cpuPercent > 11.81 || memPercent != 50 {
 		t.Fatalf("complete sample = %v %v known=%v", cpuPercent, memPercent, known)
 	}
 	// A genuinely idle host is still a measured zero, not a missing sample.
-	cpuPercent, memPercent, known = hostLoadSample("user: 0.0%\nsystem: 0.0%\nidle: 100.0%\n", "total: 1000 KiB\nfree: 1000 KiB\n", previous)
+	cpuPercent, memPercent, known = hostLoadSample("user: 0.0%\nsystem: 0.0%\nidle: 100.0%\n", "total: 1000 KiB\nfree: 1000 KiB\n", previous, true)
 	if !known || cpuPercent != 0 || memPercent != 0 {
 		t.Fatalf("measured idle = %v %v known=%v", cpuPercent, memPercent, known)
 	}
-	cpuPercent, memPercent, known = hostLoadSample("usage: 9.9%\n", mem, previous)
+	cpuPercent, memPercent, known = hostLoadSample("usage: 9.9%\n", mem, previous, true)
 	if known || cpuPercent != 40 || memPercent != 55 {
 		t.Fatalf("missing idle replaced the last load: %v %v known=%v", cpuPercent, memPercent, known)
 	}
-	cpuPercent, memPercent, known = hostLoadSample(cpu, "free: 1000 KiB\n", previous)
+	cpuPercent, memPercent, known = hostLoadSample(cpu, "free: 1000 KiB\n", previous, true)
 	if known || cpuPercent != 40 || memPercent != 55 {
 		t.Fatalf("missing memory total replaced the last load: %v %v known=%v", cpuPercent, memPercent, known)
 	}
-	cpuPercent, memPercent, known = hostLoadSample("usage: 9.9%\n", "free: 1500 KiB\ntotal: 1000 KiB\n", store.HostHealth{})
+	cpuPercent, memPercent, known = hostLoadSample("usage: 9.9%\n", "free: 1500 KiB\ntotal: 1000 KiB\n", store.HostHealth{}, true)
 	if known || cpuPercent != 0 || memPercent != 0 {
 		t.Fatalf("first incomplete sample = %v %v known=%v", cpuPercent, memPercent, known)
+	}
+	// virsh can print a partial table and still exit non-zero. That output is
+	// not a sample, even when the text would otherwise parse as idle.
+	cpuPercent, memPercent, known = hostLoadSample("idle: 100.0%\n", "total: 1000 KiB\nfree: 1000 KiB\n", previous, false)
+	if known || cpuPercent != 40 || memPercent != 55 {
+		t.Fatalf("failed stats command replaced the last load: %v %v known=%v", cpuPercent, memPercent, known)
 	}
 }
