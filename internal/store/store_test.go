@@ -479,6 +479,25 @@ func TestUpdateUserRoleRevokesAPITokens(t *testing.T) {
 	}
 }
 
+func TestLookupAPITokenDoesNotPromoteViewerToDesktop(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user := createTestUser(t, db, "viewer")
+	exp := time.Now().Add(time.Hour)
+	token := APIToken{ID: id.New("tok"), UserID: user.ID, Name: "script", TokenHash: "viewer-desktop-token", Role: "desktop", ExpiresAt: &exp}
+	if err := db.CreateAPIToken(ctx, token); err != nil {
+		t.Fatal(err)
+	}
+	_, got, err := db.LookupAPIToken(ctx, token.TokenHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Role != "viewer" {
+		t.Fatalf("viewer token role = %q, want viewer", got.Role)
+	}
+}
+
 func TestPasswordChangeRevokesAPIToken(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

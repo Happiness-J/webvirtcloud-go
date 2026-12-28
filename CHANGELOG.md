@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A viewer API token cannot keep the desktop role. Viewer and desktop share a rank, so the old comparison left start and shutdown on a viewer bearer token. The token now stays a viewer. An operator or admin token still cannot mint desktop, and a real desktop token is unchanged.
+
 - Hot-adding a virtio disk names its image format. A qcow2 or raw volume is attached with `--subdriver`, so the guest sees the filesystem instead of the container file. A path without a known disk extension is refused before a job is queued. USB block devices are unchanged.
 
 - Creating or deleting an incremental checkpoint is refused while the virtual machine is shut off. libvirt cannot change a checkpoint bitmap on an inactive domain, so the panel no longer queues a job that would fail and leave the disk unchanged. A running or paused guest is unchanged.
