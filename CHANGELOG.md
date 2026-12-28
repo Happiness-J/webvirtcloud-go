@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.47] - 2026-12-28
+
 ### Fixed
 
 - A static cloud-init IPv6 gateway cannot be the last address of the guest prefix. Prefixes of /96 and shorter used to wrap the address walk and accept that address. An address inside the prefix is unchanged.
