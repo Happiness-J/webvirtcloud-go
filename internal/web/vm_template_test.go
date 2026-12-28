@@ -57,6 +57,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(injected); err == nil {
 		t.Fatal("network name with a newline was accepted")
 	}
+	offSubnet := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "198.51.100.1",
+	}
+	if err := validateVMTemplate(offSubnet); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
+		t.Fatalf("off-subnet gateway = %v", err)
+	}
+	networkAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.0",
+	}
+	if err := validateVMTemplate(networkAddress); err == nil {
+		t.Fatal("network address accepted as gateway")
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",

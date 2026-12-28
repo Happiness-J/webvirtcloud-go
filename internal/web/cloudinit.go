@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,10 +48,33 @@ func (s cloudInitSpec) validate() error {
 	if (s.Address == "") != (s.Gateway == "") {
 		return fmt.Errorf("静态网络需要同时填写地址和网关")
 	}
+	if s.Address != "" && s.Gateway != "" {
+		if err := gatewayOnAddress(s.Address, s.Gateway); err != nil {
+			return err
+		}
+	}
 	for _, server := range strings.Fields(s.DNS) {
 		if net.ParseIP(server) == nil {
 			return fmt.Errorf("DNS 地址无效")
 		}
+	}
+	return nil
+}
+
+// gatewayOnAddress requires the static route to be a host on the guest
+// subnet. A gateway outside that prefix is still a valid IP, but cloud-init
+// would install a default route the interface cannot reach.
+func gatewayOnAddress(address, gateway string) error {
+	prefix, err := netip.ParsePrefix(address)
+	if err != nil {
+		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
+	}
+	ip, err := netip.ParseAddr(gateway)
+	if err != nil {
+		return fmt.Errorf("网关地址无效")
+	}
+	if prefix.Addr().BitLen() != ip.BitLen() || !prefix.Contains(ip) || ip == prefix.Masked().Addr() {
+		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
 }
