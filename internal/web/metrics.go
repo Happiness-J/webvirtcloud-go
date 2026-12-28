@@ -80,7 +80,7 @@ func (s *Server) writeInventoryMetrics(w http.ResponseWriter, ctx context.Contex
 		return
 	}
 	fmt.Fprintf(w, "# HELP wvc_host_cpu_percent Host CPU utilization, 100 minus reported idle.\n# TYPE wvc_host_cpu_percent gauge\n")
-	fmt.Fprintf(w, "# HELP wvc_host_memory_bytes Host memory reported by libvirt.\n# TYPE wvc_host_memory_bytes gauge\n")
+	fmt.Fprintf(w, "# HELP wvc_host_memory_bytes Host memory. Available is free plus buffers and cache, matching the operations page.\n# TYPE wvc_host_memory_bytes gauge\n")
 	fmt.Fprintf(w, "# HELP wvc_vm_cpu_seconds_total Cumulative virtual CPU time.\n# TYPE wvc_vm_cpu_seconds_total counter\n")
 	fmt.Fprintf(w, "# HELP wvc_vm_memory_bytes Virtual machine memory reported by the balloon driver.\n# TYPE wvc_vm_memory_bytes gauge\n")
 	fmt.Fprintf(w, "# HELP wvc_vm_block_bytes Virtual machine block capacity, allocation, and transferred bytes.\n# TYPE wvc_vm_block_bytes gauge\n")
@@ -93,11 +93,8 @@ func (s *Server) writeInventoryMetrics(w http.ResponseWriter, ctx context.Contex
 		if line, ok := hostCPUMetric(hostLabel, stats); ok {
 			fmt.Fprintln(w, line)
 		}
-		if total, ok := parseMetricNumber(stats.MemoryStats["total"]); ok {
-			fmt.Fprintf(w, "wvc_host_memory_bytes{host=%s,kind=\"total\"} %g\n", hostLabel, total*1024)
-		}
-		if free, ok := parseMetricNumber(stats.MemoryStats["free"]); ok {
-			fmt.Fprintf(w, "wvc_host_memory_bytes{host=%s,kind=\"free\"} %g\n", hostLabel, free*1024)
+		for _, line := range hostMemoryMetrics(hostLabel, stats.MemoryStats) {
+			fmt.Fprintln(w, line)
 		}
 		domains, err := s.libvirt.DomainStats(ctx, host.ID)
 		if err != nil {
@@ -214,4 +211,23 @@ func hostCPUMetric(hostLabel string, stats libvirt.HostResourceStats) (string, b
 		return "", false
 	}
 	return fmt.Sprintf("wvc_host_cpu_percent{host=%s} %g", hostLabel, value), true
+}
+
+func hostMemoryMetrics(hostLabel string, memory map[string]string) []string {
+	total, totalOK := statBytesPresent(memory, "total")
+	free, freeOK := statBytesPresent(memory, "free")
+	if !totalOK || !freeOK || total < free {
+		return nil
+	}
+	buffers, _ := statBytesPresent(memory, "buffers")
+	cached, _ := statBytesPresent(memory, "cached")
+	available := free + buffers + cached
+	if available > total {
+		available = total
+	}
+	return []string{
+		fmt.Sprintf("wvc_host_memory_bytes{host=%s,kind=\"total\"} %d", hostLabel, total),
+		fmt.Sprintf("wvc_host_memory_bytes{host=%s,kind=\"available\"} %d", hostLabel, available),
+		fmt.Sprintf("wvc_host_memory_bytes{host=%s,kind=\"used\"} %d", hostLabel, total-available),
+	}
 }
