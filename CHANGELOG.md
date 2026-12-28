@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.70] - 2026-12-28
+
+### Fixed
+
+- An IP pool cannot use a reserved IPv4 prefix. `240.0.0.0/8` and `255.255.255.0/24` are rejected before the pool is stored. A usable private prefix is unchanged.
+
 ## [0.4.69] - 2026-12-28
 
 ### Fixed
