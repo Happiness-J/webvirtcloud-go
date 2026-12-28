@@ -40,6 +40,18 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("not-a-cidr"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("invalid error = %v", err)
 	}
+	if _, err = canonicalPoolPrefix("0.0.0.0/8"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("unspecified prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("127.0.0.0/8"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("loopback prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("::/128"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("unspecified ipv6 prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("::1/128"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("loopback ipv6 prefix = %v", err)
+	}
 	if _, err = canonicalPoolPrefix("240.0.0.0/8"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("reserved prefix = %v", err)
 	}
@@ -93,10 +105,41 @@ func TestCreateIPPoolRejectsHostAndOverlap(t *testing.T) {
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "bad\nname", CIDR: "203.0.113.0/24"}); err == nil || err.Error() != "地址池名称无效" {
 		t.Fatalf("control name = %v", err)
 	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "unspecified", CIDR: "0.0.0.0/8"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("unspecified pool = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "loopback", CIDR: "127.0.0.0/8"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("loopback pool = %v", err)
+	}
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "reserved", CIDR: "240.0.0.0/8"}); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("reserved pool = %v", err)
 	}
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "multicast", CIDR: "ff00::/8"}); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("multicast pool = %v", err)
+	}
+}
+
+func TestAllocateIPSkipsNetworkAndBroadcast(t *testing.T) {
+	db := newTestStore(t)
+	host := createTestHost(t, db)
+	ctx := context.Background()
+	pool := IPPool{HostID: host.ID, Name: "usable", CIDR: "192.0.2.0/30"}
+	if err := db.CreateIPPool(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	pools, err := db.ListIPPools(ctx, host.ID)
+	if err != nil || len(pools) != 1 {
+		t.Fatalf("pools = %+v %v", pools, err)
+	}
+	first, err := db.AllocateIP(ctx, pools[0].ID, "vm-a")
+	if err != nil || first != "192.0.2.1" {
+		t.Fatalf("first = %s %v", first, err)
+	}
+	second, err := db.AllocateIP(ctx, pools[0].ID, "vm-b")
+	if err != nil || second != "192.0.2.2" {
+		t.Fatalf("second = %s %v", second, err)
+	}
+	if _, err = db.AllocateIP(ctx, pools[0].ID, "vm-c"); err == nil || err.Error() != "地址池已满" {
+		t.Fatalf("full pool = %v", err)
 	}
 }
