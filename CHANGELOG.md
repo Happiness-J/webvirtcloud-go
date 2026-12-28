@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.72] - 2026-12-28
+
 ### Fixed
 
 - An IP pool cannot use an unspecified or loopback prefix. `0.0.0.0/8`, `127.0.0.0/8`, `::/128`, and `::1/128` are rejected before the pool is stored. A usable private prefix is unchanged.
