@@ -21,6 +21,9 @@ func TestNetworkXML(t *testing.T) {
 	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "192.0.2.5", Prefix: 24}); err == nil {
 		t.Fatal("host address accepted as network address")
 	}
+	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "nat", Address: "255.255.255.0", Prefix: 24}); err == nil || err.Error() != "网络地址无效" {
+		t.Fatalf("limited broadcast network accepted: %v", err)
+	}
 	if _, err = NetworkXML(NetworkDefinition{Name: "lab", Mode: "bridge", Bridge: "../br0"}); err == nil {
 		t.Fatal("invalid bridge accepted")
 	}
