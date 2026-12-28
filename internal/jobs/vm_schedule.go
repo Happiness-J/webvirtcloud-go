@@ -76,14 +76,21 @@ func scheduleJob(item store.VMSchedule, due time.Time) ([]string, string, string
 }
 
 // pruneScheduledSnapshots keeps the newest retain automatic snapshots after
-// a scheduled snapshot is created. Only names produced by scheduleJob
-// (auto-YYYYMMDD-HHMMSS) are eligible. A manual snapshot is neither counted
-// nor deleted. Children are removed before their parents. Retention failure
+// a scheduled snapshot is created. Only the system schedule job, and only
+// names produced by scheduleJob (auto-YYYYMMDD-HHMMSS), may delete. A manual
+// snapshot is neither counted nor deleted, and creating one does not start
+// retention. Children are removed before their parents. Retention failure
 // is recorded on the successful create job instead of failing the snapshot
 // that already exists.
 func (w *Worker) pruneScheduledSnapshots(ctx context.Context, job *store.Job, target command.Target) string {
+	// Only the scheduler's own create job may delete older automatic
+	// snapshots. A manual snapshot-create-as, including one whose name
+	// happens to look like auto-YYYYMMDD-HHMMSS, must not list or delete.
+	if job.UserID != "system:schedule" || !strings.HasPrefix(job.DedupeKey, "schedule:") {
+		return ""
+	}
 	vm := scheduledSnapshotVM(job.ArgsJSON)
-	if vm == "" {
+	if vm == "" || !scheduledSnapshotName(snapshotArgName(job.ArgsJSON)) {
 		return ""
 	}
 	schedule, err := w.store.VMScheduleForVM(ctx, job.HostID, vm, "snapshot")
@@ -129,11 +136,27 @@ func snapshotPruneNote(deleted []string) string {
 }
 
 func scheduledSnapshotVM(argsJSON string) string {
-	var args []string
-	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil || len(args) < 3 || args[0] != "snapshot-create-as" {
+	args := snapshotCreateArgs(argsJSON)
+	if args == nil {
 		return ""
 	}
 	return args[1]
+}
+
+func snapshotArgName(argsJSON string) string {
+	args := snapshotCreateArgs(argsJSON)
+	if args == nil {
+		return ""
+	}
+	return args[2]
+}
+
+func snapshotCreateArgs(argsJSON string) []string {
+	var args []string
+	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil || len(args) < 3 || args[0] != "snapshot-create-as" {
+		return nil
+	}
+	return args
 }
 
 func snapshotsFromTable(rows [][]string) []checkpointNode {
