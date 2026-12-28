@@ -222,12 +222,15 @@ func nextFreeAddress(prefix netip.Prefix, used map[string]bool) (netip.Addr, boo
 	address := prefix.Addr()
 	last := prefixLast(prefix)
 	// Ordinary IPv4 networks reserve the first and last addresses.
-	// /31 and /32 networks use every address.
-	if prefix.Bits() < address.BitLen()-1 {
+	// /31 and /32 networks use every address. A single IPv6 address does
+	// too. Every wider IPv6 prefix reserves its first address as the
+	// subnet-router anycast (RFC 4291). A /127 has only one host bit, so
+	// the IPv4-style "two host bits" test would hand that anycast out.
+	if reserveFirstAddress(prefix) {
 		address = address.Next()
 	}
 	for prefix.Contains(address) {
-		reservedLast := address == last && prefix.Bits() < address.BitLen()-1
+		reservedLast := address == last && reserveLastAddress(prefix)
 		if !reservedLast && !used[address.String()] {
 			return address, true
 		}
@@ -240,6 +243,21 @@ func nextFreeAddress(prefix netip.Prefix, used map[string]bool) (netip.Addr, boo
 	return netip.Addr{}, false
 }
 
+func reserveFirstAddress(prefix netip.Prefix) bool {
+	hostBits := prefix.Addr().BitLen() - prefix.Bits()
+	if prefix.Addr().Is4() {
+		return hostBits >= 2
+	}
+	// /128 is one assignable address. Anything wider reserves the first
+	// address as the subnet-router anycast.
+	return hostBits >= 1
+}
+
+func reserveLastAddress(prefix netip.Prefix) bool {
+	// IPv6 has no broadcast address. Only an IPv4 prefix with a network
+	// and a broadcast address reserves its last address.
+	return prefix.Addr().Is4() && prefix.Addr().BitLen()-prefix.Bits() >= 2
+}
 func prefixLast(prefix netip.Prefix) netip.Addr {
 	raw := prefix.Addr().AsSlice()
 	hostBits := len(raw)*8 - prefix.Bits()
