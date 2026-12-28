@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.77] - 2026-12-29
+
 ### Fixed
 
 - Job queue sections no longer sit on one line: 「启动仍失败」 and 「最近失败归类」 each start on their own row. Virtual-machine status pills wrap inside the cell instead of running off in a single line.
