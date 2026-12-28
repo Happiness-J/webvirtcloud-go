@@ -603,3 +603,15 @@ func TestRunBoundedKeepsCallerDeadline(t *testing.T) {
 		t.Fatal("expired caller deadline still started a long libvirt read")
 	}
 }
+
+func TestDomainMissingAcceptsLocalizedLibvirt(t *testing.T) {
+	if !domainMissing("error: failed to get domain 'web-copy'") {
+		t.Fatal("english missing domain was not recognized")
+	}
+	if !domainMissing("错误：无法获得域 'web-copy'") {
+		t.Fatal("localized missing domain was not recognized")
+	}
+	if domainMissing("error: failed to connect to the hypervisor") || domainMissing("错误：无法连接到虚拟机监控程序") {
+		t.Fatal("connection failure was treated as a missing domain")
+	}
+}
