@@ -46,6 +46,15 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("255.255.255.0/24"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("limited broadcast prefix = %v", err)
 	}
+	if _, err = canonicalPoolPrefix("ff00::/8"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("multicast prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("fe80::/10"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("link-local prefix = %v", err)
+	}
+	if prefix, err = canonicalPoolPrefix("2001:db8::/64"); err != nil || prefix.String() != "2001:db8::/64" {
+		t.Fatalf("usable ipv6 = %s %v", prefix, err)
+	}
 }
 
 func TestPrefixesOverlapSameFamilyOnly(t *testing.T) {
@@ -86,5 +95,8 @@ func TestCreateIPPoolRejectsHostAndOverlap(t *testing.T) {
 	}
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "reserved", CIDR: "240.0.0.0/8"}); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("reserved pool = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "multicast", CIDR: "ff00::/8"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("multicast pool = %v", err)
 	}
 }
