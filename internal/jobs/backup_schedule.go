@@ -24,6 +24,13 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 		return
 	}
 	for _, policy := range policies {
+		// A shut-off guest cannot take a checkpoint. Leave the policy due so
+		// the next tick retries after the guest is running or paused. An
+		// unreadable state is the same: queueing would fail and still advance.
+		if !w.backupGuestReady(ctx, policy) {
+			w.log.Warn("skip scheduled backup for inactive guest", "policy", policy.ID, "vm", policy.VMName)
+			continue
+		}
 		// Name and dedupe key come from the recorded due instant. A second tick
 		// in the same second, or a retry after enqueue succeeded, must not create
 		// another checkpoint under a new name.
@@ -75,6 +82,62 @@ func nextBackupRun(policy store.BackupPolicy, now time.Time) time.Time {
 // every due backup fail before libvirt created anything.
 func scheduledCheckpointArgs(vm, name string) []string {
 	return []string{"checkpoint-create-as", vm, "--name", name}
+}
+
+// backupGuestReady reports whether a scheduled checkpoint can be created.
+// Libvirt refuses checkpoint-create-as on a shut-off domain and leaves no
+// bitmap. Running and paused are ready. A missing host, a disabled host, or
+// a state that cannot be read is not ready, so the due time stays put.
+func (w *Worker) backupGuestReady(ctx context.Context, policy store.BackupPolicy) bool {
+	ready, ok := backupGuestActive(w.backupGuestState(ctx, policy))
+	return ok && ready
+}
+
+func (w *Worker) backupGuestState(ctx context.Context, policy store.BackupPolicy) (string, bool) {
+	if w.store == nil || w.cipher == nil || w.runner == nil {
+		return "", false
+	}
+	host, err := w.store.GetHost(ctx, policy.HostID)
+	if err != nil || !host.Enabled {
+		return "", false
+	}
+	uri, err := w.cipher.OpenFor("host:"+host.ID, host.URICiphertext)
+	if err != nil {
+		return "", false
+	}
+	target, err := command.ResolveTarget(strings.TrimSpace(uri))
+	if err != nil {
+		return "", false
+	}
+	if err := libvirt.ValidateName(policy.VMName); err != nil {
+		return "", false
+	}
+	probe, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	result, err := w.runner.Run(probe, target.Request("virsh", []string{"dominfo", policy.VMName}, "", true, 8*time.Second))
+	if err != nil {
+		return "", false
+	}
+	state := strings.TrimSpace(libvirt.CanonicalDomainInfo(libvirt.ParseKeyValue(result.Stdout))["State"])
+	if state == "" {
+		return "", false
+	}
+	return state, true
+}
+
+// backupGuestActive is true only for a running or paused guest. A shut-off,
+// crashed, or still-stopping guest is known and inactive. An empty state was
+// not read.
+func backupGuestActive(state string, known bool) (bool, bool) {
+	if !known {
+		return false, false
+	}
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "running", "paused":
+		return true, true
+	default:
+		return false, true
+	}
 }
 
 func backupTargetLabel(kind string) string {
