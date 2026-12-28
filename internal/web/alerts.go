@@ -75,11 +75,15 @@ func (s *Server) evaluateAlerts(ctx context.Context, host store.Host) {
 			s.notifyAlert(ctx, host, "", rule, breach, map[string]any{"metric": rule.Metric, "value": hostCPU, "threshold": rule.Threshold}, send)
 			continue
 		}
-		if rule.Metric != "memory" || statsErr != nil {
+		if rule.Metric != "memory" || statsErr != nil || rule.VMName == "" {
+			// A memory rule with no guest is not a host reading. Memory
+			// percent comes from one guest balloon, and the firing column is
+			// one value. Applying that rule to every guest would record the
+			// last guest's edge on the empty name and resend the others.
 			continue
 		}
 		for _, item := range stats {
-			if rule.VMName != "" && rule.VMName != item.Name {
+			if rule.VMName != item.Name {
 				continue
 			}
 			value, ok := alertMetricValue(rule, item)
