@@ -64,7 +64,13 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("fe80::/10"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("link-local prefix = %v", err)
 	}
-	if prefix, err = canonicalPoolPrefix("2001:db8::/64"); err != nil || prefix.String() != "2001:db8::/64" {
+	if _, err = canonicalPoolPrefix("2001:db8::/32"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("documentation prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("2001:db8::/127"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("documentation point-to-point prefix = %v", err)
+	}
+	if prefix, err = canonicalPoolPrefix("2001:db9::/64"); err != nil || prefix.String() != "2001:db9::/64" {
 		t.Fatalf("usable ipv6 = %s %v", prefix, err)
 	}
 }
@@ -77,7 +83,7 @@ func TestPrefixesOverlapSameFamilyOnly(t *testing.T) {
 	if prefixesOverlap(left, netip.MustParsePrefix("203.0.113.0/24")) {
 		t.Fatal("distinct prefixes overlapped")
 	}
-	if prefixesOverlap(left, netip.MustParsePrefix("2001:db8::/64")) {
+	if prefixesOverlap(left, netip.MustParsePrefix("2001:db9::/64")) {
 		t.Fatal("different address families overlapped")
 	}
 }
@@ -145,17 +151,17 @@ func TestAllocateIPSkipsNetworkAndBroadcast(t *testing.T) {
 }
 
 func TestNextFreeAddressSkipsIPv6SubnetRouterAnycast(t *testing.T) {
-	prefix := netip.MustParsePrefix("2001:db8::/127")
+	prefix := netip.MustParsePrefix("2001:db9::/127")
 	first, ok := nextFreeAddress(prefix, nil)
-	if !ok || first.String() != "2001:db8::1" {
+	if !ok || first.String() != "2001:db9::1" {
 		t.Fatalf("first = %s %v", first, ok)
 	}
 	if _, ok = nextFreeAddress(prefix, map[string]bool{first.String(): true}); ok {
 		t.Fatal("only the anycast address remained")
 	}
-	point := netip.MustParsePrefix("2001:db8::/128")
+	point := netip.MustParsePrefix("2001:db9::/128")
 	only, ok := nextFreeAddress(point, nil)
-	if !ok || only.String() != "2001:db8::" {
+	if !ok || only.String() != "2001:db9::" {
 		t.Fatalf("single address = %s %v", only, ok)
 	}
 }
@@ -164,7 +170,10 @@ func TestAllocateIPSkipsIPv6SubnetRouterAnycast(t *testing.T) {
 	db := newTestStore(t)
 	host := createTestHost(t, db)
 	ctx := context.Background()
-	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "v6", CIDR: "2001:db8::/127"}); err != nil {
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "docs", CIDR: "2001:db8::/32"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("documentation pool = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "v6", CIDR: "2001:db9::/127"}); err != nil {
 		t.Fatal(err)
 	}
 	pools, err := db.ListIPPools(ctx, host.ID)
@@ -172,7 +181,7 @@ func TestAllocateIPSkipsIPv6SubnetRouterAnycast(t *testing.T) {
 		t.Fatalf("pools = %+v %v", pools, err)
 	}
 	address, err := db.AllocateIP(ctx, pools[0].ID, "vm-a")
-	if err != nil || address != "2001:db8::1" {
+	if err != nil || address != "2001:db9::1" {
 		t.Fatalf("address = %s %v", address, err)
 	}
 	if _, err = db.AllocateIP(ctx, pools[0].ID, "vm-b"); err == nil || err.Error() != "地址池已满" {

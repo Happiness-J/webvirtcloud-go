@@ -121,10 +121,16 @@ func unusableIPv6Prefix(prefix netip.Prefix) bool {
 	if !ip.Is6() || ip.Is4In6() {
 		return false
 	}
-	// ff00::/8 is multicast. fe80::/10 is link-local unicast. Both parse as
-	// ordinary prefixes, but a guest cannot use an address allocated from them.
-	return ip.Compare(netip.MustParseAddr("ff00::")) >= 0 ||
-		(ip.Compare(netip.MustParseAddr("fe80::")) >= 0 && ip.Compare(netip.MustParseAddr("fec0::")) < 0)
+	// ff00::/8 is multicast. fe80::/10 is link-local unicast. 2001:db8::/32
+	// is documentation (RFC 3849). All three parse as ordinary prefixes, but
+	// a guest cannot use an address allocated from them.
+	if ip.Compare(netip.MustParseAddr("ff00::")) >= 0 {
+		return true
+	}
+	if ip.Compare(netip.MustParseAddr("fe80::")) >= 0 && ip.Compare(netip.MustParseAddr("fec0::")) < 0 {
+		return true
+	}
+	return ip.Compare(netip.MustParseAddr("2001:db8::")) >= 0 && ip.Compare(netip.MustParseAddr("2001:db9::")) < 0
 }
 
 func prefixesOverlap(left, right netip.Prefix) bool {

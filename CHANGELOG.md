@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.74] - 2026-12-28
+
+### Fixed
+
+- An IP pool cannot use an IPv6 documentation prefix. `2001:db8::/32` and `2001:db8::/127` are rejected before the pool is stored. A usable global prefix is unchanged.
+
 ## [0.4.73] - 2026-12-28
 
 ### Fixed
