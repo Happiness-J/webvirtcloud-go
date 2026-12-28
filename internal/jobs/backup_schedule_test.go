@@ -349,6 +349,28 @@ func TestPruneRejectsCheckpointNamesOutsideTheJobPolicy(t *testing.T) {
 	}
 }
 
+func TestScheduledSnapshotUsesDueInstantAndDedupe(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	due := time.Date(2026, 12, 25, 9, 0, 0, 0, loc)
+	item := store.VMSchedule{ID: "sched-1", VMName: "web", Kind: "snapshot", RetainCount: 3, NextRunAt: due}
+	args, label, kind := scheduleJob(item, due)
+	if kind != "vm-action" || label != "定时快照 web · 保留 3" || strings.Join(args, " ") != "snapshot-create-as web auto-20261225-010000" {
+		t.Fatalf("snapshot job = %#v %q %s", args, label, kind)
+	}
+	again, _, _ := scheduleJob(item, due)
+	if strings.Join(again, " ") != strings.Join(args, " ") {
+		t.Fatalf("same due instant changed name: %#v", again)
+	}
+	power := store.VMSchedule{Kind: "power", VMName: "web", PowerAction: "shutdown"}
+	args, label, kind = scheduleJob(power, due)
+	if kind != "vm-action" || label != "定时电源 web" || strings.Join(args, " ") != "shutdown web" {
+		t.Fatalf("power job = %#v %q %s", args, label, kind)
+	}
+}
+
 func TestNextScheduleRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
 	loc, err := time.LoadLocation("Asia/Shanghai")
 	if err != nil {

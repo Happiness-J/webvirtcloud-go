@@ -21,9 +21,20 @@ func (w *Worker) enqueueDueVMSchedules(ctx context.Context) {
 		return
 	}
 	for _, item := range items {
-		args, label, kind := scheduleJob(item)
-		raw, _ := json.Marshal(args)
-		job := store.Job{ID: id.New("job"), UserID: "system:schedule", HostID: item.HostID, Kind: kind, Label: label, Tool: "virsh", ArgsJSON: string(raw), TimeoutSeconds: 900}
+		// Name and dedupe key come from the recorded due instant. A late tick
+		// or a second tick in the same second must not create another snapshot
+		// under a new name, and a retry after enqueue succeeded stays deduped.
+		due := item.NextRunAt
+		if due.IsZero() {
+			due = time.Now()
+		}
+		args, label, kind := scheduleJob(item, due)
+		raw, err := json.Marshal(args)
+		if err != nil {
+			w.log.Warn("encode vm schedule", "schedule", item.ID, "error", err)
+			continue
+		}
+		job := store.Job{ID: id.New("job"), UserID: "system:schedule", HostID: item.HostID, Kind: kind, Label: label, Tool: "virsh", ArgsJSON: string(raw), TimeoutSeconds: 900, DedupeKey: "schedule:" + item.ID + ":" + due.UTC().Format(time.RFC3339Nano)}
 		if err := w.store.EnqueueJob(ctx, job); err != nil {
 			w.log.Warn("enqueue vm schedule", "schedule", item.ID, "error", err)
 			continue
@@ -51,10 +62,10 @@ func nextScheduleRun(item store.VMSchedule, now time.Time) time.Time {
 	return next
 }
 
-func scheduleJob(item store.VMSchedule) ([]string, string, string) {
+func scheduleJob(item store.VMSchedule, due time.Time) ([]string, string, string) {
 	switch item.Kind {
 	case "snapshot":
-		name := fmt.Sprintf("auto-%s", time.Now().UTC().Format("20060102-150405"))
+		name := fmt.Sprintf("auto-%s", due.UTC().Format("20060102-150405"))
 		return []string{"snapshot-create-as", item.VMName, name}, fmt.Sprintf("定时快照 %s · 保留 %d", item.VMName, item.RetainCount), "vm-action"
 	default:
 		return []string{item.PowerAction, item.VMName}, "定时电源 " + item.VMName, "vm-action"
