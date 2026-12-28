@@ -1537,7 +1537,7 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 				warnings[item.index] = item.label + "读取失败"
 				return
 			}
-			*item.target = ParseKeyValue(res.Stdout)
+			*item.target = canonicalHostStats(ParseKeyValue(res.Stdout))
 		}(item)
 	}
 	wg.Wait()
@@ -1547,6 +1547,29 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 		}
 	}
 	return stats
+}
+
+// canonicalHostStats maps a localized virsh node report onto the English
+// field names the operations page already reads. zh_CN prints 闲置 instead of
+// idle and 内存大小 instead of Memory size, so a lookup of those keys otherwise
+// leaves CPU use and host memory unavailable. English keys pass through.
+// Unknown keys stay so a newer field is not dropped.
+func canonicalHostStats(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"CPU 型号": "CPU model", "CPU": "CPU(s)", "CPU 频率": "CPU frequency",
+		"CPU socket": "CPU socket(s)", "每个 socket 的内核数": "Core(s) per socket",
+		"每个内核的线程数": "Thread(s) per core", "NUMA 单元": "NUMA cell(s)",
+		"内存大小": "Memory size",
+		"闲置":   "idle", "用户": "user", "系统": "system", "客户机": "guest", "用法": "usage",
+	}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		out[key] = value
+	}
+	return out
 }
 
 // DomainStats returns resource usage for every domain in one libvirt query.
