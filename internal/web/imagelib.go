@@ -247,11 +247,47 @@ func saveLibraryBodyChecksum(dir, name string, body io.Reader, limit, expected i
 		_ = root.Remove(temp)
 		return fmt.Errorf("SHA256 校验失败")
 	}
+	if err := libraryBodyFormat(name, file.Name()); err != nil {
+		_ = root.Remove(temp)
+		return err
+	}
 	if err := publishLibraryFile(root, temp, name); err != nil {
 		_ = root.Remove(temp)
 		return err
 	}
 	return nil
+}
+
+func libraryBodyFormat(name, path string) error {
+	file, err := os.Open(path) // #nosec G304 -- path is the exclusive temp file created inside the image directory root.
+	if err != nil {
+		return fmt.Errorf("无法保存镜像")
+	}
+	defer file.Close()
+	header := make([]byte, 0x8006)
+	n, err := io.ReadFull(file, header)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+		return fmt.Errorf("无法保存镜像")
+	}
+	header = header[:n]
+	lower := strings.ToLower(name)
+	switch {
+	case strings.HasSuffix(lower, ".raw"):
+		return nil
+	case strings.HasSuffix(lower, ".qcow2"):
+		if n >= 4 && string(header[:4]) == "QFI\xfb" {
+			return nil
+		}
+	case strings.HasSuffix(lower, ".vmdk"):
+		if n >= 4 && string(header[:4]) == "KDMV" {
+			return nil
+		}
+	case strings.HasSuffix(lower, ".iso"):
+		if len(header) >= 0x8006 && string(header[0x8001:0x8006]) == "CD001" {
+			return nil
+		}
+	}
+	return fmt.Errorf("镜像格式与文件名不符")
 }
 
 func publishLibraryFile(root *os.Root, temp, name string) error {
