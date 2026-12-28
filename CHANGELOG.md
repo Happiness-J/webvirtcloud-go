@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The virtual-machine history chart keeps a measured CPU of zero. An idle guest is drawn at 0% instead of being omitted as a missing sample. The first sample, which has no previous CPU time, stays empty.
+
 - Creating a checkpoint by hand no longer applies scheduled retention. A manual checkpoint uses the same job kind as the system schedule, so kind alone is not enough. Only the system backup job, and only a name it generated, may delete older checkpoints.
 
 - A host probe with no CPU idle reading, or no usable memory total, keeps the last measured load. The missing sample is not stored as 0% and is not added to capacity history, so placement does not treat the host as idle. A real idle reading of zero is still recorded.

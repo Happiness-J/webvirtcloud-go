@@ -55,6 +55,13 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 	if measured[0].MemoryPercent == nil || *measured[0].MemoryPercent != 0 {
 		t.Fatalf("measured zero memory = %v", measured[0].MemoryPercent)
 	}
+	idleCPU := metricChartPoints([]store.MetricSample{
+		{CPUTimeNs: 1_000_000_000, CPUPercent: 0, SampledAt: base},
+		{CPUTimeNs: 1_000_000_000, CPUPercent: 0, SampledAt: base.Add(time.Minute)},
+	})
+	if idleCPU[0].CPUPercent != nil || idleCPU[1].CPUPercent == nil || *idleCPU[1].CPUPercent != 0 {
+		t.Fatalf("measured zero cpu = %+v", idleCPU)
+	}
 }
 
 func floatPtr(value float64) *float64 { return &value }

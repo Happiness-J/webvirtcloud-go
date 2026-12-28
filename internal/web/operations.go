@@ -1118,7 +1118,10 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 	for i := range samples {
 		sample := samples[i]
 		point := metricChartPoint{MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
-		if sample.CPUPercent > 0 {
+		// A stored zero is a measured idle guest. Only a sample with no
+		// previous CPU time leaves the point empty; the worker writes 0 for
+		// both that first sample and a real idle interval.
+		if sample.CPUPercent > 0 || (sample.CPUTimeNs > 0 && previous != nil && previous.CPUTimeNs > 0 && sample.CPUTimeNs >= previous.CPUTimeNs) {
 			percent := sample.CPUPercent
 			point.CPUPercent = &percent
 		}
