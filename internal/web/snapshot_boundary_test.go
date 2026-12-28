@@ -152,6 +152,26 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeLive+1 {
 		t.Fatalf("running internal snapshot status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
 	}
+	offMarker := filepath.Join(os.TempDir(), "wvc-fake-virsh-"+host.ID+"-web-prod")
+	if err := os.WriteFile(offMarker, []byte("shut off\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	beforeInactiveCheckpoint := jobCount(t, db, ctx)
+	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"backup-create"}, "snapshot": {"fresh"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能在关机状态") || jobCount(t, db, ctx) != beforeInactiveCheckpoint {
+		t.Fatalf("inactive checkpoint create status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
+	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"backup-delete"}, "snapshot": {"hourly"}, "confirm": {"yes"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "不能在关机状态") || jobCount(t, db, ctx) != beforeInactiveCheckpoint {
+		t.Fatalf("inactive checkpoint delete status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
+	if err := os.Remove(offMarker); err != nil {
+		t.Fatal(err)
+	}
 	beforeCheckpointDuplicate := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"backup-create"}, "snapshot": {"hourly"},

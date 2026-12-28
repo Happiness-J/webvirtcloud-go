@@ -241,8 +241,13 @@ func batchActionCompatible(action, state string) bool {
 		// or still-shutting-down domain cannot take that path; offline
 		// migration is a different command and is not offered here.
 		return state == "running" || state == "paused"
-	case "autostart-on", "autostart-off", "snapshot", "snapshot-delete", "backup", "backup-delete":
+	case "autostart-on", "autostart-off", "snapshot", "snapshot-delete":
 		return true
+	case "backup", "backup-delete":
+		// checkpoint-create-as and checkpoint-delete both need a live QEMU
+		// process. A shut-off domain fails with "inactive domain" and the
+		// bitmap is left unchanged, so the batch must not queue that job.
+		return state == "running" || state == "paused"
 	case "delete":
 		// undefine of a running domain only drops persistence and leaves the
 		// guest running. A crashed domain is already stopped, same as the

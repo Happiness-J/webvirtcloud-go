@@ -228,6 +228,20 @@ func TestKnownCheckpointMatchesExistingName(t *testing.T) {
 	}
 }
 
+func TestCheckpointNeedsRunningGuest(t *testing.T) {
+	for _, state := range []string{"running", "paused", "RUNNING"} {
+		if err := checkpointActiveGuest(state); err != nil {
+			t.Fatalf("state %q was refused: %v", state, err)
+		}
+	}
+	for _, state := range []string{"shut off", "crashed", "shutdown", "pmsuspended", "", "unknown"} {
+		err := checkpointActiveGuest(state)
+		if err == nil || !strings.Contains(err.Error(), "不能在关机状态") {
+			t.Fatalf("state %q error = %v", state, err)
+		}
+	}
+}
+
 func TestCheckpointDeleteRejectsParentWithChildren(t *testing.T) {
 	items := []libvirt.Backup{
 		{Name: "base"},
