@@ -607,12 +607,34 @@ func TestClaimConsoleTokenIsAtomicAndPurgeable(t *testing.T) {
 	if claimed, err := db.ClaimConsoleToken(ctx, "expired-console-token", time.Now().Add(-time.Minute)); err != nil || !claimed {
 		t.Fatalf("insert expired token: %v, %v", claimed, err)
 	}
-	removed, err := db.PurgeExpiredConsoleTokens(ctx)
+	tx, err := db.pool.Begin(ctx)
 	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var boundary time.Time
+	if err := tx.QueryRow(ctx, `SELECT date_trunc('second', now())`).Scan(&boundary); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO console_token_uses(token_hash,expires_at) VALUES($1,$2)`, "boundary-console-token", boundary); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := db.purgeExpiredConsoleTokens(ctx, tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if removed != 1 {
 		t.Fatalf("purged console tokens = %d, want 1", removed)
+	}
+	replayed, err := db.ClaimConsoleToken(ctx, "boundary-console-token", boundary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replayed {
+		t.Fatal("purge deleted a console token that Validate still accepts")
 	}
 }
 
