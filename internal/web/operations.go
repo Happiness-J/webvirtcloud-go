@@ -826,9 +826,12 @@ func findDiskDevice(devices []libvirt.BlockDevice, target string) (libvirt.Block
 // for overflow before calling this helper.
 func blockResizeTargetKiB(currentBytes, deltaBytes uint64) uint64 {
 	// Ceiling division of (currentBytes + deltaBytes) by 1024, computed
-	// without adding the operands so it cannot overflow.
+	// without adding the operands so it cannot overflow. The two remainders
+	// can themselves cross another KiB, so that extra KiB has to be counted.
 	target := currentBytes/1024 + deltaBytes/1024
-	if currentBytes%1024+deltaBytes%1024 > 0 {
+	remainder := currentBytes%1024 + deltaBytes%1024
+	target += remainder / 1024
+	if remainder%1024 > 0 {
 		target++
 	}
 	return target
