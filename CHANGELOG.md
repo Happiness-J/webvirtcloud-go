@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.66] - 2026-12-28
+
+### Fixed
+
+- A virtual network cannot use a link-local network address. `169.254.0.0/16` is rejected before the definition is written. A usable private network address is unchanged.
+
 ## [0.4.65] - 2026-12-28
 
 ### Fixed
