@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A scheduled virtual-machine snapshot is named from its recorded due time and deduped on that instant. A late worker tick or a second tick in the same second does not create another snapshot, and a retry after the job was queued stays the same job.
+
 ## [0.4.46] - 2026-12-28
 
 ### Fixed
