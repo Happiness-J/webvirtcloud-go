@@ -83,14 +83,29 @@ func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
 	if masked != prefix {
 		return netip.Prefix{}, fmt.Errorf("请填写网络地址，而不是网段中的主机地址")
 	}
-	// 240.0.0.0/4 is reserved for future use. A pool in that range would
-	// allocate addresses no guest can use, including the limited broadcast.
-	// ff00::/8 is multicast and fe80::/10 is link-local. Neither can be
-	// assigned to a guest from this pool.
-	if reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
+	// 0.0.0.0/8 is unspecified and 127.0.0.0/8 is loopback. The guest stack
+	// already owns both, so a pool there would allocate addresses no NIC can
+	// use. 240.0.0.0/4 is reserved for future use, including the limited
+	// broadcast. ff00::/8 is multicast and fe80::/10 is link-local. None of
+	// those prefixes can be assigned to a guest from this pool.
+	if unspecifiedOrLoopbackPrefix(masked) || reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
 		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
 	}
 	return masked, nil
+}
+
+func unspecifiedOrLoopbackPrefix(prefix netip.Prefix) bool {
+	ip := prefix.Addr()
+	if ip.Is4In6() {
+		return false
+	}
+	// A prefix that starts in 0.0.0.0/8 or 127.0.0.0/8, or in ::/128 or
+	// ::1/128, only contains addresses the guest stack will not assign.
+	if ip.Is4() {
+		return ip.Compare(netip.MustParseAddr("1.0.0.0")) < 0 ||
+			(ip.Compare(netip.MustParseAddr("127.0.0.0")) >= 0 && ip.Compare(netip.MustParseAddr("128.0.0.0")) < 0)
+	}
+	return ip == netip.MustParseAddr("::") || ip == netip.MustParseAddr("::1")
 }
 
 func reservedIPv4Prefix(prefix netip.Prefix) bool {
