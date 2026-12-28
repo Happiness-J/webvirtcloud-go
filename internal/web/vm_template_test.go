@@ -211,6 +211,34 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(selfDNSV6); err == nil || err.Error() != "DNS 地址不能是客户机地址" {
 		t.Fatalf("ipv6 dns equals guest = %v", err)
 	}
+	networkDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.0",
+	}
+	if err := validateVMTemplate(networkDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("network dns = %v", err)
+	}
+	broadcastDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.255",
+	}
+	if err := validateVMTemplate(broadcastDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("broadcast dns = %v", err)
+	}
+	prefixEndDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::ffff:ffff:ffff:ffff",
+	}
+	if err := validateVMTemplate(prefixEndDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("ipv6 prefix-end dns = %v", err)
+	}
+	pointDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.1/31", Gateway: "192.0.2.0", DNS: "192.0.2.0",
+	}
+	if err := validateVMTemplate(pointDNS); err != nil {
+		t.Fatalf("point-to-point dns = %v", err)
+	}
 }
 
 func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {

@@ -114,6 +114,7 @@ func dnsMatchesAddress(address string, servers []string) error {
 	if err != nil {
 		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
 	}
+	network := prefix.Masked()
 	for _, server := range servers {
 		ip, err := netip.ParseAddr(server)
 		if err != nil {
@@ -124,6 +125,11 @@ func dnsMatchesAddress(address string, servers []string) error {
 		}
 		if ip == prefix.Addr() {
 			return fmt.Errorf("DNS 地址不能是客户机地址")
+		}
+		// The network and broadcast addresses are not resolvers. A /31 or
+		// /127 has no broadcast, so both hosts stay valid.
+		if network.Contains(ip) && reservedPrefixAddress(network, ip) {
+			return fmt.Errorf("DNS 地址无效")
 		}
 	}
 	return nil
