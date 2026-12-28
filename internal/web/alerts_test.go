@@ -1,6 +1,12 @@
 package web
 
 import (
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"webvirtcloud-go/internal/libvirt"
@@ -73,5 +79,23 @@ func TestAlertEdgesRestartKeepsStoredBreach(t *testing.T) {
 	fresh.notify(send, "host|other|memory", alertAction(false), detail, false, false, false)
 	if len(actions) != 1 || actions[0] != "resource.recovered" {
 		t.Fatalf("actions = %#v", actions)
+	}
+}
+
+func TestAlertRuleSaveRejectsHostMemory(t *testing.T) {
+	server := &Server{log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	form := url.Values{"_csrf": {"token"}, "metric": {"memory"}, "threshold": {"90"}}
+	request := httptest.NewRequest(http.MethodPost, "/hosts/host-1/alerts", strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.SetPathValue("id", "host-1")
+	request = request.WithContext(withSession(request.Context(), store.Session{User: store.User{Role: "operator"}, CSRFToken: "token"}))
+	recorder := httptest.NewRecorder()
+	server.protect("operator", server.alertRuleSave).ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", recorder.Code)
+	}
+	location, err := url.QueryUnescape(recorder.Header().Get("Location"))
+	if err != nil || !strings.Contains(location, "必须指定一台虚拟机") {
+		t.Fatalf("location = %s, %v", location, err)
 	}
 }

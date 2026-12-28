@@ -1184,7 +1184,17 @@ func validAlertThreshold(value float64) bool {
 }
 
 func (s *Server) alertRuleSave(w http.ResponseWriter, r *http.Request) {
-	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
+	hostID := r.PathValue("id")
+	vmName := strings.TrimSpace(r.Form.Get("vm"))
+	metric := strings.TrimSpace(r.Form.Get("metric"))
+	// Reject a host-wide memory rule before looking the host up. Its percent
+	// is one guest balloon, but the firing column is one value, so the last
+	// guest would overwrite every other guest's stored edge.
+	if metric == "memory" && vmName == "" {
+		s.redirectError(w, r, "/hosts/"+hostID+"/ops", "内存告警必须指定一台虚拟机。整机内存没有单一百分比，不能记成一条越限状态。")
+		return
+	}
+	host, err := s.db.GetHost(r.Context(), hostID)
 	if err != nil {
 		s.hostLookupError(w, r, err)
 		return
@@ -1192,14 +1202,12 @@ func (s *Server) alertRuleSave(w http.ResponseWriter, r *http.Request) {
 	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
-	vmName := strings.TrimSpace(r.Form.Get("vm"))
 	if vmName != "" {
 		if err := libvirt.ValidateName(vmName); err != nil {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "虚拟机名称无效")
 			return
 		}
 	}
-	metric := strings.TrimSpace(r.Form.Get("metric"))
 	if metric == "cpu" && vmName != "" {
 		s.redirectError(w, r, "/hosts/"+host.ID+"/ops", "虚拟机 CPU 只有累计时间，不能按百分比告警")
 		return
