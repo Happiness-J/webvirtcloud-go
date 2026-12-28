@@ -1182,12 +1182,27 @@ func (s *Store) LookupAPIToken(ctx context.Context, tokenHash string) (APIToken,
 		return APIToken{}, User{}, err
 	}
 	// The account role can move after the token was minted. Never let a
-	// stored token role outrank the account that still owns it.
-	if rankOf(token.Role) > rankOf(user.Role) || !validUserRole(token.Role) {
+	// stored token role outrank the account that still owns it. Viewer and
+	// desktop share a rank, but they are not the same capability: a viewer
+	// token must not gain start and shutdown.
+	if !tokenRoleWithinAccount(token.Role, user.Role) {
 		token.Role = user.Role
 	}
 	user.Role = token.Role
 	return token, user, nil
+}
+
+func tokenRoleWithinAccount(tokenRole, accountRole string) bool {
+	if !validUserRole(tokenRole) || !validUserRole(accountRole) {
+		return false
+	}
+	if tokenRole == accountRole {
+		return true
+	}
+	if accountRole == "viewer" || accountRole == "desktop" {
+		return false
+	}
+	return rankOf(tokenRole) <= rankOf(accountRole) && tokenRole != "desktop"
 }
 
 func rankOf(role string) int {
