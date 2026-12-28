@@ -211,6 +211,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(linkLocalMulticastGateway); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
 		t.Fatalf("link-local multicast gateway = %v", err)
 	}
+	multicastGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/1", Gateway: "239.1.1.1",
+	}
+	if err := validateVMTemplate(multicastGateway); err == nil || err.Error() != "网关不能使用组播地址" {
+		t.Fatalf("multicast gateway = %v", err)
+	}
+	multicastGatewayV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/0", Gateway: "ff00::1",
+	}
+	if err := validateVMTemplate(multicastGatewayV6); err == nil || err.Error() != "网关不能使用组播地址" {
+		t.Fatalf("ipv6 multicast gateway = %v", err)
+	}
 	loopbackGatewayV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "::10/16", Gateway: "::1",

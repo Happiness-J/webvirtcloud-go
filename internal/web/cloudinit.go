@@ -72,7 +72,8 @@ func (s cloudInitSpec) validate() error {
 // on the guest subnet. A gateway outside that prefix, or the guest address
 // itself, is still a valid IP, but cloud-init would install a default route
 // the interface cannot reach. Loopback, unspecified, and link-local next
-// hops are rejected for the same reason.
+// hops are rejected for the same reason. A non-link-local multicast next
+// hop is rejected too: link-local multicast is only part of that range.
 // guestHostAddress requires the static address to be a host on its prefix.
 // The network address and the broadcast address are valid CIDRs, but they
 // cannot be assigned to the interface cloud-init configures. A /31 or /127
@@ -175,6 +176,12 @@ func gatewayOnAddress(address, gateway string) error {
 	// ranges, and the next hop is still unusable.
 	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
 		return fmt.Errorf("网关不能使用环回地址、未指定地址或链路本地地址")
+	}
+	// Link-local multicast is already rejected above. The rest of the
+	// multicast range, such as 239.1.1.1, is still a valid address inside a
+	// wide prefix and would be installed as the default route.
+	if ip.IsMulticast() {
+		return fmt.Errorf("网关不能使用组播地址")
 	}
 	if reservedPrefixAddress(network, ip) {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
