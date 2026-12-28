@@ -85,11 +85,11 @@ func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
 	}
 	// 0.0.0.0/8 is unspecified and 127.0.0.0/8 is loopback. The guest stack
 	// already owns both, so a pool there would allocate addresses no NIC can
-	// use. 240.0.0.0/4 is reserved for future use, including the limited
-	// broadcast. ff00::/8 is multicast, fe80::/10 is link-local, and
-	// fec0::/10 is deprecated site-local. None of those prefixes can be
-	// assigned to a guest from this pool.
-	if unspecifiedOrLoopbackPrefix(masked) || reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
+	// use. 169.254.0.0/16 is IPv4 link-local, and 240.0.0.0/4 is reserved for
+	// future use, including the limited broadcast. ff00::/8 is multicast,
+	// fe80::/10 is link-local, and fec0::/10 is deprecated site-local. None of
+	// those prefixes can be assigned to a guest from this pool.
+	if unspecifiedOrLoopbackPrefix(masked) || linkLocalIPv4Prefix(masked) || reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
 		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
 	}
 	return masked, nil
@@ -107,6 +107,17 @@ func unspecifiedOrLoopbackPrefix(prefix netip.Prefix) bool {
 			(ip.Compare(netip.MustParseAddr("127.0.0.0")) >= 0 && ip.Compare(netip.MustParseAddr("128.0.0.0")) < 0)
 	}
 	return ip == netip.MustParseAddr("::") || ip == netip.MustParseAddr("::1")
+}
+
+func linkLocalIPv4Prefix(prefix netip.Prefix) bool {
+	ip := prefix.Addr()
+	if !ip.Is4() {
+		return false
+	}
+	// 169.254.0.0/16 is link-local unicast (RFC 3927). A guest already uses
+	// that range for address autoconfiguration, so a pool there cannot hand
+	// out an address the NIC will keep.
+	return ip.Compare(netip.MustParseAddr("169.254.0.0")) >= 0 && ip.Compare(netip.MustParseAddr("169.255.0.0")) < 0
 }
 
 func reservedIPv4Prefix(prefix netip.Prefix) bool {

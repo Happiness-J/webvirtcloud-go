@@ -64,6 +64,12 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("fe80::/10"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("link-local prefix = %v", err)
 	}
+	if _, err = canonicalPoolPrefix("169.254.0.0/16"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("ipv4 link-local prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("169.254.0.0/31"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("ipv4 link-local point-to-point prefix = %v", err)
+	}
 	if _, err = canonicalPoolPrefix("2001:db8::/32"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("documentation prefix = %v", err)
 	}
