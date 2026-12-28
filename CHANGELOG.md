@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A static cloud-init address cannot be the network address or the last address of its prefix. Both are rejected before the seed is written. A host address on that prefix is unchanged.
+
 ## [0.4.47] - 2026-12-28
 
 ### Fixed
