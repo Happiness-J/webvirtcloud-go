@@ -73,10 +73,19 @@ func gatewayOnAddress(address, gateway string) error {
 	if err != nil {
 		return fmt.Errorf("网关地址无效")
 	}
-	if prefix.Addr().BitLen() != ip.BitLen() || !prefix.Contains(ip) || ip == prefix.Masked().Addr() {
+	network := prefix.Masked()
+	if prefix.Addr().BitLen() != ip.BitLen() || !network.Contains(ip) || ip == network.Addr() || ip == broadcastAddress(network) {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
+}
+
+func broadcastAddress(network netip.Prefix) netip.Addr {
+	last := network.Addr()
+	for i := 0; i < (1<<(network.Addr().BitLen()-network.Bits()))-1; i++ {
+		last = last.Next()
+	}
+	return last
 }
 
 func validateCloudHostname(value string) error {
