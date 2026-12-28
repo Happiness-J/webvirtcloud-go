@@ -113,9 +113,9 @@ func (w *Worker) probeHost(ctx context.Context, host store.Host, previous store.
 			view.RunningVMs = countRunning(result.Stdout)
 			cpu, cpuErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodecpustats", "--percent"}, "", true, 4*time.Second))
 			mem, memErr := w.runner.Run(probeCtx, target.Request("virsh", []string{"nodememstats"}, "", true, 4*time.Second))
-			if cpuErr == nil && memErr == nil {
-				view.CPUPercent, view.MemPercent, statsKnown = hostLoadSample(cpu.Stdout, mem.Stdout, previous)
-			}
+			// A failed stats command is the same gap as omitted idle or total.
+			// Its stdout is not a sample, so it must not be parsed as 0%.
+			view.CPUPercent, view.MemPercent, statsKnown = hostLoadSample(cpu.Stdout, mem.Stdout, previous, cpuErr == nil && memErr == nil)
 		}
 	}
 	view.Reachable = reachable
@@ -259,9 +259,14 @@ func percentPresent(value string) (float64, bool) {
 }
 
 // hostLoadSample reads CPU and memory the same way as the operations page.
-// Either sample missing keeps the previous percentages and reports the
-// observation as unknown, including when there is no previous sample.
-func hostLoadSample(cpu, mem string, previous store.HostHealth) (float64, float64, bool) {
+// Either sample missing, or a failed nodecpustats or nodememstats command,
+// keeps the previous percentages and reports the observation as unknown,
+// including when there is no previous sample. Command output from a failed
+// stats command is not a sample.
+func hostLoadSample(cpu, mem string, previous store.HostHealth, commandsOK bool) (float64, float64, bool) {
+	if !commandsOK {
+		return previous.CPUPercent, previous.MemPercent, false
+	}
 	cpuUsed, cpuKnown := cpuUsedPercentPresent(cpu)
 	memUsed, memKnown := memoryUsedPercentPresent(mem)
 	if !cpuKnown || !memKnown {
