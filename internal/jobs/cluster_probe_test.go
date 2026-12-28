@@ -29,6 +29,13 @@ func TestProbeMemoryPercentMatchesOperationsAvailable(t *testing.T) {
 	if got := memoryUsedPercent("total: 1000 KiB\nfree: 1500 KiB\n"); got != 0 {
 		t.Fatalf("free above total = %v", got)
 	}
+	overflow := "total: 1000 KiB\nfree: 900 KiB\nbuffers: 200 KiB\ncached: 200 KiB\n"
+	if _, ok := memoryUsedPercentPresent(overflow); ok {
+		t.Fatal("cache above total was treated as a memory sample")
+	}
+	if _, ok := memoryUsedPercentPresent("total: 1000 KiB\nfree: 400 KiB\ncached: n/a\n"); ok {
+		t.Fatal("unreadable cache was ignored and the host was treated as busy")
+	}
 }
 
 func TestProbeRunningCountIgnoresBlankLines(t *testing.T) {
@@ -76,6 +83,10 @@ func TestProbeSampleKeepsLastLoadWhenStatsMissing(t *testing.T) {
 	cpuPercent, memPercent, known = hostLoadSample("usage: 9.9%\n", "free: 1500 KiB\ntotal: 1000 KiB\n", store.HostHealth{}, true)
 	if known || cpuPercent != 0 || memPercent != 0 {
 		t.Fatalf("first incomplete sample = %v %v known=%v", cpuPercent, memPercent, known)
+	}
+	cpuPercent, memPercent, known = hostLoadSample(cpu, "total: 1000 KiB\nfree: 900 KiB\nbuffers: 200 KiB\ncached: 200 KiB\n", previous, true)
+	if known || cpuPercent != 40 || memPercent != 55 {
+		t.Fatalf("cache above total replaced the last load: %v %v known=%v", cpuPercent, memPercent, known)
 	}
 	// virsh can print a partial table and still exit non-zero. That output is
 	// not a sample, even when the text would otherwise parse as idle.

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Host memory whose buffers and cache sum above the total is not published and is not stored as idle. The operations page already omits that sample. Prometheus and placement now do the same, while a reading that fits the total is unchanged.
+
 - A static DHCP lease cannot use the virtual network gateway. The address is rejected before the update is queued, together with the network and broadcast addresses. An address inside the subnet can still be reserved.
 
 - The virtual-machine history chart keeps a measured CPU of zero, including after a sample that itself has no CPU time. The first sample stores no CPU percent, and a later idle interval stores 0%. A counter that moves backwards is not drawn as idle. Existing stored zeroes were the unmeasured first sample, so they are cleared.

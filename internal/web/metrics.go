@@ -219,11 +219,21 @@ func hostMemoryMetrics(hostLabel string, memory map[string]string) []string {
 	if !totalOK || !freeOK || total < free {
 		return nil
 	}
-	buffers, _ := statBytesPresent(memory, "buffers")
-	cached, _ := statBytesPresent(memory, "cached")
-	available := free + buffers + cached
+	available := free
+	for _, key := range []string{"buffers", "cached"} {
+		if strings.TrimSpace(firstStat(memory, key)) == "" {
+			continue
+		}
+		value, ok := statBytesPresent(memory, key)
+		if !ok {
+			return nil
+		}
+		available += value
+	}
+	// Cache above the total is not a usable sample. Clamping it to the total
+	// would scrape the host as idle while the operations page omits the reading.
 	if available > total {
-		available = total
+		return nil
 	}
 	return []string{
 		fmt.Sprintf("wvc_host_memory_bytes{host=%s,kind=\"total\"} %d", hostLabel, total),
