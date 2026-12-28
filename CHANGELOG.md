@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.60] - 2026-12-28
+
 ### Fixed
 
 - A virtual network cannot use the limited broadcast network address. `255.255.255.0/24` is rejected before the definition is written. A usable private network address is unchanged.
