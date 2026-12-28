@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.63] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init guest address cannot be multicast. `239.1.1.10/8` and `ff00::10/8` are rejected before the seed is written. A global or private host address is unchanged.
+
 ## [0.4.62] - 2026-12-28
 
 ### Fixed

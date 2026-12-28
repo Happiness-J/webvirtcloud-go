@@ -86,14 +86,18 @@ func guestHostAddress(address string) error {
 	}
 	// Loopback is a valid host address, but cloud-init would assign it to
 	// the guest NIC. The guest stack already owns 127.0.0.0/8 and ::1.
-	// Unspecified and link-local addresses are also valid CIDRs, but they
-	// are not an address the guest can use as its static interface address.
+	// Unspecified, link-local, and other multicast addresses are also valid
+	// CIDRs, but they are not an address the guest can use as its static
+	// interface address. Link-local multicast is only part of that range.
 	ip := prefix.Addr()
 	if ip.IsLoopback() {
 		return fmt.Errorf("客户机地址不能使用环回地址")
 	}
 	if ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
 		return fmt.Errorf("客户机地址不能使用未指定地址或链路本地地址")
+	}
+	if ip.IsMulticast() {
+		return fmt.Errorf("客户机地址不能使用组播地址")
 	}
 	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
 		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")

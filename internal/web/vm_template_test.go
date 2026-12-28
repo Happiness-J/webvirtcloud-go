@@ -169,6 +169,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(linkLocalV6); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
 		t.Fatalf("ipv6 link-local guest address = %v", err)
 	}
+	multicastAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "239.1.1.10/8", Gateway: "239.1.1.1",
+	}
+	if err := validateVMTemplate(multicastAddress); err == nil || err.Error() != "客户机地址不能使用组播地址" {
+		t.Fatalf("multicast guest address = %v", err)
+	}
+	multicastV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "ff00::10/8", Gateway: "ff00::1",
+	}
+	if err := validateVMTemplate(multicastV6); err == nil || err.Error() != "客户机地址不能使用组播地址" {
+		t.Fatalf("ipv6 multicast guest address = %v", err)
+	}
 	unusableGateway := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "127.0.0.1",
