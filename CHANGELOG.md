@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.64] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init gateway cannot be multicast. `239.1.1.1` and `ff00::1` are rejected before the seed is written. A different host on that prefix is unchanged.
+
 ## [0.4.63] - 2026-12-28
 
 ### Fixed
