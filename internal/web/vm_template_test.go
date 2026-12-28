@@ -190,6 +190,13 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(linkLocalDNSV6); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("ipv6 link-local dns = %v", err)
 	}
+	zonedDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::53%eth0",
+	}
+	if err := validateVMTemplate(zonedDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("zoned dns = %v", err)
+	}
 	selfDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.10",
