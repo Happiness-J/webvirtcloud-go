@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os/user"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -132,6 +133,9 @@ func TestVolumeMoveStagingPathStaysBesideSource(t *testing.T) {
 	got, ok := volumeMoveStagingPath("/var/lib/libvirt/images/disk.qcow2", "moved")
 	if !ok || got != "/var/lib/libvirt/images/.wvc-move-moved" {
 		t.Fatalf("staging = %q ok=%v", got, ok)
+	}
+	if err := libvirt.ValidateName(filepath.Base(got)); err != nil {
+		t.Fatalf("staging name cannot be deleted after a pool refresh: %v", err)
 	}
 	for _, path := range []string{"/disk.qcow2", "/var/lib/libvirt/images/disk.qcow2/", "/var/lib/../images/disk.qcow2"} {
 		if _, ok := volumeMoveStagingPath(path, "moved"); ok {
