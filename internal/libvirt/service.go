@@ -869,7 +869,35 @@ func (s *Service) PoolInfo(ctx context.Context, hostID, pool string) (map[string
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
-	return ParseKeyValue(res.Stdout), nil
+	return canonicalPoolInfo(ParseKeyValue(res.Stdout)), nil
+}
+
+// canonicalPoolInfo maps a localized virsh pool-info report onto the English
+// field names callers already read. zh_CN prints 状态：运行 and 可用, so a
+// lookup of State or Available otherwise misses an active pool and its free
+// space. English keys pass through. Unknown keys stay so a newer field is
+// not dropped.
+func canonicalPoolInfo(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"名称": "Name", "状态": "State", "持久": "Persistent", "自动启动": "Autostart",
+		"容量": "Capacity", "分配": "Allocation", "可用": "Available",
+	}
+	values := map[string]string{
+		"运行": "running", "不活跃": "inactive", "是": "yes", "否": "no",
+	}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		if key == "State" || key == "Persistent" || key == "Autostart" {
+			if canonical, ok := values[value]; ok {
+				value = canonical
+			}
+		}
+		out[key] = value
+	}
+	return out
 }
 
 // DefaultPoolPath is the target directory of the active autostart directory
