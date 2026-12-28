@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"webvirtcloud-go/internal/command"
@@ -27,7 +28,11 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 		if diskTargetUsed(devices, target) {
 			return nil, fmt.Errorf("virtio 磁盘目标已被占用")
 		}
-		return withLive([]string{"attach-disk", vm, source, target, "--targetbus", "virtio", "--config"}, live), nil
+		format, err := virtioDiskFormat(source)
+		if err != nil {
+			return nil, err
+		}
+		return withLive([]string{"attach-disk", vm, source, target, "--targetbus", "virtio", "--subdriver", format, "--config"}, live), nil
 	case "disk-detach":
 		if err := command.ValidateDiskTargetPublic(target); err != nil || !strings.HasPrefix(strings.ToLower(target), "vd") || strings.EqualFold(target, "vda") || !diskTarget(devices, target) {
 			return nil, fmt.Errorf("只能热卸载 virtio 数据盘")
@@ -81,6 +86,23 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 		return withLive([]string{"change-media", vm, target, "--insert", source, "--config"}, live), nil
 	default:
 		return nil, fmt.Errorf("未知热插拔操作")
+	}
+}
+
+func virtioDiskFormat(source string) (string, error) {
+	switch strings.ToLower(filepath.Ext(source)) {
+	case ".qcow2":
+		return "qcow2", nil
+	case ".qcow":
+		return "qcow", nil
+	case ".raw", ".img":
+		return "raw", nil
+	case ".vmdk":
+		return "vmdk", nil
+	case ".qed":
+		return "qed", nil
+	default:
+		return "", fmt.Errorf("热添加磁盘需要 qcow2、qcow、raw、img、vmdk 或 qed 文件")
 	}
 }
 

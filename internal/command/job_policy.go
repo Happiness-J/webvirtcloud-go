@@ -664,7 +664,7 @@ func validateVMActionArgs(args []string) error {
 		return validateHostdevArgs(args)
 	case "attach-disk":
 		usb := len(args) == 7 && args[4] == "--targetbus" && args[5] == "usb" && args[6] == "--live"
-		virtio := len(args) == 8 && args[4] == "--targetbus" && args[5] == "virtio" && args[6] == "--live" && args[7] == "--config"
+		virtio := len(args) == 10 && args[4] == "--targetbus" && args[5] == "virtio" && args[6] == "--subdriver" && validVirtioSubdriver(args[7]) && args[8] == "--live" && args[9] == "--config"
 		if !usb && !virtio {
 			return fmt.Errorf("磁盘挂载参数不正确")
 		}
@@ -758,6 +758,15 @@ func validateVMActionArgs(args []string) error {
 		return fmt.Errorf("任务类型 vm-action 不支持操作 %q", args[0])
 	}
 	return nil
+}
+
+func validVirtioSubdriver(value string) bool {
+	switch value {
+	case "qcow2", "qcow", "raw", "vmdk", "qed":
+		return true
+	default:
+		return false
+	}
 }
 
 // ValidateActionOperandPublic checks names supplied by operators for VMs,

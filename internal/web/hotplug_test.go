@@ -13,8 +13,15 @@ func TestHotplugDiskAttachUsesFreeVirtioTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(args) != 8 || args[2] != "/images/data.qcow2" || args[3] != "vdb" || args[5] != "virtio" {
+	if len(args) != 10 || args[2] != "/images/data.qcow2" || args[3] != "vdb" || args[5] != "virtio" || args[6] != "--subdriver" || args[7] != "qcow2" {
 		t.Fatalf("args = %#v", args)
+	}
+	raw, err := hotplugArgs("disk-attach", "web", "/images/data.raw", "", "", true, devices)
+	if err != nil || len(raw) != 10 || raw[7] != "raw" {
+		t.Fatalf("raw args = %#v err=%v", raw, err)
+	}
+	if _, err = hotplugArgs("disk-attach", "web", "/images/data.iso", "", "", true, devices); err == nil {
+		t.Fatal("iso accepted as a virtio disk")
 	}
 	if _, err = hotplugArgs("disk-attach", "web", "/images/../secret.qcow2", "", "", true, devices); err == nil {
 		t.Fatal("path traversal accepted")
