@@ -94,14 +94,14 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	guestIPv6Last := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::ffff:ffff:ffff:ffff/64", Gateway: "2001:db8::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::ffff:ffff:ffff:ffff/64", Gateway: "2001:db9::1",
 	}
 	if err := validateVMTemplate(guestIPv6Last); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
 		t.Fatalf("guest ipv6 last address = %v", err)
 	}
 	guestIPv6Short := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff/32", Gateway: "2001:db8::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9:ffff:ffff:ffff:ffff:ffff:ffff/32", Gateway: "2001:db9::1",
 	}
 	if err := validateVMTemplate(guestIPv6Short); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
 		t.Fatalf("guest ipv6 short prefix last address = %v", err)
@@ -115,14 +115,14 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	pointToPointV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::1/127", Gateway: "2001:db8::",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::1/127", Gateway: "2001:db9::",
 	}
 	if err := validateVMTemplate(pointToPointV6); err != nil {
 		t.Fatalf("ipv6 point-to-point host = %v", err)
 	}
 	mappedAddress := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "::ffff:192.0.2.10/128", Gateway: "2001:db8::1",
+		Hostname: "web-01", Username: "operator", Address: "::ffff:192.0.2.10/128", Gateway: "2001:db9::1",
 	}
 	if err := validateVMTemplate(mappedAddress); err == nil || err.Error() != "客户机地址必须使用 CIDR，例如 192.0.2.10/24" {
 		t.Fatalf("ipv4-mapped guest address = %v", err)
@@ -197,6 +197,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(reservedHighAddress); err == nil || err.Error() != "客户机地址不能使用保留地址" {
 		t.Fatalf("reserved high guest address = %v", err)
 	}
+	documentationAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1",
+	}
+	if err := validateVMTemplate(documentationAddress); err == nil || err.Error() != "客户机地址不能使用文档地址" {
+		t.Fatalf("documentation guest address = %v", err)
+	}
+	documentationPoint := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::1/127", Gateway: "2001:db8::",
+	}
+	if err := validateVMTemplate(documentationPoint); err == nil || err.Error() != "客户机地址不能使用文档地址" {
+		t.Fatalf("documentation point-to-point guest address = %v", err)
+	}
 	unusableGateway := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "127.0.0.1",
@@ -234,7 +248,7 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	multicastGatewayV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/0", Gateway: "ff00::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/0", Gateway: "ff00::1",
 	}
 	if err := validateVMTemplate(multicastGatewayV6); err == nil || err.Error() != "网关不能使用组播地址" {
 		t.Fatalf("ipv6 multicast gateway = %v", err)
@@ -266,6 +280,13 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(reservedWideGateway); err == nil || err.Error() != "网关不能使用保留地址" {
 		t.Fatalf("wide reserved gateway = %v", err)
 	}
+	documentationWideGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001::10/16", Gateway: "2001:db8::1",
+	}
+	if err := validateVMTemplate(documentationWideGateway); err == nil || err.Error() != "网关不能使用文档地址" {
+		t.Fatalf("wide documentation gateway = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
@@ -275,14 +296,14 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	ipv6Last := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::ffff:ffff:ffff:ffff",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::ffff:ffff:ffff:ffff",
 	}
 	if err := validateVMTemplate(ipv6Last); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
 		t.Fatalf("ipv6 last address gateway = %v", err)
 	}
 	ipv6Host := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1",
 	}
 	if err := validateVMTemplate(ipv6Host); err != nil {
 		t.Fatal(err)
@@ -296,7 +317,7 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	sameAddressV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::10",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::10",
 	}
 	if err := validateVMTemplate(sameAddressV6); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
 		t.Fatalf("ipv6 gateway equals guest = %v", err)
@@ -310,14 +331,14 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	mismatchedDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "192.0.2.53",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "192.0.2.53",
 	}
 	if err := validateVMTemplate(mismatchedDNS); err == nil || err.Error() != "DNS 地址必须与客户机地址使用同一地址族" {
 		t.Fatalf("mismatched dns = %v", err)
 	}
 	sameFamilyDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::53",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "2001:db9::53",
 	}
 	if err := validateVMTemplate(sameFamilyDNS); err != nil {
 		t.Fatalf("ipv6 dns = %v", err)
@@ -331,7 +352,7 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	loopbackDNSV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "::1",
 	}
 	if err := validateVMTemplate(loopbackDNSV6); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("ipv6 loopback dns = %v", err)
@@ -345,21 +366,21 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	linkLocalDNSV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "fe80::1",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "fe80::1",
 	}
 	if err := validateVMTemplate(linkLocalDNSV6); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("ipv6 link-local dns = %v", err)
 	}
 	zonedDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::53%eth0",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "2001:db9::53%eth0",
 	}
 	if err := validateVMTemplate(zonedDNS); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("zoned dns = %v", err)
 	}
 	mappedDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "::ffff:192.0.2.53",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "::ffff:192.0.2.53",
 	}
 	if err := validateVMTemplate(mappedDNS); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("ipv4-mapped dns = %v", err)
@@ -373,7 +394,7 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	selfDNSV6 := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::10",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "2001:db9::10",
 	}
 	if err := validateVMTemplate(selfDNSV6); err == nil || err.Error() != "DNS 地址不能是客户机地址" {
 		t.Fatalf("ipv6 dns equals guest = %v", err)
@@ -394,7 +415,7 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	prefixEndDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
-		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::ffff:ffff:ffff:ffff",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "2001:db9::ffff:ffff:ffff:ffff",
 	}
 	if err := validateVMTemplate(prefixEndDNS); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("ipv6 prefix-end dns = %v", err)
@@ -426,6 +447,13 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	if err := validateVMTemplate(reservedHighDNS); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("reserved high dns = %v", err)
+	}
+	documentationDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db9::10/64", Gateway: "2001:db9::1", DNS: "2001:db8::53",
+	}
+	if err := validateVMTemplate(documentationDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("documentation dns = %v", err)
 	}
 }
 

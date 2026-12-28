@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.75] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init address, gateway, or DNS address cannot use an IPv6 documentation address. `2001:db8::10/64`, `2001:db8::1`, and `2001:db8::53` are rejected before the seed is written. A usable global address is unchanged.
+
 ## [0.4.74] - 2026-12-28
 
 ### Fixed
