@@ -169,6 +169,47 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(linkLocalV6); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
 		t.Fatalf("ipv6 link-local guest address = %v", err)
 	}
+	unusableGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "127.0.0.1",
+	}
+	if err := validateVMTemplate(unusableGateway); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
+		t.Fatalf("loopback gateway = %v", err)
+	}
+	unspecifiedGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "::10/96", Gateway: "::",
+	}
+	if err := validateVMTemplate(unspecifiedGateway); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
+		t.Fatalf("unspecified gateway = %v", err)
+	}
+	linkLocalGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "169.1.1.10/8", Gateway: "169.254.1.1",
+	}
+	if err := validateVMTemplate(linkLocalGateway); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
+		t.Fatalf("link-local gateway = %v", err)
+	}
+	linkLocalMulticastGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/1", Gateway: "224.0.0.1",
+	}
+	if err := validateVMTemplate(linkLocalMulticastGateway); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
+		t.Fatalf("link-local multicast gateway = %v", err)
+	}
+	loopbackGatewayV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "::10/16", Gateway: "::1",
+	}
+	if err := validateVMTemplate(loopbackGatewayV6); err == nil || err.Error() != "网关不能使用环回地址、未指定地址或链路本地地址" {
+		t.Fatalf("ipv6 loopback gateway = %v", err)
+	}
+	if err := validateVMTemplate(store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "1.2.3.1",
+	}); err != nil {
+		t.Fatalf("wide usable gateway = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
