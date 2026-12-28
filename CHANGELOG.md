@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.54] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init DNS address cannot be the guest network or broadcast address. Both are rejected before the seed is written. Both hosts on a point-to-point prefix stay valid.
+
 ## [0.4.53] - 2026-12-28
 
 ### Fixed
