@@ -8,7 +8,7 @@ import (
 type MetricSample struct {
 	HostID        string
 	VMName        string
-	CPUPercent    float64
+	CPUPercent    *float64
 	MemoryPercent *float64
 	DiskReadBps   int64
 	DiskWriteBps  int64

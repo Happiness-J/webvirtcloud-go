@@ -21,7 +21,7 @@ func TestMetricSampleMatchesDomstatsInterval(t *testing.T) {
 		NetRxBytes: 10000, NetTxBytes: 8000,
 	}
 	got := metricSampleFromStats("host", item, previous, now)
-	if got.CPUPercent < 0.99 || got.CPUPercent > 1.01 {
+	if got.CPUPercent == nil || *got.CPUPercent < 0.99 || *got.CPUPercent > 1.01 {
 		t.Fatalf("cpu = %v, want 1%% over 60s", got.CPUPercent)
 	}
 	if got.MemoryPercent == nil || *got.MemoryPercent < 24.9 || *got.MemoryPercent > 25.1 {
@@ -46,8 +46,12 @@ func TestMetricMemoryIgnoresHostRSS(t *testing.T) {
 func TestMetricSampleSkipsRateWithoutPreviousPoint(t *testing.T) {
 	item := libvirt.DomainResourceStats{Name: "guest", State: "running", CPUTimeNanos: 5_000_000_000, BlockReadBytes: 99, NetRxBytes: 50}
 	got := metricSampleFromStats("host", item, nil, time.Now())
-	if got.CPUPercent != 0 || got.DiskReadBps != 99 || got.NetRxBytes != 50 {
+	if got.CPUPercent != nil || got.DiskReadBps != 99 || got.NetRxBytes != 50 {
 		t.Fatalf("first sample = %+v", got)
+	}
+	idle := metricSampleFromStats("host", libvirt.DomainResourceStats{Name: "guest", CPUTimeNanos: 0}, &store.MetricSample{CPUTimeNs: 0, SampledAt: time.Now().Add(-time.Minute)}, time.Now())
+	if idle.CPUPercent == nil || *idle.CPUPercent != 0 {
+		t.Fatalf("idle after a zero baseline = %v", idle.CPUPercent)
 	}
 }
 

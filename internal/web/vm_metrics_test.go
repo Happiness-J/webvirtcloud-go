@@ -56,11 +56,34 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 		t.Fatalf("measured zero memory = %v", measured[0].MemoryPercent)
 	}
 	idleCPU := metricChartPoints([]store.MetricSample{
-		{CPUTimeNs: 1_000_000_000, CPUPercent: 0, SampledAt: base},
-		{CPUTimeNs: 1_000_000_000, CPUPercent: 0, SampledAt: base.Add(time.Minute)},
+		{CPUTimeNs: 1_000_000_000, CPUPercent: floatPtr(0), SampledAt: base},
+		{CPUTimeNs: 1_000_000_000, CPUPercent: floatPtr(0), SampledAt: base.Add(time.Minute)},
 	})
 	if idleCPU[0].CPUPercent != nil || idleCPU[1].CPUPercent == nil || *idleCPU[1].CPUPercent != 0 {
 		t.Fatalf("measured zero cpu = %+v", idleCPU)
+	}
+	// A guest that never accumulated CPU time is still idle. The first stored
+	// zero has no previous sample, so only the following zero is a measurement.
+	afterBaseline := metricChartPoints([]store.MetricSample{
+		{CPUTimeNs: 0, SampledAt: base},
+		{CPUTimeNs: 0, CPUPercent: floatPtr(0), SampledAt: base.Add(time.Minute)},
+	})
+	if afterBaseline[0].CPUPercent != nil || afterBaseline[1].CPUPercent == nil || *afterBaseline[1].CPUPercent != 0 {
+		t.Fatalf("idle after a zero baseline = %+v", afterBaseline)
+	}
+	unreported := metricChartPoints([]store.MetricSample{
+		{CPUTimeNs: 0, SampledAt: base},
+		{CPUTimeNs: 0, CPUPercent: floatPtr(0), SampledAt: base.Add(time.Minute)},
+	})
+	if unreported[1].CPUPercent == nil || *unreported[1].CPUPercent != 0 {
+		t.Fatalf("explicit idle after an empty baseline = %+v", unreported[1])
+	}
+	wrapped := metricChartPoints([]store.MetricSample{
+		{CPUTimeNs: 50, CPUPercent: floatPtr(0), SampledAt: base},
+		{CPUTimeNs: 10, CPUPercent: floatPtr(0), SampledAt: base.Add(time.Minute)},
+	})
+	if wrapped[1].CPUPercent != nil {
+		t.Fatalf("backwards cpu time drawn as idle: %+v", wrapped[1])
 	}
 }
 

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The virtual-machine history chart keeps a measured CPU of zero, including after a sample that itself has no CPU time. The first sample stores no CPU percent, and a later idle interval stores 0%. A counter that moves backwards is not drawn as idle. Existing stored zeroes were the unmeasured first sample, so they are cleared.
+
 - A host probe whose CPU or memory command fails keeps the last measured load. The failed command is not stored as 0% and is not added to capacity history, so placement does not treat the host as idle. A real idle reading of zero is still recorded.
 
 - The virtual-machine history chart keeps a measured CPU of zero. An idle guest is drawn at 0% instead of being omitted as a missing sample. The first sample, which has no previous CPU time, stays empty.

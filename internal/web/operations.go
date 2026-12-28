@@ -1118,11 +1118,12 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 	for i := range samples {
 		sample := samples[i]
 		point := metricChartPoint{MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
-		// A stored zero is a measured idle guest. Only a sample with no
-		// previous CPU time leaves the point empty; the worker writes 0 for
-		// both that first sample and a real idle interval.
-		if sample.CPUPercent > 0 || (sample.CPUTimeNs > 0 && previous != nil && previous.CPUTimeNs > 0 && sample.CPUTimeNs >= previous.CPUTimeNs) {
-			percent := sample.CPUPercent
+		// A stored percent is a measurement, including zero. Older rows stored
+		// zero for the first sample too, so a zero is kept only when this is
+		// not that first point and the counter did not run backwards. A zero
+		// after a sample with no stored percent is a new measurement.
+		if cpuPercentMeasured(sample, previous) {
+			percent := *sample.CPUPercent
 			point.CPUPercent = &percent
 		}
 		if previous != nil {
@@ -1132,7 +1133,7 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 				point.NetTxBps = metricCounterRate(sample.NetTxBytes, previous.NetTxBytes, elapsed)
 				point.DiskReadBps = metricCounterRate(sample.DiskReadBps, previous.DiskReadBps, elapsed)
 				point.DiskWriteBps = metricCounterRate(sample.DiskWriteBps, previous.DiskWriteBps, elapsed)
-				if point.CPUPercent == nil && sample.CPUTimeNs >= previous.CPUTimeNs {
+				if point.CPUPercent == nil && sample.CPUTimeNs >= previous.CPUTimeNs && (sample.CPUTimeNs > 0 || previous.CPUTimeNs > 0) {
 					percent := float64(sample.CPUTimeNs-previous.CPUTimeNs) / (elapsed * 1e9) * 100
 					if percent > 100 {
 						percent = 100
@@ -1146,6 +1147,22 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 		previous = &copied
 	}
 	return out
+}
+
+func cpuPercentMeasured(sample store.MetricSample, previous *store.MetricSample) bool {
+	if sample.CPUPercent == nil {
+		return false
+	}
+	if *sample.CPUPercent > 0 {
+		return true
+	}
+	if *sample.CPUPercent != 0 || previous == nil || sample.CPUTimeNs < previous.CPUTimeNs {
+		return false
+	}
+	if sample.CPUTimeNs > 0 || previous.CPUTimeNs > 0 || previous.CPUPercent == nil {
+		return true
+	}
+	return false
 }
 
 // metricCounterRate returns nil until two samples can be compared. A later
