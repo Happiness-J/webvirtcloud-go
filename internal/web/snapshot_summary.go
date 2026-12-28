@@ -97,10 +97,7 @@ func checkpointActiveGuest(state string) error {
 	}
 }
 
-// checkpointDeleteError refuses a parent while child checkpoints still
-// exist. virsh checkpoint-delete does not accept --children, and libvirt
-// rejects the parent until every child is gone. The panel must not enqueue
-// a delete that cannot succeed and would leave the chain unchanged.
+// knownCheckpoint reports whether name is one of this VM's checkpoints.
 func knownCheckpoint(items []libvirt.Backup, name string) bool {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -112,23 +109,6 @@ func knownCheckpoint(items []libvirt.Backup, name string) bool {
 		}
 	}
 	return false
-}
-
-func checkpointDeleteError(items []libvirt.Backup, name string) error {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return nil
-	}
-	children := 0
-	for _, item := range items {
-		if item.Parent == name {
-			children++
-		}
-	}
-	if children == 0 {
-		return nil
-	}
-	return fmt.Errorf("检查点 %s 下面还有 %d 份子检查点。libvirt 不会级联删除，请先删除子检查点", name, children)
 }
 
 // snapshotDeleteError refuses a parent while children still exist.

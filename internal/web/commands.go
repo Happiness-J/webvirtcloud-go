@@ -788,12 +788,6 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 				s.redirectError(w, r, vmRedirect(host.ID, vmName), "同名检查点已经存在，请换一个名称。现有检查点和磁盘都没有被修改。")
 				return
 			}
-			if action == "backup-delete" {
-				if childErr := checkpointDeleteError(backups, operand); childErr != nil {
-					s.redirectError(w, r, vmRedirect(host.ID, vmName), childErr.Error())
-					return
-				}
-			}
 		}
 		if err == nil && (action == "snapshot-create" || action == "snapshot-revert") {
 			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
