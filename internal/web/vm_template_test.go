@@ -141,6 +141,27 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(ipv6Host); err != nil {
 		t.Fatal(err)
 	}
+	unusableDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "0.0.0.0",
+	}
+	if err := validateVMTemplate(unusableDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("unspecified dns = %v", err)
+	}
+	mismatchedDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "192.0.2.53",
+	}
+	if err := validateVMTemplate(mismatchedDNS); err == nil || err.Error() != "DNS 地址必须与客户机地址使用同一地址族" {
+		t.Fatalf("mismatched dns = %v", err)
+	}
+	sameFamilyDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "2001:db8::53",
+	}
+	if err := validateVMTemplate(sameFamilyDNS); err != nil {
+		t.Fatalf("ipv6 dns = %v", err)
+	}
 }
 
 func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {

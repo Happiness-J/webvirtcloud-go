@@ -56,10 +56,14 @@ func (s cloudInitSpec) validate() error {
 			return err
 		}
 	}
-	for _, server := range strings.Fields(s.DNS) {
-		if net.ParseIP(server) == nil {
-			return fmt.Errorf("DNS 地址无效")
+	servers := strings.Fields(s.DNS)
+	for _, server := range servers {
+		if err := usableDNSAddress(server); err != nil {
+			return err
 		}
+	}
+	if err := dnsMatchesAddress(s.Address, servers); err != nil {
+		return err
 	}
 	return nil
 }
@@ -78,6 +82,41 @@ func guestHostAddress(address string) error {
 	}
 	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
 		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")
+	}
+	return nil
+}
+
+// usableDNSAddress rejects an address cloud-init would write as a resolver
+// that no guest can query. Unspecified, multicast, and broadcast addresses
+// parse as IPs, and an IPv4 resolver on an IPv6-only address is a different
+// family from the interface netplan configures.
+func usableDNSAddress(server string) error {
+	ip, err := netip.ParseAddr(server)
+	if err != nil || !ip.IsValid() || ip.IsUnspecified() || ip.IsMulticast() {
+		return fmt.Errorf("DNS 地址无效")
+	}
+	if ip.Is4() && ip == netip.MustParseAddr("255.255.255.255") {
+		return fmt.Errorf("DNS 地址无效")
+	}
+	return nil
+}
+
+func dnsMatchesAddress(address string, servers []string) error {
+	if address == "" || len(servers) == 0 {
+		return nil
+	}
+	prefix, err := netip.ParsePrefix(address)
+	if err != nil {
+		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
+	}
+	for _, server := range servers {
+		ip, err := netip.ParseAddr(server)
+		if err != nil {
+			return fmt.Errorf("DNS 地址无效")
+		}
+		if prefix.Addr().BitLen() != ip.BitLen() {
+			return fmt.Errorf("DNS 地址必须与客户机地址使用同一地址族")
+		}
 	}
 	return nil
 }

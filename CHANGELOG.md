@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.51] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init DNS address must be a usable resolver on the same address family as the guest. An unspecified, multicast, or broadcast address is rejected, as is an IPv4 resolver on an IPv6 guest. A resolver on the same family is unchanged.
+
 ## [0.4.50] - 2026-12-28
 
 ### Fixed
