@@ -418,6 +418,29 @@ func TestPNGSignature(t *testing.T) {
 	}
 }
 
+func TestGuestAgentTextDropsAccountsAndRawErrors(t *testing.T) {
+	raw := "os.name : Example OS\r\nuser.0.name : root\r\nhostname : web-01\r\nuser.count : 1\r\n"
+	got := redactGuestAgentText(raw)
+	if strings.Contains(got, "root") || strings.Contains(got, "user.") {
+		t.Fatalf("guest account leaked: %q", got)
+	}
+	if !strings.Contains(got, "Example OS") || !strings.Contains(got, "web-01") {
+		t.Fatalf("expected fields dropped: %q", got)
+	}
+	secret := "error: Guest agent is not connected: account=root path=/home/root"
+	err := guestAgentError(errors.New(secret), secret)
+	if err == nil || strings.Contains(err.Error(), "root") || strings.Contains(err.Error(), "/home/root") {
+		t.Fatalf("raw agent error leaked: %v", err)
+	}
+	if !strings.Contains(err.Error(), "客户机代理未连接") {
+		t.Fatalf("offline error = %v", err)
+	}
+	other := guestAgentError(errors.New("internal error"), "error: argument unsupported: secret-token=abc")
+	if other == nil || strings.Contains(other.Error(), "secret-token") || !strings.Contains(other.Error(), "没有返回信息") {
+		t.Fatalf("unrelated agent error leaked: %v", other)
+	}
+}
+
 func TestParseGuestAddresses(t *testing.T) {
 	output := ` Name       MAC address          Protocol     Address
 -------------------------------------------------------------------------------
