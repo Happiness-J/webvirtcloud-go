@@ -35,7 +35,10 @@ func NetworkXML(def NetworkDefinition) (string, error) {
 	prefix := ""
 	if def.Mode != "bridge" {
 		ip, err := netip.ParseAddr(def.Address)
-		if err != nil || !ip.Is4() || ip.IsUnspecified() || ip.IsLoopback() || ip.IsMulticast() {
+		// 255.255.255.0 parses as an ordinary network address, but its gateway
+		// is the limited broadcast address. libvirt would define a network no
+		// guest can use.
+		if err != nil || !ip.Is4() || ip.IsUnspecified() || ip.IsLoopback() || ip.IsMulticast() || ip == netip.MustParseAddr("255.255.255.0") {
 			return "", fmt.Errorf("网络地址无效")
 		}
 		if def.Prefix < 8 || def.Prefix > 29 {
