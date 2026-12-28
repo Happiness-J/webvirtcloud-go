@@ -38,3 +38,35 @@ func TestHostCPUMetricOmitsUsageWithoutIdle(t *testing.T) {
 		t.Fatalf("usage without idle published %q", line)
 	}
 }
+
+func TestHostMemoryMetricsUseAvailable(t *testing.T) {
+	memory := map[string]string{
+		"total":   "1000000 KiB",
+		"free":    "250000 KiB",
+		"buffers": "50000 KiB",
+		"cached":  "200000 KiB",
+	}
+	got := hostMemoryMetrics(`"panel"`, memory)
+	want := []string{
+		`wvc_host_memory_bytes{host="panel",kind="total"} 1024000000`,
+		`wvc_host_memory_bytes{host="panel",kind="available"} 512000000`,
+		`wvc_host_memory_bytes{host="panel",kind="used"} 512000000`,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("lines = %#v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("line %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+func TestHostMemoryMetricsOmitFreeAboveTotal(t *testing.T) {
+	if got := hostMemoryMetrics(`"panel"`, map[string]string{"total": "1000 KiB", "free": "1500 KiB"}); got != nil {
+		t.Fatalf("published %#v", got)
+	}
+	if got := hostMemoryMetrics(`"panel"`, map[string]string{"free": "1000 KiB"}); got != nil {
+		t.Fatalf("published without total %#v", got)
+	}
+}
