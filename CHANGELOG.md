@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.44] - 2026-12-28
+
+### Security
+
+- The guest detail page no longer shows logged-in guest account names. The guest-agent probe requests only OS, timezone, hostname, and load, account lines are dropped if a future probe returns them, and a failed probe shows a fixed message instead of the raw agent error, which can repeat a guest path or account.
+
 ## [0.4.43] - 2026-12-28
 
 ### Fixed
