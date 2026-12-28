@@ -78,6 +78,27 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(broadcast); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
 		t.Fatalf("broadcast gateway = %v", err)
 	}
+	guestNetwork := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.0/24", Gateway: "192.0.2.1",
+	}
+	if err := validateVMTemplate(guestNetwork); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
+		t.Fatalf("guest network address = %v", err)
+	}
+	guestBroadcast := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.255/24", Gateway: "192.0.2.1",
+	}
+	if err := validateVMTemplate(guestBroadcast); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
+		t.Fatalf("guest broadcast address = %v", err)
+	}
+	guestIPv6Last := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::ffff:ffff:ffff:ffff/64", Gateway: "2001:db8::1",
+	}
+	if err := validateVMTemplate(guestIPv6Last); err == nil || err.Error() != "客户机地址不能使用网络地址或广播地址" {
+		t.Fatalf("guest ipv6 last address = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",

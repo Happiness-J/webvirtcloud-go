@@ -49,6 +49,9 @@ func (s cloudInitSpec) validate() error {
 		return fmt.Errorf("静态网络需要同时填写地址和网关")
 	}
 	if s.Address != "" && s.Gateway != "" {
+		if err := guestHostAddress(s.Address); err != nil {
+			return err
+		}
 		if err := gatewayOnAddress(s.Address, s.Gateway); err != nil {
 			return err
 		}
@@ -64,6 +67,22 @@ func (s cloudInitSpec) validate() error {
 // gatewayOnAddress requires the static route to be a host on the guest
 // subnet. A gateway outside that prefix is still a valid IP, but cloud-init
 // would install a default route the interface cannot reach.
+// guestHostAddress requires the static address to be a host on its prefix.
+// The network address and the broadcast address are valid CIDRs, but they
+// cannot be assigned to the interface cloud-init configures.
+func guestHostAddress(address string) error {
+	prefix, err := netip.ParsePrefix(address)
+	if err != nil {
+		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
+	}
+	network := prefix.Masked()
+	ip := prefix.Addr()
+	if ip == network.Addr() || ip == broadcastAddress(network) {
+		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")
+	}
+	return nil
+}
+
 func gatewayOnAddress(address, gateway string) error {
 	prefix, err := netip.ParsePrefix(address)
 	if err != nil {
