@@ -89,16 +89,17 @@ func guestHostAddress(address string) error {
 
 // usableDNSAddress rejects an address cloud-init would write as a resolver
 // that no guest can query. Unspecified, multicast, broadcast, link-local,
-// loopback, and zone-scoped addresses parse as IPs, and an IPv4 resolver on
-// an IPv6-only address is a different family from the interface netplan
-// configures. Loopback names a resolver on the guest itself, which is not
-// running when the interface comes up.
+// loopback, IPv4-mapped, and zone-scoped addresses parse as IPs, and an IPv4
+// resolver on an IPv6-only address is a different family from the interface
+// netplan configures. An IPv4-mapped address looks like IPv6 but names an
+// IPv4 resolver the guest stack may not query. Loopback names a resolver on
+// the guest itself, which is not running when the interface comes up.
 func usableDNSAddress(server string) error {
 	ip, err := netip.ParseAddr(server)
 	// A zone such as fe80::1%eth0 is valid for a link-local socket, but the
 	// guest has no such interface name. netplan would store a resolver the
 	// guest cannot query.
-	if err != nil || !ip.IsValid() || ip.Zone() != "" || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsLoopback() {
+	if err != nil || !ip.IsValid() || ip.Zone() != "" || ip.Is4In6() || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsLoopback() {
 		return fmt.Errorf("DNS 地址无效")
 	}
 	if ip.Is4() && ip == netip.MustParseAddr("255.255.255.255") {
