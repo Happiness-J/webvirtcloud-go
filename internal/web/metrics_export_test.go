@@ -1,6 +1,10 @@
 package web
 
-import "testing"
+import (
+	"testing"
+
+	"webvirtcloud-go/internal/libvirt"
+)
 
 func TestPromLabelEscapes(t *testing.T) {
 	if got := promLabel("a\"b\\c"); got != "\"a\\\"b\\\\c\"" {
@@ -17,5 +21,20 @@ func TestParseMetricNumber(t *testing.T) {
 	}
 	if _, ok := parseMetricNumber("n/a"); ok {
 		t.Fatal("accepted text")
+	}
+}
+
+func TestHostCPUMetricUsesIdle(t *testing.T) {
+	stats := libvirt.HostResourceStats{CPUStats: map[string]string{"usage": "91.5%", "idle": "67.0"}}
+	line, ok := hostCPUMetric(`"panel"`, stats)
+	if !ok || line != `wvc_host_cpu_percent{host="panel"} 33` {
+		t.Fatalf("line = %q, %v", line, ok)
+	}
+}
+
+func TestHostCPUMetricOmitsUsageWithoutIdle(t *testing.T) {
+	stats := libvirt.HostResourceStats{CPUStats: map[string]string{"usage": "91.5%"}}
+	if line, ok := hostCPUMetric(`"panel"`, stats); ok {
+		t.Fatalf("usage without idle published %q", line)
 	}
 }

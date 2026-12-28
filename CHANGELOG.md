@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.45] - 2026-12-28
+
+### Fixed
+
+- Prometheus host CPU is 100 minus reported idle, matching the operations page and host alerts. The libvirt usage field, which also folds in iowait and guest time, is not published. A sample without idle omits the series instead of scraping zero.
+
 ## [0.4.44] - 2026-12-28
 
 ### Security
