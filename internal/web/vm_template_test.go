@@ -183,6 +183,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(multicastV6); err == nil || err.Error() != "客户机地址不能使用组播地址" {
 		t.Fatalf("ipv6 multicast guest address = %v", err)
 	}
+	reservedAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "240.0.0.10/8", Gateway: "240.0.0.1",
+	}
+	if err := validateVMTemplate(reservedAddress); err == nil || err.Error() != "客户机地址不能使用保留地址" {
+		t.Fatalf("reserved guest address = %v", err)
+	}
+	reservedHighAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "255.1.1.10/8", Gateway: "255.1.1.1",
+	}
+	if err := validateVMTemplate(reservedHighAddress); err == nil || err.Error() != "客户机地址不能使用保留地址" {
+		t.Fatalf("reserved high guest address = %v", err)
+	}
 	unusableGateway := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "127.0.0.1",
@@ -237,6 +251,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 		Hostname: "web-01", Username: "operator", Address: "1.2.3.4/1", Gateway: "1.2.3.1",
 	}); err != nil {
 		t.Fatalf("wide usable gateway = %v", err)
+	}
+	reservedGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "240.1.1.10/16", Gateway: "240.1.1.1",
+	}
+	if err := validateVMTemplate(reservedGateway); err == nil || err.Error() != "客户机地址不能使用保留地址" {
+		t.Fatalf("reserved gateway = %v", err)
+	}
+	reservedWideGateway := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.0.10/2", Gateway: "240.0.0.1",
+	}
+	if err := validateVMTemplate(reservedWideGateway); err == nil || err.Error() != "网关不能使用保留地址" {
+		t.Fatalf("wide reserved gateway = %v", err)
 	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
@@ -384,6 +412,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	}
 	if err := validateVMTemplate(limitedBroadcastDNS); err == nil || err.Error() != "DNS 地址无效" {
 		t.Fatalf("limited broadcast dns = %v", err)
+	}
+	reservedDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "240.0.0.1",
+	}
+	if err := validateVMTemplate(reservedDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("reserved dns = %v", err)
+	}
+	reservedHighDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "255.1.1.1",
+	}
+	if err := validateVMTemplate(reservedHighDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("reserved high dns = %v", err)
 	}
 }
 

@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.69] - 2026-12-28
+
+### Fixed
+
+- A static cloud-init address, gateway, or DNS address cannot use a reserved IPv4 address. `240.0.0.10/8`, `240.1.1.1`, and `240.0.0.1` are rejected before the seed is written. A usable private address is unchanged.
+
 ## [0.4.68] - 2026-12-28
 
 ### Fixed

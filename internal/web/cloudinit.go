@@ -90,6 +90,8 @@ func guestHostAddress(address string) error {
 	// Unspecified, link-local, and other multicast addresses are also valid
 	// CIDRs, but they are not an address the guest can use as its static
 	// interface address. Link-local multicast is only part of that range.
+	// 240.0.0.0/4 is reserved for future use: the guest stack will not use
+	// it as a static interface address.
 	ip := prefix.Addr()
 	if ip.IsLoopback() {
 		return fmt.Errorf("客户机地址不能使用环回地址")
@@ -99,6 +101,9 @@ func guestHostAddress(address string) error {
 	}
 	if ip.IsMulticast() {
 		return fmt.Errorf("客户机地址不能使用组播地址")
+	}
+	if reservedIPv4Address(ip) {
+		return fmt.Errorf("客户机地址不能使用保留地址")
 	}
 	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
 		return fmt.Errorf("客户机地址不能使用网络地址或广播地址")
@@ -123,8 +128,9 @@ func usableDNSAddress(server string) error {
 	}
 	// 255.255.255.255 is the limited broadcast, not a resolver. It is outside
 	// every ordinary guest prefix, so the on-subnet broadcast check never
-	// sees it. netplan would still write it as a nameserver.
-	if ip.Is4() && ip == netip.MustParseAddr("255.255.255.255") {
+	// sees it. netplan would still write it as a nameserver. 240.0.0.0/4 is
+	// reserved for future use and is not a resolver either.
+	if ip.Is4() && (ip == netip.MustParseAddr("255.255.255.255") || reservedIPv4Address(ip)) {
 		return fmt.Errorf("DNS 地址无效")
 	}
 	return nil
@@ -186,10 +192,25 @@ func gatewayOnAddress(address, gateway string) error {
 	if ip.IsMulticast() {
 		return fmt.Errorf("网关不能使用组播地址")
 	}
+	// 240.0.0.0/4 is reserved. A prefix inside that range, or a wide prefix
+	// that contains one of those addresses, would install it as the default
+	// route. The guest stack cannot use that next hop.
+	if reservedIPv4Address(ip) {
+		return fmt.Errorf("网关不能使用保留地址")
+	}
 	if reservedPrefixAddress(network, ip) {
 		return fmt.Errorf("网关必须在客户机地址所在网段内")
 	}
 	return nil
+}
+
+func reservedIPv4Address(ip netip.Addr) bool {
+	if !ip.Is4() {
+		return false
+	}
+	// 240.0.0.0/4 through the limited broadcast is not a usable host,
+	// gateway, or resolver.
+	return ip.Compare(netip.MustParseAddr("240.0.0.0")) >= 0
 }
 
 func prefixHasBroadcast(network netip.Prefix) bool {
