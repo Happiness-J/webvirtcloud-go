@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Creating or deleting an incremental checkpoint is refused while the virtual machine is shut off. libvirt cannot change a checkpoint bitmap on an inactive domain, so the panel no longer queues a job that would fail and leave the disk unchanged. A running or paused guest is unchanged.
+
 - An IP pool cannot use an IPv4 link-local prefix. `169.254.0.0/16` and `169.254.0.0/31` are rejected before the pool is stored. A usable private prefix is unchanged.
 
 ## [0.4.77] - 2026-12-29

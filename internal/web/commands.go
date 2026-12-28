@@ -770,6 +770,15 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if err == nil && (action == "backup-create" || action == "backup-delete") {
+			detail, detailErr := s.libvirt.Detail(r.Context(), host.ID, vmName, false)
+			if detailErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法确认虚拟机状态，已拒绝检查点操作")
+				return
+			}
+			if stateErr := checkpointActiveGuest(detail.Domain.State); stateErr != nil {
+				s.redirectError(w, r, vmRedirect(host.ID, vmName), stateErr.Error())
+				return
+			}
 			backups, backupErr := s.libvirt.ListBackups(r.Context(), host.ID, vmName)
 			if backupErr != nil {
 				s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取检查点链，已拒绝操作")

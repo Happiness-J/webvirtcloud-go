@@ -61,8 +61,13 @@ func TestBatchActionCompatibility(t *testing.T) {
 		{"delete", "paused", false},
 		{"delete", "shutdown", false},
 		{"snapshot-delete", "running", true},
-		{"backup", "shut off", true},
+		{"backup", "shut off", false},
+		{"backup", "running", true},
+		{"backup", "paused", true},
+		{"backup", "crashed", false},
+		{"backup-delete", "shut off", false},
 		{"backup-delete", "paused", true},
+		{"backup-delete", "running", true},
 		{"destroy", "running", false},
 	}
 	for _, tc := range tests {

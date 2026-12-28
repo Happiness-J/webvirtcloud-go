@@ -83,6 +83,20 @@ func snapshotNamed(snapshots []libvirt.Snapshot, name string) bool {
 	return false
 }
 
+// checkpointActiveGuest reports whether libvirt can create or delete a
+// checkpoint. Both operations need a running or paused QEMU process; a
+// shut-off domain returns "Operation not supported" and leaves the bitmap
+// unchanged. Paused is still active: the process is alive and the bitmap
+// can be updated.
+func checkpointActiveGuest(state string) error {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "running", "paused":
+		return nil
+	default:
+		return fmt.Errorf("检查点需要虚拟机正在运行或已挂起。libvirt 不能在关机状态创建或删除检查点，请先启动。磁盘没有被修改。")
+	}
+}
+
 // checkpointDeleteError refuses a parent while child checkpoints still
 // exist. virsh checkpoint-delete does not accept --children, and libvirt
 // rejects the parent until every child is gone. The panel must not enqueue
