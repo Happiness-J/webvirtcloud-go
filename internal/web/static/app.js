@@ -449,7 +449,7 @@ document.addEventListener('change', (event) => {
         if (running && previous && vm.CPUTimeNanos > previous.cpu && now > previous.time) {
           const elapsed = (now - previous.time) * 1000000;
           const vcpus = Math.max(1, vm.VCPUs || 1);
-          const percent = Math.max(0, Math.min(100 * vcpus, ((vm.CPUTimeNanos - previous.cpu) / elapsed) * 100));
+          const percent = Math.max(0, Math.min(100, ((vm.CPUTimeNanos - previous.cpu) / elapsed) * 100 / vcpus));
           cpuText = '当前 ' + percent.toFixed(1) + '% · ' + (vm.CPU || '');
         }
         let diskText = vm.Disk || '-';

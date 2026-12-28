@@ -1435,7 +1435,7 @@ func (s *Service) HostResourceStats(ctx context.Context, hostID string) HostReso
 // Shut-off domains still report cumulative CPU time, balloon limits, and block
 // capacity. Omitting a state filter keeps that row instead of dropping it.
 func (s *Service) DomainStats(ctx context.Context, hostID string) ([]DomainResourceStats, error) {
-	args := []string{"domstats", "--state", "--cpu-total", "--balloon", "--block", "--interface"}
+	args := []string{"domstats", "--state", "--cpu-total", "--vcpu", "--balloon", "--block", "--interface"}
 	res, err := s.runBounded(ctx, hostID, args, 20*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
@@ -1480,6 +1480,11 @@ func ParseDomainStats(output string) []DomainResourceStats {
 		}
 		if value, ok := values["vcpu.current"]; ok {
 			current.VCPUs, _ = strconv.Atoi(value)
+		}
+		// domstats --cpu-total does not print vcpu.current. Count the
+		// per-vCPU state lines, or the chart treats an 8-vCPU guest as one.
+		if current.VCPUs < 1 {
+			current.VCPUs = countedVCPUs(values)
 		}
 		for key, value := range values {
 			if strings.HasPrefix(key, "block.") && strings.HasSuffix(key, ".capacity") {
@@ -1539,6 +1544,16 @@ func ParseDomainStats(output string) []DomainResourceStats {
 	}
 	flush()
 	return out
+}
+
+func countedVCPUs(values map[string]string) int {
+	count := 0
+	for key := range values {
+		if strings.HasPrefix(key, "vcpu.") && strings.HasSuffix(key, ".state") {
+			count++
+		}
+	}
+	return count
 }
 
 func domainStateName(code string) string {
