@@ -40,6 +40,12 @@ func TestCanonicalPoolPrefixRejectsHostAddress(t *testing.T) {
 	if _, err = canonicalPoolPrefix("not-a-cidr"); err == nil || err.Error() != "地址池网段无效" {
 		t.Fatalf("invalid error = %v", err)
 	}
+	if _, err = canonicalPoolPrefix("240.0.0.0/8"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("reserved prefix = %v", err)
+	}
+	if _, err = canonicalPoolPrefix("255.255.255.0/24"); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("limited broadcast prefix = %v", err)
+	}
 }
 
 func TestPrefixesOverlapSameFamilyOnly(t *testing.T) {
@@ -77,5 +83,8 @@ func TestCreateIPPoolRejectsHostAndOverlap(t *testing.T) {
 	}
 	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "bad\nname", CIDR: "203.0.113.0/24"}); err == nil || err.Error() != "地址池名称无效" {
 		t.Fatalf("control name = %v", err)
+	}
+	if err := db.CreateIPPool(ctx, IPPool{HostID: host.ID, Name: "reserved", CIDR: "240.0.0.0/8"}); err == nil || err.Error() != "地址池网段无效" {
+		t.Fatalf("reserved pool = %v", err)
 	}
 }

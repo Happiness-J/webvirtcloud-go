@@ -83,7 +83,20 @@ func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
 	if masked != prefix {
 		return netip.Prefix{}, fmt.Errorf("请填写网络地址，而不是网段中的主机地址")
 	}
+	// 240.0.0.0/4 is reserved for future use. A pool in that range would
+	// allocate addresses no guest can use, including the limited broadcast.
+	if reservedIPv4Prefix(masked) {
+		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
+	}
 	return masked, nil
+}
+
+func reservedIPv4Prefix(prefix netip.Prefix) bool {
+	ip := prefix.Addr()
+	if !ip.Is4() {
+		return false
+	}
+	return ip.Compare(netip.MustParseAddr("240.0.0.0")) >= 0
 }
 
 func prefixesOverlap(left, right netip.Prefix) bool {
