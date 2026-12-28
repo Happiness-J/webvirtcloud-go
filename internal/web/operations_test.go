@@ -139,3 +139,23 @@ func TestVolumeMoveStagingPathStaysBesideSource(t *testing.T) {
 		}
 	}
 }
+
+func TestVolumeGrowFitsAvailablePoolSpace(t *testing.T) {
+	available, err := parseCapacityBytes("25.63 MiB")
+	if err != nil {
+		t.Fatal(err)
+	}
+	grow, err := parseScaledAmount("64M")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if grow <= available {
+		t.Fatalf("64M grow = %d fits in %d available; the isolated pool did not", grow, available)
+	}
+	if got := volumeGrowExceedsAvailable(grow, available); !got {
+		t.Fatal("volume grow was allowed past the pool available space")
+	}
+	if volumeGrowExceedsAvailable(8<<20, available) {
+		t.Fatal("a grow inside the available space was refused")
+	}
+}

@@ -251,6 +251,14 @@ func (s *Server) storageAction(w http.ResponseWriter, r *http.Request) {
 		mode := strings.ToLower(strings.TrimSpace(r.Form.Get("resize_mode")))
 		switch mode {
 		case "grow":
+			bytes, err := parseScaledAmount(capacity)
+			if err != nil {
+				s.redirectError(w, r, storageRedirect(host.ID, pool), "调整容量格式无效，例如 10G")
+				return
+			}
+			if !s.volumeGrowFitsOrDeny(w, r, host.ID, pool, bytes) {
+				return
+			}
 			args = []string{"vol-resize", "--pool", pool, "--delta", volume, capacity}
 			label = fmt.Sprintf("扩容卷 %s/%s +%s", pool, volume, capacity)
 		case "shrink":
@@ -640,6 +648,28 @@ func (s *Server) volumeCreateFitsOrDeny(w http.ResponseWriter, r *http.Request, 
 		}
 	}
 	return true
+}
+
+func (s *Server) volumeGrowFitsOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool string, bytes uint64) bool {
+	info, infoErr := s.libvirt.PoolInfo(r.Context(), hostID, pool)
+	if infoErr != nil || !poolIsActive(info["State"]) {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "存储池未激活")
+		return false
+	}
+	available, availErr := parseCapacityBytes(info["Available"])
+	if availErr != nil {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "无法读取存储池可用容量")
+		return false
+	}
+	if volumeGrowExceedsAvailable(bytes, available) {
+		s.redirectError(w, r, storageRedirect(hostID, pool), "扩容超过存储池可用空间")
+		return false
+	}
+	return true
+}
+
+func volumeGrowExceedsAvailable(bytes, available uint64) bool {
+	return bytes > available
 }
 
 func (s *Server) poolStopUnusedOrDeny(w http.ResponseWriter, r *http.Request, hostID, pool string) bool {
