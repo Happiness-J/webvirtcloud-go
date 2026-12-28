@@ -200,7 +200,7 @@ func virtHostToolsCatalog() []CatalogItem {
 			"检查宿主机 KVM、cgroup、设备、安全策略等虚拟化前置条件。", "virt-host-validate [OPTIONS] [HV-TYPE]",
 			"https://libvirt.org/manpages/virt-host-validate.html", "低", true, false, nil,
 			nil, []ParameterSpec{vBool("--quiet", "只输出失败项")},
-			[]ParameterSpec{{Name: "hv-type", Label: "虚拟化类型", Placeholder: "qemu", ValueType: "choice", Choices: []string{"qemu", "lxc", "xen", "bhyve", "vmx", "test"}}}),
+			[]ParameterSpec{{Name: "hv-type", Label: "虚拟化类型", Placeholder: "qemu", ValueType: "choice", Choices: []string{"qemu", "lxc", "bhyve", "ch"}}}),
 		vItem("virt-qemu-run", "run", virtCategoryLibvirt,
 			"用 libvirt 的 QEMU 驱动启动一个独立 guest XML；进程退出时虚拟机结束。", "virt-qemu-run [OPTION]... GUEST-XML-FILE",
 			"https://libvirt.org/manpages/virt-qemu-run.html", "高", false, true, nil,
