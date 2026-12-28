@@ -27,16 +27,18 @@ func DomainUsesNetwork(domainXML, networkName string) bool {
 	if networkName == "" || strings.TrimSpace(domainXML) == "" {
 		return false
 	}
-	var domain networkDomain
-	if err := xml.Unmarshal([]byte(domainXML), &domain); err != nil {
-		return false
-	}
-	for _, iface := range domain.Devices.Interfaces {
-		if iface.Type == "network" && iface.Source.Network == networkName {
-			return true
+	decoder := xml.NewDecoder(strings.NewReader(domainXML))
+	for {
+		var domain networkDomain
+		if err := decoder.Decode(&domain); err != nil {
+			return false
+		}
+		for _, iface := range domain.Devices.Interfaces {
+			if iface.Type == "network" && iface.Source.Network == networkName {
+				return true
+			}
 		}
 	}
-	return false
 }
 
 // NetworkInUseError names the virtual machines that still reference a network.
