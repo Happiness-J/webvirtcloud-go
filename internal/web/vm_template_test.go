@@ -85,6 +85,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(good); err != nil {
 		t.Fatal(err)
 	}
+	ipv6Last := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::ffff:ffff:ffff:ffff",
+	}
+	if err := validateVMTemplate(ipv6Last); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
+		t.Fatalf("ipv6 last address gateway = %v", err)
+	}
+	ipv6Host := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1",
+	}
+	if err := validateVMTemplate(ipv6Host); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestCloudInitSeedOmitsKeyFromLogsAndKeepsPrivateMode(t *testing.T) {

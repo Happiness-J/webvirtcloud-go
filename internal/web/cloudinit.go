@@ -81,11 +81,19 @@ func gatewayOnAddress(address, gateway string) error {
 }
 
 func broadcastAddress(network netip.Prefix) netip.Addr {
-	last := network.Addr()
-	for i := 0; i < (1<<(network.Addr().BitLen()-network.Bits()))-1; i++ {
-		last = last.Next()
+	raw := network.Addr().As16()
+	hostBits := network.Addr().BitLen() - network.Bits()
+	for bit := 0; bit < hostBits; bit++ {
+		raw[15-bit/8] |= 1 << (bit % 8)
 	}
-	return last
+	parsed, ok := netip.AddrFromSlice(raw[:])
+	if !ok {
+		return network.Addr()
+	}
+	if network.Addr().Is4() {
+		return parsed.Unmap()
+	}
+	return parsed
 }
 
 func validateCloudHostname(value string) error {
