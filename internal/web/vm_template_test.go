@@ -141,6 +141,34 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(loopbackV6); err == nil || err.Error() != "客户机地址不能使用环回地址" {
 		t.Fatalf("ipv6 loopback guest address = %v", err)
 	}
+	unspecifiedAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "0.0.0.0/8", Gateway: "0.0.0.1",
+	}
+	if err := validateVMTemplate(unspecifiedAddress); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
+		t.Fatalf("unspecified guest address = %v", err)
+	}
+	unspecifiedV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "::/128", Gateway: "::1",
+	}
+	if err := validateVMTemplate(unspecifiedV6); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
+		t.Fatalf("ipv6 unspecified guest address = %v", err)
+	}
+	linkLocalAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "169.254.1.10/16", Gateway: "169.254.1.1",
+	}
+	if err := validateVMTemplate(linkLocalAddress); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
+		t.Fatalf("link-local guest address = %v", err)
+	}
+	linkLocalV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "fe80::10/64", Gateway: "fe80::1",
+	}
+	if err := validateVMTemplate(linkLocalV6); err == nil || err.Error() != "客户机地址不能使用未指定地址或链路本地地址" {
+		t.Fatalf("ipv6 link-local guest address = %v", err)
+	}
 	good := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 40, Network: "default", OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "192.0.2.53",
