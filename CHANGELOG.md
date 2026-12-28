@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A static cloud-init address cannot be the last address of an IPv6 prefix shorter than /96. The host-bit walk used to wrap and accept that address. A host address on that prefix is unchanged.
+
 ## [0.4.48] - 2026-12-28
 
 ### Fixed

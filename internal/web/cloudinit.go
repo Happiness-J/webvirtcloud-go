@@ -100,17 +100,14 @@ func gatewayOnAddress(address, gateway string) error {
 }
 
 func broadcastAddress(network netip.Prefix) netip.Addr {
-	raw := network.Addr().As16()
+	raw := network.Addr().AsSlice()
 	hostBits := network.Addr().BitLen() - network.Bits()
-	for bit := 0; bit < hostBits; bit++ {
-		raw[15-bit/8] |= 1 << (bit % 8)
+	for bit := 0; bit < hostBits && bit < len(raw)*8; bit++ {
+		raw[len(raw)-1-bit/8] |= 1 << (bit % 8)
 	}
-	parsed, ok := netip.AddrFromSlice(raw[:])
+	parsed, ok := netip.AddrFromSlice(raw)
 	if !ok {
 		return network.Addr()
-	}
-	if network.Addr().Is4() {
-		return parsed.Unmap()
 	}
 	return parsed
 }
