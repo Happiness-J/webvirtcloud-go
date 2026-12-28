@@ -141,6 +141,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(ipv6Host); err != nil {
 		t.Fatal(err)
 	}
+	sameAddress := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.10",
+	}
+	if err := validateVMTemplate(sameAddress); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
+		t.Fatalf("gateway equals guest = %v", err)
+	}
+	sameAddressV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::10",
+	}
+	if err := validateVMTemplate(sameAddressV6); err == nil || err.Error() != "网关必须在客户机地址所在网段内" {
+		t.Fatalf("ipv6 gateway equals guest = %v", err)
+	}
 	unusableDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "0.0.0.0",
