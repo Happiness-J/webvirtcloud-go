@@ -69,4 +69,17 @@ func TestHostMemoryMetricsOmitFreeAboveTotal(t *testing.T) {
 	if got := hostMemoryMetrics(`"panel"`, map[string]string{"free": "1000 KiB"}); got != nil {
 		t.Fatalf("published without total %#v", got)
 	}
+	// Buffers and cache can overlap. Their sum above the total is the same
+	// gap as free above the total, not an idle host.
+	overflow := map[string]string{"total": "1000 KiB", "free": "900 KiB", "buffers": "200 KiB", "cached": "200 KiB"}
+	if got := hostMemoryMetrics(`"panel"`, overflow); got != nil {
+		t.Fatalf("published cache above total %#v", got)
+	}
+	summary := resourceSummary(nil, overflow)
+	if summary[1].Value != "不可用" || summary[2].Value != "不可用" {
+		t.Fatalf("operations summary = %#v", summary)
+	}
+	if got := hostMemoryMetrics(`"panel"`, map[string]string{"total": "1000 KiB", "free": "400 KiB", "cached": "n/a"}); got != nil {
+		t.Fatalf("published unreadable cache %#v", got)
+	}
 }

@@ -220,9 +220,21 @@ func memoryUsedPercentPresent(output string) (float64, bool) {
 	if total <= 0 || free < 0 || free > total {
 		return 0, false
 	}
-	available := free + numberField(output, "buffers") + numberField(output, "cached")
+	available := free
+	for _, name := range []string{"buffers", "cached"} {
+		if strings.TrimSpace(field(output, name)) == "" {
+			continue
+		}
+		value, ok := numberFieldPresent(output, name)
+		if !ok {
+			return 0, false
+		}
+		available += value
+	}
+	// Cache above the total is not a usable sample. Clamping it would store
+	// 0% and send placement toward a host whose memory could not be read.
 	if available > total {
-		available = total
+		return 0, false
 	}
 	return (total - available) / total * 100, true
 }
@@ -238,16 +250,23 @@ func field(output, name string) string {
 }
 
 func numberField(output, name string) float64 {
-	fields := strings.Fields(field(output, name))
-	if len(fields) == 0 {
-		return 0
-	}
-	raw := fields[0]
-	number, err := strconv.ParseFloat(raw, 64)
-	if err != nil {
+	number, ok := numberFieldPresent(output, name)
+	if !ok {
 		return 0
 	}
 	return number
+}
+
+func numberFieldPresent(output, name string) (float64, bool) {
+	fields := strings.Fields(field(output, name))
+	if len(fields) == 0 {
+		return 0, false
+	}
+	number, err := strconv.ParseFloat(fields[0], 64)
+	if err != nil || number < 0 {
+		return 0, false
+	}
+	return number, true
 }
 
 func percentPresent(value string) (float64, bool) {
