@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A Chinese virtual network report is read as active. virsh net-info prints 活跃：是, and that field now matches the English Active value. Attaching a NIC can see the network. An inactive network stays inactive, and an English report is unchanged.
+
 - A Chinese host CPU sample keeps its idle percent. virsh nodecpustats prints 闲置： instead of idle, and that field now matches the English idle value. Host health and placement can read the CPU percent. An English sample is unchanged.
 
 - A Chinese volume report keeps its size. virsh vol-info prints 容量： and 分配： with a fullwidth colon, and those fields now match Capacity and Allocation. The storage page can show the volume capacity. An English report is unchanged.
