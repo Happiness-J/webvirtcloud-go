@@ -86,8 +86,9 @@ func canonicalPoolPrefix(raw string) (netip.Prefix, error) {
 	// 0.0.0.0/8 is unspecified and 127.0.0.0/8 is loopback. The guest stack
 	// already owns both, so a pool there would allocate addresses no NIC can
 	// use. 240.0.0.0/4 is reserved for future use, including the limited
-	// broadcast. ff00::/8 is multicast and fe80::/10 is link-local. None of
-	// those prefixes can be assigned to a guest from this pool.
+	// broadcast. ff00::/8 is multicast, fe80::/10 is link-local, and
+	// fec0::/10 is deprecated site-local. None of those prefixes can be
+	// assigned to a guest from this pool.
 	if unspecifiedOrLoopbackPrefix(masked) || reservedIPv4Prefix(masked) || unusableIPv6Prefix(masked) {
 		return netip.Prefix{}, fmt.Errorf("地址池网段无效")
 	}
@@ -121,13 +122,17 @@ func unusableIPv6Prefix(prefix netip.Prefix) bool {
 	if !ip.Is6() || ip.Is4In6() {
 		return false
 	}
-	// ff00::/8 is multicast. fe80::/10 is link-local unicast. 2001:db8::/32
-	// is documentation (RFC 3849). All three parse as ordinary prefixes, but
-	// a guest cannot use an address allocated from them.
+	// ff00::/8 is multicast. fe80::/10 is link-local unicast. fec0::/10 is
+	// the deprecated site-local prefix (RFC 3879). 2001:db8::/32 is
+	// documentation (RFC 3849). All four parse as ordinary prefixes, but a
+	// guest cannot use an address allocated from them.
 	if ip.Compare(netip.MustParseAddr("ff00::")) >= 0 {
 		return true
 	}
 	if ip.Compare(netip.MustParseAddr("fe80::")) >= 0 && ip.Compare(netip.MustParseAddr("fec0::")) < 0 {
+		return true
+	}
+	if ip.Compare(netip.MustParseAddr("fec0::")) >= 0 && ip.Compare(netip.MustParseAddr("ff00::")) < 0 {
 		return true
 	}
 	return ip.Compare(netip.MustParseAddr("2001:db8::")) >= 0 && ip.Compare(netip.MustParseAddr("2001:db9::")) < 0
