@@ -85,6 +85,36 @@ func TestParseTableKeepsWideSnapshotNames(t *testing.T) {
 	}
 }
 
+func TestCanonicalPoolInfoKeepsLocalizedActivePool(t *testing.T) {
+	raw := `名称:       images
+UUID:           1585ed4d-805a-44d2-a783-2d70c54941e3
+状态:       运行
+持久:       是
+自动启动: 是
+容量:       1.79 TiB
+分配:       418.41 GiB
+可用:       1.38 TiB
+`
+	got := canonicalPoolInfo(ParseKeyValue(raw))
+	if got["State"] != "running" || got["Persistent"] != "yes" || got["Autostart"] != "yes" {
+		t.Fatalf("localized flags = %#v", got)
+	}
+	if got["Capacity"] != "1.79 TiB" || got["Allocation"] != "418.41 GiB" || got["Available"] != "1.38 TiB" {
+		t.Fatalf("localized sizes = %#v", got)
+	}
+	if got["Name"] != "images" || got["UUID"] == "" {
+		t.Fatalf("identity = %#v", got)
+	}
+	english := canonicalPoolInfo(ParseKeyValue("State:          running\nAvailable:      1.38 TiB\n"))
+	if english["State"] != "running" || english["Available"] != "1.38 TiB" {
+		t.Fatalf("english pool info changed: %#v", english)
+	}
+	inactive := canonicalPoolInfo(ParseKeyValue("状态:       不活跃\n可用:       0 B\n"))
+	if inactive["State"] != "inactive" || inactive["Available"] != "0 B" {
+		t.Fatalf("inactive pool = %#v", inactive)
+	}
+}
+
 func TestParseTableKeepsLocalizedVolumeColumns(t *testing.T) {
 	output := " 名称   路径\n" +
 		"--------------------------------------\n" +
