@@ -165,8 +165,9 @@ func DHCPHostXML(network netip.Prefix, mac, address string) (string, error) {
 	if !network.Contains(ip) {
 		return "", fmt.Errorf("静态地址不在该网络内")
 	}
-	if ip == network.Addr() || ip == lastAddress(network) {
-		return "", fmt.Errorf("静态地址不能使用网络地址或广播地址")
+	gateway := network.Addr().Next()
+	if ip == network.Addr() || ip == gateway || ip == lastAddress(network) {
+		return "", fmt.Errorf("静态地址不能使用网络地址、网关或广播地址")
 	}
 	return fmt.Sprintf("<host mac='%s' ip='%s'/>", strings.ToLower(mac), ip), nil
 }
