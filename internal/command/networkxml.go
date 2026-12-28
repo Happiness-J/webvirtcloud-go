@@ -91,11 +91,13 @@ func selectedDHCPRange(network netip.Prefix, custom DHCPRange) (string, string, 
 }
 
 func lastAddress(network netip.Prefix) netip.Addr {
-	last := network.Masked().Addr()
-	for i := 0; i < (1<<(32-network.Bits()))-1; i++ {
-		last = last.Next()
+	network = network.Masked()
+	raw := network.Addr().As4()
+	hostBits := network.Addr().BitLen() - network.Bits()
+	for bit := 0; bit < hostBits; bit++ {
+		raw[3-bit/8] |= 1 << (bit % 8)
 	}
-	return last
+	return netip.AddrFrom4(raw)
 }
 
 func dhcpRange(network netip.Prefix) (string, string) {
