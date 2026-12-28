@@ -17,7 +17,7 @@ func (s *Server) webhookPage(w http.ResponseWriter, r *http.Request) {
 		status = ""
 	}
 	shown := filterWebhookDeliveries(items, status)
-	s.render(w, r, "webhooks", pageData{Title: "Webhook", Nav: "audit", Data: map[string]any{
+	s.render(w, r, "webhooks", pageData{Title: "Webhook", Nav: "webhooks", Data: map[string]any{
 		"Deliveries": shown,
 		"Counts":     webhookStatusCounts(items),
 		"Status":     status,
