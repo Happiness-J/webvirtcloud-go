@@ -63,7 +63,7 @@
   <h2>删除虚拟机</h2>
   {{if .Data.DeleteProtected}}<p class="hint">防删锁已开启，删除已被阻止。</p>{{end}}
   {{if or (eq .Data.Detail.Domain.State "shut off") (eq .Data.Detail.Domain.State "crashed")}}
-  <p class="hint">删除会移除 libvirt 中的虚拟机定义、快照/检查点元数据和 NVRAM。默认保留磁盘文件，也可以同时删除关联磁盘。没有勾选时磁盘仍留在存储里，可在存储页单独清理。</p>
+  <p class="hint">删除会移除 libvirt 中的虚拟机定义、快照/检查点元数据和 NVRAM。UEFI 虚拟机的固件变量文件会随定义一起删除，避免残留 NVRAM 导致无法删除。默认保留磁盘文件，也可以同时删除关联磁盘。没有勾选时磁盘仍留在存储里，可在存储页单独清理。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
     <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required></label>
