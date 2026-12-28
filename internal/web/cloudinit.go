@@ -75,10 +75,12 @@ func (s cloudInitSpec) validate() error {
 // guestHostAddress requires the static address to be a host on its prefix.
 // The network address and the broadcast address are valid CIDRs, but they
 // cannot be assigned to the interface cloud-init configures. A /31 or /127
-// has no broadcast: both addresses are usable point-to-point hosts.
+// has no broadcast: both addresses are usable point-to-point hosts. An
+// IPv4-mapped address parses as IPv6, but netplan would configure an address
+// the guest stack treats as IPv4.
 func guestHostAddress(address string) error {
 	prefix, err := netip.ParsePrefix(address)
-	if err != nil {
+	if err != nil || prefix.Addr().Is4In6() {
 		return fmt.Errorf("客户机地址必须使用 CIDR，例如 192.0.2.10/24")
 	}
 	if reservedPrefixAddress(prefix.Masked(), prefix.Addr()) {
