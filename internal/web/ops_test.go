@@ -127,6 +127,10 @@ func TestBlockResizeTargetKiB(t *testing.T) {
 		// disk 41 TiB instead, because blockresize reads the size as KiB.
 		{name: "40G plus 1G", current: 40 << 30, delta: 1 << 30, want: 41 << 20},
 		{name: "exact KiB", current: 10 << 10, delta: 0, want: 10},
+		// 1023+2 bytes is 1025 bytes, which must round up to 2 KiB. Adding the
+		// two remainders once and then forgetting the extra 1024 under-sizes
+		// the disk by one KiB.
+		{name: "remainders cross a KiB", current: 1023, delta: 2, want: 2},
 		{name: "rounds up", current: 1025, delta: 0, want: 2},
 		{name: "one byte", current: 1, delta: 0, want: 1},
 		{name: "zero", current: 0, delta: 0, want: 0},
