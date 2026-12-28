@@ -176,6 +176,20 @@ func TestVMTemplateRejectsUnvalidatedCloudFields(t *testing.T) {
 	if err := validateVMTemplate(sameFamilyDNS); err != nil {
 		t.Fatalf("ipv6 dns = %v", err)
 	}
+	loopbackDNS := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "127.0.0.1",
+	}
+	if err := validateVMTemplate(loopbackDNS); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("loopback dns = %v", err)
+	}
+	loopbackDNSV6 := store.VMTemplate{
+		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
+		Hostname: "web-01", Username: "operator", Address: "2001:db8::10/64", Gateway: "2001:db8::1", DNS: "::1",
+	}
+	if err := validateVMTemplate(loopbackDNSV6); err == nil || err.Error() != "DNS 地址无效" {
+		t.Fatalf("ipv6 loopback dns = %v", err)
+	}
 	linkLocalDNS := store.VMTemplate{
 		Name: "web-small", VCPUs: 2, MemoryGB: 4, DiskGB: 20, OSVariant: "generic",
 		Hostname: "web-01", Username: "operator", Address: "192.0.2.10/24", Gateway: "192.0.2.1", DNS: "169.254.1.1",
