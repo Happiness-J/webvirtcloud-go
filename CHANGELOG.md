@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.56] - 2026-12-28
+
+### Fixed
+
+- A DHCP range or static lease on a prefix wider than /24 cannot use the broadcast address. The last-address walk wrapped and treated that address as a host. A host inside the prefix is unchanged.
+
 ## [0.4.55] - 2026-12-28
 
 ### Fixed
