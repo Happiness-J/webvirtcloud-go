@@ -11,6 +11,7 @@ import (
 
 	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/config"
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -408,6 +409,30 @@ func TestNextScheduleRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {
 	again := nextScheduleRun(store.VMSchedule{IntervalHours: 24, NextRunAt: next}, next.Add(time.Second))
 	if !again.After(next) || again.Sub(next) != 24*time.Hour {
 		t.Fatalf("second tick = %s", again)
+	}
+}
+
+func TestBackupGuestActiveSkipsShutoff(t *testing.T) {
+	ready, known := backupGuestActive("shut off", true)
+	if ready || !known {
+		t.Fatalf("shut off = ready %v known %v", ready, known)
+	}
+	ready, known = backupGuestActive("关闭", true)
+	if ready || !known {
+		t.Fatalf("chinese shut off before canonical map = ready %v known %v", ready, known)
+	}
+	for _, state := range []string{"running", "paused", "运行", "已暂停"} {
+		canonical := state
+		if state == "运行" || state == "已暂停" {
+			canonical = libvirt.CanonicalDomainInfo(map[string]string{"State": state})["State"]
+		}
+		ready, known = backupGuestActive(canonical, true)
+		if !ready || !known {
+			t.Fatalf("%s = ready %v known %v", state, ready, known)
+		}
+	}
+	if ready, known = backupGuestActive("", false); ready || known {
+		t.Fatalf("unread state = ready %v known %v", ready, known)
 	}
 }
 
