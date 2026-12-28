@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Job queue sections no longer sit on one line: 「启动仍失败」 and 「最近失败归类」 each start on their own row. Virtual-machine status pills wrap inside the cell instead of running off in a single line.
+
 - Account pages underline the signed-in username, and a virtual network in the `active` state shows 运行中 instead of the English word.
 
 - On a narrow screen the top navigation wraps, so 审计, Webhook, 用户 / LDAP, and OpenAPI stay visible instead of sitting in a hidden horizontal scroll. Tables inside a panel scroll within that panel instead of clipping at the right edge.
