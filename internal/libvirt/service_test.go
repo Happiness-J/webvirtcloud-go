@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -32,6 +33,21 @@ func TestCanonicalHostStatsReadsLocalizedCPU(t *testing.T) {
 	got := canonicalHostStats(ParseKeyValue("用法：        29.3%\n用户：        24.4%\n系统：         4.9%\n闲置：        69.1%\niowait:           0.9%\n客户机：      0.8%\n"))
 	if got["usage"] != "29.3%" || got["user"] != "24.4%" || got["system"] != "4.9%" || got["idle"] != "69.1%" || got["iowait"] != "0.9%" || got["guest"] != "0.8%" {
 		t.Fatalf("localized cpu = %#v", got)
+	}
+}
+
+func TestCanonicalBlockInfoKeepsLocalizedCapacity(t *testing.T) {
+	got := canonicalBlockInfo(ParseKeyValue("容量：       1099511627776\n分配：       26906820608\n物理：       1099679662080\n"))
+	if got["Capacity"] != "1099511627776" || got["Allocation"] != "26906820608" || got["Physical"] != "1099679662080" {
+		t.Fatalf("localized block info = %#v", got)
+	}
+	capacity, err := strconv.ParseUint(strings.TrimSpace(got["Capacity"]), 10, 64)
+	if err != nil || capacity != 1099511627776 {
+		t.Fatalf("capacity = %d %v", capacity, err)
+	}
+	english := canonicalBlockInfo(ParseKeyValue("Capacity:       1099511627776\nAllocation:     26906820608\nPhysical:       1099679662080\n"))
+	if english["Capacity"] != "1099511627776" || english["Allocation"] != "26906820608" || english["Physical"] != "1099679662080" {
+		t.Fatalf("english block info changed: %#v", english)
 	}
 }
 

@@ -746,7 +746,7 @@ func (s *Service) BlockDeviceCapacity(ctx context.Context, hostID, name, target 
 	if err != nil {
 		return 0, fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
-	info := ParseKeyValue(res.Stdout)
+	info := canonicalBlockInfo(ParseKeyValue(res.Stdout))
 	capacity, err := strconv.ParseUint(strings.TrimSpace(info["Capacity"]), 10, 64)
 	if err != nil || capacity == 0 {
 		return 0, fmt.Errorf("无法解析磁盘容量")
@@ -757,6 +757,25 @@ func (s *Service) BlockDeviceCapacity(ctx context.Context, hostID, name, target 
 // MaxVCPUs returns the configured maximum vCPU count for a domain, which
 // bounds how far the current vCPU count can grow without first raising
 // the limit (a shutdown-only change).
+
+// canonicalBlockInfo maps a localized virsh domblkinfo report onto the
+// English field names disk grow already reads. zh_CN prints 容量, so a lookup
+// of Capacity otherwise refuses a live resize and the page shows 未知.
+// English keys pass through. Unknown keys stay so a newer field is not dropped.
+func canonicalBlockInfo(info map[string]string) map[string]string {
+	labels := map[string]string{
+		"容量": "Capacity", "分配": "Allocation", "物理": "Physical",
+	}
+	out := make(map[string]string, len(info))
+	for key, value := range info {
+		if canonical, ok := labels[key]; ok {
+			key = canonical
+		}
+		out[key] = value
+	}
+	return out
+}
+
 func (s *Service) MaxVCPUs(ctx context.Context, hostID, name string) (int, error) {
 	if err := ValidateName(name); err != nil {
 		return 0, err
