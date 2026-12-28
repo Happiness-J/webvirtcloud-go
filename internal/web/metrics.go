@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"webvirtcloud-go/internal/auth"
+	"webvirtcloud-go/internal/libvirt"
 )
 
 // metrics exposes a deliberately small Prometheus text endpoint. It is
@@ -78,7 +79,7 @@ func (s *Server) writeInventoryMetrics(w http.ResponseWriter, ctx context.Contex
 	if err != nil {
 		return
 	}
-	fmt.Fprintf(w, "# HELP wvc_host_cpu_percent Host CPU utilization reported by libvirt.\n# TYPE wvc_host_cpu_percent gauge\n")
+	fmt.Fprintf(w, "# HELP wvc_host_cpu_percent Host CPU utilization, 100 minus reported idle.\n# TYPE wvc_host_cpu_percent gauge\n")
 	fmt.Fprintf(w, "# HELP wvc_host_memory_bytes Host memory reported by libvirt.\n# TYPE wvc_host_memory_bytes gauge\n")
 	fmt.Fprintf(w, "# HELP wvc_vm_cpu_seconds_total Cumulative virtual CPU time.\n# TYPE wvc_vm_cpu_seconds_total counter\n")
 	fmt.Fprintf(w, "# HELP wvc_vm_memory_bytes Virtual machine memory reported by the balloon driver.\n# TYPE wvc_vm_memory_bytes gauge\n")
@@ -89,8 +90,8 @@ func (s *Server) writeInventoryMetrics(w http.ResponseWriter, ctx context.Contex
 		}
 		hostLabel := promLabel(host.Name)
 		stats := s.libvirt.HostResourceStats(ctx, host.ID)
-		if value, ok := parseMetricNumber(stats.CPUStats["usage"]); ok {
-			fmt.Fprintf(w, "wvc_host_cpu_percent{host=%s} %g\n", hostLabel, value)
+		if line, ok := hostCPUMetric(hostLabel, stats); ok {
+			fmt.Fprintln(w, line)
 		}
 		if total, ok := parseMetricNumber(stats.MemoryStats["total"]); ok {
 			fmt.Fprintf(w, "wvc_host_memory_bytes{host=%s,kind=\"total\"} %g\n", hostLabel, total*1024)
@@ -205,4 +206,12 @@ func exampleBaseURL(addr string) string {
 		port = "8080"
 	}
 	return "http://127.0.0.1:" + port
+}
+
+func hostCPUMetric(hostLabel string, stats libvirt.HostResourceStats) (string, bool) {
+	value, ok := hostCPUPercent(stats)
+	if !ok {
+		return "", false
+	}
+	return fmt.Sprintf("wvc_host_cpu_percent{host=%s} %g", hostLabel, value), true
 }
