@@ -77,3 +77,19 @@ func TestPresentDHCPLeasesOmitsEmptyHeader(t *testing.T) {
 		t.Fatalf("error = %q", got)
 	}
 }
+
+func TestPresentDHCPLeasesOmitsLocalizedHeader(t *testing.T) {
+	header := "到期时间   MAC 地址   协议   IP 地址   主机名   客户端 ID 或 DUID\n-----------------------------------------------------------------------------------\n"
+	if got := presentDHCPLeases(header, nil); got != "当前没有 DHCP 租约。" {
+		t.Fatalf("empty zh = %q", got)
+	}
+	row := header + "2026-12-22 02:00:00  52:54:00:00:00:01  ipv4  198.51.100.10/24  guest  01:52:54:00:00:00:01\n"
+	got := presentDHCPLeases(row, nil)
+	if strings.Contains(got, "到期时间") || !strings.Contains(got, "198.51.100.10/24") {
+		t.Fatalf("zh row = %q", got)
+	}
+	english := presentDHCPLeases("Expiry Time   MAC address\n---\n2026-12-22 02:00:00  52:54:00:00:00:01  ipv4  192.0.2.10/24  web\n", nil)
+	if strings.Contains(english, "Expiry Time") || !strings.Contains(english, "192.0.2.10/24") {
+		t.Fatalf("english row = %q", english)
+	}
+}
