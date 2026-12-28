@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A static cloud-init gateway must be a host on the guest address subnet. A gateway on another network, or the subnet's network address, is rejected before the seed is written. An address and gateway on the same subnet are unchanged.
+
 - Host memory whose buffers and cache sum above the total is not published and is not stored as idle. The operations page already omits that sample. Prometheus and placement now do the same, while a reading that fits the total is unchanged.
 
 - A static DHCP lease cannot use the virtual network gateway. The address is rejected before the update is queued, together with the network and broadcast addresses. An address inside the subnet can still be reserved.
