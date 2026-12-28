@@ -6,11 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A scheduled virtual-machine snapshot is named from its recorded due time and deduped on that instant. A late worker tick or a second tick in the same second does not create another snapshot, and a retry after the job was queued stays the same job.
+
 ## [0.4.46] - 2026-12-28
 
 ### Fixed
 
-- A scheduled virtual-machine snapshot is named from its recorded due time and deduped on that instant. A late worker tick or a second tick in the same second does not create another snapshot, and a retry after the job was queued stays the same job.
 - Prometheus host memory matches the operations page. Available memory is free plus buffers and cache, and used memory is what remains. A sample whose free memory is above the total, or that has no total, omits the series instead of scraping free memory as the only available reading.
 
 ## [0.4.45] - 2026-12-28
