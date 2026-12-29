@@ -7,37 +7,52 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
+  <script src="/static/vendor/motion.js" defer></script>
+  <script src="/static/vendor/number-flow.js" defer></script>
+  <script src="/static/premium.js" defer></script>
 </head>
 <body>
 {{if .User}}
+<div class="app-shell">
 <header class="topbar">
+  <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="app-nav">导航</button>
   <a class="brand" href="/">WebVirtCloud <span>Go</span></a>
-  <nav>
-    <a {{if eq .Nav "dashboard"}}class="active"{{end}} href="/">概览</a>
-    <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms">虚拟机</a>
-    <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts">主机</a>
-    {{if eq .User.Role "admin"}}<a {{if eq .Nav "cluster"}}class="active"{{end}} href="/cluster">集群调度</a>{{end}}
-    <a {{if eq .Nav "images"}}class="active"{{end}} href="/images">镜像库</a>
-    <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs">任务</a>
-    {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a {{if eq .Nav "audit"}}class="active"{{end}} href="/audit">审计</a><a {{if eq .Nav "webhooks"}}class="active"{{end}} href="/webhooks">Webhook</a>{{end}}
-    {{if eq .User.Role "admin"}}<a {{if eq .Nav "users"}}class="active"{{end}} href="/users">用户 / LDAP</a>{{end}}<a {{if eq .Nav "api"}}class="active"{{end}} href="/api/v1">OpenAPI</a>
-  </nav>
   <div class="account">
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button>
-    <a {{if eq .Nav "account"}}class="active" aria-current="page"{{end}} href="/account/security" title="账号安全">{{.User.Username}}</a><span class="badge">{{roleName .User.Role}}</span>
+    <a {{if eq .Nav "account"}}class="active" aria-current="page"{{else}}class="account-name"{{end}} href="/account/security" title="账号安全">{{.User.Username}}</a><span class="badge">{{roleName .User.Role}}</span>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <button class="link">退出</button>
     </form>
   </div>
 </header>
-{{else}}
-<div class="login-tools"><button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button></div>
-{{end}}
-<main class="{{if .User}}container{{else}}login-wrap{{end}}">
+<div class="shell-body">
+<nav class="sidebar" id="app-nav" aria-label="主导航">
+  <p class="nav-label">计算</p>
+  <a {{if eq .Nav "dashboard"}}class="active"{{end}} href="/"><span>概览</span></a>
+  <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms"><span>虚拟机</span></a>
+  <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts"><span>主机</span></a>
+  {{if eq .User.Role "admin"}}<a {{if eq .Nav "cluster"}}class="active"{{end}} href="/cluster"><span>集群调度</span></a>{{end}}
+  <a {{if eq .Nav "images"}}class="active"{{end}} href="/images"><span>镜像库</span></a>
+  <p class="nav-label">运行</p>
+  <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs"><span>任务</span></a>
+  {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a {{if eq .Nav "audit"}}class="active"{{end}} href="/audit"><span>审计</span></a><a {{if eq .Nav "webhooks"}}class="active"{{end}} href="/webhooks"><span>Webhook</span></a>{{end}}
+  {{if eq .User.Role "admin"}}<p class="nav-label">访问</p><a {{if eq .Nav "users"}}class="active"{{end}} href="/users"><span>用户 / LDAP</span></a>{{end}}
+  <a {{if eq .Nav "api"}}class="active"{{end}} href="/api/v1"><span>OpenAPI</span></a>
+</nav>
+<main class="container">
   {{if .Flash}}<div class="flash {{.FlashType}}">{{.Flash}}</div>{{end}}
   {{template "content" .}}
 </main>
+</div>
+</div>
+{{else}}
+<div class="login-tools"><button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button></div>
+<main class="login-wrap">
+  {{if .Flash}}<div class="flash {{.FlashType}}">{{.Flash}}</div>{{end}}
+  {{template "content" .}}
+</main>
+{{end}}
 <footer><span>WebVirtCloud Go</span><span>libvirt / QEMU KVM 控制面</span></footer>
 </body>
 </html>{{end}}

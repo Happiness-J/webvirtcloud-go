@@ -1,5 +1,19 @@
 'use strict';
 
+const navToggle = document.getElementById('nav-toggle');
+const appNav = document.getElementById('app-nav');
+if (navToggle && appNav) {
+  const setNav = (open) => {
+    document.body.classList.toggle('nav-open', open);
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.textContent = open ? '关闭' : '导航';
+  };
+  navToggle.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+  appNav.addEventListener('click', (event) => {
+    if (event.target.closest('a')) setNav(false);
+  });
+}
+
 const themeToggle = document.getElementById('theme-toggle');
 if (themeToggle) {
   const stored = localStorage.getItem('wvc-theme');

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The signed-in panel uses a sidebar shell, warmer paper surfaces, and clearer type, cards, and status pills. Dashboard counts still roll in, and motion stays off when reduced motion is requested.
+
 ### Fixed
 
 - Deleting a virtual network that is already gone returns 404. The panel checks the host network list before queueing the delete, so a second delete does not become a failed job. A network that is still defined is unchanged.
