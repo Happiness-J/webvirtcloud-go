@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -83,10 +84,34 @@ func hotplugArgs(action, vm, source, network, target string, live bool, devices 
 		if !strings.HasPrefix(source, "/") || strings.Contains(source, "..") || !strings.HasSuffix(strings.ToLower(source), ".iso") {
 			return nil, fmt.Errorf("光盘介质必须是 ISO 路径")
 		}
+		if err := opticalISOFile(source); err != nil {
+			return nil, err
+		}
 		return withLive([]string{"change-media", vm, target, "--insert", source, "--config"}, live), nil
 	default:
 		return nil, fmt.Errorf("未知热插拔操作")
 	}
+}
+
+func opticalISOFile(source string) error {
+	file, err := os.Open(source) // #nosec G304 -- source is an absolute .iso path chosen for one optical drive.
+	if err != nil {
+		return fmt.Errorf("光盘介质必须是可读的 ISO 文件")
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return fmt.Errorf("光盘介质必须是可读的 ISO 文件")
+	}
+	header := make([]byte, 0x8006)
+	n, err := file.Read(header)
+	if err != nil && n == 0 {
+		return fmt.Errorf("光盘介质必须是可读的 ISO 文件")
+	}
+	if n < 0x8006 || string(header[0x8001:0x8006]) != "CD001" {
+		return fmt.Errorf("光盘介质不是 ISO 映像")
+	}
+	return nil
 }
 
 func virtioDiskFormat(source string) (string, error) {
