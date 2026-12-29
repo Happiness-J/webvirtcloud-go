@@ -30,6 +30,27 @@ func TestSummarizeSnapshotsEmpty(t *testing.T) {
 	}
 }
 
+func TestSnapshotRevertErrorRefusesExternalParent(t *testing.T) {
+	items := []libvirt.Snapshot{
+		{Name: "base", Kind: "external"},
+		{Name: "child", Parent: "base", Kind: "external"},
+	}
+	err := snapshotRevertError(items, "base")
+	if err == nil || !strings.Contains(err.Error(), "子快照") || !strings.Contains(err.Error(), "没有被修改") {
+		t.Fatalf("external parent revert = %v", err)
+	}
+	if err := snapshotRevertError(items, "child"); err != nil {
+		t.Fatalf("external leaf revert = %v", err)
+	}
+	internal := []libvirt.Snapshot{{Name: "base", Kind: "internal"}, {Name: "child", Parent: "base", Kind: "internal"}}
+	if err := snapshotRevertError(internal, "base"); err != nil {
+		t.Fatalf("internal parent revert = %v", err)
+	}
+	if err := snapshotRevertError(items, "missing"); err != nil {
+		t.Fatalf("missing revert = %v", err)
+	}
+}
+
 func TestSnapshotTreeRendersSummary(t *testing.T) {
 	templates, err := parseTemplates()
 	if err != nil {

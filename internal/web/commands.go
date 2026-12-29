@@ -809,6 +809,21 @@ func (s *Server) vmAction(w http.ResponseWriter, r *http.Request) {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照没有内存状态。请先关闭虚拟机，再恢复磁盘。")
 					return
 				}
+				if revertErr := snapshotRevertError(detail.Snapshots, operand); revertErr != nil {
+					s.redirectError(w, r, vmRedirect(host.ID, vmName), revertErr.Error())
+					return
+				}
+				if kind != "external" {
+					backups, backupErr := s.libvirt.ListBackups(r.Context(), host.ID, vmName)
+					if backupErr != nil {
+						s.redirectError(w, r, vmRedirect(host.ID, vmName), "无法读取检查点链，已拒绝恢复。虚拟机和磁盘都没有被修改。")
+						return
+					}
+					if len(backups) > 0 {
+						s.redirectError(w, r, vmRedirect(host.ID, vmName), "不能恢复内部快照：磁盘上仍有增量检查点。检查点位图会挡住回滚。请先删除检查点后再恢复。虚拟机和磁盘都没有被修改。")
+						return
+					}
+				}
 			} else if r.Form.Get("snapshot_kind") == "external" {
 				if detail.Domain.State == "running" || detail.Domain.State == "paused" {
 					s.redirectError(w, r, vmRedirect(host.ID, vmName), "外部磁盘快照请先关闭虚拟机。运行中创建外部快照会切换活动磁盘，本面板不提供。")

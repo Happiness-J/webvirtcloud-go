@@ -1,14 +1,25 @@
 package web
 
 import (
+	"context"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"webvirtcloud-go/internal/audit"
+	"webvirtcloud-go/internal/auth"
+	"webvirtcloud-go/internal/command"
+	"webvirtcloud-go/internal/config"
+	"webvirtcloud-go/internal/id"
 	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/secret"
 
 	"webvirtcloud-go/internal/store"
 )
@@ -195,6 +206,93 @@ func TestCloneRejectsSameName(t *testing.T) {
 	_, err := cloneArgs("web", "web", false)
 	if err == nil || err.Error() != "克隆名称不能与源虚拟机相同" {
 		t.Fatalf("same name err = %v", err)
+	}
+}
+
+func TestCloneDuplicateNameDoesNotQueue(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	db := newIntegrationStore(t)
+	keyDir := t.TempDir()
+	if err := os.Chmod(keyDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := secret.LoadOrCreate(filepath.Join(keyDir, "master.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakeVirsh, err := filepath.Abs("../../testdata/fake-virsh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Hour,
+		MasterKeyFile: "unused", VirshBin: fakeVirsh, QemuImgBin: "qemu-img",
+		QemuIOBin: "qemu-io", QemuNbdBin: "qemu-nbd", MaxOutputBytes: 1024 * 1024,
+		MaxArgs: 128, MaxStdinBytes: 1024 * 1024, Workers: 1, ConsoleTokenTTL: time.Minute,
+		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+		ImageDir: t.TempDir(),
+	}
+	runner := command.NewRunner(cfg)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	server, err := New(cfg, db, cipher, runner, audit.New(db, log), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.routes())
+	t.Cleanup(ts.Close)
+
+	operatorName := "op_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	hash, err := auth.HashPassword("operator-clone-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: operatorName, PasswordHash: hash, Role: "operator"}); err != nil {
+		t.Fatal(err)
+	}
+	adminName := "admin_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	adminHash, err := auth.HashPassword("admin-clone-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: adminName, PasswordHash: adminHash, Role: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	admin := loginTestUser(t, ts.URL, adminName, "admin-clone-password")
+	status, _, final := admin.request(http.MethodPost, "/hosts/new", url.Values{
+		"_csrf": {admin.csrf("/")}, "name": {id.New("host")}, "uri": {"qemu:///system"}, "enabled": {"1"},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("create host status=%d final=%s", status, final)
+	}
+	hosts, err := db.ListHosts(ctx)
+	if err != nil || len(hosts) != 1 {
+		t.Fatalf("hosts = %+v err=%v", hosts, err)
+	}
+	operatorUser, err := db.GetUserByUsername(ctx, operatorName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.GrantHostAccess(ctx, operatorUser.ID, hosts[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	operator := loginTestUser(t, ts.URL, operatorName, "operator-clone-password")
+	action := "/hosts/" + hosts[0].ID + "/vms/web-prod/action"
+	offMarker := filepath.Join(os.TempDir(), "wvc-fake-virsh-"+hosts[0].ID+"-web-prod")
+	if err := os.WriteFile(offMarker, []byte("shut off\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(offMarker) })
+	before := jobCount(t, db, ctx)
+	status, _, final = operator.request(http.MethodPost, action, url.Values{
+		"_csrf": {operator.csrf("/")}, "action": {"clone"}, "snapshot": {"db-staging"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != before {
+		t.Fatalf("duplicate clone status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
+	}
+	decoded, err := url.QueryUnescape(final)
+	if err != nil || !strings.Contains(decoded, "这个名称已经有虚拟机") {
+		t.Fatalf("duplicate clone message = %q err=%v", final, err)
 	}
 }
 

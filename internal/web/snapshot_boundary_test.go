@@ -200,6 +200,13 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeFresh+1 {
 		t.Fatalf("checkpoint create status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
 	}
+	beforeBitmap := jobCount(t, db, ctx)
+	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"child"}, "confirm": {"yes"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "增量检查点") || !strings.Contains(body, "没有被修改") || jobCount(t, db, ctx) != beforeBitmap {
+		t.Fatalf("checkpoint bitmap revert status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
 	beforeMissing := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"missing-point"}, "confirm": {"yes"},
@@ -213,6 +220,19 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	})
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "请先关闭虚拟机") || jobCount(t, db, ctx) != beforeRevert {
 		t.Fatalf("external revert while running status=%d final=%s body=%s", status, final, body)
+	}
+	if err := os.WriteFile(offMarker, []byte("shut off\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	beforeParentRevert := jobCount(t, db, ctx)
+	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"clean"}, "confirm": {"yes"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "子快照") || !strings.Contains(body, "没有被修改") || jobCount(t, db, ctx) != beforeParentRevert {
+		t.Fatalf("external parent revert status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
+	if err := os.Remove(offMarker); err != nil {
+		t.Fatal(err)
 	}
 	beforeRestore := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{

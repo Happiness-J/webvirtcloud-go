@@ -56,7 +56,6 @@ type Client struct {
 	mu       sync.Mutex
 	payloads map[string][]byte
 	pending  map[string]store.WebhookDelivery
-	signed   map[string]time.Time
 }
 
 func New(url, token string, timeout time.Duration, log *slog.Logger) *Client {
@@ -80,7 +79,7 @@ func NewWithStore(url, token, secret string, timeout time.Duration, log *slog.Lo
 	return &Client{
 		url: url, token: token, secret: secret,
 		client: &http.Client{Timeout: timeout}, log: log, now: time.Now,
-		records: records, payloads: map[string][]byte{}, pending: map[string]store.WebhookDelivery{}, signed: map[string]time.Time{},
+		records: records, payloads: map[string][]byte{}, pending: map[string]store.WebhookDelivery{},
 	}
 }
 
@@ -159,9 +158,6 @@ func (c *Client) deliver(event Event) {
 	if c.records != nil {
 		recordID = id.New("whd")
 		c.remember(recordID, body)
-		c.mu.Lock()
-		c.signed[recordID] = event.Occurred
-		c.mu.Unlock()
 	}
 	// Record the row only after this attempt returns. A pending row inserted
 	// before the POST lets Run claim it immediately, skip it because the body
@@ -226,7 +222,9 @@ func (c *Client) retryOne(ctx context.Context, item store.WebhookDelivery) {
 		c.abandon(item, "abandoned")
 		return
 	}
-	status, postErr := c.postOnce(body, c.signedAt(item.ID))
+	// A retry is a new request. Sign it with the current time so a receiver
+	// that rejects a stale X-WVC-Timestamp still accepts the same body.
+	status, postErr := c.postOnce(body, time.Time{})
 	attempts := item.Attempts + 1
 	if postErr == nil && status >= 200 && status < 300 {
 		c.finish(item.ID, body, "delivered", status, "", attempts)
@@ -355,16 +353,6 @@ func (c *Client) payload(id string) ([]byte, bool) {
 	return append([]byte(nil), body...), true
 }
 
-func (c *Client) signedAt(id string) time.Time {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	signedAt := c.signed[id]
-	if signedAt.IsZero() {
-		return c.now()
-	}
-	return signedAt
-}
-
 func (c *Client) forget(id string) {
 	if id == "" {
 		return
@@ -372,7 +360,6 @@ func (c *Client) forget(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.payloads, id)
-	delete(c.signed, id)
 }
 
 func terminalStatus(status int, err error, attempts int) string {

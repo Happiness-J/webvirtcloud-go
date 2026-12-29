@@ -1,6 +1,7 @@
 package command
 
 import (
+	"encoding/xml"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -212,4 +213,64 @@ func between(value, start, end string) string {
 		return ""
 	}
 	return value[:j]
+}
+
+type definedNetwork struct {
+	IPs []struct {
+		Address string `xml:"address,attr"`
+		Prefix  int    `xml:"prefix,attr"`
+		Netmask string `xml:"netmask,attr"`
+	} `xml:"ip"`
+}
+
+// NetworkIPv4Prefix returns the first IPv4 prefix in a libvirt network
+// definition. A bridge with no IP, or an unreadable address, reports false so
+// the caller can skip it. The gateway address is masked back to the network.
+func NetworkIPv4Prefix(xmlText string) (netip.Prefix, bool) {
+	var doc definedNetwork
+	if err := xml.Unmarshal([]byte(xmlText), &doc); err != nil {
+		return netip.Prefix{}, false
+	}
+	for _, ip := range doc.IPs {
+		addr, err := netip.ParseAddr(strings.TrimSpace(ip.Address))
+		if err != nil || !addr.Is4() {
+			continue
+		}
+		bits := ip.Prefix
+		if bits == 0 && strings.TrimSpace(ip.Netmask) != "" {
+			parsed, ok := ipv4MaskBits(ip.Netmask)
+			if !ok {
+				continue
+			}
+			bits = parsed
+		}
+		if bits < 0 || bits > 32 {
+			continue
+		}
+		return netip.PrefixFrom(addr, bits).Masked(), true
+	}
+	return netip.Prefix{}, false
+}
+
+func ipv4MaskBits(mask string) (int, bool) {
+	addr, err := netip.ParseAddr(strings.TrimSpace(mask))
+	if err != nil || !addr.Is4() {
+		return 0, false
+	}
+	raw := addr.As4()
+	bits := 0
+	seenZero := false
+	for _, b := range raw {
+		for shift := 7; shift >= 0; shift-- {
+			if b&(1<<shift) != 0 {
+				if seenZero {
+					return 0, false
+				}
+				bits++
+				continue
+			}
+			seenZero = true
+		}
+	}
+	return bits, true
 }

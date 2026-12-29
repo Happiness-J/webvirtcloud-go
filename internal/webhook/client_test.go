@@ -437,8 +437,11 @@ func TestSendRetriesServerErrorThenRecordsSuccess(t *testing.T) {
 	if hits != 2 {
 		t.Fatalf("hits = %d, want 2", hits)
 	}
-	if stamps[0] != strconv.FormatInt(start.Unix(), 10) || stamps[1] != stamps[0] {
-		t.Fatalf("retry changed the signed event time: %v", stamps)
+	if stamps[0] != strconv.FormatInt(start.Unix(), 10) {
+		t.Fatalf("first signature timestamp = %q", stamps[0])
+	}
+	if stamps[1] == stamps[0] {
+		t.Fatalf("retry reused the original signature timestamp: %v", stamps)
 	}
 	for i := range bodies {
 		if signatures[i] != "sha256="+signWebhook(secret, stamps[i], bodies[i]) {

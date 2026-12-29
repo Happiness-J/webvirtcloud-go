@@ -197,7 +197,7 @@ case "$cmd" in
       esac
     done
     if [ "$name" = "child" ]; then
-      printf '<domainsnapshot><name>child</name><memory snapshot="external"/></domainsnapshot>\n'
+      printf '<domainsnapshot><name>child</name><disks><disk name="vda" snapshot="internal"/></disks></domainsnapshot>\n'
     else
       printf '<domainsnapshot><name>clean</name><memory snapshot="external"/></domainsnapshot>\n'
     fi
@@ -213,6 +213,9 @@ case "$cmd" in
     ;;
   net-info)
     printf 'Name:           default\nUUID:           11111111-2222-3333-4444-555555555555\nActive:         yes\nPersistent:     yes\nAutostart:      yes\nBridge:         virbr0\n'
+    ;;
+  net-dumpxml)
+    printf '<network><name>default</name><forward mode="nat"/><ip address="192.168.122.1" netmask="255.255.255.0"><dhcp><range start="192.168.122.2" end="192.168.122.254"/></dhcp></ip></network>\n'
     ;;
   net-define)
     printf 'Network %s defined from %s\n' "${1:-network}" "${2:-xml}"

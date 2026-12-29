@@ -1,17 +1,25 @@
 package jobs
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/config"
 	"webvirtcloud-go/internal/libvirt"
+	"webvirtcloud-go/internal/secret"
 	"webvirtcloud-go/internal/store"
 )
 
@@ -143,6 +151,13 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	}
 	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
+	}
+	bitmap := commandFailureNote("virsh", []string{"snapshot-revert", "web", "base"}, "error: operation failed: load of internal snapshot failed: Device has active dirty bitmaps")
+	if !strings.Contains(bitmap, "检查点位图") || !strings.Contains(bitmap, "保持恢复前") {
+		t.Fatalf("bitmap revert note = %q", bitmap)
+	}
+	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "Device has active dirty bitmaps") != "" {
+		t.Fatal("bitmap note applied to delete")
 	}
 	duplicateSnap := commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: operation failed: domain moment base already exists")
 	if !strings.Contains(duplicateSnap, "同名快照已经存在") || !strings.Contains(duplicateSnap, "没有被修改") {
@@ -390,6 +405,185 @@ func TestScheduleJobRejectsPowerActionsOutsideStartAndShutdown(t *testing.T) {
 	if err != nil || strings.Join(args, " ") != "start web" {
 		t.Fatalf("start = %#v %v", args, err)
 	}
+}
+
+func TestScheduledBackupRecordsFailureWhenGuestIsShutOff(t *testing.T) {
+	db := newScheduleTestStore(t)
+	ctx := context.Background()
+	cipher, err := secret.New(bytes.Repeat([]byte{0x42}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetCipher(cipher)
+	sealed, err := cipher.SealFor("host:host-1", "qemu:///system")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateHost(ctx, store.Host{ID: "host-1", Name: "lab", URICiphertext: sealed, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().Add(-time.Minute).Truncate(time.Second)
+	if err := db.SaveBackupPolicy(ctx, store.BackupPolicy{
+		ID: "backup-1", HostID: "host-1", VMName: "test1", IntervalHours: 1, RetainCount: 2,
+		Enabled: true, NextRunAt: due, TargetKind: "local",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runner := shutdownProbeRunner(t, "#!/bin/sh\nprintf 'State: shut off\\n'\nexit 0\n")
+	w := &Worker{store: db, cipher: cipher, runner: runner, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	w.enqueueDueBackups(ctx)
+	w.enqueueDueBackups(ctx)
+	jobs, err := db.ListJobs(ctx, "system:backup", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("jobs = %d, want one visible failure", len(jobs))
+	}
+	if jobs[0].Status != "failed" || jobs[0].Kind != "backup-policy" {
+		t.Fatalf("job = %+v", jobs[0])
+	}
+	if !strings.Contains(jobs[0].Error, "没有创建") || !strings.Contains(jobs[0].Error, "shut off") {
+		t.Fatalf("error = %q", jobs[0].Error)
+	}
+	saved, err := db.BackupPolicyForVM(ctx, "host-1", "test1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.NextRunAt.Equal(due) {
+		t.Fatalf("next run moved from %s to %s", due, saved.NextRunAt)
+	}
+	ready := shutdownProbeRunner(t, "#!/bin/sh\nif [ \"$1\" = checkpoint-create-as ]; then printf 'Domain checkpoint created\\n'; exit 0; fi\nprintf 'State: running\\n'\nexit 0\n")
+	w.runner = ready
+	w.enqueueDueBackups(ctx)
+	jobs, err = db.ListJobs(ctx, "system:backup", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 || jobs[0].Status != "queued" {
+		t.Fatalf("ready jobs = %#v", jobs)
+	}
+	saved, err = db.BackupPolicyForVM(ctx, "host-1", "test1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.NextRunAt.After(time.Now()) {
+		t.Fatalf("ready schedule stayed due at %s", saved.NextRunAt)
+	}
+}
+
+func TestScheduledPowerSkipsStartWhenGuestIsAlreadyRunning(t *testing.T) {
+	db := newScheduleTestStore(t)
+	ctx := context.Background()
+	cipher, err := secret.New(bytes.Repeat([]byte{0x5a}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetCipher(cipher)
+	sealed, err := cipher.SealFor("host:host-1", "qemu:///system")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateHost(ctx, store.Host{ID: "host-1", Name: "lab", URICiphertext: sealed, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().Add(-time.Minute)
+	if err := db.SaveVMSchedule(ctx, store.VMSchedule{
+		HostID: "host-1", VMName: "test1", Kind: "power", IntervalHours: 24,
+		RetainCount: 1, PowerAction: "start", Enabled: true, NextRunAt: due,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runner := shutdownProbeRunner(t, "#!/bin/sh\nprintf 'State: running\\n'\nexit 0\n")
+	w := &Worker{store: db, cipher: cipher, runner: runner, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	w.enqueueDueVMSchedules(ctx)
+	jobs, err := db.ListJobs(ctx, "system:schedule", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 0 {
+		t.Fatalf("queued %d jobs for an already running guest", len(jobs))
+	}
+	saved, err := db.VMScheduleForVM(ctx, "host-1", "test1", "power")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.NextRunAt.After(time.Now()) {
+		t.Fatalf("schedule stayed due at %s", saved.NextRunAt)
+	}
+	shutoff := shutdownProbeRunner(t, "#!/bin/sh\nprintf 'State: shut off\\n'\nexit 0\n")
+	again := time.Now().Add(-time.Minute)
+	if err := db.SaveVMSchedule(ctx, store.VMSchedule{
+		HostID: "host-1", VMName: "test1", Kind: "power", IntervalHours: 24,
+		RetainCount: 1, PowerAction: "start", Enabled: true, NextRunAt: again,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.runner = shutoff
+	w.enqueueDueVMSchedules(ctx)
+	jobs, err = db.ListJobs(ctx, "system:schedule", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 || !strings.Contains(jobs[0].Label, "定时电源") {
+		t.Fatalf("shut off start jobs = %#v", jobs)
+	}
+}
+
+func newScheduleTestStore(t *testing.T) *store.Store {
+	t.Helper()
+	baseURL := os.Getenv("WVC_TEST_DATABASE_URL")
+	if baseURL == "" {
+		t.Skip("WVC_TEST_DATABASE_URL is not set")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	schema := "wvc_sched_" + randomScheduleHex(t)
+	admin, err := pgx.Connect(ctx, baseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
+		_ = admin.Close(ctx)
+		t.Fatal(err)
+	}
+	_ = admin.Close(ctx)
+	t.Cleanup(func() {
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cleanupCancel()
+		conn, err := pgx.Connect(cleanupCtx, baseURL)
+		if err != nil {
+			t.Log(err)
+			return
+		}
+		defer conn.Close(cleanupCtx)
+		_, _ = conn.Exec(cleanupCtx, `DROP SCHEMA IF EXISTS `+schema+` CASCADE`)
+	})
+	parsed, err := url.Parse(baseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := parsed.Query()
+	query.Set("options", "-csearch_path="+schema)
+	parsed.RawQuery = query.Encode()
+	opened, err := store.Open(ctx, parsed.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(opened.Close)
+	if err := opened.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	return opened
+}
+
+func randomScheduleHex(t *testing.T) string {
+	t.Helper()
+	buf := make([]byte, 4)
+	if _, err := rand.Read(buf); err != nil {
+		t.Fatal(err)
+	}
+	return hex.EncodeToString(buf)
 }
 
 func TestNextScheduleRunKeepsTimezoneAndDoesNotSkip(t *testing.T) {

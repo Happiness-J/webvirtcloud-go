@@ -277,11 +277,19 @@ func TestWebIntegration(t *testing.T) {
 	if secondHost.ID == "" || secondHost.ID == host.ID {
 		t.Fatal("second host was not created independently")
 	}
-	passwordToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now())
+	status, consolePage, _ := client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/web-prod", nil)
+	marker := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token="
+	start := strings.Index(consolePage, marker)
+	if status != http.StatusOK || start < 0 {
+		t.Fatalf("console page did not issue a password token: status=%d", status)
+	}
+	issuedRaw := consolePage[start+len(marker):]
+	issuedRaw = issuedRaw[:strings.IndexAny(issuedRaw, `"&`)]
+	issuedToken, err := url.PathUnescape(strings.ReplaceAll(issuedRaw, "&amp;", "&"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	passwordPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(passwordToken)
+	passwordPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(issuedToken)
 	status, body, _ := client.request(http.MethodGet, passwordPath, nil)
 	if status != http.StatusOK || !strings.Contains(body, "vnc-secret") {
 		t.Fatalf("console password status=%d body=%s", status, body)
@@ -289,6 +297,24 @@ func TestWebIntegration(t *testing.T) {
 	status, body, _ = client.request(http.MethodGet, passwordPath, nil)
 	if status != http.StatusUnauthorized || !strings.Contains(body, "already used") {
 		t.Fatalf("replayed console token status=%d body=%s", status, body)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/web-prod/password?token=not-a-token", nil)
+	if status != http.StatusUnauthorized || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("wrong console token status=%d body=%s", status, body)
+	}
+	mismatched := strings.Replace(passwordPath, "/web-prod/", "/db-staging/", 1)
+	status, body, _ = client.request(http.MethodGet, mismatched, nil)
+	if status != http.StatusForbidden || !strings.Contains(body, "does not match") || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("mismatched console token status=%d body=%s", status, body)
+	}
+	expiredToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now().Add(-2*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiredPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(expiredToken)
+	status, body, _ = client.request(http.MethodGet, expiredPath, nil)
+	if status != http.StatusUnauthorized || !strings.Contains(body, "已过期") || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("expired console token status=%d body=%s", status, body)
 	}
 	failureToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now())
 	if err != nil {
@@ -718,6 +744,121 @@ func TestWebIntegration(t *testing.T) {
 	}
 	if !auth.VerifyPassword("viewer-new-password", updated.PasswordHash) {
 		t.Fatal("stored password was not updated")
+	}
+}
+
+func TestPersonalAPITokenReadAndRevoke(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	db := newIntegrationStore(t)
+	keyDir := t.TempDir()
+	if err := os.Chmod(keyDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := secret.LoadOrCreate(filepath.Join(keyDir, "master.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
+		MasterKeyFile: "unused", VirshBin: "wvc-missing-virsh", QemuImgBin: "wvc-missing-qemu-img",
+		QemuIOBin: "wvc-missing-qemu-io", QemuNbdBin: "wvc-missing-qemu-nbd", MaxOutputBytes: 1024 * 1024,
+		MaxArgs: 128, MaxStdinBytes: 1024 * 1024, Workers: 1, ConsoleTokenTTL: time.Minute,
+		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	server, err := New(cfg, db, cipher, command.NewRunner(cfg), audit.New(db, log), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.routes())
+	defer ts.Close()
+
+	username := "viewer_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	password := "viewer-token-password"
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: username, PasswordHash: hash, Role: "viewer"}); err != nil {
+		t.Fatal(err)
+	}
+	user := loginTestUser(t, ts.URL, username, password)
+	tokenCSRF := user.csrf("/account/security")
+	status, body, final := user.request(http.MethodPost, "/account/security/tokens", url.Values{
+		"_csrf": {tokenCSRF}, "name": {"throwaway-read"}, "role": {"viewer"}, "ttl": {"30"},
+	})
+	if status != http.StatusOK || !strings.Contains(body, "新令牌") {
+		t.Fatalf("create token status=%d final=%s", status, final)
+	}
+	rawToken := createdToken(t, body)
+	if strings.Contains(final, rawToken) {
+		t.Fatal("created token was placed in the response URL")
+	}
+
+	api := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+	call := func(token string) (int, string) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/hosts", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp, err := api.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		data, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, string(data)
+	}
+	status, readBody := call(rawToken)
+	if status != http.StatusOK || !strings.Contains(readBody, `"hosts"`) || strings.Contains(readBody, rawToken) {
+		t.Fatalf("token host list status=%d body=%s", status, readBody)
+	}
+	status, wrongBody := call(strings.Repeat("x", 43))
+	if status != http.StatusUnauthorized || !strings.Contains(wrongBody, "invalid_api_token") || strings.Contains(wrongBody, rawToken) {
+		t.Fatalf("wrong token status=%d body=%s", status, wrongBody)
+	}
+	status, missingBody := call("")
+	if status != http.StatusUnauthorized || !strings.Contains(missingBody, "authentication_required") {
+		t.Fatalf("missing token status=%d body=%s", status, missingBody)
+	}
+
+	owner, err := db.GetUserByUsername(ctx, username)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens, err := db.ListAPITokens(ctx, owner.ID)
+	if err != nil || len(tokens) != 1 {
+		t.Fatalf("stored token count=%d err=%v", len(tokens), err)
+	}
+	storedHash, err := db.APITokenHash(ctx, tokens[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if storedHash == rawToken || storedHash != auth.TokenHash(rawToken) {
+		t.Fatal("stored token was not the SHA-256 hash")
+	}
+	revokeCSRF := user.csrf("/account/security")
+	status, _, final = user.request(http.MethodPost, "/account/security/tokens/"+tokens[0].ID+"/revoke", url.Values{"_csrf": {revokeCSRF}})
+	if status != http.StatusOK || !strings.Contains(final, "/account/security") {
+		t.Fatalf("revoke token status=%d final=%s", status, final)
+	}
+	status, revokedBody := call(rawToken)
+	if status != http.StatusUnauthorized || !strings.Contains(revokedBody, "invalid_api_token") || strings.Contains(revokedBody, rawToken) {
+		t.Fatalf("revoked token status=%d body=%s", status, revokedBody)
+	}
+	listed, err := db.ListAPITokens(ctx, owner.ID)
+	if err != nil || len(listed) != 1 || listed[0].RevokedAt == nil {
+		t.Fatal("revoked token was not retained as revoked")
 	}
 }
 

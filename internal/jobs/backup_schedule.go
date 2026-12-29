@@ -28,7 +28,12 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 		// the next tick retries after the guest is running or paused. An
 		// unreadable state is the same: queueing would fail and still advance.
 		if !w.backupGuestReady(ctx, policy) {
+			// A shut-off or unreadable guest cannot take a checkpoint. Record a
+			// failed job for this due instant so the queue shows the miss. The
+			// next run stays put and the same dedupe key blocks a second failure
+			// until this window is still the one that is due.
 			w.log.Warn("skip scheduled backup for inactive guest", "policy", policy.ID, "vm", policy.VMName)
+			w.recordInactiveBackup(ctx, policy)
 			continue
 		}
 		// Name and dedupe key come from the recorded due instant. A second tick
@@ -44,7 +49,25 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 			w.log.Warn("encode scheduled backup", "policy", policy.ID, "error", err)
 			continue
 		}
-		job := store.Job{ID: id.New("job"), UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy", Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh", ArgsJSON: string(args), TimeoutSeconds: 1800, DedupeKey: "backup:" + policy.ID + ":" + due.UTC().Format(time.RFC3339Nano)}
+		dedupe := "backup:" + policy.ID + ":" + due.UTC().Format(time.RFC3339Nano)
+		if existingID, exists, err := w.store.JobIDByDedupe(ctx, dedupe); err != nil {
+			w.log.Warn("reuse skipped backup", "policy", policy.ID, "error", err)
+			continue
+		} else if exists {
+			requeued, err := w.store.RequeueFinishedJob(ctx, existingID)
+			if err != nil {
+				w.log.Warn("reuse skipped backup", "policy", policy.ID, "error", err)
+				continue
+			}
+			if !requeued {
+				continue
+			}
+			if err := w.store.MarkBackupPolicyRun(ctx, policy.ID, nextBackupRun(policy, time.Now())); err != nil {
+				w.log.Warn("advance backup policy", "policy", policy.ID, "error", err)
+			}
+			continue
+		}
+		job := store.Job{ID: id.New("job"), UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy", Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh", ArgsJSON: string(args), TimeoutSeconds: 1800, DedupeKey: dedupe}
 		if err := w.store.EnqueueJob(ctx, job); err != nil {
 			w.log.Warn("enqueue scheduled backup", "policy", policy.ID, "error", err)
 			continue
@@ -56,6 +79,59 @@ func (w *Worker) enqueueDueBackups(ctx context.Context) {
 			w.log.Warn("advance backup policy", "policy", policy.ID, "error", err)
 		}
 	}
+}
+
+// recordInactiveBackup writes one failed backup job for a due policy whose
+// guest is shut off or whose state could not be read. The policy stays due.
+// A later tick in the same window finds the same dedupe key and does not
+// add another failure. Once the guest is running, the checkpoint job uses
+// that same key, so the recorded miss is replaced by the real run.
+func (w *Worker) recordInactiveBackup(ctx context.Context, policy store.BackupPolicy) {
+	if w.store == nil || w.cipher == nil {
+		return
+	}
+	due := policy.NextRunAt
+	if due.IsZero() {
+		due = time.Now()
+	}
+	state, known := w.backupGuestState(ctx, policy)
+	message := inactiveBackupMessage(policy.VMName, state, known)
+	name := fmt.Sprintf("auto-%s", due.UTC().Format("20060102-150405"))
+	args, err := json.Marshal(scheduledCheckpointArgs(policy.VMName, name))
+	if err != nil {
+		w.log.Warn("encode skipped backup", "policy", policy.ID, "error", err)
+		return
+	}
+	jobID := id.New("job")
+	dedupe := "backup:" + policy.ID + ":" + due.UTC().Format(time.RFC3339Nano)
+	if _, exists, err := w.store.JobIDByDedupe(ctx, dedupe); err != nil {
+		w.log.Warn("lookup skipped backup", "policy", policy.ID, "error", err)
+		return
+	} else if exists {
+		return
+	}
+	job := store.Job{
+		ID: jobID, UserID: "system:backup", HostID: policy.HostID, Kind: "backup-policy",
+		Label: "定时检查点 " + policy.VMName + backupTargetLabel(policy.TargetKind), Tool: "virsh",
+		ArgsJSON: string(args), TimeoutSeconds: 1800, DedupeKey: dedupe,
+	}
+	if err := w.store.EnqueueJob(ctx, job); err != nil {
+		if store.IsDuplicateJob(err) {
+			return
+		}
+		w.log.Warn("record skipped backup", "policy", policy.ID, "error", err)
+		return
+	}
+	if finished, err := w.store.FailQueuedJob(ctx, jobID, message); err != nil || !finished {
+		w.log.Warn("finish skipped backup", "policy", policy.ID, "finished", finished, "error", err)
+	}
+}
+
+func inactiveBackupMessage(vm, state string, known bool) string {
+	if known && strings.TrimSpace(state) != "" {
+		return fmt.Sprintf("定时检查点没有创建：虚拟机 %s 当前是%s，libvirt 不能在这个状态创建检查点。请先启动或恢复后再等下次到期。磁盘没有被修改。", vm, state)
+	}
+	return fmt.Sprintf("定时检查点没有创建：读不到虚拟机 %s 的状态，没有向 libvirt 提交检查点。请确认主机连接和虚拟机是否存在。磁盘没有被修改。", vm)
 }
 
 // nextBackupRun moves one interval forward from the recorded due time and
@@ -418,7 +494,7 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "快照没有创建：同名快照已经存在。请换一个名称。现有快照和磁盘都没有被修改。"
 		}
 	case "snapshot-revert":
-		if strings.Contains(output, "cause is unknown") {
+		if strings.Contains(output, "cause is unknown") || strings.Contains(strings.ToLower(output), "active dirty bitmap") || strings.Contains(output, "活动脏位图") || strings.Contains(output, "活动的脏位图") {
 			return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
 		}
 	case "snapshot-delete":

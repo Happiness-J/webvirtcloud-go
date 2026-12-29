@@ -1132,6 +1132,12 @@ func (s *Store) ConsumeTOTPStep(ctx context.Context, userID string, step int64, 
 	return tag.RowsAffected() == 1, nil
 }
 
+func (s *Store) APITokenHash(ctx context.Context, tokenID string) (string, error) {
+	var hash string
+	err := s.pool.QueryRow(ctx, `SELECT token_hash FROM api_tokens WHERE id=$1`, tokenID).Scan(&hash)
+	return hash, err
+}
+
 func (s *Store) CreateAPIToken(ctx context.Context, token APIToken) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO api_tokens(id,user_id,name,token_hash,role,expires_at)
 		VALUES($1,$2,$3,$4,$5,$6)`, token.ID, token.UserID, token.Name, token.TokenHash, token.Role, token.ExpiresAt)
@@ -1922,6 +1928,69 @@ func (s *Store) RecordJobProgress(ctx context.Context, id, workerID, note string
 	}
 	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET progress=$3, heartbeat_at=now()
 		WHERE id=$1 AND status='running' AND worker_id=$2`, id, workerID, note)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// JobIDByDedupe returns the newest job that already used this dedupe key,
+// including a finished one. The active-job unique index does not cover
+// failed rows, so a retry has to look here before inserting another copy.
+func (s *Store) JobIDByDedupe(ctx context.Context, dedupe string) (string, bool, error) {
+	if strings.TrimSpace(dedupe) == "" {
+		return "", false, fmt.Errorf("missing job dedupe key")
+	}
+	var id string
+	err := s.pool.QueryRow(ctx, `SELECT id FROM jobs WHERE dedupe_key=$1 ORDER BY created_at DESC, id DESC LIMIT 1`, dedupe).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+// FailQueuedJob records a failure on a job that is still queued. It never
+// claims through the shared queue, so another host's waiting job stays put.
+// A row that a worker already claimed is left running.
+func (s *Store) FailQueuedJob(ctx context.Context, id, errText string) (bool, error) {
+	if strings.TrimSpace(id) == "" {
+		return false, fmt.Errorf("missing job id")
+	}
+	if s.cipher == nil {
+		return false, errors.New("job encryption key is not configured")
+	}
+	errorCipher := ""
+	if errText != "" {
+		var err error
+		errorCipher, err = s.cipher.SealFor("job:"+id+":error", errText)
+		if err != nil {
+			return false, err
+		}
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET status='failed', output='', error='', output_ciphertext='',
+		error_ciphertext=$2, progress='', finished_at=now(), heartbeat_at=now(), worker_id=''
+		WHERE id=$1 AND status='queued' AND NOT cancel_requested`, id, errorCipher)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// RequeueFinishedJob moves one terminal job back to queued so a later real
+// run can replace a recorded miss. A queued or running job is left alone.
+// The caller must own the previous result: this clears that attempt's output
+// and error ciphertext.
+func (s *Store) RequeueFinishedJob(ctx context.Context, id string) (bool, error) {
+	if strings.TrimSpace(id) == "" {
+		return false, fmt.Errorf("missing job id")
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET status='queued', output='', error='', output_ciphertext='',
+		error_ciphertext='', progress='', started_at=NULL, finished_at=NULL, worker_id='', heartbeat_at=NULL,
+		cancel_requested=false
+		WHERE id=$1 AND status IN ('succeeded','failed','cancelled')`, id)
 	if err != nil {
 		return false, err
 	}

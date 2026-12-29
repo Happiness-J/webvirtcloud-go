@@ -180,6 +180,13 @@ func TestNetworkIsolationBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "同名虚拟网络已经存在") || jobCount(t, db, ctx) != before {
 		t.Fatalf("duplicate network status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
 	}
+	status, body, final = operator.request(http.MethodPost, networks, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"net-define"}, "name": {"lab"}, "mode": {"nat"},
+		"address": {"192.168.122.0"}, "prefix": {"24"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "重叠") || !strings.Contains(body, "default") || jobCount(t, db, ctx) != before {
+		t.Fatalf("overlapping network status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
 	status, _, final = operator.request(http.MethodPost, networks, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"net-define"}, "name": {"lab"}, "mode": {"isolated"},
 		"address": {"192.0.2.0"}, "prefix": {"24"},

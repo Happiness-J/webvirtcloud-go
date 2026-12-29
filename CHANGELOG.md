@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A personal API token created from the account page can read the host list, and the same token is rejected after it is revoked. A wrong bearer token is also rejected. The stored credential remains a hash, and the token value is not written into the API response.
+
+
+- A volume list shows the format stored in the volume definition. A raw volume named disk.qcow2 was labeled QCOW2 because the page guessed from the file name. The size is unchanged, and a volume without a stored format still uses the file name.
+
+- A virtual network cannot reuse an existing IPv4 subnet. An overlapping address is rejected before the definition is written. A bridge without an address and a non-overlapping private subnet are unchanged.
+
+- A webhook retry signs the same body with a new timestamp. The second and third attempts used the original `X-WVC-Timestamp`, so a receiver that rejects a stale signature dropped a delivery the panel still retried. The first attempt is unchanged.
+
 - A Chinese disk report keeps its capacity. virsh domblkinfo prints 容量, and that field now matches Capacity. Growing a live disk and the disk page can read the current size. An English report is unchanged.
 
 - A Chinese host report keeps its CPU count, memory size, and CPU idle percent. virsh nodeinfo prints 内存大小 and nodecpustats prints 闲置, and those fields now match Memory size and idle. The operations page can show host memory and CPU use. An English report is unchanged.
