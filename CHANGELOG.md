@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Deleting a virtual network that is already gone returns 404. The panel checks the host network list before queueing the delete, so a second delete does not become a failed job. A network that is still defined is unchanged.
+
 - A personal API token created from the account page can read the host list, and the same token is rejected after it is revoked. A wrong bearer token is also rejected. The stored credential remains a hash, and the token value is not written into the API response.
 
 

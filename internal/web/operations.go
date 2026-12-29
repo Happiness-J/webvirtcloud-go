@@ -523,6 +523,10 @@ func (s *Server) networkAction(w http.ResponseWriter, r *http.Request) {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/networks", "删除虚拟网络需要显式确认")
 			return
 		}
+		if !networkKnown(r, s, host.ID, networkName) {
+			s.renderError(w, r, http.StatusNotFound, "虚拟网络不存在", "这台主机上没有名为“"+networkName+"”的虚拟网络。没有提交删除。")
+			return
+		}
 		if !s.networkUnusedOrDeny(w, r, host.ID, networkName) {
 			return
 		}
