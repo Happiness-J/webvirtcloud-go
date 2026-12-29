@@ -400,6 +400,71 @@ func TestScheduleJobRejectsPowerActionsOutsideStartAndShutdown(t *testing.T) {
 	}
 }
 
+func TestScheduledBackupRecordsFailureWhenGuestIsShutOff(t *testing.T) {
+	db := newScheduleTestStore(t)
+	ctx := context.Background()
+	cipher, err := secret.New(bytes.Repeat([]byte{0x42}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetCipher(cipher)
+	sealed, err := cipher.SealFor("host:host-1", "qemu:///system")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateHost(ctx, store.Host{ID: "host-1", Name: "lab", URICiphertext: sealed, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	due := time.Now().Add(-time.Minute).Truncate(time.Second)
+	if err := db.SaveBackupPolicy(ctx, store.BackupPolicy{
+		ID: "backup-1", HostID: "host-1", VMName: "test1", IntervalHours: 1, RetainCount: 2,
+		Enabled: true, NextRunAt: due, TargetKind: "local",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runner := shutdownProbeRunner(t, "#!/bin/sh\nprintf 'State: shut off\\n'\nexit 0\n")
+	w := &Worker{store: db, cipher: cipher, runner: runner, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	w.enqueueDueBackups(ctx)
+	w.enqueueDueBackups(ctx)
+	jobs, err := db.ListJobs(ctx, "system:backup", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("jobs = %d, want one visible failure", len(jobs))
+	}
+	if jobs[0].Status != "failed" || jobs[0].Kind != "backup-policy" {
+		t.Fatalf("job = %+v", jobs[0])
+	}
+	if !strings.Contains(jobs[0].Error, "没有创建") || !strings.Contains(jobs[0].Error, "shut off") {
+		t.Fatalf("error = %q", jobs[0].Error)
+	}
+	saved, err := db.BackupPolicyForVM(ctx, "host-1", "test1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.NextRunAt.Equal(due) {
+		t.Fatalf("next run moved from %s to %s", due, saved.NextRunAt)
+	}
+	ready := shutdownProbeRunner(t, "#!/bin/sh\nif [ \"$1\" = checkpoint-create-as ]; then printf 'Domain checkpoint created\\n'; exit 0; fi\nprintf 'State: running\\n'\nexit 0\n")
+	w.runner = ready
+	w.enqueueDueBackups(ctx)
+	jobs, err = db.ListJobs(ctx, "system:backup", true, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 || jobs[0].Status != "queued" {
+		t.Fatalf("ready jobs = %#v", jobs)
+	}
+	saved, err = db.BackupPolicyForVM(ctx, "host-1", "test1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.NextRunAt.After(time.Now()) {
+		t.Fatalf("ready schedule stayed due at %s", saved.NextRunAt)
+	}
+}
+
 func TestScheduledPowerSkipsStartWhenGuestIsAlreadyRunning(t *testing.T) {
 	db := newScheduleTestStore(t)
 	ctx := context.Background()
