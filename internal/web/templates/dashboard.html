@@ -10,11 +10,11 @@
   <div><p class="page-kicker">总览</p><h1>基础设施概览</h1><p class="muted">虚拟机操作进入任务队列，主机和用户变更会写入审计。</p></div>
   <div class="actions">{{if and (eq .Data.HostCount 0) (eq .User.Role "admin")}}<a class="btn primary" href="/setup">开始首次运行</a>{{else}}<a class="btn" href="/vms">查看虚拟机</a>{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a class="btn primary" href="/vms">创建 / 管理虚拟机</a>{{end}}{{if eq .User.Role "admin"}}<a class="btn" href="/hosts/new">添加主机</a>{{end}}{{end}}</div>
 </div>
-<section class="stats">
-  <div class="stat"><number-flow data-value="{{.Data.HostCount}}">{{.Data.HostCount}}</number-flow><span>计算主机</span></div>
-  <div class="stat"><number-flow data-value="{{.Data.VMCount}}">{{.Data.VMCount}}</number-flow><span>虚拟机</span></div>
-  <div class="stat"><number-flow data-value="{{.Data.Stats.Queued}}">{{.Data.Stats.Queued}}</number-flow><span>排队任务</span></div>
-  <div class="stat"><number-flow data-value="{{.Data.Stats.Running}}">{{.Data.Stats.Running}}</number-flow><span>运行任务</span></div>
+<section class="stats" aria-label="概览指标">
+  <div class="stat"><span class="stat-label">计算主机</span><number-flow data-value="{{.Data.HostCount}}">{{.Data.HostCount}}</number-flow></div>
+  <div class="stat"><span class="stat-label">虚拟机</span><number-flow data-value="{{.Data.VMCount}}">{{.Data.VMCount}}</number-flow></div>
+  <div class="stat"><span class="stat-label">排队任务</span><number-flow data-value="{{.Data.Stats.Queued}}">{{.Data.Stats.Queued}}</number-flow></div>
+  <div class="stat"><span class="stat-label">运行任务</span><number-flow data-value="{{.Data.Stats.Running}}">{{.Data.Stats.Running}}</number-flow></div>
 </section>
 <section class="panel resource-board" id="resource-board" data-resource-url="/api/v1/resources">
   <div class="panel-head"><h2>实时资源</h2><span class="muted">每 15 秒刷新。内存条表示客户机报告的已用内存。磁盘显示虚拟容量和文件大小，两次刷新后补上读写速率。CPU 在刷新后显示这段时间的占用，并保留本次开机累计时间。网络显示两次刷新之间的收发速率。计数变小是设备重置，不是零速率。关机的虚拟机仍列出最近一次统计，不再按运行中的速率计算。</span></div>
@@ -32,6 +32,7 @@
             <div><dt>网络</dt><dd class="net">{{if eq .State "running"}}等待下一次采样{{else}}已关机，不再采样{{end}}</dd></div>
           </dl>
           <div class="meter" aria-label="内存占用 {{.Usage}}%"><span style="width: {{.Usage}}%"></span></div>
+          <div class="meter-caption"><span>内存</span><span>{{.Usage}}%</span></div>
         </article>
       {{end}}</div>{{else if not .Warning}}<p class="empty">没有正在运行的虚拟机。</p>{{end}}
     </section>

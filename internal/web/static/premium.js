@@ -1,5 +1,5 @@
-/* 概览页高级动效:KPI 数字滚动使用 number-flow,入场 stagger 与悬停过渡使用 motion。
-   尊重 prefers-reduced-motion:跳过全部动画,直接呈现最终数值。 */
+/* 概览页动效：KPI 数字由 number-flow 滚动，面板只做克制的淡入和边框悬停。
+   prefers-reduced-motion 时跳过全部动画，直接显示最终数值。 */
 (function () {
   "use strict";
   var motion = window.Motion || {};
@@ -14,7 +14,7 @@
   }
   var reduced = prefersReduced();
   var root = document.querySelector("main.container");
-  if (!root) return;
+  if (!root || !root.querySelector(".stats")) return;
 
   root.querySelectorAll("number-flow").forEach(function (el, i) {
     var raw = el.getAttribute("data-value");
@@ -28,27 +28,19 @@
       el.update(0);
       window.setTimeout(function () {
         try { el.animated = true; el.update(value); } catch (e) {}
-      }, 260 + i * 120);
+      }, 80 + i * 40);
       window.setTimeout(function () {
         try { el.animated = false; el.update(value); el.animated = true; } catch (e) {}
-      }, 3200 + i * 120);
+      }, 1800 + i * 40);
     } catch (e) { el.textContent = String(value); }
   });
 
   if (reduced || !animate) return;
-  var staged = Array.prototype.slice.call(root.querySelectorAll(".stats .stat, .panel, .resource-group"));
+  var staged = Array.prototype.slice.call(root.querySelectorAll(".stats .stat, .panel"));
   staged.forEach(function (el, i) {
     el.style.opacity = "0";
     try {
-      animate(el, { opacity: [0, 1], y: [14, 0] }, { duration: 0.55, delay: i * 0.07, ease: [0.22, 1, 0.36, 1] });
+      animate(el, { opacity: [0, 1] }, { duration: 0.22, delay: Math.min(i, 6) * 0.03, ease: "easeOut" });
     } catch (e) { el.style.opacity = "1"; }
-  });
-  Array.prototype.slice.call(root.querySelectorAll(".stats .stat, .resource-card")).forEach(function (el) {
-    el.addEventListener("pointerenter", function () {
-      try { animate(el, { y: -3 }, { duration: 0.18, ease: "easeOut" }); } catch (e) {}
-    });
-    el.addEventListener("pointerleave", function () {
-      try { animate(el, { y: 0 }, { duration: 0.3, ease: "easeOut" }); } catch (e) {}
-    });
   });
 })();
