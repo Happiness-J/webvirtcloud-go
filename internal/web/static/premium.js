@@ -1,4 +1,4 @@
-/* 面板动效：KPI 数字由 number-flow 滚动；主区域只做一次淡入。
+/* 面板动效：KPI 数字由 number-flow 滚动；侧栏当前项与主区域只做一次淡入。
    悬停用 CSS。prefers-reduced-motion 时跳过动画，直接显示最终数值。 */
 (function () {
   "use strict";
@@ -37,12 +37,14 @@
 
   if (reduced || !animate) return;
   var staged = [];
+  var active = document.querySelector(".sidebar a.active");
+  if (active) staged.push(active);
   root.querySelectorAll(".page-head, .stats, .panel").forEach(function (el) {
-    if (staged.length < 5) staged.push(el);
+    if (staged.length < 6) staged.push(el);
   });
   staged.forEach(function (el, i) {
     try {
-      animate(el, { transform: ["translateY(8px)", "translateY(0px)"] }, { duration: 0.28, delay: i * 0.05, ease: "easeOut" });
-    } catch (e) { el.style.transform = "none"; }
+      animate(el, { opacity: [0.55, 1], transform: ["translateY(6px)", "translateY(0px)"] }, { duration: 0.32, delay: i * 0.04, ease: "easeOut" });
+    } catch (e) { el.style.transform = "none"; el.style.opacity = "1"; }
   });
 })();
