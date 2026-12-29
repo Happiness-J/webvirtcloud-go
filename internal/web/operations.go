@@ -1486,6 +1486,10 @@ func (s *Server) vmScheduleDelete(w http.ResponseWriter, r *http.Request) {
 		s.redirectError(w, r, vmRedirect(host.ID, vmName), "虚拟机名称无效")
 		return
 	}
+	if r.Form.Get("confirm") != "yes" {
+		s.redirectError(w, r, vmRedirect(host.ID, vmName), "删除定时任务需要确认")
+		return
+	}
 	kind := strings.TrimSpace(r.Form.Get("kind"))
 	if err := s.db.DeleteVMSchedule(r.Context(), host.ID, vmName, kind); err != nil {
 		message := "无法删除定时任务"
