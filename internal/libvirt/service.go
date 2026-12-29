@@ -1102,17 +1102,26 @@ func FilesystemFromPath(path string) string {
 }
 
 // canonicalVolumeInfo maps a localized virsh vol-info report onto the English
-// field names the storage page reads. zh_CN prints 容量 and 分配, so a lookup
-// of Capacity or Allocation otherwise leaves the volume size blank. English
-// keys pass through. Unknown keys stay so a newer field is not dropped.
+// field names the storage page reads. zh_CN prints 容量 and 类型：文件, so a
+// lookup of Capacity leaves the size blank and a type of 文件 never matches
+// file. The page then hides resize for a real file volume. English keys and
+// values pass through. Unknown keys stay so a newer field is not dropped.
 func canonicalVolumeInfo(info map[string]string) map[string]string {
 	labels := map[string]string{
 		"名称": "Name", "类型": "Type", "容量": "Capacity", "分配": "Allocation",
+	}
+	types := map[string]string{
+		"文件": "file", "块": "block", "目录": "dir", "网络": "network",
 	}
 	out := make(map[string]string, len(info))
 	for key, value := range info {
 		if canonical, ok := labels[key]; ok {
 			key = canonical
+		}
+		if key == "Type" {
+			if canonical, ok := types[value]; ok {
+				value = canonical
+			}
 		}
 		out[key] = value
 	}

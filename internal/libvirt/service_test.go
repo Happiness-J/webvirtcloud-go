@@ -73,8 +73,12 @@ func TestParseKeyValue(t *testing.T) {
 func TestCanonicalVolumeInfoKeepsLocalizedSize(t *testing.T) {
 	raw := "名称：       disk.qcow2\n类型：       文件\n容量：       64.00 MiB\n分配：       196.00 KiB\n"
 	got := canonicalVolumeInfo(ParseKeyValue(raw))
-	if got["Name"] != "disk.qcow2" || got["Type"] != "文件" {
+	if got["Name"] != "disk.qcow2" || got["Type"] != "file" {
 		t.Fatalf("identity = %#v", got)
+	}
+	block := canonicalVolumeInfo(ParseKeyValue("类型：       块\n"))
+	if block["Type"] != "block" {
+		t.Fatalf("localized block type = %#v", block)
 	}
 	if got["Capacity"] != "64.00 MiB" || got["Allocation"] != "196.00 KiB" {
 		t.Fatalf("localized sizes = %#v", got)
