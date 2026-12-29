@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A webhook retry signs the same body with a new timestamp. The second and third attempts used the original `X-WVC-Timestamp`, so a receiver that rejects a stale signature dropped a delivery the panel still retried. The first attempt is unchanged.
+
 - A Chinese disk report keeps its capacity. virsh domblkinfo prints 容量, and that field now matches Capacity. Growing a live disk and the disk page can read the current size. An English report is unchanged.
 
 - A Chinese host report keeps its CPU count, memory size, and CPU idle percent. virsh nodeinfo prints 内存大小 and nodecpustats prints 闲置, and those fields now match Memory size and idle. The operations page can show host memory and CPU use. An English report is unchanged.
