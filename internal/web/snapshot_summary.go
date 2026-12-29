@@ -111,6 +111,32 @@ func knownCheckpoint(items []libvirt.Backup, name string) bool {
 	return false
 }
 
+// snapshotRevertError refuses an external snapshot that still has children.
+// snapshot-revert of that parent rewrites the active disk chain, including
+// disks the snapshot itself marked snapshot='no'. The panel does not pass
+// --force, and it must not queue a revert that can leave the guest on a new
+// overlay. A leaf external snapshot and an internal snapshot stay allowed.
+func snapshotRevertError(items []libvirt.Snapshot, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil
+	}
+	item, ok := findSnapshot(items, name)
+	if !ok || item.Kind != "external" {
+		return nil
+	}
+	children := 0
+	for _, candidate := range items {
+		if candidate.Parent == name {
+			children++
+		}
+	}
+	if children == 0 {
+		return nil
+	}
+	return fmt.Errorf("不能恢复外部快照 %s：它下面还有 %d 份子快照。恢复会改写活动磁盘链。请先删除子快照。虚拟机和磁盘都没有被修改", name, children)
+}
+
 // snapshotDeleteError refuses a parent while children still exist.
 // Plain snapshot-delete keeps those children and only merges this layer.
 // The panel does not pass --children, so it must not imply a cascade.
