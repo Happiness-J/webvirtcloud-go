@@ -354,6 +354,17 @@ func isoPrimaryVolume(payload string) []byte {
 	return body
 }
 
+func TestSaveLibraryUploadRejectsEmptyISO(t *testing.T) {
+	dir := t.TempDir()
+	err := saveLibraryUpload(dir, "empty.iso", strings.NewReader(""), 1024)
+	if err == nil || !strings.Contains(err.Error(), "空") || strings.Contains(err.Error(), "不符") {
+		t.Fatalf("empty iso = %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "empty.iso")); !os.IsNotExist(statErr) {
+		t.Fatalf("empty iso remains: %v", statErr)
+	}
+}
+
 func TestSaveLibraryUploadRejectsMismatchedFormat(t *testing.T) {
 	dir := t.TempDir()
 	cases := []struct {

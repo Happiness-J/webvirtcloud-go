@@ -283,6 +283,9 @@ func libraryBodyFormat(name, path string) error {
 			return nil
 		}
 	case strings.HasSuffix(lower, ".iso"):
+		if n == 0 {
+			return fmt.Errorf("ISO 文件是空的")
+		}
 		if len(header) >= 0x8006 && string(header[0x8001:0x8006]) == "CD001" {
 			return nil
 		}
