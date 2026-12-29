@@ -326,7 +326,31 @@ func (s *Service) BlockErrors(ctx context.Context, hostID, name string) (string,
 	if err != nil {
 		return res.Output(), fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
 	}
-	return res.Output(), nil
+	return blockErrorReport(res.Stdout), nil
+}
+
+// blockErrorReport keeps a real domblkerror fault and drops the localized
+// "none" line. zh_CN prints 未找到错误, which is not empty after trimming, so
+// the detail page otherwise shows a clean disk as a block error. English
+// "No errors found" is the same report.
+func blockErrorReport(output string) string {
+	if blockErrorsClear(output) {
+		return ""
+	}
+	return output
+}
+
+func blockErrorsClear(output string) bool {
+	lines := nonEmptyLines(output)
+	if len(lines) != 1 {
+		return false
+	}
+	switch strings.ToLower(lines[0]) {
+	case "no errors found", "未找到错误":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) MemoryStats(ctx context.Context, hostID, name string) (string, error) {
