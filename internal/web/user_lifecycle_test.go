@@ -114,7 +114,7 @@ func TestUserCreateDuplicateDisableAndDeleteFlow(t *testing.T) {
 	if err != nil || !disabled.Disabled {
 		t.Fatalf("user disabled=%v err=%v", disabled.Disabled, err)
 	}
-	status, body, final = viewer.request(http.MethodGet, "/", nil)
+	status, _, final = viewer.request(http.MethodGet, "/", nil)
 	if status != http.StatusOK || !strings.Contains(final, "/login") {
 		t.Fatalf("disabled session status=%d final=%s", status, final)
 	}
