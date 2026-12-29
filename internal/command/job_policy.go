@@ -1362,7 +1362,13 @@ func validateOVAArgs(args []string) error {
 	if !importOK && !exportOK {
 		return fmt.Errorf("OVA 参数不正确")
 	}
-	if !validManagedImagePath(args[2]) || !strings.HasSuffix(strings.ToLower(args[2]), ".ova") || !validManagedImagePath(args[6]) {
+	if !validManagedImagePath(args[2]) || !validManagedImagePath(args[6]) {
+		return fmt.Errorf("OVA 路径无效")
+	}
+	// Import reads an .ova package, so its input must be one. Export reads a
+	// disk image (usually a freshly converted VMDK) and writes the .ova, so
+	// its input must not be required to end in .ova.
+	if args[1] == "ova" && !strings.HasSuffix(strings.ToLower(args[2]), ".ova") {
 		return fmt.Errorf("OVA 路径无效")
 	}
 	return nil
