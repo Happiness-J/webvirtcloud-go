@@ -382,3 +382,118 @@ func jobCount(t *testing.T, db *store.Store, ctx context.Context) int {
 	}
 	return len(jobs)
 }
+
+func TestStoragePageListsVolumeFormatFromXML(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	db := newIntegrationStore(t)
+	keyDir := t.TempDir()
+	if err := os.Chmod(keyDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := secret.LoadOrCreate(filepath.Join(keyDir, "master.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	virsh := filepath.Join(t.TempDir(), "virsh.sh")
+	script := `#!/bin/sh
+cmd=""
+skip=""
+for arg in "$@"; do
+  if [ -n "$skip" ]; then
+    skip=""
+    continue
+  fi
+  case "$arg" in
+    --connect) skip=1 ;;
+    --*) ;;
+    *) cmd="$arg"; break ;;
+  esac
+done
+case "$cmd" in
+  pool-list)
+    case " $* " in
+      *" --name "*) printf 'flow\n' ;;
+      *) printf ' Name   State    Autostart   Persistent\n------------------------------------------\n flow   active   no          yes\n' ;;
+    esac
+    ;;
+  pool-info)
+    printf 'Name:           flow\nState:          running\nCapacity:       1.00 GiB\nAllocation:     1.00 MiB\nAvailable:      1023.00 MiB\n'
+    ;;
+  vol-list)
+    printf ' Name        Path\n-----------------------------------------------\n disk.qcow2  /var/tmp/wvc-flow/disk.qcow2\n'
+    ;;
+  vol-info)
+    printf 'Name:           disk.qcow2\nType:           file\nCapacity:       8.00 MiB\nAllocation:     196.00 KiB\n'
+    ;;
+  vol-dumpxml)
+    printf '<volume><name>disk.qcow2</name><capacity unit="bytes">8388608</capacity><target><format type="raw"/></target></volume>\n'
+    ;;
+  list|domblklist|snapshot-list)
+    printf '\n'
+    ;;
+  *)
+    printf 'unexpected %s\n' "$cmd" >&2
+    exit 1
+    ;;
+esac
+`
+	if err := os.WriteFile(virsh, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
+		MasterKeyFile: "unused", VirshBin: virsh, QemuImgBin: "wvc-missing-qemu-img",
+		QemuIOBin: "wvc-missing-qemu-io", QemuNbdBin: "wvc-missing-qemu-nbd", MaxOutputBytes: 1024 * 1024,
+		MaxArgs: 128, MaxStdinBytes: 1024 * 1024, Workers: 1, ConsoleTokenTTL: time.Minute,
+		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+		ImageDir: t.TempDir(),
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	server, err := New(cfg, db, cipher, command.NewRunner(cfg), audit.New(db, log), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.routes())
+	t.Cleanup(ts.Close)
+	adminName := "fmt_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	password := "storage-format-pass"
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: adminName, PasswordHash: hash, Role: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	admin := loginTestUser(t, ts.URL, adminName, password)
+	hostName := "fmt-" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	status, _, final := admin.request(http.MethodPost, "/hosts/new", url.Values{
+		"_csrf": {admin.csrf("/hosts/new")}, "name": {hostName}, "uri": {"qemu:///system"}, "enabled": {"1"},
+	})
+	if status != http.StatusOK || !strings.Contains(final, "/hosts/") {
+		t.Fatalf("create isolated host status=%d final=%s", status, final)
+	}
+	hosts, err := db.ListHosts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hostID string
+	for _, item := range hosts {
+		if item.Name == hostName {
+			hostID = item.ID
+		}
+	}
+	if hostID == "" {
+		t.Fatal("isolated host was not stored")
+	}
+	status, body, _ := admin.request(http.MethodGet, "/hosts/"+hostID+"/storage?pool=flow", nil)
+	if status != http.StatusOK {
+		t.Fatalf("storage page status=%d", status)
+	}
+	if !strings.Contains(body, "8.0 MiB") || !strings.Contains(body, "原始磁盘容器") {
+		t.Fatalf("size or raw format missing from storage page")
+	}
+	if strings.Contains(body, "QCOW2 容器") {
+		t.Fatal("raw volume named .qcow2 was listed as QCOW2")
+	}
+}

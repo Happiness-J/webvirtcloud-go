@@ -1100,12 +1100,40 @@ func (s *Service) ListVolumes(ctx context.Context, hostID, pool string) ([]Volum
 		out[i].Type = info["Type"]
 		out[i].Capacity = readableCapacity(info["Capacity"])
 		out[i].Allocation = readableCapacity(info["Allocation"])
-		out[i].Filesystem = FilesystemFromPath(out[i].Path)
+		format := ""
+		dumpRes, dumpErr := s.run(ctx, hostID, []string{"vol-dumpxml", "--pool", pool, out[i].Name}, 10*time.Second)
+		if dumpErr == nil {
+			if metadata, parseErr := ParseVolumeXML(dumpRes.Stdout); parseErr == nil {
+				format = metadata.Format
+			}
+		}
+		out[i].Filesystem = volumeContainerLabel(format, out[i].Path)
 	})
 	return out, nil
 }
 
 func FilesystemFromPath(path string) string {
+	return volumeContainerLabel("", path)
+}
+
+// volumeContainerLabel prefers the format stored in the volume definition.
+// The file name is only a fallback when that definition has no format. A raw
+// volume named disk.qcow2 is a raw container, not QCOW2.
+func volumeContainerLabel(format, path string) string {
+	switch strings.ToLower(strings.TrimSpace(format)) {
+	case "qcow2", "qcow":
+		return "QCOW2 容器"
+	case "raw":
+		return "原始磁盘容器"
+	case "iso":
+		return "ISO 9660 介质"
+	case "vmdk":
+		return "VMDK 容器"
+	case "vdi":
+		return "VDI 容器"
+	case "qed":
+		return "QED 容器"
+	}
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".qcow2", ".qcow":
 		return "QCOW2 容器"
