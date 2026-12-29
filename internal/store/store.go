@@ -1132,6 +1132,12 @@ func (s *Store) ConsumeTOTPStep(ctx context.Context, userID string, step int64, 
 	return tag.RowsAffected() == 1, nil
 }
 
+func (s *Store) APITokenHash(ctx context.Context, tokenID string) (string, error) {
+	var hash string
+	err := s.pool.QueryRow(ctx, `SELECT token_hash FROM api_tokens WHERE id=$1`, tokenID).Scan(&hash)
+	return hash, err
+}
+
 func (s *Store) CreateAPIToken(ctx context.Context, token APIToken) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO api_tokens(id,user_id,name,token_hash,role,expires_at)
 		VALUES($1,$2,$3,$4,$5,$6)`, token.ID, token.UserID, token.Name, token.TokenHash, token.Role, token.ExpiresAt)
