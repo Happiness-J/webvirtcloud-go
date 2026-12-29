@@ -22,6 +22,94 @@ import (
 	"webvirtcloud-go/internal/store"
 )
 
+func TestStoragePageAcceptsEmptyDirectorySource(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	db := newIntegrationStore(t)
+	keyDir := t.TempDir()
+	if err := os.Chmod(keyDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := secret.LoadOrCreate(filepath.Join(keyDir, "master.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakeVirsh, err := filepath.Abs("../../testdata/fake-virsh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
+		MasterKeyFile: "unused", VirshBin: fakeVirsh, QemuImgBin: "qemu-img",
+		QemuIOBin: "qemu-io", QemuNbdBin: "qemu-nbd", MaxOutputBytes: 1024 * 1024,
+		MaxArgs: 128, MaxStdinBytes: 1024 * 1024, Workers: 1, ConsoleTokenTTL: time.Minute,
+		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+		ImageDir: t.TempDir(),
+	}
+	runner := command.NewRunner(cfg)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	server, err := New(cfg, db, cipher, runner, audit.New(db, log), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.routes())
+	t.Cleanup(ts.Close)
+
+	adminName := "admin_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	password := "storage-page-pass"
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: adminName, PasswordHash: hash, Role: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	admin := loginTestUser(t, ts.URL, adminName, password)
+	hostName := "pool-" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	status, _, final := admin.request(http.MethodPost, "/hosts/new", url.Values{
+		"_csrf": {admin.csrf("/hosts/new")}, "name": {hostName}, "uri": {"qemu:///system"}, "enabled": {"1"},
+	})
+	if status != http.StatusOK || !strings.Contains(final, "/hosts/") {
+		t.Fatalf("create isolated host status=%d final=%s", status, final)
+	}
+	hosts, err := db.ListHosts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var host store.Host
+	for _, item := range hosts {
+		if item.Name == hostName {
+			host = item
+		}
+	}
+	if host.ID == "" {
+		t.Fatal("isolated host was not stored")
+	}
+	page := "/hosts/" + host.ID + "/storage"
+	status, body, _ := admin.request(http.MethodGet, page, nil)
+	if status != http.StatusOK || !strings.Contains(body, `value="pool-define"`) {
+		t.Fatalf("storage page status=%d define=%v", status, strings.Contains(body, `value="pool-define"`))
+	}
+	sourceField := strings.Index(body, `name="source"`)
+	if sourceField < 0 || strings.Contains(body[max(0, sourceField-80):sourceField], "required") {
+		t.Fatal("directory pool source is still required before a type is chosen")
+	}
+	status, _, final = admin.request(http.MethodPost, page+"/action", url.Values{
+		"_csrf": {admin.csrf(page)}, "action": {"pool-define"}, "name": {"images"},
+		"pool_type": {"dir"}, "target": {"/var/lib/libvirt/images"},
+	})
+	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") {
+		t.Fatalf("empty directory source status=%d final=%s", status, final)
+	}
+	jobs, err := db.ListJobsByHost(ctx, "", true, host.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 || jobs[0].Label != "定义存储池 images" {
+		t.Fatalf("jobs=%+v", jobs)
+	}
+}
+
 func TestStorageSnapshotBackupBoundariesStayIsolated(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()

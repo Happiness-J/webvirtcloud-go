@@ -15,7 +15,8 @@ func StoragePoolXML(kind, name, source, target string) (string, error) {
 	if err := validateActionOperand(name); err != nil {
 		return "", fmt.Errorf("存储池名称无效")
 	}
-	if !validPoolSource(source) {
+	// A directory pool has no source. NFS, iSCSI, and LVM still require one.
+	if kind != "dir" && !validPoolSource(source) {
 		return "", fmt.Errorf("存储池来源无效")
 	}
 	var xmlText string

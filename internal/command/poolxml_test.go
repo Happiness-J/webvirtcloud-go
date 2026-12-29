@@ -17,6 +17,10 @@ func TestStoragePoolXML(t *testing.T) {
 	if _, err = StoragePoolXML("dir", "root", "/", "/"); err == nil || err.Error() != "目录路径无效" {
 		t.Fatalf("root directory pool accepted: %v", err)
 	}
+	xmlText, err = StoragePoolXML("dir", "images", "", "/var/lib/libvirt/images")
+	if err != nil || xmlText != "<pool type='dir'><name>images</name><target><path>/var/lib/libvirt/images</path></target></pool>" {
+		t.Fatalf("directory pool rejected an empty source: %q err=%v", xmlText, err)
+	}
 }
 
 func TestValidateStoragePoolXML(t *testing.T) {

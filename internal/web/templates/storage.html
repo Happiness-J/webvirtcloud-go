@@ -14,7 +14,7 @@
     <div class="grid two compact">
       <label>名称<input name="name" required maxlength="128" placeholder="images"></label>
       <label>类型<select name="pool_type"><option value="dir">目录</option><option value="netfs">NFS</option><option value="iscsi">iSCSI</option><option value="logical">LVM</option></select></label>
-      <label>来源<input name="source" required placeholder="/var/lib/libvirt/images"></label>
+      <label>来源 <span class="muted">目录池可留空</span><input name="source" placeholder="/var/lib/libvirt/images"></label>
       <label>目标路径<input name="target" placeholder="/var/lib/libvirt/images"></label>
     </div>
     <button class="btn primary">定义存储池</button>
