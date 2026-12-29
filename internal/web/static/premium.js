@@ -1,5 +1,5 @@
-/* 概览页动效：KPI 数字由 number-flow 滚动，面板只做克制的淡入和边框悬停。
-   prefers-reduced-motion 时跳过全部动画，直接显示最终数值。 */
+/* 面板动效：KPI 数字由 number-flow 滚动；主区域只做一次淡入。
+   悬停用 CSS。prefers-reduced-motion 时跳过动画，直接显示最终数值。 */
 (function () {
   "use strict";
   var motion = window.Motion || {};
@@ -14,7 +14,7 @@
   }
   var reduced = prefersReduced();
   var root = document.querySelector("main.container");
-  if (!root || !root.querySelector(".stats")) return;
+  if (!root) return;
 
   root.querySelectorAll("number-flow").forEach(function (el, i) {
     var raw = el.getAttribute("data-value");
@@ -28,19 +28,21 @@
       el.update(0);
       window.setTimeout(function () {
         try { el.animated = true; el.update(value); } catch (e) {}
-      }, 80 + i * 40);
+      }, 70 + i * 50);
       window.setTimeout(function () {
         try { el.animated = false; el.update(value); el.animated = true; } catch (e) {}
-      }, 1800 + i * 40);
+      }, 1700 + i * 50);
     } catch (e) { el.textContent = String(value); }
   });
 
   if (reduced || !animate) return;
-  var staged = Array.prototype.slice.call(root.querySelectorAll(".stats .stat, .panel"));
+  var staged = [];
+  root.querySelectorAll(".page-head, .stats, .panel").forEach(function (el) {
+    if (staged.length < 5) staged.push(el);
+  });
   staged.forEach(function (el, i) {
-    el.style.opacity = "0";
     try {
-      animate(el, { opacity: [0, 1] }, { duration: 0.22, delay: Math.min(i, 6) * 0.03, ease: "easeOut" });
-    } catch (e) { el.style.opacity = "1"; }
+      animate(el, { transform: ["translateY(8px)", "translateY(0px)"] }, { duration: 0.28, delay: i * 0.05, ease: "easeOut" });
+    } catch (e) { el.style.transform = "none"; }
   });
 })();

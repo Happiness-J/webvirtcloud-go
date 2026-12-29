@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The signed-in panel uses a sidebar shell, warmer paper surfaces, and clearer type, cards, and status pills. Dashboard counts still roll in, and motion stays off when reduced motion is requested.
+
 ### Fixed
 
 - A personal API token created from the account page can read the host list, and the same token is rejected after it is revoked. A wrong bearer token is also rejected. The stored credential remains a hash, and the token value is not written into the API response.
