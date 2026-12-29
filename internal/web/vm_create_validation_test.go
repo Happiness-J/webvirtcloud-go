@@ -2,12 +2,24 @@ package web
 
 import (
 	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"webvirtcloud-go/internal/audit"
+	"webvirtcloud-go/internal/auth"
+	"webvirtcloud-go/internal/command"
 	"webvirtcloud-go/internal/config"
+	"webvirtcloud-go/internal/id"
+	"webvirtcloud-go/internal/secret"
+	"webvirtcloud-go/internal/store"
 )
 
 func TestVMCreateArgsDoesNotWriteCloudInitSeedBeforeValidation(t *testing.T) {
@@ -73,5 +85,68 @@ func TestCreateOptionsStayBeforeNetworkAndCloudInit(t *testing.T) {
 	cdrom := insertAfterInstallSource([]string{"--cdrom", "/images/install.iso", "--network", "network=lab"}, []string{"--boot", "cdrom,hd,menu=off"})
 	if strings.Join(cdrom, " ") != "--cdrom /images/install.iso --boot cdrom,hd,menu=off --network network=lab" {
 		t.Fatalf("cdrom order = %v", cdrom)
+	}
+}
+
+func TestVMCreateDuplicateNameQueuesNothing(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	db := newIntegrationStore(t)
+	keyDir := t.TempDir()
+	if err := os.Chmod(keyDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := secret.LoadOrCreate(filepath.Join(keyDir, "master.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakeVirsh, err := filepath.Abs("../../testdata/fake-virsh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{
+		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
+		MasterKeyFile: "unused", VirshBin: fakeVirsh, QemuImgBin: "qemu-img",
+		ImageDir: t.TempDir(), MaxOutputBytes: 1024 * 1024, MaxArgs: 128, MaxStdinBytes: 1024 * 1024,
+		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+	}
+	runner := command.NewRunner(cfg)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	server, err := New(cfg, db, cipher, runner, audit.New(db, log), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(server.routes())
+	defer ts.Close()
+
+	adminName := "admin_" + strings.ReplaceAll(id.New(""), "-", "")[:8]
+	hash, err := auth.HashPassword("admin-test-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateUser(ctx, store.User{ID: id.New("user"), Username: adminName, PasswordHash: hash, Role: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	admin := loginTestUser(t, ts.URL, adminName, "admin-test-password")
+	csrf := admin.csrf("/hosts/new")
+	status, _, final := admin.request(http.MethodPost, "/hosts/new", url.Values{
+		"_csrf": {csrf}, "name": {"lab"}, "uri": {"qemu:///system"}, "enabled": {"1"},
+	})
+	if status != http.StatusOK || !strings.HasPrefix(final, "/hosts/host_") {
+		t.Fatalf("create host status=%d final=%s", status, final)
+	}
+	hostID := strings.TrimPrefix(strings.Split(final, "?")[0], "/hosts/")
+	before := jobCount(t, db, ctx)
+	status, body, final := admin.request(http.MethodPost, "/hosts/"+hostID+"/vms/new", url.Values{
+		"_csrf": {admin.csrf("/hosts/" + hostID + "/vms/new")}, "name": {"web-prod"},
+		"os_profile": {"generic"}, "vcpus": {"1"}, "memory": {"1"}, "disk": {"1"},
+		"graphics": {"vnc"}, "video_model": {"virtio"}, "video_vram": {"64"},
+		"disk_bus": {"virtio"}, "firmware": {"bios"}, "cpu_mode": {"host-model"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "这个名称已经有虚拟机") || jobCount(t, db, ctx) != before {
+		t.Fatalf("duplicate create status=%d final=%s jobs=%d body=%s", status, final, jobCount(t, db, ctx), body)
+	}
+	if strings.Contains(body, "virt-install") {
+		t.Fatal("duplicate create rendered an install command")
 	}
 }

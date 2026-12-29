@@ -146,6 +146,10 @@ func (s *Server) apiVMCreate(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, r, http.StatusUnprocessableEntity, "invalid_vm_spec", err.Error())
 		return
 	}
+	if reason := s.vmCreateNameTaken(r.Context(), host.ID, request.Name); reason != "" {
+		writeAPIError(w, r, http.StatusConflict, "vm_exists", reason)
+		return
+	}
 	sess, _ := sessionFrom(r.Context())
 	jobID, err := s.enqueueCommand(r, sess.User, host.ID, "vm-create", "API 创建虚拟机 "+strings.TrimSpace(request.Name), "virt-install", args, "", boundedOperationTimeout(s.cfg.MaxTimeout, 1800))
 	if err != nil {

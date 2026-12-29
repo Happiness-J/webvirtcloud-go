@@ -3053,6 +3053,17 @@ func (s *Server) vmCreatePage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "vm_create", pageData{Title: "创建虚拟机", Nav: "vms", Data: map[string]any{"Host": host, "Networks": active, "InactiveNetworks": inactive, "NetworkError": netErr != nil, "ISOs": listInstallISOs(s.cfg.ImageDir), "OSProfiles": osProfiles(), "Sizes": vmSizes(), "Disks": disks, "Templates": templates, "Suggestion": suggestion}})
 }
 
+func (s *Server) vmCreateNameTaken(ctx context.Context, hostID, name string) string {
+	taken, err := s.cloneNameTaken(ctx, hostID, strings.TrimSpace(name))
+	if err != nil {
+		return "无法确认这个名称是否已被占用"
+	}
+	if taken {
+		return "这个名称已经有虚拟机。请换一个名称。现有虚拟机和它的磁盘没有被修改。"
+	}
+	return ""
+}
+
 func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 	host, err := s.db.GetHost(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -3149,6 +3160,10 @@ func (s *Server) vmCreate(w http.ResponseWriter, r *http.Request) {
 	args, err := s.vmCreateArgs(r.Context(), host.ID, name, vcpuCount, memoryCount, diskCount, network, cdrom, profile.Variant, cloud)
 	if err != nil {
 		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", err.Error())
+		return
+	}
+	if reason := s.vmCreateNameTaken(r.Context(), host.ID, name); reason != "" {
+		s.redirectError(w, r, "/hosts/"+host.ID+"/vms/new", reason)
 		return
 	}
 	if importDisk != "" {
