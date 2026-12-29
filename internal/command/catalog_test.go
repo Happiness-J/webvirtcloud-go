@@ -878,3 +878,18 @@ func TestQemuImgCheckRepairIsTreatedAsWrite(t *testing.T) {
 		}
 	}
 }
+
+func TestBlockedAllowsExactManagedSaveButRejectsEditorPrefix(t *testing.T) {
+	if blocked, reason := Blocked("virsh", []string{"managedsave", "web-prod"}); blocked {
+		t.Fatalf("managedsave blocked: %s", reason)
+	}
+	if blocked, _ := Blocked("virsh", []string{"managedsave-edit", "web-prod"}); !blocked {
+		t.Fatal("managedsave-edit must stay blocked")
+	}
+	if blocked, _ := Blocked("virsh", []string{"manageds", "web-prod"}); !blocked {
+		t.Fatal("abbreviation of managedsave-edit must stay blocked")
+	}
+	if blocked, _ := Blocked("virsh", []string{"cons", "web-prod"}); !blocked {
+		t.Fatal("console abbreviation must stay blocked")
+	}
+}
