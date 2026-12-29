@@ -108,7 +108,7 @@ func TestVMCreateDuplicateNameQueuesNothing(t *testing.T) {
 		SessionTTL: time.Hour, CommandTimeout: 30 * time.Second, MaxTimeout: time.Minute,
 		MasterKeyFile: "unused", VirshBin: fakeVirsh, QemuImgBin: "qemu-img",
 		ImageDir: t.TempDir(), MaxOutputBytes: 1024 * 1024, MaxArgs: 128, MaxStdinBytes: 1024 * 1024,
-		LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
+		ConsoleTokenTTL: time.Minute, LoginWindow: time.Minute, LoginMaxFailures: 10, LoginGlobalMaxFailures: 50,
 	}
 	runner := command.NewRunner(cfg)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
