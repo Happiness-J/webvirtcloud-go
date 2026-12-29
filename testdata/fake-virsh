@@ -197,7 +197,7 @@ case "$cmd" in
       esac
     done
     if [ "$name" = "child" ]; then
-      printf '<domainsnapshot><name>child</name><memory snapshot="external"/></domainsnapshot>\n'
+      printf '<domainsnapshot><name>child</name><disks><disk name="vda" snapshot="internal"/></disks></domainsnapshot>\n'
     else
       printf '<domainsnapshot><name>clean</name><memory snapshot="external"/></domainsnapshot>\n'
     fi
