@@ -278,9 +278,14 @@ func TestCloneDuplicateNameDoesNotQueue(t *testing.T) {
 	}
 	operator := loginTestUser(t, ts.URL, operatorName, "operator-clone-password")
 	action := "/hosts/" + hosts[0].ID + "/vms/web-prod/action"
+	offMarker := filepath.Join(os.TempDir(), "wvc-fake-virsh-"+hosts[0].ID+"-web-prod")
+	if err := os.WriteFile(offMarker, []byte("shut off\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(offMarker) })
 	before := jobCount(t, db, ctx)
 	status, _, final = operator.request(http.MethodPost, action, url.Values{
-		"_csrf": {operator.csrf("/")}, "action": {"clone"}, "snapshot": {"web-prod"},
+		"_csrf": {operator.csrf("/")}, "action": {"clone"}, "snapshot": {"db-staging"},
 	})
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(final, "msg=") || jobCount(t, db, ctx) != before {
 		t.Fatalf("duplicate clone status=%d final=%s jobs=%d", status, final, jobCount(t, db, ctx))
