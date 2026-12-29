@@ -1,6 +1,8 @@
 package web
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -36,8 +38,14 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 		{Device: "disk", Target: "vda", Source: "/images/boot.qcow2"},
 		{Device: "cdrom", Target: "sda", Source: "-"},
 	}
-	args, err := hotplugArgs("cdrom-change", "web", "/images/tools.iso", "", "sda", true, devices)
-	if err != nil || len(args) < 5 || args[3] != "--insert" || args[4] != "/images/tools.iso" {
+	isoPath := filepath.Join(t.TempDir(), "tools.iso")
+	body := make([]byte, 0x8006)
+	copy(body[0x8001:], []byte("CD001"))
+	if err := os.WriteFile(isoPath, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args, err := hotplugArgs("cdrom-change", "web", isoPath, "", "sda", true, devices)
+	if err != nil || len(args) < 5 || args[3] != "--insert" || args[4] != isoPath {
 		t.Fatalf("insert args = %#v err=%v", args, err)
 	}
 	if _, err = hotplugArgs("cdrom-change", "web", "", "", "sda", true, devices); err == nil || !strings.Contains(err.Error(), "没有光盘可以弹出") {
@@ -68,6 +76,28 @@ func TestHotplugCDROMRequiresExistingDrive(t *testing.T) {
 	}
 	if _, err = hotplugArgs("cdrom-change", "web", "", "", "sda", true, other); err == nil || !strings.Contains(err.Error(), "没有光盘可以弹出") {
 		t.Fatalf("other drive media counted for empty target: %v", err)
+	}
+}
+
+func TestHotplugCDROMRejectsAFileThatOnlyLooksLikeISO(t *testing.T) {
+	dir := t.TempDir()
+	fake := filepath.Join(dir, "notes.iso")
+	if err := os.WriteFile(fake, []byte("this is not an optical image"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	devices := []libvirt.BlockDevice{{Device: "cdrom", Target: "sda", Source: "-"}}
+	if _, err := hotplugArgs("cdrom-change", "web", fake, "", "sda", false, devices); err == nil || !strings.Contains(err.Error(), "不是 ISO") {
+		t.Fatalf("plain text iso err = %v", err)
+	}
+	real := filepath.Join(dir, "tools.iso")
+	body := make([]byte, 0x8006)
+	copy(body[0x8001:], []byte("CD001"))
+	if err := os.WriteFile(real, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	args, err := hotplugArgs("cdrom-change", "web", real, "", "sda", false, devices)
+	if err != nil || len(args) < 5 || args[4] != real {
+		t.Fatalf("real iso args = %#v err=%v", args, err)
 	}
 }
 
