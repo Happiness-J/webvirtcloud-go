@@ -581,13 +581,12 @@ esac
 }
 
 func TestParsePowerRequest(t *testing.T) {
-	if got := parsePowerRequest("running (shutdown)"); !strings.Contains(got, "ACPI") {
-		t.Fatalf("shutdown request = %q", got)
+	for _, state := range []string{"in shutdown (user)", "关闭 (用户)", "paused (shutting down)"} {
+		if got := parsePowerRequest(state); !strings.Contains(got, "ACPI") {
+			t.Fatalf("shutdown request %q = %q", state, got)
+		}
 	}
-	if got := parsePowerRequest("运行 (关机)"); !strings.Contains(got, "ACPI") {
-		t.Fatalf("localized shutdown request = %q", got)
-	}
-	for _, state := range []string{"running\n", "运行 (已引导)", "关闭", "关闭 (已销毁)", "shut off"} {
+	for _, state := range []string{"running\n", "running (booted)", "运行 (已引导)", "关闭", "关闭 (关闭)", "关闭 (已销毁)", "shut off", "shut off (shutdown)", "crashed (panicked)"} {
 		if got := parsePowerRequest(state); got != "" {
 			t.Fatalf("state %q reported a pending shutdown: %q", state, got)
 		}
