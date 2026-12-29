@@ -1537,6 +1537,18 @@ func (s *Service) ListNetworkNames(ctx context.Context, hostID string) ([]string
 	return out, nil
 }
 
+// NetworkXML returns the persistent definition of one virtual network.
+func (s *Service) NetworkXML(ctx context.Context, hostID, name string) (string, error) {
+	if err := ValidateName(name); err != nil {
+		return "", err
+	}
+	res, err := s.run(ctx, hostID, []string{"net-dumpxml", name}, 10*time.Second)
+	if err != nil {
+		return "", fmt.Errorf("%w: %s", err, strings.TrimSpace(res.Output()))
+	}
+	return res.Stdout, nil
+}
+
 func (s *Service) ListNetworks(ctx context.Context, hostID string) ([]Network, error) {
 	names, err := s.ListNetworkNames(ctx, hostID)
 	if err != nil {

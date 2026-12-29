@@ -110,3 +110,17 @@ func TestNetworkXMLSmallPrefixAvoidsGateway(t *testing.T) {
 		t.Fatalf("wider xml=%q err=%v", xmlText, err)
 	}
 }
+
+func TestNetworkIPv4Prefix(t *testing.T) {
+	prefix, ok := NetworkIPv4Prefix("<network><name>default</name><ip address='192.168.122.1' netmask='255.255.255.0'/></network>")
+	if !ok || prefix.String() != "192.168.122.0/24" {
+		t.Fatalf("netmask prefix = %s ok=%v", prefix, ok)
+	}
+	prefix, ok = NetworkIPv4Prefix("<network><name>lab</name><ip address='10.251.37.1' prefix='24'/></network>")
+	if !ok || prefix.String() != "10.251.37.0/24" {
+		t.Fatalf("prefix attribute = %s ok=%v", prefix, ok)
+	}
+	if _, ok = NetworkIPv4Prefix("<network><name>br</name><forward mode='bridge'/><bridge name='br0'/></network>"); ok {
+		t.Fatal("bridge without an address should not report a prefix")
+	}
+}

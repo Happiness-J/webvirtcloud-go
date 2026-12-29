@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -480,6 +481,12 @@ func (s *Server) networkAction(w http.ResponseWriter, r *http.Request) {
 		if networkKnown(r, s, host.ID, networkName) {
 			s.redirectError(w, r, "/hosts/"+host.ID+"/networks", "同名虚拟网络已经存在，请换一个名称。现有网络和它的转发规则没有被修改。")
 			return
+		}
+		if strings.TrimSpace(r.Form.Get("mode")) != "bridge" {
+			if message := networkSubnetConflict(r, s, host.ID, strings.TrimSpace(r.Form.Get("address")), prefix); message != "" {
+				s.redirectError(w, r, "/hosts/"+host.ID+"/networks", message)
+				return
+			}
 		}
 		args = []string{"net-define", "/dev/stdin"}
 		stdin = xmlText
@@ -1507,4 +1514,32 @@ func defaultString(value, fallback string) string {
 		return fallback
 	}
 	return value
+}
+
+func networkSubnetConflict(r *http.Request, s *Server, hostID, address string, prefix int) string {
+	proposed, err := netip.ParsePrefix(fmt.Sprintf("%s/%d", address, prefix))
+	if err != nil || !proposed.Addr().Is4() {
+		return ""
+	}
+	proposed = proposed.Masked()
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 8*time.Second)
+	defer cancel()
+	names, err := s.libvirt.ListNetworkNames(ctx, hostID)
+	if err != nil {
+		return "暂时无法读取现有虚拟网络，请稍后再创建。这次没有写入新网络。"
+	}
+	for _, name := range names {
+		xmlText, err := s.libvirt.NetworkXML(ctx, hostID, name)
+		if err != nil {
+			return "暂时无法读取现有虚拟网络，请稍后再创建。这次没有写入新网络。"
+		}
+		existing, ok := command.NetworkIPv4Prefix(xmlText)
+		if !ok {
+			continue
+		}
+		if proposed.Overlaps(existing) {
+			return fmt.Sprintf("网段与虚拟网络 %s 的 %s 重叠。请换一个网段。现有网络没有被修改，也没有创建新网络。", name, existing)
+		}
+	}
+	return ""
 }
