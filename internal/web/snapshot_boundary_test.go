@@ -200,6 +200,13 @@ func TestSnapshotCheckpointBoundariesStayIsolated(t *testing.T) {
 	if status != http.StatusOK || !strings.HasPrefix(final, "/jobs/") || jobCount(t, db, ctx) != beforeFresh+1 {
 		t.Fatalf("checkpoint create status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
 	}
+	beforeBitmap := jobCount(t, db, ctx)
+	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"child"}, "confirm": {"yes"},
+	})
+	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "增量检查点") || !strings.Contains(body, "没有被修改") || jobCount(t, db, ctx) != beforeBitmap {
+		t.Fatalf("checkpoint bitmap revert status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
 	beforeMissing := jobCount(t, db, ctx)
 	status, body, final = operator.request(http.MethodPost, vmAction, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"snapshot-revert"}, "snapshot": {"missing-point"}, "confirm": {"yes"},

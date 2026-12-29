@@ -152,6 +152,13 @@ func TestSnapshotRevertFailureNote(t *testing.T) {
 	if commandFailureNote("virsh", []string{"snapshot-revert", "web", "missing"}, "Domain snapshot not found") != "" {
 		t.Fatal("specific libvirt error was replaced")
 	}
+	bitmap := commandFailureNote("virsh", []string{"snapshot-revert", "web", "base"}, "error: operation failed: load of internal snapshot failed: Device has active dirty bitmaps")
+	if !strings.Contains(bitmap, "检查点位图") || !strings.Contains(bitmap, "保持恢复前") {
+		t.Fatalf("bitmap revert note = %q", bitmap)
+	}
+	if commandFailureNote("virsh", []string{"snapshot-delete", "web", "base"}, "Device has active dirty bitmaps") != "" {
+		t.Fatal("bitmap note applied to delete")
+	}
 	duplicateSnap := commandFailureNote("virsh", []string{"snapshot-create-as", "web", "base"}, "error: operation failed: domain moment base already exists")
 	if !strings.Contains(duplicateSnap, "同名快照已经存在") || !strings.Contains(duplicateSnap, "没有被修改") {
 		t.Fatalf("duplicate snapshot note = %q", duplicateSnap)

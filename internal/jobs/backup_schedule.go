@@ -494,7 +494,7 @@ func commandFailureNote(tool string, args []string, output string) string {
 			return "快照没有创建：同名快照已经存在。请换一个名称。现有快照和磁盘都没有被修改。"
 		}
 	case "snapshot-revert":
-		if strings.Contains(output, "cause is unknown") {
+		if strings.Contains(output, "cause is unknown") || strings.Contains(strings.ToLower(output), "active dirty bitmap") || strings.Contains(output, "活动脏位图") || strings.Contains(output, "活动的脏位图") {
 			return "快照恢复失败。若该磁盘仍有增量检查点，检查点位图会挡住内部快照回滚；请先删除检查点后再恢复。虚拟机保持恢复前的状态。"
 		}
 	case "snapshot-delete":
