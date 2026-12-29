@@ -853,18 +853,21 @@ func Blocked(tool string, args []string) (bool, string) {
 			// libvirt resolves unambiguous command-name prefixes (for example
 			// "cons" selects "console"). Reject every prefix of an interactive
 			// command so abbreviations cannot bypass the asynchronous-job
-			// boundary.
-			for disabledName, reason := range disabledVirsh {
-				if strings.HasPrefix(disabledName, name) {
-					return true, reason
+			// boundary. An exact catalog command is not an abbreviation: managedsave
+			// must not be refused just because managedsave-edit is disabled.
+			if !virshKnown[name] {
+				for disabledName, reason := range disabledVirsh {
+					if strings.HasPrefix(disabledName, name) {
+						return true, reason
+					}
 				}
-			}
-			for _, item := range Catalog() {
-				if item.Tool != "virsh" || !item.Disabled || len(item.ArgPrefix) != 1 {
-					continue
-				}
-				if strings.HasPrefix(item.ArgPrefix[0], name) {
-					return true, item.DisabledReason
+				for _, item := range Catalog() {
+					if item.Tool != "virsh" || !item.Disabled || len(item.ArgPrefix) != 1 {
+						continue
+					}
+					if strings.HasPrefix(item.ArgPrefix[0], name) {
+						return true, item.DisabledReason
+					}
 				}
 			}
 		}
