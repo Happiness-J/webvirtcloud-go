@@ -36,6 +36,13 @@ func (w *Worker) enqueueDueVMSchedules(ctx context.Context) {
 			w.log.Warn("reject vm schedule", "schedule", item.ID, "error", err)
 			continue
 		}
+		if skip, reason := w.scheduledPowerAlreadySatisfied(ctx, item); skip {
+			w.log.Info("skip scheduled power", "schedule", item.ID, "vm", item.VMName, "reason", reason)
+			if err := w.store.MarkVMScheduleRun(ctx, item.ID, nextScheduleRun(item, time.Now())); err != nil {
+				w.log.Warn("advance skipped vm schedule", "schedule", item.ID, "error", err)
+			}
+			continue
+		}
 		raw, err := json.Marshal(args)
 		if err != nil {
 			w.log.Warn("encode vm schedule", "schedule", item.ID, "error", err)
@@ -67,6 +74,49 @@ func nextScheduleRun(item store.VMSchedule, now time.Time) time.Time {
 		next = next.Add(step)
 	}
 	return next
+}
+
+// scheduledPowerAlreadySatisfied reports whether a due start or shutdown
+// would not change the guest. A start against a running domain, and a
+// shutdown against one that is already off, must not become a failed job.
+// An unreadable state is not skipped: the command still has to run.
+func (w *Worker) scheduledPowerAlreadySatisfied(ctx context.Context, item store.VMSchedule) (bool, string) {
+	if item.Kind != "power" || w.runner == nil || w.cipher == nil {
+		return false, ""
+	}
+	if item.PowerAction != "start" && item.PowerAction != "shutdown" {
+		return false, ""
+	}
+	if err := libvirt.ValidateName(item.VMName); err != nil {
+		return false, ""
+	}
+	host, err := w.store.GetHost(ctx, item.HostID)
+	if err != nil || !host.Enabled {
+		return false, ""
+	}
+	uri, err := w.cipher.OpenFor("host:"+host.ID, host.URICiphertext)
+	if err != nil {
+		return false, ""
+	}
+	target, err := command.ResolveTarget(strings.TrimSpace(uri))
+	if err != nil {
+		return false, ""
+	}
+	state, err := readDomainState(ctx, w.runner, target, item.VMName)
+	if err != nil {
+		return false, ""
+	}
+	switch item.PowerAction {
+	case "start":
+		if !guestPoweredOff(state) && state != "shutdown" {
+			return true, "虚拟机已是" + state + "，定时启动不会改变状态"
+		}
+	case "shutdown":
+		if guestPoweredOff(state) {
+			return true, "虚拟机已关机，定时关机不会改变状态"
+		}
+	}
+	return false, ""
 }
 
 func scheduleJob(item store.VMSchedule, due time.Time) ([]string, string, string, error) {
