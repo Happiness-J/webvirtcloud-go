@@ -468,3 +468,43 @@ footer { color: var(--muted); border-top: 1px solid var(--line); }
 .login-mark { background: var(--ink); color: var(--bg); }
 .page-kicker, .hint, .muted { color: var(--muted); }
 .wide { width: 100%; }
+
+/* 概览页高级样式:玻璃质感统计卡、渐变强调、等宽数字。深色/浅色复用现有变量。 */
+.page-head h1 { font-weight: 650; letter-spacing: -0.015em; }
+.page-head .page-kicker { letter-spacing: 0.06em; }
+.stats { gap: 14px; }
+.stats .stat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  padding: 18px 20px 16px;
+  background: var(--panel);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand) 11%, var(--panel)) 0%, var(--panel) 48%);
+  border-color: color-mix(in srgb, var(--line) 80%, transparent);
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.05), 0 12px 28px -22px rgba(23, 32, 51, 0.45);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.stats .stat::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand), transparent 72%);
+  opacity: 0.85;
+}
+.stats .stat:hover {
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--line));
+  box-shadow: 0 2px 4px rgba(23, 32, 51, 0.06), 0 16px 36px -20px rgba(23, 32, 51, 0.5);
+}
+.stats .stat strong, .stats number-flow { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.stats .stat strong { font-size: 32px; line-height: 1.15; }
+.stats number-flow { display: block; font-size: 32px; line-height: 1.15; font-weight: 700; color: var(--ink); }
+.panel.resource-board {
+  border-radius: 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, var(--bg)) 0%, var(--panel) 34%);
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.05), 0 14px 34px -26px rgba(23, 32, 51, 0.45);
+}
+.resource-card { border-radius: 8px; transition: border-color 0.25s ease; }
+.resource-card:hover { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
