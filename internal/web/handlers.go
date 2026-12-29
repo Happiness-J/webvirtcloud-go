@@ -2034,6 +2034,9 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 	hostNames := map[string]string{}
 	if hostErr == nil {
 		for _, host := range hosts {
+			if visible != nil && !auditHostVisible(host.ID, visible) {
+				continue
+			}
 			hostNames[host.ID] = host.Name
 		}
 	}

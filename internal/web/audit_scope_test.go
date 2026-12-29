@@ -107,7 +107,7 @@ func TestScopedOperatorAuditHidesOtherHosts(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("audit page status=%d", status)
 	}
-	if strings.Contains(body, secretMarker) || strings.Contains(body, "hidden-guest") || strings.Contains(body, "outsider") {
+	if strings.Contains(body, secretMarker) || strings.Contains(body, "hidden-guest") || strings.Contains(body, "outsider") || strings.Contains(body, hosts[1].ID) || strings.Contains(body, hosts[1].Name) {
 		t.Fatal("scoped audit page leaked the other host")
 	}
 	if !strings.Contains(body, ownMarker) || !strings.Contains(body, accountMarker) {
@@ -129,7 +129,7 @@ func TestScopedOperatorAuditHidesOtherHosts(t *testing.T) {
 	}
 
 	adminPage, adminBody, _ := admin.request(http.MethodGet, "/audit", nil)
-	if adminPage != http.StatusOK || !strings.Contains(adminBody, secretMarker) || !strings.Contains(adminBody, ownMarker) {
+	if adminPage != http.StatusOK || !strings.Contains(adminBody, secretMarker) || !strings.Contains(adminBody, ownMarker) || !strings.Contains(adminBody, hosts[1].Name) {
 		t.Fatal("admin audit page no longer shows every host")
 	}
 }
