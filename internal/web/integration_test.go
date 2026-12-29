@@ -277,11 +277,19 @@ func TestWebIntegration(t *testing.T) {
 	if secondHost.ID == "" || secondHost.ID == host.ID {
 		t.Fatal("second host was not created independently")
 	}
-	passwordToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now())
+	status, consolePage, _ := client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/web-prod", nil)
+	marker := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token="
+	start := strings.Index(consolePage, marker)
+	if status != http.StatusOK || start < 0 {
+		t.Fatalf("console page did not issue a password token: status=%d", status)
+	}
+	issuedRaw := consolePage[start+len(marker):]
+	issuedRaw = issuedRaw[:strings.IndexAny(issuedRaw, `"&`)]
+	issuedToken, err := url.PathUnescape(strings.ReplaceAll(issuedRaw, "&amp;", "&"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	passwordPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(passwordToken)
+	passwordPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(issuedToken)
 	status, body, _ := client.request(http.MethodGet, passwordPath, nil)
 	if status != http.StatusOK || !strings.Contains(body, "vnc-secret") {
 		t.Fatalf("console password status=%d body=%s", status, body)
@@ -289,6 +297,24 @@ func TestWebIntegration(t *testing.T) {
 	status, body, _ = client.request(http.MethodGet, passwordPath, nil)
 	if status != http.StatusUnauthorized || !strings.Contains(body, "already used") {
 		t.Fatalf("replayed console token status=%d body=%s", status, body)
+	}
+	status, body, _ = client.request(http.MethodGet, "/console/"+url.PathEscape(host.ID)+"/web-prod/password?token=not-a-token", nil)
+	if status != http.StatusUnauthorized || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("wrong console token status=%d body=%s", status, body)
+	}
+	mismatched := strings.Replace(passwordPath, "/web-prod/", "/db-staging/", 1)
+	status, body, _ = client.request(http.MethodGet, mismatched, nil)
+	if status != http.StatusForbidden || !strings.Contains(body, "does not match") || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("mismatched console token status=%d body=%s", status, body)
+	}
+	expiredToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now().Add(-2*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiredPath := "/console/" + url.PathEscape(host.ID) + "/web-prod/password?token=" + url.QueryEscape(expiredToken)
+	status, body, _ = client.request(http.MethodGet, expiredPath, nil)
+	if status != http.StatusUnauthorized || !strings.Contains(body, "已过期") || strings.Contains(body, "vnc-secret") {
+		t.Fatalf("expired console token status=%d body=%s", status, body)
 	}
 	failureToken, err := server.tokens.Issue(host.ID, "web-prod", admin.ID, consolepkg.ScopePassword, time.Now())
 	if err != nil {
