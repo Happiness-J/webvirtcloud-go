@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A virtual network cannot reuse an existing IPv4 subnet. An overlapping address is rejected before the definition is written. A bridge without an address and a non-overlapping private subnet are unchanged.
+
 - A webhook retry signs the same body with a new timestamp. The second and third attempts used the original `X-WVC-Timestamp`, so a receiver that rejects a stale signature dropped a delivery the panel still retried. The first attempt is unchanged.
 
 - A Chinese disk report keeps its capacity. virsh domblkinfo prints 容量, and that field now matches Capacity. Growing a live disk and the disk page can read the current size. An English report is unchanged.
