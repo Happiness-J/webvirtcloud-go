@@ -215,7 +215,7 @@ func TestRolePermissionFlowRefusesAdminActionsAndRevokedLogins(t *testing.T) {
 		t.Fatalf("admin delete viewer status=%d final=%s", status, final)
 	}
 	deleted := newTestClient(t, ts.URL)
-	status, body, final = deleted.request(http.MethodPost, "/login", url.Values{
+	status, body, _ = deleted.request(http.MethodPost, "/login", url.Values{
 		"_csrf": {deleted.csrf("/login")}, "username": {viewerName}, "password": {viewerPassword},
 	})
 	if status != http.StatusUnauthorized || !strings.Contains(body, "用户名、密码或账号状态不正确") || strings.Contains(body, viewerPassword) {
