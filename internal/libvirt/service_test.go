@@ -233,6 +233,22 @@ func TestParseMaxVCPUs(t *testing.T) {
 	}
 }
 
+func TestBlockErrorReportDropsLocalizedClearDisk(t *testing.T) {
+	if got := blockErrorReport("未找到错误\n"); got != "" {
+		t.Fatalf("localized clear disk = %q", got)
+	}
+	if got := blockErrorReport("No errors found\n"); got != "" {
+		t.Fatalf("english clear disk = %q", got)
+	}
+	fault := "vda: no space\n"
+	if got := blockErrorReport(fault); got != fault {
+		t.Fatalf("fault dropped: %q", got)
+	}
+	if blockErrorsClear("未找到错误\nvda: no space") {
+		t.Fatal("mixed report treated as clear")
+	}
+}
+
 func TestParseBlockDevices(t *testing.T) {
 	output := ` Type   Device   Target   Source
 ------------------------------------------------------------
