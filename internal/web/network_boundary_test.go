@@ -221,6 +221,12 @@ func TestNetworkIsolationBoundariesStayIsolated(t *testing.T) {
 		t.Fatalf("in-use undefine status=%d final=%s body=%s", status, final, body)
 	}
 	status, body, final = operator.request(http.MethodPost, networks, url.Values{
+		"_csrf": {operatorCSRF}, "action": {"net-undefine"}, "network": {"missingnet"}, "confirm": {"yes"},
+	})
+	if status != http.StatusNotFound || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "虚拟网络不存在") || jobCount(t, db, ctx) != beforeDelete {
+		t.Fatalf("missing undefine status=%d final=%s body=%s jobs=%d", status, final, body, jobCount(t, db, ctx))
+	}
+	status, body, final = operator.request(http.MethodPost, networks, url.Values{
 		"_csrf": {operatorCSRF}, "action": {"net-port-create"}, "network": {"default"},
 	})
 	if status != http.StatusOK || strings.HasPrefix(final, "/jobs/") || !strings.Contains(body, "未知网络操作") || jobCount(t, db, ctx) != beforeDelete {
