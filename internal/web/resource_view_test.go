@@ -227,6 +227,9 @@ func TestStorageTablesScrollInsideTheirWrap(t *testing.T) {
 		".storage-table { width: max-content; min-width: 100%; }",
 		".storage-table th, .storage-table td { white-space: nowrap; }",
 		"font-variant-numeric: tabular-nums;",
+		"font-variant-numeric: tabular-nums; text-align: right;",
+		".storage-table td.actions { flex-wrap: nowrap; width: max-content; }",
+		".storage-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("storage table CSS missing %s", rule)
