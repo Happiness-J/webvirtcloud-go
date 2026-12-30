@@ -12,6 +12,7 @@
     <label>导出文件<input type="file" name="bundle" accept="application/json" required></label>
     <button class="btn" data-confirm="只校验并记录这次恢复，不会直接覆盖数据库。确定继续吗？">校验导出包</button>
   </form>
-  <p class="hint">校验通过后会写入审计。数据库恢复使用同一份摘要核对离线备份，避免页面持有数据库超级用户权限。</p>
+  <p class="hint">校验通过后会写入审计，不会直接覆盖数据库。</p>
+<details class="fold-group"><summary>为什么不在这里恢复数据库</summary><div class="advanced-body"><p class="hint">数据库恢复使用同一份摘要核对离线备份，避免页面持有数据库超级用户权限。</p></div></details>
 </section>
 {{end}}

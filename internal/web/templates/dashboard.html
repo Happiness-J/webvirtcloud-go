@@ -16,7 +16,7 @@
   <div class="stat"><span class="stat-label">运行任务</span><number-flow data-value="{{.Data.Stats.Running}}">{{.Data.Stats.Running}}</number-flow><span class="stat-note">正在执行</span></div>
 </section>
 <section class="panel resource-board" id="resource-board" data-resource-url="/api/v1/resources">
-  <div class="panel-head"><h2>实时资源</h2><span class="muted">每 15 秒刷新。内存条表示客户机报告的已用内存。磁盘显示虚拟容量和文件大小，两次刷新后补上读写速率。CPU 在刷新后显示这段时间的占用，并保留本次开机累计时间。网络显示两次刷新之间的收发速率。计数变小是设备重置，不是零速率。关机的虚拟机仍列出最近一次统计，不再按运行中的速率计算。</span></div>
+  <div class="panel-head"><h2>实时资源<button type="button" class="help-tip" aria-label="说明" data-tip="每 15 秒刷新。内存条是客户机报告的已用内存。磁盘先显示容量和文件大小，两次刷新后补读写速率。CPU 显示这段时间的占用，并保留本次开机累计时间。网络是两次刷新之间的收发速率；计数变小是设备重置，不是零速率。关机的虚拟机保留最近一次统计，不再按运行中的速率计算。">?</button></h2><span class="muted">每 15 秒刷新</span></div>
   {{if .Data.Live}}<div class="resource-groups">{{range .Data.Live}}
     <section class="resource-group">
       <h3>{{.Host.Name}}</h3>
@@ -33,9 +33,9 @@
           <div class="meter" aria-label="内存占用 {{.Usage}}%"><span style="width: {{.Usage}}%"></span></div>
           <div class="meter-caption"><span>内存</span><span>{{.Usage}}%</span></div>
         </article>
-      {{end}}</div>{{else if not .Warning}}<p class="empty">没有正在运行的虚拟机。</p>{{end}}
+      {{end}}</div>{{else if not .Warning}}<div class="empty-state"><strong>没有正在运行的虚拟机</strong><span>启动一台虚拟机后，CPU、内存和磁盘会显示在这里。</span><a class="btn primary" href="/vms">查看虚拟机</a></div>{{end}}
     </section>
-  {{end}}</div>{{else}}<p class="empty">没有启用的计算主机。</p>{{end}}
+  {{end}}</div>{{else}}<div class="empty-state"><strong>没有启用的计算主机</strong><span>添加并启用一台主机后，这里会显示它上面的虚拟机资源。</span>{{if eq .User.Role "admin"}}<a class="btn primary" href="/hosts/new">添加主机</a>{{else}}<a class="btn" href="/hosts">查看主机</a>{{end}}</div>{{end}}
 </section>
 <div class="grid two">
   <section class="panel">
@@ -50,7 +50,7 @@
     <table><thead><tr><th>名称</th><th>状态</th><th>说明</th></tr></thead><tbody>
       {{range .Data.Hosts}}<tr><td><a href="/hosts/{{.ID}}">{{.Name}}</a></td><td>{{if .Enabled}}<span class="pill ok">启用</span>{{else}}<span class="pill bad">禁用</span>{{end}}</td><td class="muted">{{.Description}}</td></tr>{{end}}
     </tbody></table>
-    {{else}}<p class="empty">尚未添加计算主机。</p>{{end}}
+    {{else}}<div class="empty-state"><strong>尚未添加计算主机</strong><span>先登记一台 libvirt 主机，概览才能列出状态。</span>{{if eq .User.Role "admin"}}<a class="btn primary" href="/hosts/new">添加主机</a>{{end}}</div>{{end}}
   </section>
   <section class="panel">
     <div class="panel-head"><h2>工具状态</h2><span class="muted">面板进程可见</span></div>
@@ -60,7 +60,7 @@
 <div class="grid two">
   <section class="panel">
     <div class="panel-head"><h2>最近任务</h2><a href="/jobs">全部</a></div>
-    {{if .Data.Jobs}}<table><thead><tr><th>任务</th><th>状态</th><th>时间</th></tr></thead><tbody>{{range .Data.Jobs}}<tr><td><a href="/jobs/{{.ID}}">{{.Label}}</a><div class="tiny muted">{{.UserName}} · {{.Tool}}</div></td><td><span class="pill {{statusClass .Status}}">{{statusName .Status}}</span></td><td class="muted nowrap">{{date .CreatedAt}}</td></tr>{{end}}</tbody></table>{{else}}<p class="empty">还没有任务。</p>{{end}}
+    {{if .Data.Jobs}}<table><thead><tr><th>任务</th><th>状态</th><th>时间</th></tr></thead><tbody>{{range .Data.Jobs}}<tr><td><a href="/jobs/{{.ID}}">{{.Label}}</a><div class="tiny muted">{{.UserName}} · {{.Tool}}</div></td><td><span class="pill {{statusClass .Status}}">{{statusName .Status}}</span></td><td class="muted nowrap">{{date .CreatedAt}}</td></tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有任务</strong><span>创建虚拟机或调整资源后，进度会列在这里。</span><a class="btn" href="/jobs">打开任务队列</a></div>{{end}}
   </section>
   <section class="panel">
     <div class="panel-head"><h2>最近审计</h2>{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a href="/audit">全部</a>{{end}}</div>

@@ -21,7 +21,8 @@
   {{if .Data.LDAPEditable}}<span class="actions"><button class="btn primary" name="intent" value="save">保存目录设置</button><button class="btn" name="intent" value="test">测试连接</button></span>{{else}}<button class="btn" name="intent" value="test">测试连接</button>{{end}}
 </form>
 <p>Webhook：{{if .Data.Webhook}}<span class="pill ok">已启用</span> 登录成功和变更任务被接受时发送 JSON，不含密码、会话、VNC 密码或主机 URI。{{else}}<span class="pill">未启用</span> 设置 <code>WVC_WEBHOOK_URL</code> 后，登录和任务接受事件会通知外部系统。{{end}}{{if .Data.WebhookSigned}}<span class="pill ok">已签名</span>{{else}}<span class="pill">未签名</span>{{end}}</p>
-<p class="hint">Webhook 仍只通过环境变量开关，页面不保存 Webhook 令牌或签名密钥。配置 <code>WVC_WEBHOOK_SECRET</code> 后，请求带 <code>X-WVC-Signature</code>（HMAC-SHA256，原文是时间戳、点和原始 JSON）。未配置密钥时不发送签名头。运维和管理员可以在 <a href="/webhooks">Webhook 投递</a> 查看最近结果。</p>
+<p class="hint">Webhook 只通过环境变量开关。最近结果在 <a href="/webhooks">Webhook 投递</a>。</p>
+<details class="fold-group"><summary>签名怎么带</summary><div class="advanced-body"><p class="hint">页面不保存 Webhook 令牌或签名密钥。配置 <code>WVC_WEBHOOK_SECRET</code> 后，请求带 <code>X-WVC-Signature</code>（HMAC-SHA256，原文是时间戳、点和原始 JSON）。未配置密钥时不发送签名头。</p></div></details>
 </section>
 <section class="panel">
 <table><thead><tr><th>用户</th><th>来源</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>

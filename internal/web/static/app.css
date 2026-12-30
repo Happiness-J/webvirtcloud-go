@@ -774,6 +774,10 @@ main.container { padding: 26px 28px 64px; }
   color: var(--muted);
 }
 .empty-state strong { color: var(--ink); font-size: 16px; font-weight: 620; }
+.empty-state { text-align: center; }
+.empty-state .btn { margin-top: 4px; }
+.fold-group .advanced-body { padding: 0 14px 14px; }
+.fold-group .advanced-body .hint { margin-bottom: 0; }
 .login-wrap { background: var(--bg); }
 .login-card { box-shadow: var(--shadow); }
 .login-mark { border-radius: 8px; background: var(--ink); color: var(--bg); }
@@ -896,6 +900,9 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 }
 
 @media (max-width: 960px) {
+  main.container { padding-bottom: calc(128px + env(safe-area-inset-bottom)); }
+  .page-head { flex-direction: column; align-items: stretch; }
+  .page-head .actions, .page-head > .btn, .page-head > a.btn { align-self: flex-start; }
   header.topbar { display: flex; flex-wrap: nowrap !important; height: 52px; min-height: 52px; align-items: center; padding: 0 10px; gap: 8px; }
   header.topbar .account { flex: 0 0 auto; width: auto; margin-left: auto; min-width: 0; justify-content: flex-end; gap: 6px; }
   header.topbar .brand { min-width: 0; overflow: hidden; }
