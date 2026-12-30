@@ -2024,7 +2024,7 @@ func TestEnqueueJobAcceptsHostAction(t *testing.T) {
 	host := createTestHost(t, db)
 	err := db.EnqueueJob(ctx, Job{
 		ID: id.New("job"), UserID: user.ID, HostID: host.ID, Kind: "host-action", Label: "设置 KSM", Tool: "virsh",
-		ArgsJSON: "[\"node-memory-tune\", \"shm-merge\", \"1\"]", TimeoutSeconds: 60,
+		ArgsJSON: "[\"node-memory-tune\", \"--shm-merge-across-nodes\", \"1\"]", TimeoutSeconds: 60,
 	})
 	if err != nil {
 		t.Fatalf("EnqueueJob host-action = %v", err)
