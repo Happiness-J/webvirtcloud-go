@@ -200,6 +200,8 @@ func TestJobListKeepsColumnsOnNarrowScreens(t *testing.T) {
 		".job-table-wrap { max-width: 100%; }",
 		".job-table { width: max-content; min-width: 100%; }",
 		".job-table th, .job-table td { white-space: nowrap; }",
+		".job-table td:nth-child(6), .job-table td:nth-child(7),",
+		"font-variant-numeric: tabular-nums;",
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("job list CSS missing %s", rule)
