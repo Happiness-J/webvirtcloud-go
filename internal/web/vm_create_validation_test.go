@@ -150,3 +150,82 @@ func TestVMCreateDuplicateNameQueuesNothing(t *testing.T) {
 		t.Fatal("duplicate create rendered an install command")
 	}
 }
+
+func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rendered strings.Builder
+	page := pageData{CSRF: "token", Data: map[string]any{
+		"Host":       struct{ ID, Name string }{ID: "host_1", Name: "lab"},
+		"OSProfiles": osProfiles(),
+		"Sizes":      vmSizes(),
+	}}
+	if err := templates["vm_create"].ExecuteTemplate(&rendered, "content", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	for _, want := range []string{
+		`id="create-steps"`,
+		`data-step="os" aria-current="step"`,
+		`data-step="size"`,
+		`data-step="name"`,
+		`<number-flow data-value="1">1</number-flow>`,
+		`<number-flow data-value="2">2</number-flow>`,
+		`<number-flow data-value="3">3</number-flow>`,
+		`id="name-error"`,
+		`aria-describedby="name-error"`,
+		`id="sockets-error"`,
+		`id="cores-error"`,
+		`id="threads-error"`,
+		`id="disk-queues-error"`,
+		`id="video-vram-error"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("create wizard missing %s", want)
+		}
+	}
+	if strings.Contains(body, "第一步选系统") {
+		t.Fatal("create steps are still only a prose hint")
+	}
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(script)
+	for _, want := range []string{
+		"function fieldValueValid",
+		"paintSteps",
+		"showFieldError",
+		"is-invalid",
+		"is-done",
+		"aria-current",
+		"flow.update(value)",
+		"prefers-reduced-motion: reduce",
+		"error.textContent = ''",
+	} {
+		if !strings.Contains(source, want) {
+			t.Fatalf("create wizard script missing %s", want)
+		}
+	}
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, want := range []string{
+		".create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
+		".create-steps li.is-current {",
+		"box-shadow: inset 3px 0 0 var(--brand);",
+		".create-steps li.is-done .create-step-index {",
+		`.create-steps li.is-invalid .create-step-label::after { content: " · 未通过";`,
+		".field-error-text { color: var(--bad);",
+		"#vm-create-form .btn { min-height: 44px; }",
+		".create-steps { grid-template-columns: 1fr; }",
+	} {
+		if !strings.Contains(style, want) {
+			t.Fatalf("create wizard style missing %s", want)
+		}
+	}
+}

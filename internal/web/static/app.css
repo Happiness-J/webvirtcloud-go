@@ -991,3 +991,22 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .detail-hero ~ [id] {
   scroll-margin-top: calc(var(--topbar-h) + 7.5rem);
 }
+
+.create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.create-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 580; }
+.create-step-index { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); font-variant-numeric: tabular-nums; }
+.create-step-index number-flow { font-size: 12px; font-weight: 650; line-height: 1; }
+.create-step-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.create-steps li.is-current { color: var(--ink); border-color: var(--line-strong); background: var(--panel); box-shadow: inset 3px 0 0 var(--brand); }
+.create-steps li.is-done { color: var(--ink); }
+.create-steps li.is-done .create-step-index { background: color-mix(in srgb, var(--ok) 18%, var(--panel)); border-color: transparent; color: var(--ok); }
+.create-steps li.is-invalid { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); box-shadow: inset 3px 0 0 var(--bad); }
+.create-steps li.is-invalid .create-step-index { border-color: var(--bad); color: var(--bad); }
+.create-steps li.is-invalid .create-step-label::after { content: " · 未通过"; font-weight: 650; }
+.field-error-text { color: var(--bad); font-size: 12px; font-weight: 620; line-height: 1.4; }
+.field-error-text[hidden] { display: none; }
+#vm-create-form .btn { min-height: 44px; }
+@media (max-width: 640px) {
+  .create-steps { grid-template-columns: 1fr; }
+  #vm-create-form .btn { width: 100%; }
+}

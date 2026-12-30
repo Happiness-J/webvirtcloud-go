@@ -863,34 +863,88 @@ if (createForm) {
   createForm.querySelector('#os-profile')?.addEventListener('change', applyPreset);
   createForm.querySelector('#vm-size')?.addEventListener('change', applyPreset);
   applyPreset();
+  const steps = document.querySelector('#create-steps');
+  const stepOrder = ['os', 'size', 'name'];
+  const stepField = { os: 'os_profile', size: 'size', name: 'name' };
+  const stepFor = (field) => {
+    if (!field || !field.name) return '';
+    if (field.name === 'os_profile') return 'os';
+    if (field.name === 'size') return 'size';
+    if (field.name === 'name') return 'name';
+    return '';
+  };
+  const paintSteps = (activeName, invalidName) => {
+    if (!steps) return;
+    const active = stepFor({name: activeName || ''}) || 'os';
+    const invalid = stepFor({name: invalidName || ''});
+    const activeAt = stepOrder.indexOf(active);
+    steps.querySelectorAll('[data-step]').forEach((item) => {
+      const key = item.dataset.step;
+      const at = stepOrder.indexOf(key);
+      const field = createForm[stepField[key]];
+      const filled = key === 'name' ? fieldValueValid(field) : (field && field.value.trim() !== '');
+      const on = key === active;
+      item.classList.toggle('is-current', on);
+      item.classList.toggle('is-done', filled && !on && at < activeAt);
+      item.classList.toggle('is-invalid', key === invalid);
+      if (on) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+  };
+  const fieldMessage = (field) => {
+    const label = field.dataset.label || '这一项';
+    if (field.hasAttribute('required') && field.value.trim() === '') return '请填写' + label + '。';
+    return label + '请填写符合格式的数字。';
+  };
+  const showFieldError = (field, message) => {
+    const slot = field.parentElement && field.parentElement.querySelector('.field-error-text');
+    if (!slot) return;
+    slot.hidden = !message;
+    slot.textContent = message || '';
+  };
+  const syncSteps = (invalidName) => {
+    const active = stepFor(document.activeElement) || 'os';
+    paintSteps(stepField[active] || 'os_profile', invalidName || '');
+    if (!steps || invalidName) return;
+    const flow = steps.querySelector('.is-current number-flow');
+    const value = Number(flow && flow.getAttribute('data-value'));
+    if (!flow || !isFinite(value) || typeof flow.update !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { flow.update(value); } catch (e) {}
+  };
   createForm.addEventListener('submit', (event) => {
     const error = document.querySelector('#create-error');
     let first = null;
+    let firstMessage = '';
     for (const field of createForm.querySelectorAll('[required], [pattern]')) {
       field.classList.remove('field-error');
       field.setCustomValidity('');
+      showFieldError(field, '');
       if (!fieldValueValid(field)) {
-        const label = field.dataset.label || '这一项';
-        field.setCustomValidity(field.hasAttribute('required') && field.value.trim() === ''
-          ? `请填写${label}。`
-          : `${label}请填写符合格式的数字。`);
+        const message = fieldMessage(field);
+        field.setCustomValidity(message);
         field.classList.add('field-error');
+        showFieldError(field, message);
         const group = field.closest('details');
         if (group) group.open = true;
-        first = first || field;
+        if (!first) { first = field; firstMessage = message; }
       }
     }
     const vcpus = Number(createForm.vcpus.value || 0);
     const product = ['sockets','cores','threads'].reduce((total, name) => total * Number(createForm[name].value || 1), 1);
     if (product !== vcpus) {
-      for (const name of ['sockets','cores','threads']) createForm[name].classList.add('field-error');
+      for (const name of ['sockets','cores','threads']) {
+        createForm[name].classList.add('field-error');
+        showFieldError(createForm[name], '插槽、核心和线程的乘积要等于处理器数量。');
+      }
       createForm.querySelector('[data-group="cpu"]').open = true;
-      first = first || createForm.sockets;
+      if (!first) { first = createForm.sockets; firstMessage = '插槽、核心和线程的乘积要等于处理器数量。'; }
     }
+    paintSteps(first ? first.name : (stepFor(document.activeElement) ? stepField[stepFor(document.activeElement)] : 'os_profile'), first ? first.name : '');
     if (first) {
       event.preventDefault();
       error.hidden = false;
-      error.textContent = `请检查${first.dataset.label || '字段'}。必填项在常用区，高级项已展开到对应分组。`;
+      error.textContent = firstMessage;
       first.scrollIntoView({behavior:'smooth', block:'center'});
       first.focus();
     } else if (error) {
@@ -898,6 +952,10 @@ if (createForm) {
       error.textContent = '';
     }
   });
+  createForm.addEventListener('focusin', () => syncSteps());
+  createForm.addEventListener('input', () => syncSteps());
+  createForm.addEventListener('change', () => syncSteps());
+  syncSteps();
 }
 
 const commandPalette = document.getElementById('command-palette');
