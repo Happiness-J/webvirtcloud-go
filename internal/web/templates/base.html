@@ -54,5 +54,11 @@
 </main>
 {{end}}
 <footer><span>WebVirtCloud Go</span><span>libvirt / QEMU KVM 控制面</span></footer>
+{{if .User}}<nav class="bottom-nav" aria-label="移动导航">
+  <a {{if eq .Nav "dashboard"}}class="active"{{end}} href="/">概览</a>
+  <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms">虚拟机</a>
+  <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts">主机</a>
+  <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs">任务</a>
+</nav>{{end}}
 </body>
 </html>{{end}}
