@@ -68,15 +68,17 @@
   <p class="hint">删除会移除 libvirt 中的虚拟机定义、快照/检查点元数据和 NVRAM。UEFI 虚拟机的固件变量文件会随定义一起删除，避免残留 NVRAM 导致无法删除。默认保留磁盘文件，也可以同时删除关联磁盘。没有勾选时磁盘仍留在存储里，可在存储页单独清理。</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
-    <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required></label>
+    <p class="hint danger-note">删除不可恢复。虚拟机定义、快照和检查点元数据、NVRAM 会一起去掉。名称必须与 <code>{{.Data.VM}}</code> 完全一致，多一个空格、大小写不同都不能删除。</p>
+    <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" spellcheck="false" required data-delete-name="{{.Data.VM}}"></label>
     <label>磁盘<select name="remove_storage"><option value="no" selected>保留磁盘</option><option value="yes">同时删除关联磁盘</option></select></label>
     <label class="confirm"><input type="checkbox" name="confirm" value="yes" required>我确认删除方式</label>
-    <button class="btn danger" data-confirm="确定按所选磁盘方式删除虚拟机吗？保留磁盘不会删除磁盘文件；同时删除关联磁盘不可恢复。">删除虚拟机定义</button>
+    <button class="btn danger" data-delete-submit disabled data-confirm="确定按所选磁盘方式删除虚拟机吗？保留磁盘不会删除磁盘文件；同时删除关联磁盘不可恢复。">删除虚拟机定义</button>
   </form>
   {{else}}<p class="hint">虚拟机当前为 <strong>{{statusName .Data.Detail.Domain.State}}</strong>。{{if or (eq .Data.Detail.Domain.State "blocked") (eq .Data.Detail.Domain.State "shutdown") (eq .Data.Detail.Domain.State "pmsuspended")}}正常关机无法结束这个状态。确认风险后，使用上方的强制断电。{{else}}请先正常关机；强制断电只应由运维人员在确认风险后执行。{{end}}</p>
   <form method="post" action="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/action" class="stack" aria-disabled="true">
     <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="undefine">
-    <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" required disabled></label>
+    <p class="hint danger-note">删除不可恢复。当前不能删除，名称确认保持关闭。</p>
+    <label>输入虚拟机名称 <code>{{.Data.VM}}</code> 以确认<input name="confirm_name" autocomplete="off" spellcheck="false" required disabled data-delete-name="{{.Data.VM}}"></label>
     <label>磁盘<select name="remove_storage" disabled><option value="no" selected>保留磁盘</option><option value="yes">同时删除关联磁盘</option></select></label>
     <label class="confirm"><input type="checkbox" name="confirm" value="yes" required disabled>我确认删除方式</label>
     <button class="btn danger" disabled>删除虚拟机定义</button>

@@ -40,29 +40,79 @@ if (themeToggle) {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-confirm]');
-  if (!button || button.dataset.confirmed === 'yes') return;
+  if (!button || button.dataset.confirmed === 'yes' || button.disabled) return;
   const form = button.form;
   if (form && !form.checkValidity()) return;
   event.preventDefault();
   showChangePreview(button);
 });
 
+function previewFocusable(dialog) {
+  return [...dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]')]
+    .filter((node) => !node.disabled && node.tabIndex !== -1 && node.getClientRects().length);
+}
+
+function closeChangePreview(dialog) {
+  const back = dialog.returnFocus;
+  dialog.remove();
+  if (back && typeof back.focus === 'function') back.focus();
+}
+
 function showChangePreview(button) {
   document.querySelector('.change-preview')?.remove();
   const dialog = document.createElement('section');
   dialog.className = 'panel change-preview';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'change-preview-title');
   dialog.tabIndex = -1;
+  dialog.returnFocus = button;
   const impact = safePreviewText(button.dataset.confirm || '确定继续吗？');
-  dialog.innerHTML = '<h2>确认变更 <button type="button" class="help-tip" aria-label="说明" data-tip="提交前先看这次操作会影响什么。这里只显示动作和影响，不会显示连接地址、密钥或口令。">?</button></h2><p class="hint">用来在危险操作真正提交前再确认一次。确认后才会继续。</p><p><strong>动作</strong> ' + escapePreview(button.textContent.trim()) + '</p><p><strong>影响</strong> ' + escapePreview(impact) + '</p><div class="actions"><button type="button" class="btn" data-preview-cancel>返回</button><button type="button" class="btn danger" data-preview-continue>确认并继续</button></div>';
+  const danger = button.classList.contains('danger') || button.dataset.deleteSubmit === '';
+  dialog.innerHTML = '<h2 id="change-preview-title">确认变更 <button type="button" class="help-tip" aria-label="说明" data-tip="提交前先看这次操作会影响什么。这里只显示动作和影响，不会显示连接地址、密钥或口令。">?</button></h2><p class="hint">用来在危险操作真正提交前再确认一次。确认后才会继续。</p>' + (danger ? '<p class="hint danger-note">此操作不可恢复。取消是默认选择，按 Esc 也会关闭且不会提交。</p>' : '') + '<p><strong>动作</strong> ' + escapePreview(button.textContent.trim()) + '</p><p><strong>影响</strong> ' + escapePreview(impact) + '</p><div class="actions"><button type="button" class="btn" data-preview-cancel>返回</button><button type="button" class="btn danger" data-preview-continue>确认并继续</button></div>';
   button.closest('section, form, body').prepend(dialog);
-  dialog.querySelector('[data-preview-cancel]').addEventListener('click', () => dialog.remove());
+  const cancel = dialog.querySelector('[data-preview-cancel]');
+  dialog.querySelector('[data-preview-cancel]').addEventListener('click', () => closeChangePreview(dialog));
   dialog.querySelector('[data-preview-continue]').addEventListener('click', () => {
     button.dataset.confirmed = 'yes';
     button.click();
     delete button.dataset.confirmed;
   });
-  dialog.focus();
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeChangePreview(dialog);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = previewFocusable(dialog);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+  cancel.focus();
 }
+
+function syncVMDeleteConfirm(form) {
+  const input = form.querySelector('input[name="confirm_name"][data-delete-name]');
+  const button = form.querySelector('button[data-delete-submit]');
+  if (!input || !button || input.disabled) return;
+  button.disabled = input.value !== input.dataset.deleteName;
+}
+
+document.addEventListener('input', (event) => {
+  const input = event.target.closest('input[name="confirm_name"][data-delete-name]');
+  if (!input || !input.form) return;
+  syncVMDeleteConfirm(input.form);
+});
 
 function safePreviewText(value) {
   return value
