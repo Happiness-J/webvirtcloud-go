@@ -983,3 +983,11 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
   main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }
   main .panel table.vm-table .status-pills { max-width: 100%; }
 }
+
+.detail-hero + .detail-nav {
+  position: sticky; top: var(--topbar-h); z-index: 12;
+  margin-top: 0; padding: 8px 0 10px; background: var(--bg);
+}
+.detail-hero ~ [id] {
+  scroll-margin-top: calc(var(--topbar-h) + 7.5rem);
+}

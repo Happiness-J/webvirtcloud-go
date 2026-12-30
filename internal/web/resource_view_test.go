@@ -346,3 +346,28 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 		t.Fatal("vm table wrap is not closed")
 	}
 }
+
+func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	rule := ".detail-hero + .detail-nav {\n  position: sticky; top: var(--topbar-h); z-index: 12;"
+	if !strings.Contains(style, rule) {
+		t.Fatal("vm detail section nav is not sticky below the topbar")
+	}
+	if !strings.Contains(style, ".detail-hero ~ [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 7.5rem);") {
+		t.Fatal("vm detail sections can slide under the sticky nav")
+	}
+	page, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(page)
+	hero := strings.Index(text, `<div class="page-head detail-hero">`)
+	nav := strings.Index(text, `<nav class="detail-nav"`)
+	if hero < 0 || nav < hero {
+		t.Fatal("vm detail section nav does not follow its header")
+	}
+}
