@@ -137,6 +137,19 @@ func TestCloneAndSnapshotNamesAcceptSpaces(t *testing.T) {
 	}
 }
 
+func TestManagedStartUsesPlainVirshStart(t *testing.T) {
+	args, destructive, err := actionArgs("managed-start", "web prod", "")
+	if err != nil || destructive || strings.Join(args, " ") != "start web prod" {
+		t.Fatalf("managed-start = %#v destructive=%v err=%v", args, destructive, err)
+	}
+	if _, err := command.JobMinimumRole("vm-action", "virsh", args); err != nil {
+		t.Fatalf("plain start rejected: %v", err)
+	}
+	if _, err := command.JobMinimumRole("vm-action", "virsh", []string{"start", "web prod", "--managed"}); err == nil {
+		t.Fatal("virsh start --managed must be rejected")
+	}
+}
+
 func TestGuestFilesystemFreezeArgs(t *testing.T) {
 	args, destructive, err := actionArgs("guest-fsfreeze", "web prod", "")
 	if err != nil || !destructive || strings.Join(args, " ") != "domfsfreeze web prod" {

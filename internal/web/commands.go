@@ -273,7 +273,8 @@ func actionArgs(action, vm, snapshot string) ([]string, bool, error) {
 	case "managed-save":
 		return []string{"managedsave", vm}, true, nil
 	case "managed-start":
-		return []string{"start", vm, "--managed"}, false, nil
+		// virsh start restores a managed save when one exists and has no --managed flag.
+		return []string{"start", vm}, false, nil
 	case "autostart-on":
 		return []string{"autostart", vm}, false, nil
 	case "autostart-off":
