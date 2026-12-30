@@ -16,6 +16,7 @@
 <div class="app-shell">
 <header class="topbar">
   <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="app-nav">导航</button>
+  <button type="button" class="palette-open" id="palette-open" aria-haspopup="dialog" aria-controls="command-palette">搜索</button>
   <a class="brand" href="/">WebVirtCloud <span>Go</span></a>
   <div class="account">
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button>
@@ -59,6 +60,16 @@
   <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms">虚拟机</a>
   <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts">主机</a>
   <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs">任务</a>
-</nav>{{end}}
+  <button type="button" class="palette-open" id="palette-open-mobile" aria-haspopup="dialog" aria-controls="command-palette">搜索</button>
+</nav>
+<div class="palette" id="command-palette" hidden>
+  <button type="button" class="palette-backdrop" data-palette-close tabindex="-1" aria-label="关闭命令面板"></button>
+  <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="palette-label">
+    <label class="palette-label" id="palette-label" for="palette-query">前往页面</label>
+    <input id="palette-query" class="palette-query" type="search" placeholder="输入页面名称" autocomplete="off" spellcheck="false" aria-controls="palette-list" aria-autocomplete="list">
+    <ul class="palette-list" id="palette-list" role="listbox" aria-label="页面"></ul>
+    <p class="palette-empty" id="palette-empty" hidden>没有匹配的页面</p>
+  </div>
+</div>{{end}}
 </body>
 </html>{{end}}
