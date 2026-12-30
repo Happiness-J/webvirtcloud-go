@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The login button is at least 44px tall, so it can be tapped at a 390px viewport. Other buttons stay the same height.
+
 - A help tip near the top of the page opens below the control, or stays inside the viewport, instead of being clipped above the window. Motion and reduced-motion behavior are unchanged.
 - Saving a directory address while directory login is off rejects an invalid address with the same error as an enabled directory. An empty directory configuration can still be saved, and the submitted address is not cleared.
 
