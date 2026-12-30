@@ -54,6 +54,13 @@ func TestCommandPaletteMarkupScriptAndStyle(t *testing.T) {
 		"window.location.assign",
 		"data-palette-close",
 		"paletteQuery.addEventListener('input'",
+		"const focusable = (node) => {",
+		"commandPalette.contains(node)",
+		"box.width > 0 && box.height > 0",
+		"paletteReturn = focusable(document.activeElement) ? document.activeElement : null;",
+		"const fallback = Array.from(document.querySelectorAll('.palette-open')).find(focusable);",
+		"const back = focusable(paletteReturn) ? paletteReturn : fallback;",
+		"paletteReturn = null;",
 	} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("command palette script missing %s", want)

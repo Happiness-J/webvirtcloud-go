@@ -1006,7 +1006,7 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
   };
   const openPalette = () => {
     if (!commandPalette.hidden) return;
-    paletteReturn = document.activeElement;
+    paletteReturn = focusable(document.activeElement) ? document.activeElement : null;
     commandPalette.hidden = false;
     document.body.classList.add('palette-open');
     paletteQuery.value = '';
@@ -1014,11 +1014,19 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
     paintPalette();
     paletteQuery.focus();
   };
+  const focusable = (node) => {
+    if (!node || node === document.body || typeof node.focus !== 'function' || node.disabled || node.tabIndex === -1 || commandPalette.contains(node)) return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
   const closePalette = () => {
     if (commandPalette.hidden) return;
+    const fallback = Array.from(document.querySelectorAll('.palette-open')).find(focusable);
+    const back = focusable(paletteReturn) ? paletteReturn : fallback;
     commandPalette.hidden = true;
     document.body.classList.remove('palette-open');
-    if (paletteReturn && paletteReturn.focus) paletteReturn.focus();
+    paletteReturn = null;
+    if (back) back.focus();
   };
   const movePalette = (delta) => {
     const items = visiblePaletteItems();
