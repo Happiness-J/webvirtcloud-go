@@ -167,6 +167,18 @@ func TestValidateHostdevXML(t *testing.T) {
 	}
 }
 
+func TestStartRejectsUnsupportedManagedFlag(t *testing.T) {
+	if _, err := JobMinimumRole("vm-action", "virsh", []string{"start", "web"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := JobMinimumRole("vm-action", "virsh", []string{"start", "web", "--paused"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := JobMinimumRole("vm-action", "virsh", []string{"start", "web", "--managed"}); err == nil {
+		t.Fatal("virsh start --managed accepted")
+	}
+}
+
 func TestFailoverDefinePath(t *testing.T) {
 	if _, err := JobMinimumRole("vm-action", "virsh", []string{"create", "/var/lib/libvirt/images/ha/web.xml", "--validate"}); err != nil {
 		t.Fatal(err)

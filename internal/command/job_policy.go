@@ -630,7 +630,8 @@ func validateVMActionArgs(args []string) error {
 			return fmt.Errorf("虚拟机操作 %s 的参数数量不正确", args[0])
 		}
 	case "start":
-		if !(len(args) == 2 || (len(args) == 3 && (args[2] == "--managed" || args[2] == "--paused"))) {
+		// Plain start restores managed save. --paused is a real virsh flag; --managed is not.
+		if !(len(args) == 2 || (len(args) == 3 && args[2] == "--paused")) {
 			return fmt.Errorf("虚拟机启动参数不正确")
 		}
 	case "undefine":
