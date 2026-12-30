@@ -338,9 +338,9 @@ details summary { cursor: pointer; color: var(--brand); }
 .api-auth-card p { margin: 0; color: var(--muted); font-size: 13px; }
 .api-auth-card code { display: inline-block; margin-bottom: 8px; }
 .api-scope { display: inline-flex; border-radius: 6px; padding: 3px 7px; font: 700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; }
-.api-scope.read { color: #24527a; background: #e8f2fb; }
-.api-scope.operate { color: #77510a; background: #fff2d8; }
-.api-scope.admin { color: #9f2626; background: #fdeaea; }
+.api-scope.read { color: var(--focus); background: color-mix(in srgb, var(--focus) 16%, var(--panel)); }
+.api-scope.operate { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--panel)); }
+.api-scope.admin { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
 .api-method { display: inline-block; min-width: 58px; text-align: center; border-radius: 6px; padding: 3px 7px; color: #fff; font: 700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .api-method.get { background: #2274a5; }
 .api-method.post { background: #157a50; }
@@ -842,6 +842,9 @@ label { font-weight: 580; font-size: 13px; }
 .pill.bad { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); color: var(--bad); border-color: transparent; }
 .pill.warn { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); color: var(--warn); border-color: transparent; }
 .pill.muted { background: var(--panel-2); color: var(--muted); }
+.api-scope.read { color: var(--focus); background: color-mix(in srgb, var(--focus) 16%, var(--panel)); }
+.api-scope.operate { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--panel)); }
+.api-scope.admin { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
 .flash {
   background: color-mix(in srgb, var(--focus) 10%, var(--panel));
   border: 1px solid var(--line);
