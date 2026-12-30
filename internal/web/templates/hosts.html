@@ -10,6 +10,6 @@
   <td class="muted">{{.Description}}</td>
   <td class="actions"><a class="btn small" href="/hosts/{{.ID}}/vms">虚拟机</a><a class="btn small" href="/hosts/{{.ID}}/storage">存储</a><a class="btn small" href="/hosts/{{.ID}}/networks">网络</a></td>
 </tr>{{end}}</tbody></table>
-{{else}}<div class="empty-state"><strong>还没有计算主机</strong><span>管理员可以添加本地或远程 libvirt 连接。</span></div>{{end}}
+{{else}}<div class="empty-state"><strong>还没有计算主机</strong><span>添加本地或远程 libvirt 连接后，才能创建虚拟机。</span>{{if eq .User.Role "admin"}}<a class="btn primary" href="/hosts/new">添加主机</a>{{end}}</div>{{end}}
 </section>
 {{end}}
