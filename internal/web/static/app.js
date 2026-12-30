@@ -12,6 +12,11 @@ if (navToggle && appNav) {
   appNav.addEventListener('click', (event) => {
     if (event.target.closest('a')) setNav(false);
   });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !document.body.classList.contains('nav-open')) return;
+    setNav(false);
+    navToggle.focus();
+  });
 }
 
 

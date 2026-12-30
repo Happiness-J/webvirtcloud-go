@@ -31,13 +31,13 @@ func TestSidebarCollapseControlStaysOnDesktop(t *testing.T) {
 	if strings.Contains(body, `aria-label="账号安全"`) {
 		t.Fatal("account link gained a duplicate accessible name")
 	}
-	for _, item := range []struct{ label, mark string }{
-		{"概览", "概"}, {"虚拟机", "虚"}, {"主机", "主"}, {"集群调度", "集"}, {"镜像库", "镜"},
-		{"任务", "任"}, {"审计", "审"}, {"Webhook", "W"}, {"用户 / LDAP", "用"}, {"OpenAPI", "A"},
+	for _, item := range []struct{ label, icon string }{
+		{"概览", "home"}, {"虚拟机", "vm"}, {"主机", "host"}, {"集群调度", "cluster"}, {"镜像库", "image"},
+		{"任务", "job"}, {"审计", "audit"}, {"Webhook", "hook"}, {"用户 / LDAP", "user"}, {"OpenAPI", "api"},
 	} {
-		needle := `title="` + item.label + `" data-mark="` + item.mark + `" aria-label="` + item.label + `"`
+		needle := `title="` + item.label + `" data-icon="` + item.icon + `" aria-label="` + item.label + `"`
 		if !strings.Contains(body, needle) {
-			t.Fatalf("nav item %s has no one-character collapsed mark", item.label)
+			t.Fatalf("nav item %s has no collapsed icon", item.label)
 		}
 	}
 
@@ -72,6 +72,8 @@ func TestSidebarCollapseControlStaysOnDesktop(t *testing.T) {
 		"localStorage.getItem('wvc-sidebar')",
 		"localStorage.setItem('wvc-sidebar', next ? 'collapsed' : 'expanded')",
 		"document.body.classList.toggle('sidebar-collapsed', collapsed)",
+		"event.key !== 'Escape'",
+		"navToggle.focus()",
 		"aria-label",
 	} {
 		if !strings.Contains(js, piece) {
