@@ -213,3 +213,29 @@ func TestJobListKeepsColumnsOnNarrowScreens(t *testing.T) {
 		t.Fatal("job list no longer scrolls as its own table")
 	}
 }
+
+func TestStorageTablesScrollInsideTheirWrap(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".storage-table-wrap { max-width: 100%; }",
+		".storage-table { width: max-content; min-width: 100%; }",
+		".storage-table th, .storage-table td { white-space: nowrap; }",
+		"font-variant-numeric: tabular-nums;",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("storage table CSS missing %s", rule)
+		}
+	}
+	page, err := os.ReadFile("templates/storage.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(page)
+	if strings.Count(body, `class="table-wrap storage-table-wrap"><table class="storage-table">`) != 2 {
+		t.Fatal("storage pool and volume lists no longer scroll as their own tables")
+	}
+}
