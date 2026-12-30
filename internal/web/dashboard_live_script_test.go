@@ -46,3 +46,45 @@ func TestLiveResourceScriptDoesNotHideReadFailure(t *testing.T) {
 		t.Fatal("live refresh still says a failed read has no running VMs")
 	}
 }
+
+func TestLiveResourceCardKeepsNumberFlowMetrics(t *testing.T) {
+	data, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	for _, want := range []string{
+		`<dd class="cpu"><number-flow></number-flow></dd>`,
+		`<dd class="memory"><number-flow></number-flow></dd>`,
+		`<dd class="disk"><number-flow></number-flow></dd>`,
+		`<dd class="net"><number-flow></number-flow></dd>`,
+		`data-metric="usage"`,
+		`flow.setAttribute('data-value', next)`,
+		`const plainNumber = Number.isFinite(numeric) && String(numeric) === next`,
+		`if (!plainNumber || flow.textContent !== next) flow.textContent = next`,
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("live refresh missing %s", want)
+		}
+	}
+	if strings.Contains(script, "memoryNode.textContent = memory") {
+		t.Fatal("live refresh still writes metrics as plain text")
+	}
+}
+
+func TestResourceGridDoesNotStretchASingleCard(t *testing.T) {
+	data, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(data)
+	if !strings.Contains(style, ".resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }") {
+		t.Fatal("one live card can still stretch across the board")
+	}
+	if strings.Contains(style, "repeat(auto-fit, minmax(260px, 1fr))") {
+		t.Fatal("resource grid still uses auto-fit")
+	}
+	if !strings.Contains(style, `.resource-card dd number-flow { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }`) {
+		t.Fatal("resource metrics are not tabular")
+	}
+}
