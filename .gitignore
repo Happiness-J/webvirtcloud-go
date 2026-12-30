@@ -19,3 +19,4 @@ id_ecdsa*
 id_dsa*
 /deploy/ssh/*
 !/deploy/ssh/README.md
+shots-premium4/

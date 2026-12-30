@@ -637,30 +637,37 @@ function placeHelpTip(tip) {
   const margin = 12;
   const gap = 8;
   const rect = tip.getBoundingClientRect();
-  const width = Math.min(260, window.innerWidth - margin * 2);
-  tip.style.setProperty('--tip-width', width + 'px');
+  const width = Math.min(260, Math.max(120, window.innerWidth - margin * 2));
   const narrowWidth = Math.min(width, 180);
-  const header = document.querySelector('header.topbar') || document.querySelector('header');
+  const header = document.querySelector('header.topbar');
+  const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
   const bounds = {
     left: margin,
-    top: Math.max(margin, header ? header.getBoundingClientRect().bottom + gap : margin),
+    top: margin,
     right: window.innerWidth - margin,
     bottom: window.innerHeight - margin
   };
   const regions = textRegions();
-  const gapHeight = Math.max(48, Math.min(heightFor(tip, narrowWidth), gapBetween(rect, regions, bounds)));
   const widths = [...new Set([width, narrowWidth].filter((item) => item >= 120))];
   const seeds = [];
   widths.forEach((candidateWidth, widthIndex) => {
     tip.style.setProperty('--tip-width', candidateWidth + 'px');
-    const candidateHeight = Math.min(tipHeight(tip), gapHeight);
+    const natural = tipHeight(tip);
+    const room = Math.max(48, bounds.bottom - bounds.top);
+    const candidateHeight = Math.min(natural, room);
+    const clearTop = Math.max(bounds.top, headerBottom + gap);
+    const aboveTop = rect.top - gap - candidateHeight;
+    const belowTop = rect.bottom + gap;
+    const aboveClear = aboveTop >= clearTop - 0.5;
+    const belowClear = belowTop + candidateHeight <= bounds.bottom + 0.5;
+    const preferBelow = !aboveClear && (belowClear || (bounds.bottom - belowTop) > (rect.top - gap - clearTop));
     [
-      {left: rect.left, top: rect.top - gap - candidateHeight, prefer: 0},
-      {left: rect.right - candidateWidth, top: rect.top - gap - candidateHeight, prefer: 1},
+      {left: rect.left, top: aboveTop, prefer: preferBelow ? 4 : 0},
+      {left: rect.right - candidateWidth, top: aboveTop, prefer: preferBelow ? 5 : 1},
       {left: rect.right + gap, top: rect.top, prefer: 2},
       {left: rect.left - gap - candidateWidth, top: rect.top, prefer: 3},
-      {left: rect.left, top: rect.bottom + gap, prefer: 4},
-      {left: rect.right - candidateWidth, top: rect.bottom + gap, prefer: 5}
+      {left: rect.left, top: belowTop, prefer: preferBelow ? 0 : 4},
+      {left: rect.right - candidateWidth, top: belowTop, prefer: preferBelow ? 1 : 5}
     ].forEach((seed) => seeds.push({...seed, width: candidateWidth, height: candidateHeight, prefer: seed.prefer + widthIndex * 6}));
   });
   let best = null;
@@ -679,6 +686,8 @@ function placeHelpTip(tip) {
 }
 
 function settleTipBox(seed, width, height, regions, bounds) {
+  const fitted = Math.min(height, Math.max(48, bounds.bottom - bounds.top));
+  height = fitted;
   let left = clampTip(seed.left, bounds.left, bounds.right - width);
   let top = clampTip(seed.top, bounds.top, bounds.bottom - height);
   for (let pass = 0; pass < 6; pass++) {
@@ -716,6 +725,12 @@ function scoreTipBox(box, regions, bounds) {
   });
   if (headingOverlap > 0) return 1000000000 + headingOverlap;
   if (box.left < bounds.left - 0.5 || box.top < bounds.top - 0.5 || box.right > bounds.right + 0.5 || box.bottom > bounds.bottom + 0.5) score += 1000000000;
+  const header = document.querySelector('header.topbar');
+  if (header) {
+    const bar = header.getBoundingClientRect();
+    const covered = intersectionArea(box, {left: bar.left, top: bar.top, right: bar.right, bottom: bar.bottom});
+    if (covered > 0) score += 1000000000 + covered;
+  }
   return score;
 }
 
@@ -771,8 +786,11 @@ function gapBetween(rect, regions, bounds) {
   return Math.max(rect.top - above, below - rect.bottom) - 16;
 }
 function tipHeight(tip) {
+  const measuring = !tip.matches(':hover') && document.activeElement !== tip;
+  if (measuring) tip.classList.add('is-measuring');
   const after = getComputedStyle(tip, '::after');
   const measured = parseFloat(after.height);
+  if (measuring) tip.classList.remove('is-measuring');
   if (measured > 0) return measured;
   const text = tip.getAttribute('data-tip') || '';
   const width = parseFloat(tip.style.getPropertyValue('--tip-width')) || 260;

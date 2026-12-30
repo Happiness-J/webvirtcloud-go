@@ -1640,6 +1640,9 @@ func validateLDAPSettings(cfg auth.LDAPConfig) error {
 	if !cfg.Enabled && cfg.URL == "" && cfg.BaseDN == "" && cfg.BindDN == "" && cfg.BindPassword == "" {
 		return nil
 	}
+	if cfg.URL == "" {
+		return fmt.Errorf("目录地址必须是不含账号的 ldap 或 ldaps 地址")
+	}
 	parsed, err := url.Parse(cfg.URL)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "ldap" && parsed.Scheme != "ldaps") || parsed.User != nil {
 		return fmt.Errorf("目录地址必须是不含账号的 ldap 或 ldaps 地址")

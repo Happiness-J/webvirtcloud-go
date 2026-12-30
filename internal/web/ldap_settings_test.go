@@ -57,6 +57,12 @@ func TestLDAPSettingsRejectRemoteAddressAndKeepSecretUnset(t *testing.T) {
 	if err := validateLDAPSettings(auth.LDAPConfig{Enabled: true, URL: "ldap://127.0.0.1:389", BaseDN: "dc=example,dc=com", UserFilter: "(uid=%s)"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := validateLDAPSettings(auth.LDAPConfig{URL: "not a directory"}); err == nil || !strings.Contains(err.Error(), "目录地址") {
+		t.Fatalf("disabled invalid address error = %v", err)
+	}
+	if err := validateLDAPSettings(auth.LDAPConfig{}); err != nil {
+		t.Fatalf("empty disabled settings = %v", err)
+	}
 	if got := ldapPublicError(errors.New("连接 LDAP 失败: dial tcp 127.0.0.1:389: connect: connection refused")); got != "无法连接到目录服务器" {
 		t.Fatalf("public error = %q", got)
 	}
