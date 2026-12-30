@@ -100,11 +100,32 @@ func TestVMDetailRendersSectionNav(t *testing.T) {
 	text := string(body)
 	for _, want := range []string{
 		`class="detail-nav"`, `href="#vm-power"`, `href="#vm-devices"`, `href="#vm-network"`, `href="#vm-snapshots"`,
+		`href="#vm-checkpoints"`, `href="#vm-history"`, `href="#vm-xml"`,
 		`id="vm-power"`, `id="vm-devices"`, `id="vm-network"`, `id="vm-snapshots"`,
+		`id="vm-checkpoints"`, `id="vm-history"`, `id="vm-xml"`,
 		"电源", "设备", "网络", "快照",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %s in section nav", want)
+		}
+	}
+	navStart := strings.Index(text, `<nav class="detail-nav"`)
+	navEnd := strings.Index(text[navStart:], `</nav>`)
+	if navStart < 0 || navEnd < 0 {
+		t.Fatal("section nav block missing")
+	}
+	nav := text[navStart : navStart+navEnd]
+	for _, link := range []struct{ href, label string }{
+		{"#vm-checkpoints", "增量备份检查点"},
+		{"#vm-history", "资源趋势"},
+		{"#vm-xml", "虚拟机 XML"},
+	} {
+		anchor := `<a href="` + link.href + `">` + link.label + `</a>`
+		if !strings.Contains(nav, anchor) {
+			t.Fatalf("section nav missing %s", anchor)
+		}
+		if !strings.Contains(text, `id="`+link.href[1:]+`"`) {
+			t.Fatalf("section nav target missing %s", link.href)
 		}
 	}
 }
