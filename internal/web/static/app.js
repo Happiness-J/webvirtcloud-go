@@ -897,3 +897,79 @@ if (createForm) {
     }
   });
 }
+
+const commandPalette = document.getElementById('command-palette');
+const paletteQuery = document.getElementById('palette-query');
+const paletteList = document.getElementById('palette-list');
+const paletteEmpty = document.getElementById('palette-empty');
+const paletteItems = [
+  {label: '概览', href: '/', keys: 'dashboard 概览'},
+  {label: '虚拟机', href: '/vms', keys: 'vms 虚拟机'},
+  {label: '主机', href: '/hosts', keys: 'hosts 主机'},
+  {label: '集群调度', href: '/cluster', keys: 'cluster 集群'},
+  {label: '镜像库', href: '/images', keys: 'images 镜像'},
+  {label: '任务', href: '/jobs', keys: 'jobs 任务'},
+  {label: '审计', href: '/audit', keys: 'audit 审计'},
+  {label: 'Webhook', href: '/webhooks', keys: 'webhook'},
+  {label: '用户', href: '/users', keys: 'users 用户 ldap'},
+  {label: 'OpenAPI', href: '/api/v1', keys: 'openapi api'},
+  {label: '账号安全', href: '/account/security', keys: 'account 账号'}
+].filter((item) => document.querySelector('#app-nav a[href="' + item.href + '"], .account a[href="' + item.href + '"]'));
+if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
+  let paletteIndex = 0;
+  let paletteReturn = null;
+  const visiblePaletteItems = () => Array.from(paletteList.querySelectorAll('[data-palette-href]'));
+  const paintPalette = () => {
+    const query = paletteQuery.value.trim().toLowerCase();
+    const matches = paletteItems.filter((item) => (item.label + ' ' + item.keys).toLowerCase().includes(query));
+    paletteIndex = Math.min(paletteIndex, Math.max(matches.length - 1, 0));
+    paletteList.innerHTML = matches.map((item, index) => '<li role="presentation"><a role="option" data-palette-href="' + item.href + '" href="' + item.href + '"' + (index === paletteIndex ? ' aria-selected="true"' : '') + '>' + item.label + '</a></li>').join('');
+    paletteEmpty.hidden = matches.length > 0;
+    paletteList.hidden = matches.length === 0;
+    visiblePaletteItems()[paletteIndex]?.scrollIntoView({block: 'nearest'});
+  };
+  const openPalette = () => {
+    if (!commandPalette.hidden) return;
+    paletteReturn = document.activeElement;
+    commandPalette.hidden = false;
+    document.body.classList.add('palette-open');
+    paletteQuery.value = '';
+    paletteIndex = 0;
+    paintPalette();
+    paletteQuery.focus();
+  };
+  const closePalette = () => {
+    if (commandPalette.hidden) return;
+    commandPalette.hidden = true;
+    document.body.classList.remove('palette-open');
+    if (paletteReturn && paletteReturn.focus) paletteReturn.focus();
+  };
+  const movePalette = (delta) => {
+    const items = visiblePaletteItems();
+    if (!items.length) return;
+    paletteIndex = (paletteIndex + delta + items.length) % items.length;
+    items.forEach((item, index) => item.setAttribute('aria-selected', index === paletteIndex ? 'true' : 'false'));
+    items[paletteIndex].scrollIntoView({block: 'nearest'});
+  };
+  document.querySelectorAll('.palette-open').forEach((button) => button.addEventListener('click', openPalette));
+  commandPalette.querySelector('[data-palette-close]').addEventListener('click', closePalette);
+  paletteQuery.addEventListener('input', () => { paletteIndex = 0; paintPalette(); });
+  commandPalette.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); closePalette(); return; }
+    if (event.key === 'ArrowDown') { event.preventDefault(); movePalette(1); return; }
+    if (event.key === 'ArrowUp') { event.preventDefault(); movePalette(-1); return; }
+    if (event.key === 'Enter') {
+      const target = visiblePaletteItems()[paletteIndex];
+      if (!target) return;
+      event.preventDefault();
+      window.location.assign(target.getAttribute('data-palette-href'));
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (commandPalette.hidden) openPalette();
+      else closePalette();
+    }
+  });
+}
