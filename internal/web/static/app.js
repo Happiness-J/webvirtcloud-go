@@ -401,16 +401,28 @@ document.addEventListener('change', (event) => {
     if (pill.textContent !== state) pill.textContent = state;
     pill.classList.toggle('ok', vm.State === 'running');
     pill.classList.toggle('muted', vm.State !== 'running');
-    const memory = vm.Memory || '-';
-    const memoryNode = card.querySelector('.memory');
-    if (memoryNode.textContent !== memory) memoryNode.textContent = memory;
-    const diskNode = card.querySelector('.disk');
-    if (diskNode.textContent !== diskText) diskNode.textContent = diskText;
-    const cpuNode = card.querySelector('.cpu');
-    if (cpuNode.textContent !== cpuText) cpuNode.textContent = cpuText;
-    const netNode = card.querySelector('.net');
-    if (netNode && netNode.textContent !== (card.dataset.netText || '-')) netNode.textContent = card.dataset.netText || '-';
-    card.querySelector('.meter span').style.width = (vm.Usage || 0) + '%';
+    const setMetric = (selector, text) => {
+      const node = card.querySelector(selector);
+      if (!node) return;
+      const flow = node.querySelector('number-flow') || node.appendChild(document.createElement('number-flow'));
+      const next = text == null || text === '' ? '-' : String(text);
+      if (flow.getAttribute('data-value') === next && flow.textContent === next) return;
+      flow.setAttribute('data-value', next);
+      if (typeof flow.update === 'function') {
+        const numeric = Number(String(next).replace(/[^0-9.eE+-]/g, ''));
+        try { if (Number.isFinite(numeric) && /\d/.test(next)) flow.update(numeric); } catch (e) {}
+      }
+      flow.textContent = next;
+    };
+    setMetric('.memory', vm.Memory || '-');
+    setMetric('.disk', diskText);
+    setMetric('.cpu', cpuText);
+    setMetric('.net', card.dataset.netText || '-');
+    const usage = Math.max(0, Math.min(100, Number(vm.Usage) || 0));
+    card.querySelector('.meter span').style.width = usage + '%';
+    const meter = card.querySelector('.meter');
+    if (meter) meter.setAttribute('aria-label', '内存占用 ' + usage + '%');
+    setMetric('[data-metric="usage"]', usage);
     draw(card, values);
   };
   const render = (payload) => {
@@ -495,7 +507,7 @@ document.addEventListener('change', (event) => {
           card = document.createElement('article');
           card.className = 'resource-card';
           card.dataset.vm = key;
-          card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"></dd></div><div><dt>磁盘</dt><dd class="disk"></dd></div><div><dt>CPU</dt><dd class="cpu"></dd></div><div><dt>网络</dt><dd class="net"></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter"><span></span></div>';
+          card.innerHTML = '<header><strong><a></a></strong><span class="pill"></span></header><dl><div><dt>内存</dt><dd class="memory"><number-flow></number-flow></dd></div><div><dt>磁盘</dt><dd class="disk"><number-flow></number-flow></dd></div><div><dt>CPU</dt><dd class="cpu"><number-flow></number-flow></dd></div><div><dt>网络</dt><dd class="net"><number-flow></number-flow></dd></div></dl><canvas aria-label="内存趋势"></canvas><div class="meter" aria-label="内存占用"><span></span></div><div class="meter-caption"><span>内存</span><span><number-flow data-metric="usage"></number-flow>%</span></div>';
           grid.appendChild(card);
         }
         card.dataset.netText = netText;

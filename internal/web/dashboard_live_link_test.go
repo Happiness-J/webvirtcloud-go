@@ -35,6 +35,17 @@ func TestDashboardLiveCardLinksToVM(t *testing.T) {
 	if !strings.Contains(body, `href="/hosts/host-1/vms/guest%20one"`) {
 		t.Fatalf("live card did not link the VM name: %s", body)
 	}
+	for _, want := range []string{
+		`<dd class="cpu"><number-flow data-value="累计 1s">累计 1s</number-flow></dd>`,
+		`<dd class="memory"><number-flow data-value="1%">1%</number-flow></dd>`,
+		`<dd class="disk"><number-flow data-value="虚拟容量 1 GiB">虚拟容量 1 GiB</number-flow></dd>`,
+		`<dd class="net"><number-flow data-value="等待下一次采样">等待下一次采样</number-flow></dd>`,
+		`<number-flow data-value="0">0</number-flow>%`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("live card metric missing %s", want)
+		}
+	}
 }
 
 func TestDashboardMemoryRequiresGuestReport(t *testing.T) {

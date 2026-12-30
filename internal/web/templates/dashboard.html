@@ -25,13 +25,13 @@
         <article class="resource-card">
           <header><strong><a href="/hosts/{{.HostID}}/vms/{{pathEscape .Name}}">{{.Name}}</a></strong><span class="pill {{statusClass .State}}">{{statusName .State}}</span></header>
           <dl>
-            <div><dt>CPU</dt><dd>{{.CPU}}</dd></div>
-            <div><dt>内存</dt><dd>{{.Memory}}</dd></div>
-            <div><dt>磁盘</dt><dd>{{.Disk}}</dd></div>
-            <div><dt>网络</dt><dd class="net">{{if eq .State "running"}}等待下一次采样{{else}}已关机，不再采样{{end}}</dd></div>
+            <div><dt>CPU</dt><dd class="cpu"><number-flow data-value="{{.CPU}}">{{.CPU}}</number-flow></dd></div>
+            <div><dt>内存</dt><dd class="memory"><number-flow data-value="{{.Memory}}">{{.Memory}}</number-flow></dd></div>
+            <div><dt>磁盘</dt><dd class="disk"><number-flow data-value="{{.Disk}}">{{.Disk}}</number-flow></dd></div>
+            <div><dt>网络</dt><dd class="net"><number-flow data-value="{{if eq .State "running"}}等待下一次采样{{else}}已关机，不再采样{{end}}">{{if eq .State "running"}}等待下一次采样{{else}}已关机，不再采样{{end}}</number-flow></dd></div>
           </dl>
           <div class="meter" aria-label="内存占用 {{.Usage}}%"><span style="width: {{.Usage}}%"></span></div>
-          <div class="meter-caption"><span>内存</span><span>{{.Usage}}%</span></div>
+          <div class="meter-caption"><span>内存</span><span><number-flow data-value="{{.Usage}}">{{.Usage}}</number-flow>%</span></div>
         </article>
       {{end}}</div>{{else if not .Warning}}<div class="empty-state"><strong>没有正在运行的虚拟机</strong><span>启动一台虚拟机后，CPU、内存和磁盘会显示在这里。</span><a class="btn primary" href="/vms">查看虚拟机</a></div>{{end}}
     </section>
