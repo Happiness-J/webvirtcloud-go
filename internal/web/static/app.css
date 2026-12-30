@@ -945,6 +945,10 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .job-table-wrap { max-width: 100%; }
 .job-table { width: max-content; min-width: 100%; }
 .job-table th, .job-table td { white-space: nowrap; }
+.job-table td:nth-child(6), .job-table td:nth-child(7),
+.job-table th:nth-child(6), .job-table th:nth-child(7) {
+  font-variant-numeric: tabular-nums;
+}
 
 .storage-table-wrap { max-width: 100%; }
 .storage-table { width: max-content; min-width: 100%; }
