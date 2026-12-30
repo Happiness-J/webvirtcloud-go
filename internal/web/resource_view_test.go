@@ -264,3 +264,28 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 		t.Fatal("network list no longer scrolls as its own table")
 	}
 }
+
+func TestUserListScrollsInsideItsWrap(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".user-table-wrap { max-width: 100%; }",
+		".user-table { width: max-content; min-width: 100%; table-layout: auto; }",
+		".user-table th, .user-table td { white-space: nowrap; }",
+		".user-table td.actions { flex-wrap: nowrap; width: max-content; }",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("user table CSS missing %s", rule)
+		}
+	}
+	page, err := os.ReadFile("templates/users.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), `class="table-wrap user-table-wrap"><table class="user-table">`) {
+		t.Fatal("user list no longer scrolls as its own table")
+	}
+}

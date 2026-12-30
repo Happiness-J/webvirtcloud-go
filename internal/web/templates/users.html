@@ -25,7 +25,7 @@
 <details class="fold-group"><summary>签名怎么带</summary><div class="advanced-body"><p class="hint">页面不保存 Webhook 令牌或签名密钥。配置 <code>WVC_WEBHOOK_SECRET</code> 后，请求带 <code>X-WVC-Signature</code>（HMAC-SHA256，原文是时间戳、点和原始 JSON）。未配置密钥时不发送签名头。</p></div></details>
 </section>
 <section class="panel">
-<table><thead><tr><th>用户</th><th>来源</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+<div class="table-wrap user-table-wrap"><table class="user-table"><thead><tr><th>用户</th><th>来源</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
 {{range .Data.Users}}<tr>
   <td><strong>{{.User.Username}}</strong>{{if .Self}}<span class="badge">当前</span>{{end}}</td>
   <td>{{if eq .User.AuthSource "ldap"}}<span class="pill">目录</span>{{else}}<span class="pill">本地</span>{{end}}</td>
@@ -34,7 +34,7 @@
   <td class="muted">{{date .User.CreatedAt}}</td>
   <td class="actions"><a class="btn small" href="/users/{{.User.ID}}/access">授权</a>{{if not .Self}}<form method="post" action="/users/{{.User.ID}}/delete" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn small danger" data-confirm="确定删除这个用户吗？相关登录会话会被撤销。">删除</button></form><form method="post" action="/users/{{.User.ID}}/disabled" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="disabled" value="{{if .User.Disabled}}0{{else}}1{{end}}"><button class="btn small">{{if .User.Disabled}}启用{{else}}禁用{{end}}</button></form>{{end}}<form method="post" action="/users/{{.User.ID}}/password" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input name="password" type="password" placeholder="新密码" aria-label="为 {{.User.Username}} 设置新密码" minlength="10" required autocomplete="new-password"><button class="btn small">重置密码</button></form></td>
 </tr>{{end}}
-</tbody></table>
+</tbody></table></div>
 {{if gt .Data.Page 1}}<a class="btn small" href="/users?page={{sub .Data.Page 1}}">上一页</a>{{end}}{{if .Data.HasNext}}<a class="btn small" href="/users?page={{add .Data.Page 1}}">下一页</a>{{end}}
 </section>
 {{end}}
