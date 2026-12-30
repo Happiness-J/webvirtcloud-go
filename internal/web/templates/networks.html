@@ -87,7 +87,7 @@
 <h3>{{.Name}} · {{.CIDR}}{{if .Floating}} · 浮动{{end}}</h3>{{if or (eq $.User.Role "admin") (eq $.User.Role "operator")}}<form method="post" action="/hosts/{{$.Data.Host.ID}}/ip-pools/delete" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="pool_id" value="{{.ID}}"><button class="btn small danger" data-confirm="确定删除这个地址池及其分配记录吗？">删除地址池</button></form>{{end}}
 {{if or (eq $.User.Role "admin") (eq $.User.Role "operator")}}
 <form method="post" action="/hosts/{{$.Data.Host.ID}}/ip-allocations" class="inline-form"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="pool_id" value="{{.ID}}"><label>使用者<input name="owner" maxlength="128" placeholder="vm-web"></label><button class="btn small">分配下一个地址</button></form>{{end}}
-{{with index $.Data.Allocations .ID}}<table><thead><tr><th>地址</th><th>使用者</th><th></th></tr></thead><tbody>{{range .}}<tr><td><code>{{.Address}}</code></td><td>{{.Owner}}</td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/ip-releases" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="pool_id" value="{{.PoolID}}"><input type="hidden" name="address" value="{{.Address}}"><button class="btn small">释放</button></form></td></tr>{{end}}</tbody></table>{{else}}<p class="empty">这个地址池还没有分配。</p>{{end}}
+{{with index $.Data.Allocations .ID}}<div class="table-wrap address-table-wrap"><table class="address-table"><thead><tr><th>地址</th><th>使用者</th><th></th></tr></thead><tbody>{{range .}}<tr><td><code>{{.Address}}</code></td><td>{{.Owner}}</td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/ip-releases" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="pool_id" value="{{.PoolID}}"><input type="hidden" name="address" value="{{.Address}}"><button class="btn small">释放</button></form></td></tr>{{end}}</tbody></table></div>{{else}}<p class="empty">这个地址池还没有分配。</p>{{end}}
 {{end}}{{else}}<p class="empty">还没有地址池。</p>{{end}}
 </section>
 {{end}}
@@ -100,9 +100,9 @@
   <h2>租约与地址池 <button type="button" class="help-tip" aria-label="说明" data-tip="把 DHCP 租约和地址池占用按同一个地址放在一行。两边都有说明面板记录和客户机实际拿到的一致；只有一边时，要核对是没登记还是租约已经过期。这里只对照，不会释放地址。">?</button></h2>
   <p class="hint">用来查哪台虚拟机占了哪个地址。释放地址仍在上面的地址池里操作。</p>
   {{if .Data.LeasesUnavailable}}<p class="hint">有的网络暂时读不到 DHCP 租约，下面只显示已经读到的记录和地址池占用。</p>{{end}}
-  {{if .Data.AddressUses}}<table><thead><tr><th>地址</th><th>DHCP 租约</th><th>地址池</th><th>使用者</th><th>对照</th></tr></thead><tbody>
+  {{if .Data.AddressUses}}<div class="table-wrap address-table-wrap"><table class="address-table"><thead><tr><th>地址</th><th>DHCP 租约</th><th>地址池</th><th>使用者</th><th>对照</th></tr></thead><tbody>
   {{range .Data.AddressUses}}<tr><td><code>{{.Address}}</code></td><td>{{if .Lease}}{{.Lease}}{{else}}<span class="muted">没有租约</span>{{end}}</td><td>{{if .Pool}}{{.Pool}}{{else}}<span class="muted">未登记</span>{{end}}</td><td>{{if .Owner}}{{.Owner}}{{else}}<span class="muted">-</span>{{end}}</td><td><span class="pill {{if eq .Kind "两边都有"}}ok{{else}}warn{{end}}">{{.Kind}}</span></td></tr>{{end}}
-  </tbody></table>{{else}}<div class="empty-state"><strong>没有可对照的地址</strong><span>网络还没有 DHCP 租约，地址池也还没有分配。</span></div>{{end}}
+  </tbody></table></div>{{else}}<div class="empty-state"><strong>没有可对照的地址</strong><span>网络还没有 DHCP 租约，地址池也还没有分配。</span></div>{{end}}
 </section>
 {{end}}
 
