@@ -939,3 +939,7 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 @media (prefers-reduced-motion: reduce) {
   .palette-dialog, .palette-list a { transition: none; }
 }
+
+.job-table-wrap { max-width: 100%; }
+.job-table { width: max-content; min-width: 100%; }
+.job-table th, .job-table td { white-space: nowrap; }

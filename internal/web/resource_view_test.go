@@ -189,3 +189,27 @@ func TestJobSectionsStackAndVMStatusPillsWrap(t *testing.T) {
 		t.Fatal("vm status cell no longer uses wrapping pills")
 	}
 }
+
+func TestJobListKeepsColumnsOnNarrowScreens(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".job-table-wrap { max-width: 100%; }",
+		".job-table { width: max-content; min-width: 100%; }",
+		".job-table th, .job-table td { white-space: nowrap; }",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("job list CSS missing %s", rule)
+		}
+	}
+	jobs, err := os.ReadFile("templates/jobs.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(jobs), `class="table-wrap job-table-wrap"><table class="job-table">`) {
+		t.Fatal("job list no longer scrolls as its own table")
+	}
+}
