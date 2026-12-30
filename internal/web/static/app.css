@@ -952,3 +952,7 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .storage-table th:nth-child(3), .storage-table th:nth-child(4), .storage-table th:nth-child(5) {
   font-variant-numeric: tabular-nums;
 }
+.network-table-wrap { max-width: 100%; }
+.network-table { width: max-content; min-width: 100%; table-layout: auto; }
+.network-table th, .network-table td { white-space: nowrap; }
+.network-table td.actions { flex-wrap: nowrap; width: max-content; }

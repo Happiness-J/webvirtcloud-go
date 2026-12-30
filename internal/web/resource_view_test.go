@@ -239,3 +239,28 @@ func TestStorageTablesScrollInsideTheirWrap(t *testing.T) {
 		t.Fatal("storage pool and volume lists no longer scroll as their own tables")
 	}
 }
+
+func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".network-table-wrap { max-width: 100%; }",
+		".network-table { width: max-content; min-width: 100%; table-layout: auto; }",
+		".network-table th, .network-table td { white-space: nowrap; }",
+		".network-table td.actions { flex-wrap: nowrap; width: max-content; }",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("network table CSS missing %s", rule)
+		}
+	}
+	page, err := os.ReadFile("templates/networks.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), `class="table-wrap network-table-wrap"><table class="network-table">`) {
+		t.Fatal("network list no longer scrolls as its own table")
+	}
+}
