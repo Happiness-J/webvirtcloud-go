@@ -29,17 +29,18 @@
 </header>
 <div class="shell-body">
 <nav class="sidebar" id="app-nav" aria-label="主导航">
+  <button type="button" class="sidebar-collapse" id="sidebar-collapse" aria-pressed="false" aria-label="折叠侧栏" title="折叠侧栏"><span aria-hidden="true"></span></button>
   <p class="nav-label">计算</p>
-  <a {{if eq .Nav "dashboard"}}class="active"{{end}} href="/"><span>概览</span></a>
-  <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms"><span>虚拟机</span></a>
-  <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts"><span>主机</span></a>
-  {{if eq .User.Role "admin"}}<a {{if eq .Nav "cluster"}}class="active"{{end}} href="/cluster"><span>集群调度</span></a>{{end}}
-  <a {{if eq .Nav "images"}}class="active"{{end}} href="/images"><span>镜像库</span></a>
+  <a {{if eq .Nav "dashboard"}}class="active"{{end}} href="/" title="概览" data-icon="home" aria-label="概览"><span>概览</span></a>
+  <a {{if eq .Nav "vms"}}class="active"{{end}} href="/vms" title="虚拟机" data-icon="vm" aria-label="虚拟机"><span>虚拟机</span></a>
+  <a {{if eq .Nav "hosts"}}class="active"{{end}} href="/hosts" title="主机" data-icon="host" aria-label="主机"><span>主机</span></a>
+  {{if eq .User.Role "admin"}}<a {{if eq .Nav "cluster"}}class="active"{{end}} href="/cluster" title="集群调度" data-icon="cluster" aria-label="集群调度"><span>集群调度</span></a>{{end}}
+  <a {{if eq .Nav "images"}}class="active"{{end}} href="/images" title="镜像库" data-icon="image" aria-label="镜像库"><span>镜像库</span></a>
   <p class="nav-label">运行</p>
-  <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs"><span>任务</span></a>
-  {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a {{if eq .Nav "audit"}}class="active"{{end}} href="/audit"><span>审计</span></a><a {{if eq .Nav "webhooks"}}class="active"{{end}} href="/webhooks"><span>Webhook</span></a>{{end}}
-  {{if eq .User.Role "admin"}}<p class="nav-label">访问</p><a {{if eq .Nav "users"}}class="active"{{end}} href="/users"><span>用户 / LDAP</span></a>{{end}}
-  <a {{if eq .Nav "api"}}class="active"{{end}} href="/api/v1"><span>OpenAPI</span></a>
+  <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs" title="任务" data-icon="job" aria-label="任务"><span>任务</span></a>
+  {{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a {{if eq .Nav "audit"}}class="active"{{end}} href="/audit" title="审计" data-icon="audit" aria-label="审计"><span>审计</span></a><a {{if eq .Nav "webhooks"}}class="active"{{end}} href="/webhooks" title="Webhook" data-icon="hook" aria-label="Webhook"><span>Webhook</span></a>{{end}}
+  {{if eq .User.Role "admin"}}<p class="nav-label">访问</p><a {{if eq .Nav "users"}}class="active"{{end}} href="/users" title="用户 / LDAP" data-icon="user" aria-label="用户 / LDAP"><span>用户 / LDAP</span></a>{{end}}
+  <a {{if eq .Nav "api"}}class="active"{{end}} href="/api/v1" title="OpenAPI" data-icon="api" aria-label="OpenAPI"><span>OpenAPI</span></a>
 </nav>
 <main class="container">
   {{if .Flash}}<div class="flash {{.FlashType}}">{{.Flash}}</div>{{end}}
