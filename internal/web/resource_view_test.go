@@ -96,6 +96,31 @@ func TestResourceHeadingKeepsItsWidthOnNarrowScreens(t *testing.T) {
 	}
 }
 
+func TestNarrowPageActionsStayWithContent(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	start := strings.LastIndex(style, "@media (max-width: 960px)")
+	if start < 0 {
+		t.Fatal("narrow layout rules missing")
+	}
+	narrow := style[start:]
+	if !strings.Contains(narrow, ".page-head { flex-direction: column; align-items: stretch; flex: 0 0 auto; }") {
+		t.Fatal("narrow page heads still grow to fill the viewport")
+	}
+	if !strings.Contains(narrow, ".page-head > div:first-child { flex: 0 1 auto; }") {
+		t.Fatal("narrow page head copy still uses a 520px flex basis")
+	}
+	if !strings.Contains(narrow, ".page-head .actions, .page-head > .btn, .page-head > a.btn { align-self: flex-start; }") {
+		t.Fatal("narrow page actions are not grouped under the title")
+	}
+	if !strings.Contains(narrow, ".empty-state { scroll-margin-bottom: calc(72px + env(safe-area-inset-bottom)); }") {
+		t.Fatal("empty states can still scroll under the bottom navigation")
+	}
+}
+
 func TestMobileNavWrapsAndTablesScrollInsidePanels(t *testing.T) {
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
