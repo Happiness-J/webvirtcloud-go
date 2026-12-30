@@ -1065,6 +1065,7 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 
 @media (max-width: 720px) {
   main .panel .vm-table-wrap { overflow-x: auto; max-width: 100%; }
+  .vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }
   main .panel table.vm-table { width: max-content; min-width: 100%; }
   main .panel table.vm-table th,
   main .panel table.vm-table td { white-space: nowrap; overflow-wrap: normal; }
