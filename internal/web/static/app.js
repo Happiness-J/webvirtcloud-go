@@ -943,6 +943,9 @@ if (createForm) {
     paintSteps(first ? first.name : (stepFor(document.activeElement) ? stepField[stepFor(document.activeElement)] : 'os_profile'), first ? first.name : '');
     if (first) {
       event.preventDefault();
+      for (const field of createForm.querySelectorAll('[required], [pattern]')) {
+        if (!fieldValueValid(field) && field.placeholder) field.placeholder = '';
+      }
       error.hidden = false;
       error.textContent = firstMessage;
       first.scrollIntoView({behavior:'smooth', block:'center'});

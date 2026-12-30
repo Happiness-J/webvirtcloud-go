@@ -204,6 +204,7 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 		"flow.update(value)",
 		"prefers-reduced-motion: reduce",
 		"error.textContent = ''",
+		"field.placeholder = ''",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("create wizard script missing %s", want)
