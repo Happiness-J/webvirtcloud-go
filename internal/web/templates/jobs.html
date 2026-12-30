@@ -27,7 +27,7 @@
 </section>
 <section class="panel">
   <h2>同一目标反复失败 <button type="button" class="help-tip" aria-label="说明" data-tip="把最近失败里点名同一台虚拟机或同一个存储对象的任务数出来。出现两次及以上才列出，用来看出是不是同一个目标在反复失败。这里只汇总，不会重试或重新执行。">?</button></h2>
-  {{if .Data.FailureTargets}}<div class="table-wrap"><table><thead><tr><th>目标</th><th>主机</th><th>最近失败</th></tr></thead><tbody>{{range .Data.FailureTargets}}<tr><td>{{.Name}}</td><td>{{if .Host}}{{.Host}}{{else}}<span class="muted">-</span>{{end}}</td><td><span class="pill bad">{{.Count}}</span></td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><strong>没有反复失败的同一目标</strong><span>最近失败没有两次以上指向同一台虚拟机或同一个存储对象。</span></div>{{end}}
+  {{if .Data.FailureTargets}}<div class="table-wrap"><table><thead><tr><th>目标</th><th>主机</th><th>最近失败</th></tr></thead><tbody>{{range .Data.FailureTargets}}<tr><td>{{if .JobHref}}<a href="{{.JobHref}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}{{if .VMHref}}<div class="tiny"><a href="{{.VMHref}}">打开虚拟机</a></div>{{end}}</td><td>{{if .Host}}{{.Host}}{{else}}<span class="muted">-</span>{{end}}</td><td><span class="pill bad">{{.Count}}</span></td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><strong>没有反复失败的同一目标</strong><span>最近失败没有两次以上指向同一台虚拟机或同一个存储对象。</span></div>{{end}}
 </section>
 <section class="panel">
 {{if .Data.StatusIgnored}}<div class="flash error">这个任务状态筛选无效，已显示全部任务。请改用排队、运行中、成功、失败或已取消。</div>{{end}}

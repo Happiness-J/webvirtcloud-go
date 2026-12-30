@@ -1,18 +1,24 @@
 package web
 
 import (
+	"net/url"
 	"strings"
 	"unicode"
 
+	"webvirtcloud-go/internal/libvirt"
 	"webvirtcloud-go/internal/store"
 )
 
 // failureTarget counts recent failures that name the same VM or storage
-// object. It never retries a job.
+// object. It never retries a job. JobHref is the newest failed job for that
+// name. VMHref is only set when that job belongs to a virtual machine on a
+// known host.
 type failureTarget struct {
-	Name  string
-	Count int
-	Host  string
+	Name    string
+	Count   int
+	Host    string
+	JobHref string
+	VMHref  string
 }
 
 func repeatedFailureTargets(jobs []store.Job) []failureTarget {
@@ -33,6 +39,10 @@ func repeatedFailureTargets(jobs []store.Job) []failureTarget {
 			order = append(order, name)
 		}
 		item.Count++
+		if item.JobHref == "" {
+			item.JobHref = failureTargetJobHref(job)
+			item.VMHref = failureTargetVMHref(job, name)
+		}
 	}
 	var out []failureTarget
 	for _, name := range order {
@@ -78,6 +88,61 @@ func validTargetToken(value string) bool {
 	}
 	for _, r := range value {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("-_./", r) {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func failureTargetJobHref(job store.Job) string {
+	if !validJobID(job.ID) {
+		return ""
+	}
+	return "/jobs/" + url.PathEscape(job.ID)
+}
+
+func failureTargetVMHref(job store.Job, name string) string {
+	if !vmFailureKind(job.Kind) || !validHostID(job.HostID) {
+		return ""
+	}
+	if err := libvirt.ValidateName(name); err != nil {
+		return ""
+	}
+	return "/hosts/" + url.PathEscape(job.HostID) + "/vms/" + url.PathEscape(name)
+}
+
+func vmFailureKind(kind string) bool {
+	switch kind {
+	case "vm-action", "vm-resource", "vm-nic", "vm-firewall", "vm-video", "vm-disk-controller", "vm-profile", "vm-device", "vm-performance", "vm-boot", "disk-action", "vm-clone":
+		return true
+	default:
+		return false
+	}
+}
+
+func validJobID(value string) bool {
+	prefix, raw, ok := strings.Cut(value, "_")
+	if !ok || prefix != "job" || len(raw) != 32 {
+		return false
+	}
+	return idToken(value)
+}
+
+func validHostID(value string) bool {
+	prefix, raw, ok := strings.Cut(value, "_")
+	if !ok || prefix != "host" || len(raw) != 32 {
+		return false
+	}
+	return idToken(value)
+}
+
+func idToken(value string) bool {
+	if value == "" || len(value) > 80 || strings.Contains(value, "..") {
+		return false
+	}
+	for _, r := range value {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' || r == '-' {
 			continue
 		}
 		return false
