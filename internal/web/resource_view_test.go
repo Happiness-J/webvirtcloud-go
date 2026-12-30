@@ -345,6 +345,7 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 		".vm-table .status-pills { max-width: min(28rem, 100%); }",
 		"main .panel table.vm-table { width: max-content; min-width: 100%; }",
 		"main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }",
+		".vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("vm table CSS missing %s", rule)
