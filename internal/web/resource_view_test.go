@@ -256,6 +256,12 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 		".network-table { width: max-content; min-width: 100%; table-layout: auto; }",
 		".network-table th, .network-table td { white-space: nowrap; }",
 		".network-table td.actions { flex-wrap: nowrap; width: max-content; }",
+		".network-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
+		".address-table-wrap { max-width: 100%; }",
+		".address-table { width: max-content; min-width: 100%; }",
+		".address-table th, .address-table td { white-space: nowrap; }",
+		".address-table td:first-child, .address-table th:first-child {",
+		"font-variant-numeric: tabular-nums;",
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("network table CSS missing %s", rule)
@@ -265,8 +271,12 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(page), `class="table-wrap network-table-wrap"><table class="network-table">`) {
+	body := string(page)
+	if !strings.Contains(body, `class="table-wrap network-table-wrap"><table class="network-table">`) {
 		t.Fatal("network list no longer scrolls as its own table")
+	}
+	if strings.Count(body, `class="table-wrap address-table-wrap"><table class="address-table">`) != 2 {
+		t.Fatal("address and lease lists no longer scroll as their own tables")
 	}
 }
 

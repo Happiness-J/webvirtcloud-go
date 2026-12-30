@@ -970,6 +970,15 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .network-table { width: max-content; min-width: 100%; table-layout: auto; }
 .network-table th, .network-table td { white-space: nowrap; }
 .network-table td.actions { flex-wrap: nowrap; width: max-content; }
+.address-table-wrap { max-width: 100%; }
+.address-table { width: max-content; min-width: 100%; }
+.address-table th, .address-table td { white-space: nowrap; }
+.address-table td:first-child, .address-table th:first-child {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+  .network-table td.actions .btn.small { min-height: 44px; min-width: 44px; }
+}
 
 .user-table-wrap { max-width: 100%; }
 .user-table { width: max-content; min-width: 100%; table-layout: auto; }
