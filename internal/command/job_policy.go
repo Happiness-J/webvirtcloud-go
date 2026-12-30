@@ -161,6 +161,20 @@ func JobMinimumRole(kind, tool string, args []string) (string, error) {
 			return "", err
 		}
 		return RoleAdmin, nil
+	case "host-action":
+		if tool != "virsh" {
+			return "", fmt.Errorf("任务类型 host-action 仅支持 virsh")
+		}
+		if len(args) == 0 {
+			return "", fmt.Errorf("任务缺少命令参数")
+		}
+		if err := validateVMActionArgs(args); err != nil {
+			return "", err
+		}
+		if args[0] != "node-memory-tune" {
+			return "", fmt.Errorf("主机操作不支持该命令")
+		}
+		return RoleAdmin, nil
 	case "disk-action":
 		if err := validateDiskActionArgs(tool, args); err != nil {
 			return "", err
