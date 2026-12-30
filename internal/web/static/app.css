@@ -961,3 +961,8 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .user-table { width: max-content; min-width: 100%; table-layout: auto; }
 .user-table th, .user-table td { white-space: nowrap; }
 .user-table td.actions { flex-wrap: nowrap; width: max-content; }
+
+.host-table-wrap { max-width: 100%; }
+.host-table { width: max-content; min-width: 100%; table-layout: auto; }
+.host-table th, .host-table td { white-space: nowrap; }
+.host-table td.actions { flex-wrap: nowrap; width: max-content; }
