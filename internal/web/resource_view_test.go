@@ -314,3 +314,35 @@ func TestHostListScrollsInsideItsWrap(t *testing.T) {
 		t.Fatal("host list no longer scrolls as its own table")
 	}
 }
+
+func TestVMListScrollsInsideItsWrap(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".vm-table-wrap { max-width: 100%; }",
+		".vm-table { width: max-content; min-width: 100%; table-layout: auto; }",
+		".vm-table th, .vm-table td { white-space: nowrap; }",
+		".vm-table td.actions { flex-wrap: nowrap; width: max-content; }",
+		".vm-table td:has(.status-pills) { white-space: normal; }",
+		".vm-table .status-pills { max-width: min(28rem, 100%); }",
+		"main .panel table.vm-table { width: max-content; min-width: 100%; }",
+		"main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("vm table CSS missing %s", rule)
+		}
+	}
+	page, err := os.ReadFile("templates/vms.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), `<div class="table-wrap vm-table-wrap"><table class="vm-table">`) {
+		t.Fatal("vm list no longer scrolls as its own table")
+	}
+	if !strings.Contains(string(page), `</table></div>`) {
+		t.Fatal("vm table wrap is not closed")
+	}
+}

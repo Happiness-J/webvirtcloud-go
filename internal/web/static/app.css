@@ -589,6 +589,7 @@ footer { margin-top: auto; background: transparent; }
 @media (max-width: 720px) {
   main .panel table, main .panel-body table { width: 100%; min-width: 0; }
   main table td, main table th { white-space: normal; overflow-wrap: break-word; }
+
 }
 
 /* 2026 visual system: one type scale, one surface, one focus ring.
@@ -966,3 +967,19 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .host-table { width: max-content; min-width: 100%; table-layout: auto; }
 .host-table th, .host-table td { white-space: nowrap; }
 .host-table td.actions { flex-wrap: nowrap; width: max-content; }
+
+.vm-table-wrap { max-width: 100%; }
+.vm-table { width: max-content; min-width: 100%; table-layout: auto; }
+.vm-table th, .vm-table td { white-space: nowrap; }
+.vm-table td.actions { flex-wrap: nowrap; width: max-content; }
+.vm-table td:has(.status-pills) { white-space: normal; }
+.vm-table .status-pills { max-width: min(28rem, 100%); }
+
+@media (max-width: 720px) {
+  main .panel .vm-table-wrap { overflow-x: auto; max-width: 100%; }
+  main .panel table.vm-table { width: max-content; min-width: 100%; }
+  main .panel table.vm-table th,
+  main .panel table.vm-table td { white-space: nowrap; overflow-wrap: normal; }
+  main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }
+  main .panel table.vm-table .status-pills { max-width: 100%; }
+}
