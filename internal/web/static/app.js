@@ -14,6 +14,24 @@ if (navToggle && appNav) {
   });
 }
 
+
+const sidebarCollapse = document.getElementById('sidebar-collapse');
+if (sidebarCollapse) {
+  const storedNav = localStorage.getItem('wvc-sidebar');
+  const paintSidebar = (collapsed) => {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    sidebarCollapse.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+    sidebarCollapse.setAttribute('aria-label', collapsed ? '展开侧栏' : '折叠侧栏');
+    sidebarCollapse.title = collapsed ? '展开侧栏' : '折叠侧栏';
+  };
+  paintSidebar(storedNav === 'collapsed');
+  sidebarCollapse.addEventListener('click', () => {
+    const next = !document.body.classList.contains('sidebar-collapsed');
+    localStorage.setItem('wvc-sidebar', next ? 'collapsed' : 'expanded');
+    paintSidebar(next);
+  });
+}
+
 const themeToggle = document.getElementById('theme-toggle');
 if (themeToggle) {
   const stored = localStorage.getItem('wvc-theme');
