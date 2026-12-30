@@ -615,6 +615,12 @@ func validateVMActionArgs(args []string) error {
 		}
 		return nil
 	}
+	if args[0] == "node-memory-tune" {
+		if len(args) != 3 || args[1] != "--shm-merge-across-nodes" || (args[2] != "0" && args[2] != "1") {
+			return fmt.Errorf("KSM 参数无效")
+		}
+		return nil
+	}
 	if err := validateActionOperand(args[1]); err != nil {
 		return fmt.Errorf("虚拟机名称无效: %w", err)
 	}
@@ -746,10 +752,6 @@ func validateVMActionArgs(args []string) error {
 	case "numatune", "vcpupin":
 		if !validCPUSetArg(args) {
 			return fmt.Errorf("CPU 放置参数无效")
-		}
-	case "node-memory-tune":
-		if len(args) != 3 || args[1] != "shm-merge" || (args[2] != "0" && args[2] != "1") {
-			return fmt.Errorf("KSM 参数无效")
 		}
 	case "migrate":
 		if len(args) < 4 || args[2] != "--live" || ValidateMigrationURIPublic(args[3]) != nil {
