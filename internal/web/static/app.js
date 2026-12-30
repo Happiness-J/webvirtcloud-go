@@ -1057,3 +1057,48 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
     }
   });
 }
+
+function bindDetailNav(nav) {
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  if (!links.length) return;
+  const targets = links.map((link) => {
+    const id = decodeURIComponent(link.getAttribute('href').slice(1));
+    return { link, section: document.getElementById(id) };
+  }).filter((item) => item.section);
+  const mark = (current) => {
+    for (const item of targets) {
+      const on = item === current;
+      if (on) item.link.setAttribute('aria-current', 'location');
+      else item.link.removeAttribute('aria-current');
+    }
+    const link = current && current.link;
+    if (!link || typeof link.scrollIntoView !== 'function') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    link.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  };
+  const current = () => {
+    const line = nav.getBoundingClientRect().bottom + 12;
+    let active = targets[0];
+    for (const item of targets) {
+      if (item.section.getBoundingClientRect().top <= line) active = item;
+    }
+    return active;
+  };
+  let frame = 0;
+  const sync = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      mark(current());
+    });
+  };
+  if (!nav.dataset.navBound) {
+    nav.dataset.navBound = '1';
+    document.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    window.addEventListener('hashchange', sync);
+  }
+  sync();
+}
+
+document.querySelectorAll('.detail-nav').forEach(bindDetailNav);

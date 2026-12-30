@@ -373,3 +373,56 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 		t.Fatal("vm detail section nav does not follow its header")
 	}
 }
+
+func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := string(css)
+	for _, rule := range []string{
+		".detail-hero + .detail-nav {\n  position: sticky; top: var(--topbar-h); z-index: 12;",
+		"flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;",
+		".detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }",
+		`.detail-hero + .detail-nav a[aria-current="location"] {`,
+		"box-shadow: inset 0 -2px 0 var(--brand);",
+	} {
+		if !strings.Contains(style, rule) {
+			t.Fatalf("vm detail nav CSS missing %s", rule)
+		}
+	}
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(script)
+	for _, part := range []string{
+		"function bindDetailNav(nav)",
+		`item.link.setAttribute('aria-current', 'location')`,
+		"prefers-reduced-motion: reduce",
+		"document.querySelectorAll('.detail-nav').forEach(bindDetailNav);",
+	} {
+		if !strings.Contains(source, part) {
+			t.Fatalf("vm detail nav script missing %s", part)
+		}
+	}
+	page, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(page)
+	hero := strings.Index(text, `<div class="page-head detail-hero">`)
+	nav := strings.Index(text, `<nav class="detail-nav"`)
+	if hero < 0 || nav < hero {
+		t.Fatal("vm detail section nav does not follow its header")
+	}
+	content := text[strings.Index(text, `{{define "content"}}`):]
+	if strings.Contains(content, `{{template "vmwarnings"`) {
+		t.Fatal("vm detail renders the connection warning both in the page flash and again in the body")
+	}
+	for _, href := range []string{"#vm-power", "#vm-snapshots", "#vm-devices", "#vm-network", "#vm-checkpoints", "#vm-history", "#vm-xml"} {
+		if !strings.Contains(text, `<a href="`+href+`">`) {
+			t.Fatalf("section nav missing %s", href)
+		}
+	}
+}

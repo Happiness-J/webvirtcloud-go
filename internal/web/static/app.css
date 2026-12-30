@@ -996,6 +996,12 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .detail-hero + .detail-nav {
   position: sticky; top: var(--topbar-h); z-index: 12;
   margin-top: 0; padding: 8px 0 10px; background: var(--bg);
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+}
+.detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }
+.detail-hero + .detail-nav a[aria-current="location"] {
+  color: var(--ink); border-color: var(--line-strong); background: var(--panel);
+  box-shadow: inset 0 -2px 0 var(--brand);
 }
 .detail-hero ~ [id] {
   scroll-margin-top: calc(var(--topbar-h) + 7.5rem);
