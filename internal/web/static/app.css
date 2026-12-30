@@ -904,9 +904,10 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
   .page-head .actions, .page-head > .btn, .page-head > a.btn { align-self: flex-start; }
   .empty-state { scroll-margin-bottom: calc(72px + env(safe-area-inset-bottom)); }
   header.topbar { display: flex; flex-wrap: nowrap !important; height: 52px; min-height: 52px; align-items: center; padding: 0 10px; gap: 8px; }
-  header.topbar .account { flex: 0 0 auto; width: auto; margin-left: auto; min-width: 0; justify-content: flex-end; gap: 6px; }
-  header.topbar .brand { min-width: 0; overflow: hidden; }
+  header.topbar .account { flex: 1 1 auto; width: auto; margin-left: auto; min-width: 0; justify-content: flex-end; gap: 6px; }
+  header.topbar .brand { flex: 0 0 auto; min-width: 7.5rem; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
   header.topbar .brand span { display: none; }
+  header.topbar .account .badge { flex: 0 1 auto; min-width: 0; max-width: 4.5rem; overflow: hidden; text-overflow: ellipsis; }
   header.topbar .nav-toggle { flex: 0 0 auto; }
   .topbar .palette-open { display: none; }
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
