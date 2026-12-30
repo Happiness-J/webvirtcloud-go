@@ -395,7 +395,18 @@ details summary { cursor: pointer; color: var(--brand); }
 .form-error{color:var(--bad);font-weight:650}
 
 .change-preview{position:sticky;top:12px;z-index:6;border-color:#efc3c3;background:linear-gradient(#fff,#fff7f7)}
-.change-preview .actions{display:flex;gap:8px;justify-content:flex-end}
+.change-preview .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.danger-note{color:var(--bad);font-weight:650}
+@media (max-width: 640px) {
+  .change-preview .actions .btn{flex:1 1 140px;min-height:44px}
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .change-preview{border-color:#7a4038;background:linear-gradient(#241816,#1c1412)}
+}
+:root[data-theme="dark"] .change-preview{border-color:#7a4038;background:linear-gradient(#241816,#1c1412)}
+@media (prefers-reduced-motion: reduce) {
+  .change-preview,.change-preview *{animation:none !important;transition:none !important}
+}
 
 .trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .trend-card{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#f8fafc}
