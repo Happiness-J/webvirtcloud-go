@@ -1015,6 +1015,7 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
 .field-error-text { color: var(--bad); font-size: 12px; font-weight: 620; line-height: 1.4; }
 .field-error-text[hidden] { display: none; }
 #vm-create-form .btn { min-height: 44px; }
+.login-card .btn.primary { min-height: 44px; }
 @media (max-width: 640px) {
   .create-steps { grid-template-columns: 1fr; }
   #vm-create-form .btn { width: 100%; }
