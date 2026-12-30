@@ -42,8 +42,27 @@ func TestFailureGroupsCountAndClip(t *testing.T) {
 	if got := []rune(groups[0].Examples[1].Error); len(got) != 161 {
 		t.Fatalf("clipped length %d", len(got))
 	}
-	if groups[1].Key != "other" || groups[1].Examples[0].Error != "失败原因已隐藏或未记录" {
+	if groups[1].Key != "other" || groups[1].Examples[0].Error != "失败原因未记录" {
 		t.Fatalf("hidden group = %#v", groups[1])
+	}
+	hidden := failureGroups([]store.Job{{ID: "s", Status: "failed", Sensitive: true, Error: "secret token"}})
+	if len(hidden) != 1 || hidden[0].Key != "other" || hidden[0].Examples[0].Error != "失败原因已隐藏" {
+		t.Fatalf("sensitive group = %#v", hidden)
+	}
+}
+
+func TestFailureGroupsKeepRecordedReason(t *testing.T) {
+	jobs := []store.Job{{
+		ID: "job-q-1", Status: "failed", Label: "快照 queue-04",
+		Error: `任务类型与工具组合不合法: 未知任务类型 "vm"`,
+	}}
+	groups := failureGroups(jobs)
+	if len(groups) != 1 || groups[0].Count != 1 || len(groups[0].Examples) != 1 {
+		t.Fatalf("groups = %#v", groups)
+	}
+	got := groups[0].Examples[0].Error
+	if got == "失败原因已隐藏或未记录" || !strings.Contains(got, "未知任务类型") {
+		t.Fatalf("recorded failure was replaced: %q", got)
 	}
 }
 
