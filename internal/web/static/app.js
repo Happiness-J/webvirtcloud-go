@@ -408,11 +408,12 @@ document.addEventListener('change', (event) => {
       const next = text == null || text === '' ? '-' : String(text);
       if (flow.getAttribute('data-value') === next && flow.textContent === next) return;
       flow.setAttribute('data-value', next);
-      if (typeof flow.update === 'function') {
-        const numeric = Number(String(next).replace(/[^0-9.eE+-]/g, ''));
-        try { if (Number.isFinite(numeric) && /\d/.test(next)) flow.update(numeric); } catch (e) {}
+      const numeric = Number(String(next).replace(/[^0-9.eE+-]/g, ''));
+      const plainNumber = Number.isFinite(numeric) && String(numeric) === next;
+      if (typeof flow.update === 'function' && plainNumber) {
+        try { flow.update(numeric); } catch (e) {}
       }
-      flow.textContent = next;
+      if (!plainNumber || flow.textContent !== next) flow.textContent = next;
     };
     setMetric('.memory', vm.Memory || '-');
     setMetric('.disk', diskText);

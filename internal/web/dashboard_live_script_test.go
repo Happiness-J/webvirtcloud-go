@@ -60,7 +60,8 @@ func TestLiveResourceCardKeepsNumberFlowMetrics(t *testing.T) {
 		`<dd class="net"><number-flow></number-flow></dd>`,
 		`data-metric="usage"`,
 		`flow.setAttribute('data-value', next)`,
-		`flow.textContent = next`,
+		`const plainNumber = Number.isFinite(numeric) && String(numeric) === next`,
+		`if (!plainNumber || flow.textContent !== next) flow.textContent = next`,
 	} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("live refresh missing %s", want)
