@@ -46,15 +46,22 @@ func failureGroups(jobs []store.Job) []failureCategory {
 		if job.Status != "failed" {
 			continue
 		}
-		key := classifyFailure(job.Error)
+		text := strings.TrimSpace(job.Error)
+		if job.Sensitive {
+			text = ""
+		}
+		key := classifyFailure(text)
 		item := &order[index[key]]
 		item.Count++
 		if len(item.Examples) >= 3 {
 			continue
 		}
-		text := strings.TrimSpace(job.Error)
 		if text == "" {
-			text = "失败原因已隐藏或未记录"
+			if job.Sensitive {
+				text = "失败原因已隐藏"
+			} else {
+				text = "失败原因未记录"
+			}
 		}
 		item.Examples = append(item.Examples, failureExample{ID: job.ID, Label: job.Label, Error: clipFailure(text, 160)})
 	}
