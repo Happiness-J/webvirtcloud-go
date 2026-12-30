@@ -1,6 +1,5 @@
   {{if .Data.MissingAudioSampleChannels}}<ul class="plain-list">{{range .Data.MissingAudioSampleChannels}}<li>{{if .ID}}<code>{{.ID}}</code>{{else}}<span class="muted">未写标识</span>{{end}} {{if eq .Side "input"}}输入{{else if eq .Side "output"}}输出{{else}}<span class="muted">未写方向</span>{{end}}</li>{{end}}</ul><p class="hint">这些音频设备已填写 input 或 output 的 settings channels，但值为空或不是非负整数。没有 settings 元素或没有 channels 属性时不在这里列出。只写明声道数，不算写明这块设备的采样声道。这里只对照，不改设备。</p>{{else}}<p class="hint">采样声道已写成非负整数，没有填写 settings channels 的输入或输出，或这台虚拟机的定义读不到。</p>{{end}}
 {{define "content"}}
-{{template "vmwarnings" .}}
 <style>
 /* 虚拟机详情页局部样式：行内表单复选框不被拉宽。 */
 .inline-form input[type="checkbox"]{min-width:0}

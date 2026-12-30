@@ -416,6 +416,10 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 	if hero < 0 || nav < hero {
 		t.Fatal("vm detail section nav does not follow its header")
 	}
+	content := text[strings.Index(text, `{{define "content"}}`):]
+	if strings.Contains(content, `{{template "vmwarnings"`) {
+		t.Fatal("vm detail renders the connection warning both in the page flash and again in the body")
+	}
 	for _, href := range []string{"#vm-power", "#vm-snapshots", "#vm-devices", "#vm-network", "#vm-checkpoints", "#vm-history", "#vm-xml"} {
 		if !strings.Contains(text, `<a href="`+href+`">`) {
 			t.Fatalf("section nav missing %s", href)
