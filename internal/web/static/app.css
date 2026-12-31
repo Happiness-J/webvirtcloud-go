@@ -49,7 +49,6 @@
   --bad: #C4384A;
   --warn: #A16207;
   --focus: #5E6AD2;
-  --focus-shell: #C9CEFF;
   --code-bg: #F1F3F6;
   --shadow: 0 1px 0 rgba(23, 26, 33, 0.04), 0 16px 36px rgba(23, 26, 33, 0.05);
   --topbar: #111318;
@@ -88,7 +87,6 @@
     --bad: #F0A0AA;
     --warn: #E7C27A;
     --focus: #9AA3F5;
-    --focus-shell: #E6E8EC;
     --code-bg: #171A21;
     --shadow: 0 1px 0 rgba(230, 232, 236, 0.04);
     --topbar: #0A0B0D;
@@ -116,7 +114,6 @@
   --bad: #F0A0AA;
   --warn: #E7C27A;
   --focus: #9AA3F5;
-  --focus-shell: #E6E8EC;
   --code-bg: #171A21;
   --shadow: 0 1px 0 rgba(230, 232, 236, 0.04);
   --topbar: #0A0B0D;
@@ -131,6 +128,9 @@ html, body { max-width: 100%; }
 html { position: relative; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 a { color: var(--focus); text-decoration: none; }
+/* Shell chrome stays dark in both themes, so its focus ring cannot follow the page focus color. */
+:root { --focus-shell: #E6E8EC; }
+
 a:hover { text-decoration: underline; }
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .shell-body { display: flex; align-items: stretch; flex: 1; min-width: 0; min-height: 0; height: calc(100vh - var(--topbar-h)); overflow: hidden; }
@@ -708,7 +708,6 @@ footer { margin-top: auto; background: transparent; }
   --bad: #C4384A;
   --warn: #A16207;
   --focus: #5E6AD2;
-  --focus-shell: #C9CEFF;
   --code-bg: #F1F3F6;
   --shadow: 0 1px 0 rgba(23, 26, 33, 0.04), 0 10px 28px rgba(23, 26, 33, 0.045);
   --topbar: #111318;
@@ -741,7 +740,6 @@ footer { margin-top: auto; background: transparent; }
     --bad: #F0A0AA;
     --warn: #E7C27A;
     --focus: #9AA3F5;
-    --focus-shell: #E6E8EC;
     --code-bg: #171A21;
     --shadow: 0 1px 0 rgba(230, 232, 236, 0.04), 0 16px 36px rgba(0, 0, 0, 0.28);
     --topbar: #0A0B0D;
@@ -767,7 +765,6 @@ footer { margin-top: auto; background: transparent; }
   --bad: #F0A0AA;
   --warn: #E7C27A;
   --focus: #9AA3F5;
-  --focus-shell: #E6E8EC;
   --code-bg: #171A21;
   --shadow: 0 1px 0 rgba(230, 232, 236, 0.04), 0 16px 36px rgba(0, 0, 0, 0.28);
   --topbar: #0A0B0D;
