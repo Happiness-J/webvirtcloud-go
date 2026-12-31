@@ -1279,10 +1279,10 @@ table th, table td {
   table th, table td {
     box-sizing: border-box;
     height: auto;
-    min-height: max(44px, var(--row-h));
+    min-height: var(--row-h);
     padding-top: 0;
     padding-bottom: 0;
-    line-height: max(44px, var(--row-h));
+    line-height: var(--row-h);
   }
   table td:has(.status-pills), table td:has(.actions), table td:has(.audit-action), table td:has(form), table td:has(ul), table td:has(div) {
     height: auto;
