@@ -536,29 +536,3 @@ func formatMonitorCount(value *int) string {
 	}
 	return strconv.Itoa(*value)
 }
-
-func monitorStateLabel(state string) string {
-	switch state {
-	case "running":
-		return "运行中"
-	case "shut off", "shutoff":
-		return "已关机"
-	case "paused":
-		return "已暂停"
-	case "":
-		return "未在清单"
-	default:
-		return state
-	}
-}
-
-func monitorMetricLabel(metric string) string {
-	switch metric {
-	case "cpu":
-		return "主机 CPU"
-	case "memory":
-		return "内存"
-	default:
-		return metric
-	}
-}
