@@ -1188,6 +1188,7 @@ type metricChartPoint struct {
 	NetRxBps      *int64    `json:"NetRxBps"`
 	NetTxBps      *int64    `json:"NetTxBps"`
 	SampledAt     time.Time `json:"SampledAt"`
+	At            time.Time `json:"at"`
 }
 
 func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
@@ -1195,7 +1196,7 @@ func metricChartPoints(samples []store.MetricSample) []metricChartPoint {
 	var previous *store.MetricSample
 	for i := range samples {
 		sample := samples[i]
-		point := metricChartPoint{MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt}
+		point := metricChartPoint{MemoryPercent: sample.MemoryPercent, SampledAt: sample.SampledAt, At: sample.SampledAt}
 		// A stored percent is a measurement, including zero. Older rows stored
 		// zero for the first sample too, so a zero is kept only when this is
 		// not that first point and the counter did not run backwards. A zero
