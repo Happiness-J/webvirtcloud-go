@@ -1102,6 +1102,9 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 .field-error-text[hidden] { display: none; }
 #vm-create-form .btn { min-height: 44px; }
 .login-card .btn.primary { min-height: 44px; }
+@media (max-width: 720px) {
+  main .page-head .actions .btn, main .empty-state .btn { min-height: 44px; }
+}
 @media (max-width: 640px) {
   .create-steps { grid-template-columns: 1fr; }
   #vm-create-form .btn { width: 100%; }
