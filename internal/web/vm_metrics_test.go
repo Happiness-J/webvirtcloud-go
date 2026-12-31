@@ -42,6 +42,9 @@ func TestMetricChartKeepsEmptyRangeAndDerivesRates(t *testing.T) {
 	if len(points) != 2 || points[0].DiskReadBps != nil || points[0].NetRxBps != nil || points[0].CPUPercent != nil {
 		t.Fatalf("first point invented a rate: %+v", points)
 	}
+	if points[1].At.IsZero() || !points[1].At.Equal(points[1].SampledAt) {
+		t.Fatalf("chart time = %s, sampled %s", points[1].At, points[1].SampledAt)
+	}
 	if points[1].CPUPercent == nil || *points[1].CPUPercent < 0.99 || *points[1].CPUPercent > 1.01 || points[1].MemoryPercent == nil || *points[1].MemoryPercent != 40 {
 		t.Fatalf("cpu/memory = %+v", points[1])
 	}
