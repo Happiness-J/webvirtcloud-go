@@ -19,3 +19,10 @@ npm pack number-flow motion
 npx -y esbuild number-flow/dist/index.mjs --bundle --minify --format=iife --global-name=NumberFlowLib --outfile=number-flow.js
 cp motion/dist/motion.js ./
 ```
+
+## Fonts
+
+Bundled under `fonts/`. The panel references them with local `@font-face` rules in `app.css` (`font-display: swap`). No runtime font CDN.
+
+- `fonts/inter-variable.woff2`, `fonts/inter-regular.woff2` — [Inter](https://github.com/rsms/inter) v4.1, from the official `Inter-4.1.zip` release (`web/InterVariable.woff2`, `web/Inter-Regular.woff2`). SIL Open Font License 1.1 (`fonts/inter.OFL.txt`). Variable file is the full 100–900 roman face; Regular is the static fallback.
+- `fonts/jetbrains-mono-regular.woff2`, `fonts/jetbrains-mono-medium.woff2` — [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) v2.304, from the official `JetBrainsMono-2.304.zip` release (`fonts/webfonts/JetBrainsMono-Regular.woff2`, `fonts/webfonts/JetBrainsMono-Medium.woff2`). SIL Open Font License 1.1 (`fonts/jetbrains-mono.OFL.txt`).
