@@ -30,11 +30,11 @@ func TestConfirmScriptChecksFormBeforeDialog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(css), ".change-preview{position:sticky;") {
-		t.Fatal("change preview still sticks over the row that opened it")
+	if strings.Contains(string(css), ".change-preview{position:sticky;") || strings.Contains(string(css), ".change-preview{position:static;") {
+		t.Fatal("change preview still stays inside the table section")
 	}
-	if !strings.Contains(string(css), ".change-preview{position:static;margin-bottom:12px;") {
-		t.Fatal("change preview no longer stays in normal flow above the form")
+	if !strings.Contains(string(css), ".change-preview{position:fixed;z-index:40;") {
+		t.Fatal("change preview is no longer fixed above the page content")
 	}
 }
 
