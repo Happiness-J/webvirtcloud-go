@@ -1431,15 +1431,20 @@ function bindDetailNav(nav) {
       else item.link.removeAttribute('aria-current');
     }
     const link = current && current.link;
-    if (!link || typeof nav.scrollTo !== 'function') return;
+    if (!link) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const gutter = 16;
-    const navBox = nav.getBoundingClientRect();
-    const linkBox = link.getBoundingClientRect();
-    let delta = 0;
-    if (linkBox.left < navBox.left + gutter) delta = linkBox.left - navBox.left - gutter;
-    else if (linkBox.right > navBox.right - gutter) delta = linkBox.right - navBox.right + gutter;
-    if (delta) nav.scrollTo({ left: nav.scrollLeft + delta, behavior: reduce ? 'auto' : 'smooth' });
+    const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
+    const left = link.offsetLeft - gutter;
+    const right = link.offsetLeft + link.offsetWidth + gutter;
+    let next = nav.scrollLeft;
+    if (left < nav.scrollLeft) next = left;
+    else if (right > nav.scrollLeft + nav.clientWidth) next = right - nav.clientWidth;
+    next = Math.min(max, Math.max(0, next));
+    if (Math.abs(next - nav.scrollLeft) > 1) {
+      if (reduce) nav.scrollLeft = next;
+      else nav.scrollTo({ left: next, behavior: 'smooth' });
+    }
   };
   const current = () => {
     const pinned = targets.find((item) => item.section.id === nav.dataset.pinned);
@@ -1460,7 +1465,9 @@ function bindDetailNav(nav) {
     const cover = sticky ? sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom;
     const margin = parseFloat(getComputedStyle(item.section).marginTop) || 0;
     const top = item.section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop + margin - (cover - box.getBoundingClientRect().top) - 12;
-    box.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    const nextTop = Math.max(0, top);
+    nav.dataset.pinnedTop = String(nextTop);
+    box.scrollTo({ top: nextTop, behavior: 'auto' });
     mark(item);
   };
   nav.addEventListener('click', (event) => {
@@ -1486,11 +1493,14 @@ function bindDetailNav(nav) {
     nav.dataset.navBound = '1';
     const box = nav.closest('main') || document;
     box.addEventListener('scroll', () => {
-      if (nav.dataset.pinned) return;
+      if (nav.dataset.pinned) {
+        if (Math.abs(box.scrollTop - Number(nav.dataset.pinnedTop || 0)) > 24) delete nav.dataset.pinned;
+        else return;
+      }
       const item = current();
+      mark(item);
       const href = item ? '#' + item.section.id : '';
       if (href && location.hash !== href) history.replaceState(null, '', href);
-      sync();
     }, { passive: true });
     window.addEventListener('resize', sync);
     window.addEventListener('hashchange', () => {
