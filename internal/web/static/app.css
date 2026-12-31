@@ -1293,13 +1293,13 @@ table th, table td {
 }
 
 .monitor-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.monitor-kpi { min-width: 0; display: grid; gap: 6px; align-content: start; }
+.monitor-kpi { min-width: 0; display: grid; gap: 6px; align-content: start; background: var(--panel-2); box-shadow: none; }
 .monitor-kpi .monitor-value { display: block; font-size: 28px; font-weight: 620; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 .spark { width: 100%; height: 28px; }
 .spark polyline { fill: none; stroke: var(--brand); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .spark-mini { width: 72px; height: 18px; }
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-.bento-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-column: span 3; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color 160ms ease, transform 160ms ease; }
+.bento-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-column: span 3; padding: 16px 18px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color 160ms ease, transform 160ms ease; }
 .bento-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 .bento-wide { grid-column: span 6; }
 .bento-health { grid-column: span 6; }
