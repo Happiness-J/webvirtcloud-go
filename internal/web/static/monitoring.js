@@ -49,18 +49,21 @@
 
   const setFlow = (node, value) => {
     const flow = node.querySelector("number-flow") || node;
-    const suffix = node.querySelector(".monitor-unit");
+    const suffix = flow.dataset.suffix || "";
     const numeric = /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : null;
-    if (suffix) suffix.hidden = numeric == null;
-    if (numeric != null && typeof flow.update === "function") {
-      flow.locales = "zh-CN";
-      flow.numberSuffix = "";
-      flow.format = Number.isInteger(numeric) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-      flow.update(numeric);
-      return;
-    }
+    flow.numberSuffix = numeric == null ? "" : suffix;
     flow.textContent = value;
     flow.setAttribute("data-value", value);
+    if (numeric == null || typeof flow.update !== "function") return;
+    flow.locales = "zh-CN";
+    const fraction = value.includes(".") ? 1 : 0;
+    flow.format = { minimumFractionDigits: fraction, maximumFractionDigits: fraction };
+    const shown = numeric.toLocaleString("zh-CN", flow.format);
+    try { flow.update(numeric); } catch (_) {}
+    if ((flow.textContent || "").replace(/\s+/g, "") !== shown.replace(/\s+/g, "")) {
+      flow.textContent = shown;
+      flow.setAttribute("data-value", shown);
+    }
   };
 
   const drawSpark = (card, points) => {

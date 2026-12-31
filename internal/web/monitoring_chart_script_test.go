@@ -12,16 +12,22 @@ func TestMonitoringChartScriptKeepsGapsAndLivePause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	premium, err := os.ReadFile("static/premium.js")
+	if err != nil {
+		t.Fatal(err)
+	}
 	page, err := os.ReadFile("templates/monitoring.html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := string(script) + string(page)
+	body := string(script) + string(premium) + string(page)
 	for _, want := range []string{
 		`data-range="5m"`, `data-range="15m"`, `data-range="1h"`, `data-range="6h"`, `data-range="24h"`,
 		`id="monitor-live"`, `aria-pressed`, `visibilitychange`, `number-flow`,
 		`monitor-charts`, `/static/monitoring-chart.js`, `searchParams.set("range"`,
 		`刷新失败，仍显示上次数据`, `采样 60 秒`,
+		`numberSuffix`, `value.includes(".")`, `data-suffix="%"`,
+		`el.closest(".monitor-kpi")`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("monitoring surface missing %s", want)

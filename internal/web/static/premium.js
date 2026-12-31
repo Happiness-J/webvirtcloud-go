@@ -17,6 +17,7 @@
   if (!root) return;
 
   root.querySelectorAll("number-flow").forEach(function (el, i) {
+    if (el.closest(".monitor-kpi")) return;
     var raw = el.getAttribute("data-value");
     if (raw === null || raw === "") raw = el.textContent;
     var value = Number(String(raw).replace(/[^0-9.eE+-]/g, ""));
