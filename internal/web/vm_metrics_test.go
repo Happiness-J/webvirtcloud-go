@@ -130,6 +130,9 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 	if !strings.Contains(js, "ctx.fill()") || !strings.Contains(js, "liveDelay") {
 		t.Fatal("history charts stay strokes or ignore the live pause")
 	}
+	if !strings.Contains(js, "if (spec.length === 1)") {
+		t.Fatal("network and disk both fill an area instead of staying strokes")
+	}
 	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") || !strings.Contains(js, "return sample.MemoryPercent != null;") {
 		t.Fatal("chart treats a measured zero the same as a missing baseline")
 	}

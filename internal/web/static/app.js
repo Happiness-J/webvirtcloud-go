@@ -800,21 +800,23 @@ document.addEventListener('change', (event) => {
           last = point;
         });
         if (!first || !last) return;
-        ctx.lineTo(last.x, height - pad.bottom);
-        ctx.lineTo(first.x, height - pad.bottom);
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.globalAlpha = spec.length === 1 ? 0.16 : 0.12;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        open = false;
-        model.lines[lineIndex].forEach((_, index) => {
-          const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
-          if (!point) { open = false; return; }
-          if (!open) { ctx.moveTo(point.x, point.y); open = true; }
-          else ctx.lineTo(point.x, point.y);
-        });
+        if (spec.length === 1) {
+          ctx.lineTo(last.x, height - pad.bottom);
+          ctx.lineTo(first.x, height - pad.bottom);
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.16;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          open = false;
+          model.lines[lineIndex].forEach((_, index) => {
+            const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
+            if (!point) { open = false; return; }
+            if (!open) { ctx.moveTo(point.x, point.y); open = true; }
+            else ctx.lineTo(point.x, point.y);
+          });
+        }
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.75;
         ctx.stroke();
