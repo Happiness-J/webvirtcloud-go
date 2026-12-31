@@ -1193,7 +1193,7 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 }
 .detail-hero ~ [id], .detail-sticky ~ [id],
 .detail-sticky ~ * [id] {
-  scroll-margin-top: calc(var(--topbar-h) + 9.5rem);
+  scroll-margin-top: 12px;
 }
 
 .create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
