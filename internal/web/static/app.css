@@ -1204,7 +1204,8 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 }
 @media (max-width: 720px) {
   .detail-hero ~ [id], .detail-sticky ~ [id],
-  .detail-sticky ~ * [id] { scroll-margin-top: 236px; }
+  .detail-sticky ~ * [id] { scroll-margin-top: 340px; }
+  .detail-sticky .detail-nav, .detail-hero + .detail-nav { scroll-padding-inline: 16px; }
 }
 
 .create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
