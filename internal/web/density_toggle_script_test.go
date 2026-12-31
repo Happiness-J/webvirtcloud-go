@@ -65,7 +65,8 @@ func TestDensityToggleFollowsDocumentDensity(t *testing.T) {
 		"--cell-pad-y: 11px",
 		"height: var(--row-h)",
 		"padding: var(--cell-pad-y) 10px",
-		"min-height: max(44px, var(--row-h))",
+		"min-height: var(--row-h)",
+		"line-height: var(--row-h)",
 	} {
 		if !strings.Contains(styles, rule) {
 			t.Fatalf("density stylesheet missing %s", rule)
@@ -73,5 +74,8 @@ func TestDensityToggleFollowsDocumentDensity(t *testing.T) {
 	}
 	if strings.Contains(styles, "td { padding: 11px 10px") || strings.Contains(styles, "td { padding: 12px 10px") {
 		t.Fatal("table cells still use a fixed vertical padding")
+	}
+	if strings.Contains(styles, "min-height: max(44px, var(--row-h))") || strings.Contains(styles, "line-height: max(44px, var(--row-h))") {
+		t.Fatal("narrow viewports still force every table row to 44px, so compact density cannot stay at 36px")
 	}
 }
