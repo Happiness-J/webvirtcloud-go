@@ -364,6 +364,9 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 	if !strings.Contains(style, ".vm-table .status-icon") {
 		t.Fatal("vm status icon has no table style")
 	}
+	if !strings.Contains(style, ".vm-table .pill { box-sizing: border-box; height: 20px; padding: 0 8px; line-height: 18px; border-color: transparent; }") {
+		t.Fatal("vm status pill still uses the loose padding that pushes a 36px row to 38px")
+	}
 	if !strings.Contains(string(page), `</table></div>`) {
 		t.Fatal("vm table wrap is not closed")
 	}
