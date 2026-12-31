@@ -55,6 +55,33 @@ func (db *Store) LatestMetricSample(ctx context.Context, hostID, vmName string) 
 // ListHostMetricSamples returns every virtual machine sample on one host since
 // the cutoff, oldest first, capped at limit rows. Callers that need a bounded
 // chart downsample the result; this query does not invent buckets.
+// ListRecentMetricSamples returns samples for the given hosts since the cutoff,
+// oldest first. One query covers every host and virtual machine so a list page
+// does not issue one lookup per row. The limit is a hard cap; callers that
+// need a chart downsample afterwards. A nil or empty host list returns no rows.
+func (db *Store) ListRecentMetricSamples(ctx context.Context, hostIDs []string, since time.Time, limit int) ([]MetricSample, error) {
+	if len(hostIDs) == 0 {
+		return nil, nil
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	rows, err := db.pool.Query(ctx, `SELECT host_id, vm_name, cpu_percent, memory_percent, disk_read_bps, disk_write_bps, net_rx_bytes, net_tx_bytes, cpu_time_ns, sampled_at FROM metric_samples WHERE host_id = ANY($1) AND sampled_at>=$2 ORDER BY sampled_at, host_id, vm_name LIMIT $3`, hostIDs, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []MetricSample
+	for rows.Next() {
+		var sample MetricSample
+		if err := rows.Scan(&sample.HostID, &sample.VMName, &sample.CPUPercent, &sample.MemoryPercent, &sample.DiskReadBps, &sample.DiskWriteBps, &sample.NetRxBytes, &sample.NetTxBytes, &sample.CPUTimeNs, &sample.SampledAt); err != nil {
+			return nil, err
+		}
+		out = append(out, sample)
+	}
+	return out, rows.Err()
+}
+
 func (db *Store) ListHostMetricSamples(ctx context.Context, hostID string, since time.Time, limit int) ([]MetricSample, error) {
 	if limit < 1 {
 		limit = 1

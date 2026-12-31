@@ -1,19 +1,35 @@
 {{define "content"}}
-<style>
-.resource-card dt{white-space:nowrap;flex-shrink:0}
-.grid.two{align-items:start}
-.nowrap{white-space:nowrap}
-</style>
 {{if and (eq .Data.HostCount 0) (eq .User.Role "admin")}}<section class="panel"><div class="empty-state"><strong>开始首次运行</strong><span>检测本机虚拟化，添加主机，并初始化默认存储池和网络。</span><a class="btn primary" href="/setup">打开向导</a></div></section>{{end}}
 <div class="page-head">
   <div><h1>基础设施概览</h1><p class="muted">虚拟机操作进入任务队列，主机和用户变更会写入审计。</p></div>
   <div class="actions">{{if and (eq .Data.HostCount 0) (eq .User.Role "admin")}}<a class="btn primary" href="/setup">开始首次运行</a>{{else}}<a class="btn" href="/vms">查看虚拟机</a>{{if or (eq .User.Role "admin") (eq .User.Role "operator")}}<a class="btn primary" href="/vms">创建 / 管理虚拟机</a>{{end}}{{if eq .User.Role "admin"}}<a class="btn" href="/hosts/new">添加主机</a>{{end}}{{end}}</div>
 </div>
-<section class="stats" aria-label="概览指标">
-  <div class="stat"><span class="stat-label">计算主机</span><number-flow data-value="{{.Data.HostCount}}">{{.Data.HostCount}}</number-flow><span class="stat-note">已登记节点</span></div>
-  <div class="stat"><span class="stat-label">虚拟机</span><number-flow data-value="{{.Data.VMCount}}">{{.Data.VMCount}}</number-flow><span class="stat-note">当前清单</span></div>
-  <div class="stat"><span class="stat-label">排队任务</span><number-flow data-value="{{.Data.Stats.Queued}}">{{.Data.Stats.Queued}}</number-flow><span class="stat-note">等待执行</span></div>
-  <div class="stat"><span class="stat-label">运行任务</span><number-flow data-value="{{.Data.Stats.Running}}">{{.Data.Stats.Running}}</number-flow><span class="stat-note">正在执行</span></div>
+<section class="bento" aria-label="概览指标">
+  <a class="bento-card bento-wide" href="/vms">
+    <span class="bento-label">虚拟机</span>
+    <span class="bento-figures">
+      <span><number-flow data-value="{{.Data.VMCount}}">{{.Data.VMCount}}</number-flow><span class="bento-caption">总数</span></span>
+      <span><number-flow data-value="{{.Data.RunningVMCount}}">{{.Data.RunningVMCount}}</number-flow><span class="bento-caption">运行中</span></span>
+    </span>
+  </a>
+  <a class="bento-card" href="/hosts">
+    <span class="bento-label">计算主机</span>
+    <number-flow data-value="{{.Data.HostCount}}">{{.Data.HostCount}}</number-flow>
+    <span class="bento-caption">已登记节点</span>
+  </a>
+  <a class="bento-card" href="/jobs">
+    <span class="bento-label">任务</span>
+    <span class="bento-figures">
+      <span><number-flow data-value="{{.Data.Stats.Queued}}">{{.Data.Stats.Queued}}</number-flow><span class="bento-caption">排队</span></span>
+      <span><number-flow data-value="{{.Data.Stats.Running}}">{{.Data.Stats.Running}}</number-flow><span class="bento-caption">运行</span></span>
+    </span>
+  </a>
+  <a class="bento-card bento-health{{if .Data.UnreachableRunning}} is-bad{{else if or .Data.StaleProbes .Data.FullPools}} is-warn{{else}} is-ok{{end}}" href="/hosts">
+    <span class="bento-label">主机健康</span>
+    <span class="bento-health-row"><span class="bento-caption">失联仍在运行</span><number-flow data-value="{{healthCount .Data.UnreachableRunning}}">{{healthCount .Data.UnreachableRunning}}</number-flow></span>
+    <span class="bento-health-row"><span class="bento-caption">探活已过期</span><number-flow data-value="{{healthCount .Data.StaleProbes}}">{{healthCount .Data.StaleProbes}}</number-flow></span>
+    <span class="bento-health-row"><span class="bento-caption">存储将满</span><number-flow data-value="{{healthCount .Data.FullPools}}">{{healthCount .Data.FullPools}}</number-flow></span>
+  </a>
 </section>
 <section class="panel resource-board" id="resource-board" data-resource-url="/api/v1/resources">
   <div class="panel-head"><h2>实时资源<button type="button" class="help-tip" aria-label="说明" data-tip="每 15 秒刷新。内存条是客户机报告的已用内存。磁盘先显示容量和文件大小，两次刷新后补读写速率。CPU 显示这段时间的占用，并保留本次开机累计时间。网络是两次刷新之间的收发速率；计数变小是设备重置，不是零速率。关机的虚拟机保留最近一次统计，不再按运行中的速率计算。">?</button></h2><span class="muted">每 15 秒刷新</span></div>

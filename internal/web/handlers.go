@@ -60,6 +60,7 @@ type dashboardData struct {
 	Hosts              []store.Host
 	HostCount          int
 	VMCount            int
+	RunningVMCount     int
 	UserCount          int
 	Tools              []command.Tool
 	Jobs               []store.Job
@@ -123,6 +124,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	vmCount := 0
+	runningVMCount := 0
 	var live []dashboardHostLive
 	var full []nearlyFullPool
 	var wg sync.WaitGroup
@@ -132,9 +134,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		vmCtx, cancelVMs := context.WithTimeout(r.Context(), hostPageProbeTimeout)
 		defer cancelVMs()
 		groups := s.filterDesktopGroups(r.WithContext(vmCtx), s.loadVMGroups(vmCtx, hosts))
-		for _, group := range groups {
-			vmCount += len(group.Domains)
-		}
+		vmCount, runningVMCount = dashboardVMCounts(groups)
 	}()
 	go func() {
 		defer wg.Done()
@@ -155,12 +155,27 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "dashboard", pageData{
 		Title: "概览", Nav: "dashboard",
 		Data: dashboardData{
-			Hosts: hosts, HostCount: len(hosts), VMCount: vmCount, UserCount: userCount,
+			Hosts: hosts, HostCount: len(hosts), VMCount: vmCount, RunningVMCount: runningVMCount, UserCount: userCount,
 			Tools: s.runner.Tools(), Jobs: jobs, Audit: audits, Stats: stats, Live: live, FullPools: full,
 			UnreachableRunning: unreachableRunningHosts(hosts, healthRows),
 			StaleProbes:        staleProbeHosts(hosts, healthRows, time.Now()),
 		},
 	})
+}
+
+func dashboardVMCounts(groups []vmGroup) (total, running int) {
+	for _, group := range groups {
+		if group.Err != "" {
+			continue
+		}
+		total += len(group.Domains)
+		for _, domain := range group.Domains {
+			if domain.State == "running" {
+				running++
+			}
+		}
+	}
+	return total, running
 }
 
 func (s *Server) nearlyFullHostPools(r *http.Request, hosts []store.Host) []nearlyFullPool {
@@ -520,7 +535,8 @@ func (s *Server) hostVMsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	groups := s.loadVMGroups(r.Context(), []store.Host{host})
 	groups = s.filterDesktopGroups(r, groups)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "hosts", Data: map[string]any{"Groups": groups, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups)}})
+	sparks := s.vmSparklines(r.Context(), []string{host.ID}, time.Now())
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "hosts", Data: map[string]any{"Groups": groups, "Sparklines": sparks, "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups)}})
 }
 
 func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
@@ -533,7 +549,12 @@ func (s *Server) allVMsPage(w http.ResponseWriter, r *http.Request) {
 	groups := s.loadVMGroups(r.Context(), hosts)
 	groups = s.filterDesktopGroups(r, groups)
 	groups = filterVMGroups(groups, query)
-	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Query": query, "Suggestion": s.createPlacement(r), "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
+	hostIDs := make([]string, 0, len(groups))
+	for _, group := range groups {
+		hostIDs = append(hostIDs, group.Host.ID)
+	}
+	sparks := s.vmSparklines(r.Context(), hostIDs, time.Now())
+	s.render(w, r, "vms", pageData{Title: "虚拟机", Nav: "vms", Data: map[string]any{"Groups": groups, "Query": query, "Sparklines": sparks, "Suggestion": s.createPlacement(r), "Idle": idleVMs(groups), "Paused": pausedVMs(groups), "Unbacked": s.unbackedVMs(r, groups), "NoAgent": s.noAgentVMs(r, groups), "NoAddress": s.noAddressVMs(r, groups), "NoCurrent": s.noCurrentSnapshots(r, groups), "BootMenu": s.bootMenus(r, groups), "EmptyCDROM": s.emptyCDROMs(r, groups), "NoMemory": s.unreportedMemory(r, groups), "NoWatchdog": s.noWatchdogs(r, groups), "NoNUMA": s.unboundNUMAs(r, groups), "NoRNG": s.noRNGs(r, groups), "CrashNoRestart": s.crashNoRestarts(r, groups), "NoPanic": s.noPanics(r, groups), "PoweroffNoRestart": s.poweroffNoRestarts(r, groups), "RebootNoRestart": s.rebootNoRestarts(r, groups), "LockNoRestart": s.lockNoRestarts(r, groups), "Exposed": s.exposedConsoles(r, groups), "DeepSnapshots": s.deepSnapshots(r, groups)}})
 }
 
 // filterVMGroups keeps domains whose name contains the query. A host with no
