@@ -26,8 +26,8 @@ func TestDarkBrandTextAndShellFocusContrast(t *testing.T) {
 		".login-mark { width: 52px; height: 52px; display: grid; place-items: center; background: var(--sidebar); color: var(--sidebar-ink);",
 		".job-center-count { min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--on-brand-top);",
 		":root { --focus-shell: #E6E8EC; }",
-		".sidebar a:focus-visible { outline: 3px solid var(--focus-shell); outline-offset: 2px; }",
-		".theme-toggle:focus-visible, .density-toggle:focus-visible, .nav-toggle:focus-visible, .sidebar a:focus-visible {\n  outline: 2px solid var(--focus-shell);",
+		".sidebar a:focus-visible { outline: 3px solid var(--focus-shell); outline-color: var(--focus-shell); outline-offset: 2px; }",
+		".theme-toggle:focus-visible, .density-toggle:focus-visible, .nav-toggle:focus-visible, .sidebar a:focus-visible {\n  outline: 2px solid var(--focus-shell);\n  outline-color: var(--focus-shell);",
 	} {
 		if !strings.Contains(style, want) {
 			t.Fatalf("contrast rule missing %s", want)
