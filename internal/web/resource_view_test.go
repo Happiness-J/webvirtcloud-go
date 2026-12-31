@@ -278,6 +278,18 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 	if strings.Count(body, `class="table-wrap address-table-wrap"><table class="address-table">`) != 2 {
 		t.Fatal("address and lease lists no longer scroll as their own tables")
 	}
+	stop := strings.Index(body, `value="net-destroy"`)
+	if stop < 0 {
+		t.Fatal("active network row no longer offers stop")
+	}
+	rowEnd := strings.Index(body[stop:], `{{else}}`)
+	if rowEnd < 0 {
+		t.Fatal("active network stop branch is unbounded")
+	}
+	branch := body[stop : stop+rowEnd]
+	if strings.Contains(branch, `type="checkbox" name="confirm"`) || !strings.Contains(branch, `<input type="hidden" name="confirm" value="yes">`) {
+		t.Fatal("network stop still requires a checkbox the change preview covers")
+	}
 }
 
 func TestUserListScrollsInsideItsWrap(t *testing.T) {
