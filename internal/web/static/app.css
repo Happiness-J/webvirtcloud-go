@@ -31,6 +31,8 @@
 /* 2026 panel: cold gray surfaces, one accent, sidebar shell. No decorative gradients. */
 :root {
   color-scheme: light;
+  --row-h: 36px;
+  --cell-pad-y: 7px;
   --bg: #F7F8FA;
   --bg-2: #EEF0F3;
   --panel: #FFFFFF;
@@ -189,8 +191,8 @@ p { line-height: 1.6; }
 .stat strong { display: block; font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--muted); font-size: 13px; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 650; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { text-align: left; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 650; height: var(--row-h); padding: var(--cell-pad-y) 10px; border-bottom: 1px solid var(--line); }
+td { height: var(--row-h); padding: var(--cell-pad-y) 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 td:has(.status-pills) { white-space: normal; }
 tr:last-child td { border-bottom: 0; }
 code, kbd, pre, samp { font-family: var(--mono); }
@@ -554,6 +556,7 @@ footer { color: var(--muted); border-top: 1px solid var(--line); }
 
 .login-tools{display:flex;justify-content:flex-end;width:min(1120px,calc(100% - 32px));margin:12px auto 0}
 .login-tools .theme-toggle{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.density-toggle{margin-left:8px}
 
 .login-card { background: var(--panel); color: var(--ink); }
 .login-card h1, .login-card .login-mark { color: var(--bg); }
@@ -751,7 +754,7 @@ h3 { font-size: 0.92rem; font-weight: 620; letter-spacing: -0.02em; }
 .account { gap: 12px; font-size: 12px; }
 .account a, .account-name { font-weight: 560; }
 .badge { border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 620; letter-spacing: 0.01em; }
-.theme-toggle, .nav-toggle { border-radius: 8px; min-height: 32px; font-size: 13px; font-weight: 560; }
+.theme-toggle, .density-toggle, .nav-toggle { border-radius: 8px; min-height: 32px; font-size: 13px; font-weight: 560; }
 .topbar .link { font-size: 13px; }
 
 .sidebar {
@@ -836,11 +839,12 @@ th {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  padding: 8px 10px;
+  height: var(--row-h);
+  padding: var(--cell-pad-y) 10px;
   background: transparent;
   border-bottom: 1px solid var(--line);
 }
-td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td { height: var(--row-h); padding: var(--cell-pad-y) 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 tr:hover td { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
 code { font-family: var(--mono); background: var(--code-bg); border-radius: 4px; }
 
@@ -884,7 +888,7 @@ pre, kbd, samp, textarea, .output, .serial-screen, .command-syntax code, .comman
 }
 .btn.small { min-height: 28px; padding: 0 8px; font-size: 12px; font-weight: 580; }
 .btn:disabled { opacity: 0.45; }
-.btn:focus-visible, .theme-toggle:focus-visible, .nav-toggle:focus-visible, .sidebar a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+.btn:focus-visible, .theme-toggle:focus-visible, .density-toggle:focus-visible, .nav-toggle:focus-visible, .sidebar a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -1163,7 +1167,40 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 @media (max-width: 720px) {
   main .page-head .actions .btn, main .empty-state .btn { min-height: 44px; }
 }
+
+html[data-density="comfortable"] {
+  --row-h: 44px;
+  --cell-pad-y: 11px;
+}
+html:not([data-density="comfortable"]) {
+  --row-h: 36px;
+  --cell-pad-y: 7px;
+}
+table th, table td {
+  height: var(--row-h);
+  padding-top: var(--cell-pad-y);
+  padding-bottom: var(--cell-pad-y);
+  box-sizing: border-box;
+}
 @media (max-width: 640px) {
   .create-steps { grid-template-columns: 1fr; }
   #vm-create-form .btn { width: 100%; }
+}
+
+
+@media (max-width: 720px) {
+  table th, table td {
+    box-sizing: border-box;
+    height: auto;
+    min-height: max(44px, var(--row-h));
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: max(44px, var(--row-h));
+  }
+  table td:has(.status-pills), table td:has(.actions), table td:has(.audit-action), table td:has(form), table td:has(ul), table td:has(div) {
+    height: auto;
+    line-height: normal;
+    padding-top: var(--cell-pad-y);
+    padding-bottom: var(--cell-pad-y);
+  }
 }

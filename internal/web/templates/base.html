@@ -6,6 +6,7 @@
   <title>{{.Title}} · WebVirtCloud Go</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/density.js"></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/vendor/motion.js" defer></script>
   <script src="/static/vendor/number-flow.js" defer></script>
@@ -20,6 +21,7 @@
   <a class="brand" href="/">WebVirtCloud <span>Go</span></a>
   <div class="account">
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button>
+    <button type="button" class="theme-toggle density-toggle" id="density-toggle" aria-pressed="false" aria-label="切换为舒适">紧凑</button>
     <a {{if eq .Nav "account"}}class="active" aria-current="page"{{else}}class="account-name"{{end}} href="/account/security" title="账号安全">{{.User.Username}}</a><span class="badge">{{roleName .User.Role}}</span>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -49,7 +51,7 @@
 </div>
 </div>
 {{else}}
-<div class="login-tools"><button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button></div>
+<div class="login-tools"><button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button><button type="button" class="theme-toggle density-toggle" id="density-toggle" aria-pressed="false" aria-label="切换为舒适">紧凑</button></div>
 <main class="login-wrap">
   {{if .Flash}}<div class="flash {{.FlashType}}">{{.Flash}}</div>{{end}}
   {{template "content" .}}
