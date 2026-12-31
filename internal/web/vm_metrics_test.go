@@ -103,7 +103,7 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page)
-	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`} {
+	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-history-range="5m"`, `data-history-range="15m"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("history chart missing %s", want)
 		}
