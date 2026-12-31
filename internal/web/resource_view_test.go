@@ -369,12 +369,12 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 		t.Fatal(err)
 	}
 	style := string(css)
-	rule := ".detail-hero + .detail-nav {\n  position: sticky; top: var(--topbar-h); z-index: 12;"
+	rule := ".detail-sticky {\n  position: sticky; top: var(--topbar-h); z-index: 13;"
 	if !strings.Contains(style, rule) {
-		t.Fatal("vm detail section nav is not sticky below the topbar")
+		t.Fatal("vm detail header is not sticky below the topbar")
 	}
-	if !strings.Contains(style, ".detail-hero ~ [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 7.5rem);") {
-		t.Fatal("vm detail sections can slide under the sticky nav")
+	if !strings.Contains(style, ".detail-sticky ~ [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 9.5rem);") {
+		t.Fatal("vm detail sections can slide under the sticky header")
 	}
 	page, err := os.ReadFile("templates/vm_detail.html")
 	if err != nil {
@@ -383,8 +383,9 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 	text := string(page)
 	hero := strings.Index(text, `<div class="page-head detail-hero">`)
 	nav := strings.Index(text, `<nav class="detail-nav"`)
-	if hero < 0 || nav < hero {
-		t.Fatal("vm detail section nav does not follow its header")
+	sticky := strings.Index(text, `<div class="detail-sticky">`)
+	if sticky < 0 || hero < sticky || nav < hero {
+		t.Fatal("vm detail section nav does not follow its sticky header")
 	}
 }
 
@@ -395,7 +396,8 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 	}
 	style := string(css)
 	for _, rule := range []string{
-		".detail-hero + .detail-nav {\n  position: sticky; top: var(--topbar-h); z-index: 12;",
+		".detail-sticky {\n  position: sticky; top: var(--topbar-h); z-index: 13;",
+		".detail-sticky .detail-nav { position: static; top: auto; margin-top: 0; }",
 		"flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;",
 		".detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }",
 		`.detail-hero + .detail-nav a[aria-current="location"] {`,
@@ -427,8 +429,9 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 	text := string(page)
 	hero := strings.Index(text, `<div class="page-head detail-hero">`)
 	nav := strings.Index(text, `<nav class="detail-nav"`)
-	if hero < 0 || nav < hero {
-		t.Fatal("vm detail section nav does not follow its header")
+	sticky := strings.Index(text, `<div class="detail-sticky">`)
+	if sticky < 0 || hero < sticky || nav < hero {
+		t.Fatal("vm detail section nav does not follow its sticky header")
 	}
 	content := text[strings.Index(text, `{{define "content"}}`):]
 	if strings.Contains(content, `{{template "vmwarnings"`) {

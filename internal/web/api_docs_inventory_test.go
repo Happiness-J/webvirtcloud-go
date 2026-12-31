@@ -43,7 +43,7 @@ func TestAPIDocsPageListsEveryVersionedRoute(t *testing.T) {
 		if strings.Contains(path, "/vms") {
 			documented = strings.ReplaceAll(path, "{id}", "{hostID}")
 		}
-		if strings.Contains(path, "/jobs/") {
+		if strings.Contains(path, "/jobs/") && !strings.HasSuffix(path, "/jobs/recent") {
 			documented = strings.ReplaceAll(path, "{id}", "{jobID}")
 		}
 		if !strings.Contains(body, documented) {

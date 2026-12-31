@@ -1190,7 +1190,8 @@ function bindDetailNav(nav) {
   };
   if (!nav.dataset.navBound) {
     nav.dataset.navBound = '1';
-    document.addEventListener('scroll', sync, { passive: true });
+    const scroller = nav.closest('main') || document;
+    scroller.addEventListener('scroll', sync, { passive: true });
     window.addEventListener('resize', sync);
     window.addEventListener('hashchange', sync);
   }
@@ -1198,3 +1199,96 @@ function bindDetailNav(nav) {
 }
 
 document.querySelectorAll('.detail-nav').forEach(bindDetailNav);
+
+const jobCenter = document.getElementById('job-center');
+const jobCenterOpen = document.getElementById('job-center-open');
+if (jobCenter && jobCenterOpen) {
+  const jobList = jobCenter.querySelector('[data-job-list]');
+  const jobEmpty = jobCenter.querySelector('[data-job-empty]');
+  const jobSummary = jobCenter.querySelector('[data-job-summary]');
+  const jobCount = jobCenterOpen.querySelector('[data-job-count]');
+  const jobEndpoint = jobCenterOpen.getAttribute('data-job-recent');
+  let jobReturn = null;
+  let jobSnapshot = null;
+  const jobFocusable = (node) => {
+    if (!node || node === document.body || typeof node.focus !== 'function' || node.disabled || node.tabIndex === -1 || jobCenter.contains(node)) return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+  const paintJobCount = (active) => {
+    const count = Number(active) || 0;
+    jobCount.textContent = String(count);
+    jobCount.hidden = count < 1;
+    jobCenterOpen.setAttribute('aria-label', count > 0 ? '任务中心，' + count + ' 个运行或排队' : '任务中心');
+  };
+  const paintJobs = (payload) => {
+    const jobs = Array.isArray(payload.jobs) ? payload.jobs : [];
+    paintJobCount(payload.active);
+    const running = Number(payload.running) || 0;
+    const queued = Number(payload.queued) || 0;
+    jobSummary.textContent = running + queued > 0 ? '运行中 ' + running + ' · 排队 ' + queued : '没有运行中或排队的任务';
+    jobList.innerHTML = jobs.map((job) => {
+      const status = String(job.status || '');
+      return '<li><a href="' + String(job.href || '/jobs') + '"><span class="job-status-dot" data-status="' + status + '"></span><span class="job-row-main"><span class="job-row-title"><strong></strong><span class="pill"></span></span><span class="job-row-meta"></span></span></a></li>';
+    }).join('');
+    const links = jobList.querySelectorAll('a');
+    jobs.forEach((job, index) => {
+      const link = links[index];
+      if (!link) return;
+      const status = String(job.status || '');
+      link.querySelector('strong').textContent = String(job.label || '任务');
+      const pill = link.querySelector('.pill');
+      pill.textContent = String(job.status_name || status);
+      pill.className = 'pill ' + (status === 'failed' || status === 'cancelled' ? 'bad' : status === 'queued' ? 'warn' : status === 'running' || status === 'succeeded' ? 'ok' : 'muted');
+      link.querySelector('.job-row-meta').textContent = [job.kind_name, job.target, job.created, job.elapsed].filter(Boolean).join(' · ');
+    });
+    jobEmpty.hidden = jobs.length > 0;
+    jobList.hidden = jobs.length === 0;
+  };
+  const loadJobs = async () => {
+    if (!jobEndpoint || document.hidden) return;
+    try {
+      const response = await fetch(jobEndpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      jobSnapshot = payload;
+      paintJobs(payload);
+    } catch (error) {
+      if (jobSnapshot) paintJobs(jobSnapshot);
+    }
+  };
+  const placeJobDrawer = () => {
+    const bar = document.querySelector('.topbar');
+    if (!bar) return;
+    document.documentElement.style.setProperty('--topbar-bottom', Math.ceil(bar.getBoundingClientRect().bottom) + 'px');
+  };
+  const openJobCenter = () => {
+    if (!jobCenter.hidden) return;
+    placeJobDrawer();
+    jobReturn = jobFocusable(document.activeElement) ? document.activeElement : jobCenterOpen;
+    jobCenter.hidden = false;
+    jobCenterOpen.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('job-center-open');
+    const close = jobCenter.querySelector('.job-drawer-head [data-job-close]');
+    if (close) close.focus();
+    loadJobs();
+  };
+  const closeJobCenter = () => {
+    if (jobCenter.hidden) return;
+    jobCenter.hidden = true;
+    jobCenterOpen.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('job-center-open');
+    const back = jobFocusable(jobReturn) ? jobReturn : jobCenterOpen;
+    jobReturn = null;
+    if (back) back.focus();
+  };
+  jobCenterOpen.addEventListener('click', openJobCenter);
+  jobCenter.querySelectorAll('[data-job-close]').forEach((button) => button.addEventListener('click', closeJobCenter));
+  jobCenter.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); closeJobCenter(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs(); });
+  window.setInterval(loadJobs, 15000);
+  window.addEventListener('resize', placeJobDrawer);
+  loadJobs();
+}

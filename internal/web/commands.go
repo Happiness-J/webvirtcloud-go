@@ -1467,6 +1467,162 @@ type jobAPIResponse struct {
 	RetryLabel string `json:"retry_label,omitempty"`
 }
 
+func (s *Server) recentJobsAPI(w http.ResponseWriter, r *http.Request) {
+	sess, _ := sessionFrom(r.Context())
+	jobs, err := s.db.ListRecentJobs(r.Context(), sess.User.ID, sess.User.Role == "admin", recentJobLimit)
+	if err != nil {
+		s.log.Error("load recent jobs", "error", err)
+		writeAPIError(w, r, http.StatusInternalServerError, "internal_error", "Could not load recent jobs")
+		return
+	}
+	redactJobLabels(jobs)
+	items := make([]recentJobItem, 0, len(jobs))
+	active := 0
+	for _, job := range jobs {
+		if job.Status == "running" || job.Status == "queued" {
+			active++
+		}
+		items = append(items, recentJobItemFrom(job))
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(recentJobsResponse{Jobs: items, Active: active, Running: countJobStatus(jobs, "running"), Queued: countJobStatus(jobs, "queued")})
+}
+
+func countJobStatus(jobs []store.Job, status string) int {
+	count := 0
+	for _, job := range jobs {
+		if job.Status == status {
+			count++
+		}
+	}
+	return count
+}
+
+const recentJobLimit = 12
+
+type recentJobsResponse struct {
+	Jobs    []recentJobItem `json:"jobs"`
+	Active  int             `json:"active"`
+	Running int             `json:"running"`
+	Queued  int             `json:"queued"`
+}
+
+type recentJobItem struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Kind       string `json:"kind"`
+	KindName   string `json:"kind_name"`
+	Target     string `json:"target"`
+	Status     string `json:"status"`
+	StatusName string `json:"status_name"`
+	Created    string `json:"created"`
+	Elapsed    string `json:"elapsed"`
+	Href       string `json:"href"`
+}
+
+func recentJobItemFrom(job store.Job) recentJobItem {
+	return recentJobItem{
+		ID: job.ID, Label: job.Label, Kind: job.Kind, KindName: jobKindName(job.Kind),
+		Target: jobTargetLabel(job), Status: job.Status, StatusName: statusName(job.Status),
+		Created: recentJobTime(job.CreatedAt), Elapsed: recentJobElapsed(job),
+		Href: "/jobs/" + url.PathEscape(job.ID),
+	}
+}
+
+func recentJobTime(value time.Time) string {
+	if value.IsZero() || value.Unix() <= 0 {
+		return ""
+	}
+	return value.Local().Format("2006-01-02 15:04:05")
+}
+
+func recentJobElapsed(job store.Job) string {
+	if text := jobElapsedText(job); text != "" {
+		return text
+	}
+	if job.StartedAt.IsZero() || job.StartedAt.Unix() <= 0 || job.FinishedAt.IsZero() || job.FinishedAt.Unix() <= 0 {
+		return ""
+	}
+	if !job.FinishedAt.After(job.StartedAt) {
+		return ""
+	}
+	elapsed := job.FinishedAt.Sub(job.StartedAt).Round(time.Second)
+	if elapsed < time.Second {
+		return "不到 1 秒"
+	}
+	hours := int(elapsed / time.Hour)
+	minutes := int((elapsed % time.Hour) / time.Minute)
+	seconds := int((elapsed % time.Minute) / time.Second)
+	switch {
+	case hours > 0:
+		return formatElapsedParts(hours, "小时", minutes, "分", seconds, "秒")
+	case minutes > 0:
+		return formatElapsedParts(minutes, "分", seconds, "秒", 0, "")
+	default:
+		return formatElapsedParts(seconds, "秒", 0, "", 0, "")
+	}
+}
+
+func jobKindName(kind string) string {
+	switch kind {
+	case "command":
+		return "命令"
+	case "vm-create":
+		return "创建虚拟机"
+	case "vm-clone":
+		return "克隆"
+	case "vm-action":
+		return "虚拟机操作"
+	case "host-test":
+		return "主机检查"
+	case "host-action":
+		return "主机操作"
+	case "filesystem-inspect":
+		return "文件系统检查"
+	case "storage-action":
+		return "存储"
+	case "network-action":
+		return "网络"
+	case "disk-action":
+		return "磁盘"
+	case "vm-resource":
+		return "资源配置"
+	case "backup-policy":
+		return "备份"
+	case "vm-nic":
+		return "网卡"
+	case "vm-firewall":
+		return "网卡过滤"
+	case "vm-debug":
+		return "调试"
+	case "vm-video":
+		return "显示"
+	case "vm-disk-controller":
+		return "磁盘控制器"
+	case "vm-profile":
+		return "配置档案"
+	case "vm-device":
+		return "设备"
+	case "vm-performance":
+		return "性能"
+	case "vm-boot":
+		return "启动项"
+	default:
+		if kind == "" {
+			return "任务"
+		}
+		return kind
+	}
+}
+
+func jobTargetLabel(job store.Job) string {
+	if job.HostName != "" {
+		return job.HostName
+	}
+	return jobHostLabel(job)
+}
+
 func (s *Server) jobAPI(w http.ResponseWriter, r *http.Request) {
 	sess, _ := sessionFrom(r.Context())
 	job, err := s.db.GetJob(r.Context(), r.PathValue("id"))

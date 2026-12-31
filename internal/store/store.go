@@ -2098,6 +2098,46 @@ func (s *Store) ListJobs(ctx context.Context, userID string, isAdmin bool, limit
 	return s.ListJobsPage(ctx, userID, isAdmin, "", limit, 0)
 }
 
+// ListRecentJobs returns the newest jobs in the caller's visible scope.
+// Running jobs stay first, then queued jobs, then everything else by recency.
+// The scope matches ListJobsPage: administrators see every job, other roles
+// only see jobs they submitted.
+func (s *Store) ListRecentJobs(ctx context.Context, userID string, isAdmin bool, limit int) ([]Job, error) {
+	if limit <= 0 || limit > 50 {
+		limit = 12
+	}
+	query := `SELECT j.id,j.user_id,u.username,COALESCE(j.host_id,''),COALESCE(h.name,''),
+		j.kind,j.label,j.tool,j.status,j.error,COALESCE(j.error_ciphertext,''),COALESCE(j.progress,''),j.created_at,
+		COALESCE(j.started_at,'epoch'::timestamptz),COALESCE(j.finished_at,'epoch'::timestamptz),j.sensitive
+		FROM jobs j JOIN users u ON u.id=j.user_id LEFT JOIN hosts h ON h.id=j.host_id`
+	args := []any{}
+	if !isAdmin {
+		query += ` WHERE j.user_id=$1`
+		args = append(args, userID)
+	}
+	query += fmt.Sprintf(` ORDER BY CASE j.status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END,
+		j.created_at DESC, j.id DESC LIMIT %d`, limit)
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var jobs []Job
+	for rows.Next() {
+		var j Job
+		if err := rows.Scan(&j.ID, &j.UserID, &j.UserName, &j.HostID, &j.HostName,
+			&j.Kind, &j.Label, &j.Tool, &j.Status, &j.Error, &j.errorCiphertext, &j.Progress, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.Sensitive); err != nil {
+			return nil, err
+		}
+		if err := s.decryptJobError(&j); err != nil {
+			return nil, err
+		}
+		protectJobSummary(&j, isAdmin)
+		jobs = append(jobs, j)
+	}
+	return jobs, rows.Err()
+}
+
 func (s *Store) ListJobsPage(ctx context.Context, userID string, isAdmin bool, status string, limit, offset int) ([]Job, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50

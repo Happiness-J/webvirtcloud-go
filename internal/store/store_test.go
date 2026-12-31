@@ -700,6 +700,60 @@ func TestJobDedupeKeyIsKeyedAndFieldBound(t *testing.T) {
 	}
 }
 
+func TestListRecentJobsOrdersRunningFirstAndHidesOtherUsers(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	owner := createTestUser(t, db, "viewer")
+	other := createTestUser(t, db, "viewer")
+	admin := createTestUser(t, db, "admin")
+	host := createTestHost(t, db)
+	base := time.Now().UTC().Add(-time.Hour).Truncate(time.Microsecond)
+	rows := []struct {
+		user       User
+		id, status string
+		at         time.Time
+	}{
+		{owner, "job_recent_failed", "failed", base.Add(4 * time.Minute)},
+		{owner, "job_recent_succeeded", "succeeded", base.Add(3 * time.Minute)},
+		{owner, "job_recent_queued", "queued", base.Add(time.Minute)},
+		{owner, "job_recent_running", "running", base.Add(2 * time.Minute)},
+		{other, "job_recent_other", "running", base.Add(5 * time.Minute)},
+	}
+	for _, row := range rows {
+		if _, err := db.pool.Exec(ctx, `INSERT INTO jobs(id,user_id,host_id,kind,label,tool,args_json,status,created_at,started_at)
+			VALUES ($1,$2,$3,'vm-action',$4,'virsh','[]',$5,$6,$6)`,
+			row.id, row.user.ID, host.ID, row.id, row.status, row.at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := db.ListRecentJobs(ctx, owner.ID, false, 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, job := range got {
+		ids = append(ids, job.ID)
+	}
+	want := []string{"job_recent_running", "job_recent_queued", "job_recent_failed", "job_recent_succeeded"}
+	if !slices.Equal(ids, want) {
+		t.Fatalf("recent = %v, want %v", ids, want)
+	}
+	adminJobs, err := db.ListRecentJobs(ctx, admin.ID, true, 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seenOther := false
+	for _, job := range adminJobs {
+		if job.ID == "job_recent_other" {
+			seenOther = true
+		}
+	}
+	if !seenOther {
+		t.Fatal("admin recent list hid another user's job")
+	}
+}
+
 func TestListJobsPageStableWhenCreatedTogether(t *testing.T) {
 	db := newTestStore(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

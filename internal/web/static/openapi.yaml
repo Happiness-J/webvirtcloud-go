@@ -264,6 +264,47 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '502': { $ref: '#/components/responses/LibvirtUnavailable' }
+  /api/v1/jobs/recent:
+    get:
+      tags: [Jobs]
+      operationId: listRecentJobs
+      summary: List recent jobs visible to the caller
+      description: |
+        Viewers and above. Administrators see every job. Other roles see only
+        jobs they submitted, the same scope as the jobs page. Running jobs come
+        first, then queued jobs, then the rest by newest first. At most 12 rows.
+        Labels use the same redaction as the jobs page.
+      responses:
+        '200':
+          description: Recent jobs and active counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs, active, running, queued]
+                properties:
+                  active: { type: integer, description: Running plus queued rows in this response }
+                  running: { type: integer }
+                  queued: { type: integer }
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, label, kind, kind_name, target, status, status_name, created, elapsed, href]
+                      properties:
+                        id: { type: string }
+                        label: { type: string }
+                        kind: { type: string }
+                        kind_name: { type: string }
+                        target: { type: string }
+                        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+                        status_name: { type: string }
+                        created: { type: string }
+                        elapsed: { type: string }
+                        href: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/jobs/{jobID}:
     parameters:
       - name: jobID
