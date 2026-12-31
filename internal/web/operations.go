@@ -1121,16 +1121,16 @@ func (s *Server) backupPolicySave(w http.ResponseWriter, r *http.Request) {
 
 func metricWindow(raw string) (time.Duration, string, bool) {
 	switch strings.TrimSpace(raw) {
-	case "", "24h":
-		return 24 * time.Hour, "24h", true
+	case "", "1h":
+		return time.Hour, "1h", true
 	case "5m":
 		return 5 * time.Minute, "5m", true
 	case "15m":
 		return 15 * time.Minute, "15m", true
-	case "1h":
-		return time.Hour, "1h", true
 	case "6h":
 		return 6 * time.Hour, "6h", true
+	case "24h":
+		return 24 * time.Hour, "24h", true
 	default:
 		return 0, "", false
 	}

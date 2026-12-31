@@ -1,14 +1,33 @@
 {{define "content"}}
-<div class="page-head"><div><p class="page-kicker">监控</p><h1>{{.Data.Host.Name}}<button type="button" class="help-tip" aria-label="说明" data-tip="卡片和表格来自站内 60 秒采样。面积图、时间切换和 Live 下一轮再接。Prometheus 与 Grafana 仍在页面下方。">?</button></h1><p class="muted">主机与虚拟机的最近采样。没有采样时显示等待采样，不补造数据。</p></div><a class="btn" href="/hosts/{{.Data.Host.ID}}/ops">返回运维</a></div>
+<div class="page-head"><div><p class="page-kicker">监控</p><h1>{{.Data.Host.Name}}<button type="button" class="help-tip" aria-label="说明" data-tip="卡片、面积图和表格来自站内 60 秒采样。5 分钟约 5 个点，不插值。Live 每 30 秒拉一次。Prometheus 与 Grafana 仍在页面下方。">?</button></h1><p class="muted">主机与虚拟机的最近采样。没有采样时显示等待采样，不补造数据。</p></div><a class="btn" href="/hosts/{{.Data.Host.ID}}/ops">返回运维</a></div>
+
+<div class="monitor-toolbar" role="group" aria-label="时间范围与实时">
+  <div class="monitor-ranges" role="radiogroup" aria-label="时间范围">
+    <button type="button" data-range="5m" aria-pressed="false">5m</button>
+    <button type="button" data-range="15m" aria-pressed="false">15m</button>
+    <button type="button" data-range="1h" aria-pressed="true">1h</button>
+    <button type="button" data-range="6h" aria-pressed="false">6h</button>
+    <button type="button" data-range="24h" aria-pressed="false">24h</button>
+  </div>
+  <button type="button" id="monitor-live" class="monitor-live" aria-pressed="false">实时</button>
+</div>
+<p id="monitor-error" class="monitor-error" hidden>刷新失败，仍显示上次数据。</p>
 
 <div id="monitor-alerts" class="monitor-alerts" data-quiet="1" hidden></div>
 
 <section class="monitor-kpis" id="monitor-kpis" aria-label="主机指标">
-  <article class="stat monitor-kpi"><span class="stat-label">主机 CPU</span><strong class="monitor-value" data-value="等待采样">等待采样</strong><span class="stat-note" data-note>采样时间</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
-  <article class="stat monitor-kpi"><span class="stat-label">内存</span><strong class="monitor-value" data-value="等待采样">等待采样</strong><span class="stat-note" data-note>虚拟机均值</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
-  <article class="stat monitor-kpi"><span class="stat-label">运行中 VM</span><strong class="monitor-value" data-value="等待采样">等待采样</strong><span class="stat-note" data-note>VM 总数</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
-  <article class="stat monitor-kpi"><span class="stat-label">网络吞吐</span><strong class="monitor-value" data-value="等待采样">等待采样</strong><span class="stat-note" data-note>收 + 发</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
-  <article class="stat monitor-kpi"><span class="stat-label">磁盘吞吐</span><strong class="monitor-value" data-value="等待采样">等待采样</strong><span class="stat-note" data-note>读 + 写</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+  <article class="stat monitor-kpi"><span class="stat-label">主机 CPU</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow><span class="monitor-unit" hidden>%</span></strong><span class="stat-note" data-note>采样时间</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+  <article class="stat monitor-kpi"><span class="stat-label">内存</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow><span class="monitor-unit" hidden>%</span></strong><span class="stat-note" data-note>虚拟机均值</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+  <article class="stat monitor-kpi"><span class="stat-label">运行中 VM</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow></strong><span class="stat-note" data-note>VM 总数</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+  <article class="stat monitor-kpi"><span class="stat-label">网络吞吐</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow></strong><span class="stat-note" data-note>收 + 发</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+  <article class="stat monitor-kpi"><span class="stat-label">磁盘吞吐</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow></strong><span class="stat-note" data-note>读 + 写</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+</section>
+
+<section class="monitor-charts" id="monitor-charts" aria-label="趋势">
+  <article class="panel monitor-chart" data-chart="cpu"><header><h2>CPU</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="CPU 百分比"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="memory"><header><h2>内存</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="内存百分比"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="net"><header><h2>网络</h2><span class="monitor-legend"><i data-swatch="rx"></i>收 <i data-swatch="tx"></i>发</span></header><div class="monitor-plot"><canvas aria-label="网络收发"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="disk"><header><h2>磁盘</h2><span class="monitor-legend"><i data-swatch="read"></i>读 <i data-swatch="write"></i>写</span></header><div class="monitor-plot"><canvas aria-label="磁盘读写"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
 </section>
 
 <section class="panel">
@@ -41,5 +60,6 @@
     <p><a class="btn primary" href="/static/grafana/wvc-overview.json">下载面板 JSON</a></p>
   </div>
 </details>
+<script src="/static/monitoring-chart.js" defer></script>
 <script src="/static/monitoring.js" defer></script>
 {{end}}

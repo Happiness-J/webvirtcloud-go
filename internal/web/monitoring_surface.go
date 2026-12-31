@@ -85,7 +85,11 @@ type monitoringPoint struct {
 	CPUPercent    *float64  `json:"cpu_percent"`
 	MemoryPercent *float64  `json:"memory_percent"`
 	RunningVMs    int       `json:"running_vms"`
+	NetRxBps      *int64    `json:"net_rx_bps"`
+	NetTxBps      *int64    `json:"net_tx_bps"`
 	NetBps        *int64    `json:"net_bps"`
+	DiskReadBps   *int64    `json:"disk_read_bps"`
+	DiskWriteBps  *int64    `json:"disk_write_bps"`
 	DiskBps       *int64    `json:"disk_bps"`
 }
 
@@ -151,10 +155,7 @@ func buildMonitoringPayload(label string, window time.Duration, now time.Time, s
 		kpi.RunningVMs = &running
 		kpi.VMTotal = &total
 	}
-	if hostCPU != nil {
-		kpi.CPUPercent = hostCPU
-		kpi.CPUSource = "host"
-	} else if kpi.CPUPercent != nil {
+	if kpi.CPUPercent != nil {
 		kpi.CPUSource = "guests"
 	}
 	if kpi.RunningVMs == nil {
@@ -216,9 +217,9 @@ func aggregateMonitoring(rates map[string][]monitorRate, start, end time.Time, b
 		return nil
 	}
 	type acc struct {
-		cpu, mem  []float64
-		net, disk []int64
-		seen      map[string]struct{}
+		cpu, mem                          []float64
+		netRx, netTx, diskRead, diskWrite []int64
+		seen                              map[string]struct{}
 	}
 	var buckets []acc
 	indexOf := func(at time.Time) int {
@@ -243,25 +244,17 @@ func aggregateMonitoring(rates map[string][]monitorRate, start, end time.Time, b
 			if point.memory != nil {
 				buckets[n].mem = append(buckets[n].mem, *point.memory)
 			}
-			if point.netRx != nil || point.netTx != nil {
-				var sum int64
-				if point.netRx != nil {
-					sum += *point.netRx
-				}
-				if point.netTx != nil {
-					sum += *point.netTx
-				}
-				buckets[n].net = append(buckets[n].net, sum)
+			if point.netRx != nil {
+				buckets[n].netRx = append(buckets[n].netRx, *point.netRx)
 			}
-			if point.diskRead != nil || point.diskWrite != nil {
-				var sum int64
-				if point.diskRead != nil {
-					sum += *point.diskRead
-				}
-				if point.diskWrite != nil {
-					sum += *point.diskWrite
-				}
-				buckets[n].disk = append(buckets[n].disk, sum)
+			if point.netTx != nil {
+				buckets[n].netTx = append(buckets[n].netTx, *point.netTx)
+			}
+			if point.diskRead != nil {
+				buckets[n].diskRead = append(buckets[n].diskRead, *point.diskRead)
+			}
+			if point.diskWrite != nil {
+				buckets[n].diskWrite = append(buckets[n].diskWrite, *point.diskWrite)
 			}
 			buckets[n].seen[name] = struct{}{}
 		}
@@ -271,8 +264,12 @@ func aggregateMonitoring(rates map[string][]monitorRate, start, end time.Time, b
 		point := monitoringPoint{At: start.Add(time.Duration(i) * bucket), RunningVMs: len(item.seen)}
 		point.CPUPercent = meanFloat(item.cpu)
 		point.MemoryPercent = meanFloat(item.mem)
-		point.NetBps = meanInt(item.net)
-		point.DiskBps = meanInt(item.disk)
+		point.NetRxBps = meanInt(item.netRx)
+		point.NetTxBps = meanInt(item.netTx)
+		point.NetBps = sumOptional(point.NetRxBps, point.NetTxBps)
+		point.DiskReadBps = meanInt(item.diskRead)
+		point.DiskWriteBps = meanInt(item.diskWrite)
+		point.DiskBps = sumOptional(point.DiskReadBps, point.DiskWriteBps)
 		out = append(out, point)
 	}
 	return out
@@ -288,6 +285,20 @@ func meanFloat(values []float64) *float64 {
 	}
 	avg := sum / float64(len(values))
 	return &avg
+}
+
+func sumOptional(left, right *int64) *int64 {
+	if left == nil && right == nil {
+		return nil
+	}
+	var sum int64
+	if left != nil {
+		sum += *left
+	}
+	if right != nil {
+		sum += *right
+	}
+	return &sum
 }
 
 func meanInt(values []int64) *int64 {

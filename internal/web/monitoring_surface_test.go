@@ -71,8 +71,8 @@ func TestMonitoringPayloadBucketsAndAlerts(t *testing.T) {
 	}
 	live := 12.0
 	quiet := buildMonitoringPayload("5m", 5*time.Minute, now, samples, rules, []libvirt.Domain{{Name: "web", State: "running"}}, true, &live)
-	if quiet.KPI.CPUPercent == nil || *quiet.KPI.CPUPercent != 12 || quiet.KPI.VMTotal == nil || *quiet.KPI.VMTotal != 1 {
-		t.Fatalf("live override = %+v", quiet.KPI)
+	if quiet.KPI.CPUPercent == nil || *quiet.KPI.CPUPercent < 84 || quiet.KPI.VMTotal == nil || *quiet.KPI.VMTotal != 1 {
+		t.Fatalf("sampled cpu kept over a live host reading = %+v", quiet.KPI)
 	}
 	if len(quiet.Alerts) != 1 || quiet.Alerts[0].Metric != "memory" {
 		t.Fatalf("live alerts = %+v", quiet.Alerts)
