@@ -385,6 +385,8 @@ details summary { cursor: pointer; color: var(--brand); }
 .resource-card dd number-flow { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 .meter { height: 7px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: var(--panel-2); }
 .meter span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.meter-caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.meter-caption number-flow { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
 .ops-summary .kv dd { font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; }
