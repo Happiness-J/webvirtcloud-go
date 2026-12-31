@@ -373,7 +373,7 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 	if !strings.Contains(style, rule) {
 		t.Fatal("vm detail header is not sticky below the topbar")
 	}
-	if !strings.Contains(style, ".detail-sticky ~ [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 9.5rem);") {
+	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 9.5rem);") {
 		t.Fatal("vm detail sections can slide under the sticky header")
 	}
 	page, err := os.ReadFile("templates/vm_detail.html")
@@ -416,6 +416,9 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		"function bindDetailNav(nav)",
 		`item.link.setAttribute('aria-current', 'location')`,
 		"prefers-reduced-motion: reduce",
+		"nav.getBoundingClientRect().bottom - box.getBoundingClientRect().top) - 12",
+		"history.pushState(null, '', link.getAttribute('href'))",
+		"nav.dataset.pinned = item.section.id",
 		"document.querySelectorAll('.detail-nav').forEach(bindDetailNav);",
 	} {
 		if !strings.Contains(source, part) {
@@ -441,5 +444,14 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		if !strings.Contains(text, `<a href="`+href+`">`) {
 			t.Fatalf("section nav missing %s", href)
 		}
+	}
+	order := []string{"#vm-power", "#vm-devices", "#vm-checkpoints", "#vm-snapshots", "#vm-network", "#vm-history", "#vm-xml"}
+	previous := -1
+	for _, href := range order {
+		at := strings.Index(text, `<a href="`+href+`">`)
+		if at < previous {
+			t.Fatalf("section nav %s is before an earlier section", href)
+		}
+		previous = at
 	}
 }

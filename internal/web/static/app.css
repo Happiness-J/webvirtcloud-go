@@ -1191,7 +1191,8 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   color: var(--ink); border-color: var(--line-strong); background: var(--panel);
   box-shadow: inset 0 -2px 0 var(--brand);
 }
-.detail-hero ~ [id], .detail-sticky ~ [id] {
+.detail-hero ~ [id], .detail-sticky ~ [id],
+.detail-sticky ~ * [id] {
   scroll-margin-top: calc(var(--topbar-h) + 9.5rem);
 }
 
