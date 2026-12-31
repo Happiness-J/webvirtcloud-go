@@ -26,6 +26,16 @@ func TestConfirmScriptChecksFormBeforeDialog(t *testing.T) {
 	if !strings.Contains(script, "anchor.parentElement.insertBefore(dialog, anchor)") {
 		t.Fatal("change preview no longer opens ahead of the submitted form")
 	}
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(css), ".change-preview{position:sticky;") {
+		t.Fatal("change preview still sticks over the row that opened it")
+	}
+	if !strings.Contains(string(css), ".change-preview{position:static;margin-bottom:12px;") {
+		t.Fatal("change preview no longer stays in normal flow above the form")
+	}
 }
 
 func TestCreateFormExplainsPatternWithoutNativeValidation(t *testing.T) {
