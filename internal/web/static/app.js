@@ -473,7 +473,8 @@ document.addEventListener('change', (event) => {
     canvas.height = Math.floor(72 * devicePixelRatio);
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#d5e0ea';
+    const line = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || 'rgba(23, 26, 33, 0.10)';
+    ctx.strokeStyle = line;
     ctx.beginPath(); ctx.moveTo(0, canvas.height - 1); ctx.lineTo(canvas.width, canvas.height - 1); ctx.stroke();
     ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2'; ctx.lineWidth = 2 * devicePixelRatio; ctx.beginPath();
     values.forEach((value, index) => {

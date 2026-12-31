@@ -70,6 +70,12 @@ func TestLiveResourceCardKeepsNumberFlowMetrics(t *testing.T) {
 	if strings.Contains(script, "memoryNode.textContent = memory") {
 		t.Fatal("live refresh still writes metrics as plain text")
 	}
+	if strings.Contains(script, "#d5e0ea") {
+		t.Fatal("live memory trend baseline uses a fixed light color")
+	}
+	if !strings.Contains(script, "getPropertyValue('--line')") {
+		t.Fatal("live memory trend baseline does not use the theme line")
+	}
 }
 
 func TestResourceGridDoesNotStretchASingleCard(t *testing.T) {
