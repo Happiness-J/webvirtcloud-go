@@ -1211,15 +1211,26 @@
 {{end}}
 </section>
   <section class="panel" id="vm-history" data-url="/hosts/{{.Data.Host.ID}}/vms/{{pathEscape .Data.VM}}/metrics">
-    <div class="panel-head"><h2>资源趋势</h2><div class="actions"><button type="button" class="btn small" data-history-range="5m">5 分钟</button><button type="button" class="btn small" data-history-range="15m">15 分钟</button><button type="button" class="btn small" data-history-range="1h">1 小时</button><button type="button" class="btn small" data-history-range="6h">6 小时</button><button type="button" class="btn small primary" data-history-range="24h">24 小时</button></div></div>
-    <p class="hint" data-history-note>采样间隔 60 秒。没有采样时各图保持空白说明，不会把缺失画成 0。</p>
-    <div class="trend-lines">
-      <figure><canvas data-series="cpu" aria-label="CPU 趋势"></canvas><figcaption>CPU</figcaption></figure>
-      <figure><canvas data-series="memory" aria-label="内存趋势"></canvas><figcaption>内存</figcaption></figure>
-      <figure><canvas data-series="disk-read" aria-label="磁盘读取趋势"></canvas><figcaption>磁盘读</figcaption></figure>
-      <figure><canvas data-series="disk-write" aria-label="磁盘写入趋势"></canvas><figcaption>磁盘写</figcaption></figure>
-      <figure><canvas data-series="net-rx" aria-label="网络接收趋势"></canvas><figcaption>网络收</figcaption></figure>
-      <figure><canvas data-series="net-tx" aria-label="网络发送趋势"></canvas><figcaption>网络发</figcaption></figure>
+    <div class="panel-head"><h2>资源趋势</h2><div class="monitor-toolbar" role="group" aria-label="时间范围与实时"><div class="monitor-ranges" role="radiogroup" aria-label="时间范围"><button type="button" data-history-range="5m" aria-pressed="false">5m</button><button type="button" data-history-range="15m" aria-pressed="false">15m</button><button type="button" data-history-range="1h" aria-pressed="false">1h</button><button type="button" data-history-range="6h" aria-pressed="false">6h</button><button type="button" data-history-range="24h" aria-pressed="true">24h</button></div><button type="button" id="vm-history-live" class="monitor-live" aria-pressed="false">Live</button></div></div>
+    <p class="hint" data-history-note>采样间隔 60 秒。没有采样时各图保持空白说明，不会把缺失画成 0。Live 每 30 秒刷新，页面不可见时暂停。</p>
+    <div id="vm-history-alerts" class="monitor-alerts" data-quiet="1" hidden>无告警</div>
+    <div class="monitor-kpis" id="vm-history-kpis" aria-label="虚拟机指标">
+      <article class="stat monitor-kpi" data-kpi="cpu"><span class="stat-label">CPU</span><strong class="monitor-value"><number-flow data-value="等待采样" data-suffix="%">等待采样</number-flow></strong><span class="stat-note" data-note>最近采样</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+      <article class="stat monitor-kpi" data-kpi="memory"><span class="stat-label">内存</span><strong class="monitor-value"><number-flow data-value="等待采样" data-suffix="%">等待采样</number-flow></strong><span class="stat-note" data-note>气球占用</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+      <article class="stat monitor-kpi" data-kpi="net"><span class="stat-label">网络</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow></strong><span class="stat-note" data-note>收 + 发</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+      <article class="stat monitor-kpi" data-kpi="disk"><span class="stat-label">磁盘</span><strong class="monitor-value"><number-flow data-value="等待采样">等待采样</number-flow></strong><span class="stat-note" data-note>读 + 写</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+    </div>
+    <div class="monitor-charts" id="vm-history-charts" aria-label="趋势">
+      <article class="panel monitor-chart" data-chart="cpu"><header><h2>CPU</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas data-series="cpu" aria-label="CPU 趋势"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+      <article class="panel monitor-chart" data-chart="memory"><header><h2>内存</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas data-series="memory" aria-label="内存趋势"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+      <article class="panel monitor-chart" data-chart="net"><header><h2>网络</h2><span class="monitor-legend"><i data-swatch="rx"></i>收 <i data-swatch="tx"></i>发</span></header><div class="monitor-plot"><canvas data-series="net-rx" aria-label="网络接收趋势" hidden></canvas><canvas data-series="net-tx" aria-label="网络发送趋势" hidden></canvas><canvas data-series="net" aria-label="网络收发趋势"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+      <article class="panel monitor-chart" data-chart="disk"><header><h2>磁盘</h2><span class="monitor-legend"><i data-swatch="read"></i>读 <i data-swatch="write"></i>写</span></header><div class="monitor-plot"><canvas data-series="disk-read" aria-label="磁盘读取趋势" hidden></canvas><canvas data-series="disk-write" aria-label="磁盘写入趋势" hidden></canvas><canvas data-series="disk" aria-label="磁盘读写趋势"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+    </div>
+    <div class="table-wrap monitor-table-wrap">
+      <table class="monitor-table">
+        <thead><tr><th>时间</th><th class="num">CPU</th><th class="num">内存</th><th class="num">磁盘读</th><th class="num">磁盘写</th><th class="num">网络收</th><th class="num">网络发</th></tr></thead>
+        <tbody id="vm-history-rows"><tr><td colspan="7" class="muted">正在读取采样。</td></tr></tbody>
+      </table>
     </div>
   </section>
 <div class="grid two" style="align-items:start">

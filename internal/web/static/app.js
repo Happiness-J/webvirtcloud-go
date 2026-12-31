@@ -640,91 +640,352 @@ document.addEventListener('change', (event) => {
 
 (() => {
   const root = document.getElementById('vm-history');
-  if (!root) return;
+  if (!root || !window.wvcMonitorChart) return;
   const charts = [...root.querySelectorAll('canvas[data-series]')];
   if (charts.length === 0) return;
   const note = root.querySelector('[data-history-note]');
   const buttons = [...root.querySelectorAll('[data-history-range]')];
-  const sizeCanvas = (canvas) => {
-    const rect = canvas.getBoundingClientRect();
-    const width = Math.max(280, Math.floor((rect.width || canvas.clientWidth || 280) * devicePixelRatio));
-    const height = Math.max(96, Math.floor((rect.height || 96) * devicePixelRatio));
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
+  const cards = [...root.querySelectorAll('#vm-history-kpis .monitor-kpi')];
+  const alerts = document.getElementById('vm-history-alerts');
+  const rows = document.getElementById('vm-history-rows');
+  const live = document.getElementById('vm-history-live');
+  const chartApi = window.wvcMonitorChart;
+  const pad = { left: 8, right: 8, top: 12, bottom: 18 };
+  const fields = {
+    cpu: [{ key: 'CPUPercent', label: 'CPU', color: 'brand', series: 'cpu' }],
+    memory: [{ key: 'MemoryPercent', label: '内存', color: 'brand', series: 'memory' }],
+    net: [{ key: 'NetRxBps', label: '收', color: 'brand', series: 'net-rx' }, { key: 'NetTxBps', label: '发', color: 'ok', series: 'net-tx' }],
+    disk: [{ key: 'DiskReadBps', label: '读', color: 'brand', series: 'disk-read' }, { key: 'DiskWriteBps', label: '写', color: 'ok', series: 'disk-write' }],
   };
-  const paintMessage = (canvas, message) => {
-    sizeCanvas(canvas);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#66758c';
-    ctx.font = `${13 * devicePixelRatio}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(message, canvas.width / 2, canvas.height / 2);
+  let current = '24h';
+  let liveOn = false;
+  let timer = 0;
+  let lastPayload = null;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const bps = (value) => {
+    if (value == null || Number.isNaN(Number(value))) return '—';
+    const n = Number(value);
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '-' : '';
+    if (abs >= 1073741824) return `${sign}${(abs / 1073741824).toFixed(1)} GiB/s`;
+    if (abs >= 1048576) return `${sign}${(abs / 1048576).toFixed(1)} MiB/s`;
+    if (abs >= 1024) return `${sign}${(abs / 1024).toFixed(1)} KiB/s`;
+    return `${sign}${Math.round(abs)} B/s`;
+  };
+  const cssColor = (name) => {
+    const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2';
+    if (name !== 'brand') {
+      const extra = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
+      return extra || brand;
+    }
+    return brand;
   };
   const seriesHasBaseline = (sample, name) => {
     if (name === 'cpu') return sample.CPUPercent != null;
     if (name === 'memory') return sample.MemoryPercent != null;
-    if (name === 'disk-read') return sample.DiskReadBps != null;
+    if (name === 'disk-read' || name === 'disk') return sample.DiskReadBps != null;
     if (name === 'disk-write') return sample.DiskWriteBps != null;
-    if (name === 'net-rx') return sample.NetRxBps != null;
+    if (name === 'net-rx' || name === 'net') return sample.NetRxBps != null;
     if (name === 'net-tx') return sample.NetTxBps != null;
     return false;
   };
-  const seriesValue = (sample, name) => {
-    if (name === 'cpu') return Number(sample.CPUPercent) || 0;
-    if (name === 'memory') return Number(sample.MemoryPercent) || 0;
-    if (name === 'disk-read') return Number(sample.DiskReadBps) || 0;
-    if (name === 'disk-write') return Number(sample.DiskWriteBps) || 0;
-    if (name === 'net-rx') return Number(sample.NetRxBps) || 0;
-    if (name === 'net-tx') return Number(sample.NetTxBps) || 0;
-    return 0;
+  const finite = (value) => {
+    if (value == null || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
   };
-  const paintSeries = (canvas, samples) => {
-    const name = canvas.dataset.series;
-    const values = samples.map((sample) => seriesValue(sample, name));
-    sizeCanvas(canvas);
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const percent = name === 'cpu' || name === 'memory';
-    const peak = percent ? 100 : Math.max(1, ...values);
-    ctx.strokeStyle = '#d5e0ea';
-    ctx.beginPath(); ctx.moveTo(0, canvas.height - 1); ctx.lineTo(canvas.width, canvas.height - 1); ctx.stroke();
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2';
-    ctx.lineWidth = 2 * devicePixelRatio;
-    ctx.beginPath();
-    values.forEach((value, index) => {
-      const x = values.length < 2 ? 0 : index / (values.length - 1) * canvas.width;
-      const y = canvas.height - Math.max(0, value) / peak * (canvas.height - 4);
-      if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  const setFlow = (node, value, suffix) => {
+    const flow = node.querySelector('number-flow') || node;
+    const numeric = /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : null;
+    flow.numberSuffix = numeric == null ? '' : (suffix || '');
+    flow.animated = !reduced && numeric != null;
+    flow.textContent = value;
+    flow.setAttribute('data-value', value);
+    if (numeric == null || typeof flow.update !== 'function') return;
+    flow.locales = 'zh-CN';
+    const fraction = String(value).includes('.') ? 1 : 0;
+    flow.format = { minimumFractionDigits: fraction, maximumFractionDigits: fraction };
+    try { flow.update(numeric); } catch (_) {}
+  };
+  const sparkPoints = (samples, keys) => {
+    const values = samples.map((sample) => {
+      const parts = keys.map((key) => finite(sample[key])).filter((value) => value != null);
+      return parts.length ? parts.reduce((sum, value) => sum + value, 0) : null;
     });
-    ctx.stroke();
+    const present = values.filter((value) => value != null);
+    if (!present.length) return '';
+    const percent = keys.some((key) => key.endsWith('Percent'));
+    const max = percent ? 100 : Math.max(1, ...present);
+    return values.map((value, index) => {
+      if (value == null) return null;
+      const x = values.length < 2 ? 60 : 4 + index * 112 / (values.length - 1);
+      const y = 22 - Math.max(0, Math.min(max, value)) / max * 16;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).filter(Boolean).join(' ');
+  };
+  const paintMessage = (canvas, message) => {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor((rect.width || 320) * ratio));
+    canvas.height = Math.max(1, Math.floor((rect.height || 180) * ratio));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#66758c';
+    ctx.font = `${13 * ratio}px Inter, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2);
+  };
+  const paintCharts = (samples) => {
+    root.querySelectorAll('.monitor-chart').forEach((card) => {
+      const kind = card.dataset.chart;
+      const spec = fields[kind] || [];
+      const canvas = card.querySelector(`canvas[data-series="${kind}"]`);
+      const empty = card.querySelector('.monitor-empty');
+      if (!canvas) return;
+      const ready = samples.some((sample) => spec.some((item) => seriesHasBaseline(sample, item.series)));
+      if (!samples.length) {
+        empty.hidden = false;
+        empty.textContent = '所选范围没有采样';
+        paintMessage(canvas, '所选范围没有采样');
+        return;
+      }
+      if (!ready) {
+        empty.hidden = false;
+        empty.textContent = '等待下一次采样';
+        paintMessage(canvas, '等待下一次采样');
+        return;
+      }
+      const model = chartApi.chartModel(samples, spec.map((item) => item.key));
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor((rect.width || 320) * ratio));
+      canvas.height = Math.max(1, Math.floor((rect.height || 180) * ratio));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const width = canvas.width / ratio;
+      const height = canvas.height / ratio;
+      ctx.clearRect(0, 0, width, height);
+      empty.hidden = model.present;
+      if (!model.present) {
+        paintMessage(canvas, '等待下一次采样');
+        return;
+      }
+      ctx.strokeStyle = cssColor('line');
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.7;
+      for (let step = 0; step < 4; step += 1) {
+        const y = pad.top + ((height - pad.top - pad.bottom) / 3) * step;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      spec.forEach((item, lineIndex) => {
+        const color = cssColor(item.color);
+        ctx.beginPath();
+        let open = false;
+        let first = null;
+        let last = null;
+        model.lines[lineIndex].forEach((_, index) => {
+          const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
+          if (!point) { open = false; return; }
+          if (!open) { ctx.moveTo(point.x, point.y); first = point; open = true; }
+          else ctx.lineTo(point.x, point.y);
+          last = point;
+        });
+        if (!first || !last) return;
+        ctx.lineTo(last.x, height - pad.bottom);
+        ctx.lineTo(first.x, height - pad.bottom);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = spec.length === 1 ? 0.16 : 0.12;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        open = false;
+        model.lines[lineIndex].forEach((_, index) => {
+          const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
+          if (!point) { open = false; return; }
+          if (!open) { ctx.moveTo(point.x, point.y); open = true; }
+          else ctx.lineTo(point.x, point.y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.75;
+        ctx.stroke();
+      });
+      canvas._model = model;
+      canvas._samples = samples;
+      canvas._spec = spec;
+    });
+  };
+  const latest = (samples, key) => {
+    for (let index = samples.length - 1; index >= 0; index -= 1) {
+      const value = finite(samples[index][key]);
+      if (value != null) return value;
+    }
+    return null;
+  };
+  const paintKpis = (samples) => {
+    const cpu = latest(samples, 'CPUPercent');
+    const memory = latest(samples, 'MemoryPercent');
+    const rx = latest(samples, 'NetRxBps');
+    const tx = latest(samples, 'NetTxBps');
+    const read = latest(samples, 'DiskReadBps');
+    const write = latest(samples, 'DiskWriteBps');
+    const values = [
+      ['cpu', cpu == null ? '等待采样' : cpu.toFixed(1), '%', sparkPoints(samples, ['CPUPercent'])],
+      ['memory', memory == null ? '等待采样' : memory.toFixed(1), '%', sparkPoints(samples, ['MemoryPercent'])],
+      ['net', rx == null && tx == null ? '等待采样' : bps((rx || 0) + (tx || 0)), '', sparkPoints(samples, ['NetRxBps', 'NetTxBps'])],
+      ['disk', read == null && write == null ? '等待采样' : bps((read || 0) + (write || 0)), '', sparkPoints(samples, ['DiskReadBps', 'DiskWriteBps'])],
+    ];
+    values.forEach(([key, value, suffix, points]) => {
+      const card = cards.find((item) => item.dataset.kpi === key);
+      if (!card) return;
+      setFlow(card.querySelector('.monitor-value'), value, suffix);
+      const svg = card.querySelector('svg');
+      svg.replaceChildren();
+      if (!points) return;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      line.setAttribute('points', points);
+      svg.appendChild(line);
+    });
+  };
+  const paintRows = (samples) => {
+    if (!rows) return;
+    rows.replaceChildren();
+    const measured = samples.filter((sample) => sample.CPUPercent != null || sample.MemoryPercent != null || sample.DiskReadBps != null || sample.NetRxBps != null);
+    const shown = measured.slice(-12).reverse();
+    if (!shown.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.className = 'muted';
+      td.textContent = samples.length ? '等待下一次采样' : '所选范围没有采样';
+      tr.appendChild(td);
+      rows.appendChild(tr);
+      return;
+    }
+    shown.forEach((sample) => {
+      const tr = document.createElement('tr');
+      const cells = [
+        chartApi.tooltip([sample], 0, [{ key: 'CPUPercent', label: 'CPU' }], (value) => String(value))?.at || '—',
+        sample.CPUPercent == null ? '—' : `${Number(sample.CPUPercent).toFixed(1)}%`,
+        sample.MemoryPercent == null ? '—' : `${Number(sample.MemoryPercent).toFixed(1)}%`,
+        sample.DiskReadBps == null ? '—' : bps(sample.DiskReadBps),
+        sample.DiskWriteBps == null ? '—' : bps(sample.DiskWriteBps),
+        sample.NetRxBps == null ? '—' : bps(sample.NetRxBps),
+        sample.NetTxBps == null ? '—' : bps(sample.NetTxBps),
+      ];
+      cells.forEach((value, index) => {
+        const td = document.createElement('td');
+        if (index > 0) td.className = 'num';
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      rows.appendChild(tr);
+    });
+  };
+  const paintAlerts = (samples) => {
+    if (!alerts) return;
+    const rules = [
+      ['CPU', latest(samples, 'CPUPercent')],
+      ['内存', latest(samples, 'MemoryPercent')],
+    ];
+    const hits = rules.filter(([, value]) => value != null && value >= 90);
+    alerts.hidden = false;
+    alerts.replaceChildren();
+    alerts.dataset.quiet = hits.length ? '0' : '1';
+    if (!hits.length) {
+      alerts.textContent = '无告警';
+      return;
+    }
+    hits.forEach(([label, value]) => {
+      const line = document.createElement('p');
+      line.textContent = `这台虚拟机 · ${label} ${value.toFixed(1)}% · 页面提示 90.0%`;
+      alerts.appendChild(line);
+    });
+  };
+  const paint = (payload) => {
+    lastPayload = payload;
+    const samples = payload && payload.samples || [];
+    const interval = payload && payload.interval_seconds;
+    if (note) note.textContent = interval ? `采样间隔 ${interval} 秒。关机后不再追加新点，已有采样仍按所选范围显示。Live 每 30 秒刷新，页面不可见时暂停。` : '';
+    paintKpis(samples);
+    paintCharts(samples);
+    paintRows(samples);
+    paintAlerts(samples);
+  };
+  const fail = () => {
+    if (lastPayload) return;
+    charts.forEach((canvas) => { if (!canvas.hidden) paintMessage(canvas, '历史数据暂时不可用'); });
   };
   const load = async (range) => {
     const url = new URL(root.dataset.url, window.location.href);
-    url.searchParams.set('range', range);
+    url.searchParams.set('range', range || current);
     try {
       const response = await fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}});
       if (!response.ok) throw new Error('unavailable');
-      const payload = await response.json();
-      const samples = payload && payload.samples || [];
-      const interval = payload && payload.interval_seconds;
-      if (note) note.textContent = interval ? '采样间隔 ' + interval + ' 秒。关机后不再追加新点，已有采样仍按所选范围显示。' : '';
-      charts.forEach((canvas) => {
-        if (samples.length === 0) paintMessage(canvas, '所选范围没有采样');
-        else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');
-        else paintSeries(canvas, samples);
-      });
+      paint(await response.json());
     } catch (_) {
-      charts.forEach((canvas) => paintMessage(canvas, '历史数据暂时不可用'));
+      fail();
     }
+  };
+  const arm = () => {
+    window.clearTimeout(timer);
+    const delay = chartApi.liveDelay(document.visibilityState !== 'hidden', liveOn);
+    if (!delay) return;
+    timer = window.setTimeout(async () => {
+      await load(current);
+      arm();
+    }, delay);
   };
   buttons.forEach((button) => {
     button.addEventListener('click', () => {
-      buttons.forEach((item) => item.classList.toggle('primary', item === button));
+      current = button.dataset.historyRange || '24h';
+      buttons.forEach((item) => item.setAttribute('aria-pressed', item === button ? 'true' : 'false'));
       load(button.dataset.historyRange || '24h');
     });
+  });
+  if (live) {
+    live.addEventListener('click', () => {
+      liveOn = !liveOn;
+      live.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
+      live.classList.toggle('is-on', liveOn);
+      if (liveOn) load(current);
+      arm();
+    });
+  }
+  document.addEventListener('visibilitychange', arm);
+  window.addEventListener('resize', () => { if (lastPayload) paint(lastPayload); });
+  root.querySelectorAll('.monitor-plot').forEach((plot) => {
+    const canvas = plot.querySelector('canvas:not([hidden])');
+    const tip = plot.querySelector('.monitor-tip');
+    if (!canvas || !tip) return;
+    plot.addEventListener('pointermove', (event) => {
+      const model = canvas._model;
+      if (!model || !model.present) { tip.hidden = true; return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.min(rect.width - pad.right, Math.max(pad.left, event.clientX - rect.left));
+      const index = chartApi.nearestIndex(model, x, rect.width, pad);
+      const info = chartApi.tooltip(canvas._samples, index, canvas._spec, (value) => canvas.dataset.series === 'cpu' || canvas.dataset.series === 'memory' ? `${Number(value).toFixed(1)}%` : bps(value));
+      if (!info) { tip.hidden = true; return; }
+      tip.hidden = false;
+      tip.replaceChildren();
+      const time = document.createElement('strong');
+      time.textContent = info.at;
+      tip.appendChild(time);
+      info.lines.forEach((line) => {
+        const row = document.createElement('span');
+        row.textContent = `${line.label} ${line.text}`;
+        tip.appendChild(row);
+      });
+      tip.style.left = `${x}px`;
+    });
+    plot.addEventListener('pointerleave', () => { tip.hidden = true; });
   });
   load('24h');
 })();

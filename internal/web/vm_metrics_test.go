@@ -103,7 +103,7 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page)
-	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-history-range="5m"`, `data-history-range="15m"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`} {
+	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-series="net"`, `data-series="disk"`, `data-history-range="5m"`, `data-history-range="15m"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`, `id="vm-history-live"`, `id="vm-history-kpis"`, `id="vm-history-alerts"`, `id="vm-history-rows"`, `number-flow`, `class="spark"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("history chart missing %s", want)
 		}
@@ -113,7 +113,7 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	js := string(script)
-	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "计数已重置", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline"} {
+	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "计数已重置", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline", "wvcMonitorChart", "closePath", "vm-history-live", "visibilitychange", "页面提示 90.0%", "number-flow"} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("history script missing %s", want)
 		}
@@ -121,8 +121,11 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 	if !strings.Contains(js, "vm.BlockReadBytes < previousDisk.read || vm.BlockWriteBytes < previousDisk.write") || !strings.Contains(js, "vm.NetRxBytes < previousNet.rx || vm.NetTxBytes < previousNet.tx") {
 		t.Fatal("a backwards disk or network counter is treated as zero traffic")
 	}
-	if !strings.Contains(js, "else if (!samples.some((sample) => seriesHasBaseline(sample, canvas.dataset.series))) paintMessage(canvas, '等待下一次采样');") {
+	if !strings.Contains(js, "paintMessage(canvas, '等待下一次采样')") {
 		t.Fatal("a single baseline sample is painted as a zero line")
+	}
+	if !strings.Contains(js, "ctx.fill()") || !strings.Contains(js, "liveDelay") {
+		t.Fatal("history charts stay strokes or ignore the live pause")
 	}
 	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") || !strings.Contains(js, "return sample.MemoryPercent != null;") {
 		t.Fatal("chart treats a measured zero the same as a missing baseline")
