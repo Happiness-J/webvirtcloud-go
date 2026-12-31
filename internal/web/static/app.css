@@ -180,6 +180,7 @@ p { line-height: 1.6; }
 .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .grid { display: grid; gap: 20px; }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 20px; }
+.grid.two { align-items: start; }
 .grid.two.compact { gap: 12px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); margin-bottom: 20px; min-width: 0; }
 .panel.narrow { max-width: 760px; }
@@ -348,6 +349,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .resource-card dl { display: grid; gap: 7px; margin: 0; }
 .resource-card dl div { display: flex; justify-content: space-between; gap: 16px; }
 .resource-card dt { color: var(--muted); }
+.resource-card dt { white-space: nowrap; flex-shrink: 0; }
 .resource-card dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; min-width: 0; }
 .resource-card dd number-flow { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 .meter { height: 7px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: var(--panel-2); }
@@ -1071,6 +1073,8 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
 .palette-dialog, .palette-list a { transition: background-color 150ms ease, box-shadow 150ms ease; }
 @media (prefers-reduced-motion: reduce) {
   .palette-dialog, .palette-list a { transition: none; }
+  .bento-card { transition: none; }
+  .bento-card:hover { transform: none; }
 
   .sidebar, .sidebar-collapse, main.container { transition: none; }
   .monitor-chart, .monitor-chart canvas, .monitor-value number-flow { animation: none; transition: none; }
@@ -1212,6 +1216,36 @@ table th, table td {
 .spark { width: 100%; height: 28px; }
 .spark polyline { fill: none; stroke: var(--brand); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .spark-mini { width: 72px; height: 18px; }
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.bento-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-column: span 3; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color 160ms ease, transform 160ms ease; }
+.bento-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.bento-wide { grid-column: span 6; }
+.bento-health { grid-column: span 6; }
+.bento-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.bento-card number-flow { font-size: 28px; font-weight: 650; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.bento-wide > .bento-figures number-flow { font-size: 40px; }
+.bento-figures { display: flex; gap: 28px; align-items: flex-end; }
+.bento-figures > span { display: grid; gap: 4px; }
+.bento-caption { color: var(--muted); font-size: 12px; }
+.bento-health-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.bento-health-row number-flow { font-size: 20px; }
+.bento-health.is-ok { box-shadow: inset 3px 0 0 var(--ok); }
+.bento-health.is-warn { box-shadow: inset 3px 0 0 var(--warn); }
+.bento-health.is-bad { box-shadow: inset 3px 0 0 var(--bad); }
+.vm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.vm-table .vm-name { display: inline-flex; align-items: center; gap: 8px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+.status-dot.ok { background: var(--ok); }
+.status-dot.warn { background: var(--warn); }
+.status-dot.bad { background: var(--bad); }
+.vm-table .spark-cell { width: 92px; }
+.vm-table .spark-mini { display: block; margin-left: auto; }
+.vm-table td.actions .btn.small { min-height: 28px; padding: 2px 8px; }
+@media (max-width: 900px) {
+  .bento { grid-template-columns: 1fr; }
+  .bento-card, .bento-wide, .bento-health { grid-column: auto; }
+}
+
 .monitor-alerts { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
 .monitor-alerts[data-quiet="1"] { color: var(--muted); background: var(--panel-2); }
 .monitor-alerts[data-quiet="0"] { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--panel)); border-color: color-mix(in srgb, var(--bad) 42%, var(--line)); }

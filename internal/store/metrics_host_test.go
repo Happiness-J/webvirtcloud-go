@@ -42,3 +42,42 @@ func TestListHostMetricSamplesCapsAndOrders(t *testing.T) {
 		t.Fatalf("window = %+v", all)
 	}
 }
+
+func TestListRecentMetricSamplesBatchesHosts(t *testing.T) {
+	db := newTestStore(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	host := createTestHost(t, db)
+	other := createTestHost(t, db)
+	skipped := createTestHost(t, db)
+	base := time.Now().UTC().Add(-30 * time.Minute).Truncate(time.Second)
+	cpu, mem := 8.0, 20.0
+	samples := []MetricSample{
+		{HostID: host.ID, VMName: "beta", CPUPercent: &cpu, MemoryPercent: &mem, DiskReadBps: 10, NetRxBytes: 100, CPUTimeNs: 1, SampledAt: base.Add(time.Minute)},
+		{HostID: other.ID, VMName: "alpha", CPUPercent: &cpu, MemoryPercent: &mem, DiskReadBps: 20, NetRxBytes: 200, CPUTimeNs: 2, SampledAt: base},
+		{HostID: skipped.ID, VMName: "hidden", CPUPercent: &cpu, SampledAt: base},
+		{HostID: host.ID, VMName: "old", CPUPercent: &cpu, SampledAt: base.Add(-2 * time.Hour)},
+	}
+	for _, sample := range samples {
+		if err := db.AddMetricSample(ctx, sample); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := db.ListRecentMetricSamples(ctx, nil, base, 10); err != nil || got != nil {
+		t.Fatalf("empty hosts = %+v %v", got, err)
+	}
+	got, err := db.ListRecentMetricSamples(ctx, []string{host.ID, other.ID}, base, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].HostID != other.ID || got[0].VMName != "alpha" {
+		t.Fatalf("cap = %+v", got)
+	}
+	all, err := db.ListRecentMetricSamples(ctx, []string{host.ID, other.ID}, base, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 2 || all[0].VMName != "alpha" || all[1].VMName != "beta" || all[1].DiskReadBps != 10 {
+		t.Fatalf("window = %+v", all)
+	}
+}

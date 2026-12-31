@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -207,6 +208,19 @@ func parseTemplates() (map[string]*template.Template, error) {
 		"poolStateName": poolStateName,
 		"hasPrefix":     strings.HasPrefix,
 		"base":          filepath.Base,
+		"healthCount": func(value any) int {
+			v := reflect.ValueOf(value)
+			if !v.IsValid() || v.Kind() != reflect.Slice {
+				return 0
+			}
+			return v.Len()
+		},
+		"sparkFor": func(series map[string]vmSparkline, key string) vmSparkline {
+			if series == nil {
+				return vmSparkline{}
+			}
+			return series[key]
+		},
 		"statusClass": func(status string) string {
 			switch status {
 			case "succeeded", "running", "active":
