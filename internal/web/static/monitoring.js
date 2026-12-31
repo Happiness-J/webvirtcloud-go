@@ -206,7 +206,7 @@
       const td = document.createElement("td");
       td.colSpan = 9;
       td.className = "muted";
-      td.textContent = "等待采样";
+      td.textContent = data.sampled ? "所选范围没有虚拟机采样" : "等待采样";
       tr.appendChild(td);
       rows.appendChild(tr);
       return;
@@ -265,7 +265,18 @@
       error.hidden = true;
       paint(await response.json());
     } catch (_) {
-      if (lastPayload) error.hidden = false;
+      error.hidden = false;
+      error.textContent = lastPayload ? "刷新失败，仍显示上次数据。" : "监控数据暂时不可用。";
+      if (!lastPayload && rows) {
+        rows.replaceChildren();
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 9;
+        td.className = "muted";
+        td.textContent = "监控数据暂时不可用";
+        tr.appendChild(td);
+        rows.appendChild(tr);
+      }
     }
   };
 
