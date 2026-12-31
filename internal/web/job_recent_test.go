@@ -13,12 +13,12 @@ func TestRecentJobItemKeepsScopeFieldsAndDuration(t *testing.T) {
 	finished := started.Add(2*time.Minute + 3*time.Second)
 	item := recentJobItemFrom(store.Job{
 		ID: "job_123", HostName: "compute", Kind: "vm-action", Label: "web: start",
-		Status: "failed", CreatedAt: started, StartedAt: started, FinishedAt: finished,
+		Status: "failed", Error: "libvirt refused", CreatedAt: started, StartedAt: started, FinishedAt: finished,
 	})
 	if item.KindName != "虚拟机操作" || item.Target != "compute" || item.StatusName != "失败" {
 		t.Fatalf("item labels = %#v", item)
 	}
-	if item.Href != "/jobs/job_123" || item.Elapsed != "2分3秒" || item.Created == "" {
+	if item.Href != "/jobs/job_123" || item.Elapsed != "2分3秒" || item.Created == "" || item.Error != "libvirt refused" {
 		t.Fatalf("item links = %#v", item)
 	}
 	running := recentJobItemFrom(store.Job{ID: "job_run", Status: "running", StartedAt: time.Now().Add(-time.Minute)})

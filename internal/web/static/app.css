@@ -185,6 +185,8 @@ a:hover { text-decoration: underline; }
 .job-row-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-row-title .pill { flex: 0 0 auto; }
 .job-row-meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-row-error { color: var(--bad); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.job-row-error[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .job-drawer-panel { transition: none; }
 }

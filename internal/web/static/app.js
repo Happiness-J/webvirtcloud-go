@@ -1229,7 +1229,7 @@ if (jobCenter && jobCenterOpen) {
     jobSummary.textContent = running + queued > 0 ? '运行中 ' + running + ' · 排队 ' + queued : '没有运行中或排队的任务';
     jobList.innerHTML = jobs.map((job) => {
       const status = String(job.status || '');
-      return '<li><a href="' + String(job.href || '/jobs') + '"><span class="job-status-dot" data-status="' + status + '"></span><span class="job-row-main"><span class="job-row-title"><strong></strong><span class="pill"></span></span><span class="job-row-meta"></span></span></a></li>';
+      return '<li><a href="' + String(job.href || '/jobs') + '"><span class="job-status-dot" data-status="' + status + '"></span><span class="job-row-main"><span class="job-row-title"><strong></strong><span class="pill"></span></span><span class="job-row-meta"></span><span class="job-row-error" hidden></span></span></a></li>';
     }).join('');
     const links = jobList.querySelectorAll('a');
     jobs.forEach((job, index) => {
@@ -1241,6 +1241,10 @@ if (jobCenter && jobCenterOpen) {
       pill.textContent = String(job.status_name || status);
       pill.className = 'pill ' + (status === 'failed' || status === 'cancelled' ? 'bad' : status === 'queued' ? 'warn' : status === 'running' || status === 'succeeded' ? 'ok' : 'muted');
       link.querySelector('.job-row-meta').textContent = [job.kind_name, job.target, job.created, job.elapsed].filter(Boolean).join(' · ');
+      const error = link.querySelector('.job-row-error');
+      const message = status === 'failed' || status === 'cancelled' ? String(job.error || '').trim() : '';
+      error.hidden = message === '';
+      error.textContent = message;
     });
     jobEmpty.hidden = jobs.length > 0;
     jobList.hidden = jobs.length === 0;

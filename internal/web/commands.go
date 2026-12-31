@@ -1518,6 +1518,7 @@ type recentJobItem struct {
 	StatusName string `json:"status_name"`
 	Created    string `json:"created"`
 	Elapsed    string `json:"elapsed"`
+	Error      string `json:"error,omitempty"`
 	Href       string `json:"href"`
 }
 
@@ -1526,7 +1527,8 @@ func recentJobItemFrom(job store.Job) recentJobItem {
 		ID: job.ID, Label: job.Label, Kind: job.Kind, KindName: jobKindName(job.Kind),
 		Target: jobTargetLabel(job), Status: job.Status, StatusName: statusName(job.Status),
 		Created: recentJobTime(job.CreatedAt), Elapsed: recentJobElapsed(job),
-		Href: "/jobs/" + url.PathEscape(job.ID),
+		Error: job.Error,
+		Href:  "/jobs/" + url.PathEscape(job.ID),
 	}
 }
 
