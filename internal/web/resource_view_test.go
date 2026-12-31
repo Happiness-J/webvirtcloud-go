@@ -369,11 +369,14 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 		t.Fatal(err)
 	}
 	style := string(css)
-	rule := ".detail-sticky {\n  position: sticky; top: var(--topbar-h); z-index: 13;"
+	rule := ".detail-sticky {\n  position: sticky; top: 0; z-index: 13;"
 	if !strings.Contains(style, rule) {
 		t.Fatal("vm detail header is not sticky below the topbar")
 	}
-	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: 12px;") {
+	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: 168px;") {
+		if !strings.Contains(style, "@media (max-width: 720px) {\n  .detail-hero ~ [id], .detail-sticky ~ [id],\n  .detail-sticky ~ * [id] { scroll-margin-top: 236px; }\n}") {
+			t.Fatal("vm detail sections do not clear the taller sticky header on a phone")
+		}
 		t.Fatal("vm detail sections reserve topbar space inside the scrolling main region")
 	}
 	page, err := os.ReadFile("templates/vm_detail.html")
@@ -396,7 +399,7 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 	}
 	style := string(css)
 	for _, rule := range []string{
-		".detail-sticky {\n  position: sticky; top: var(--topbar-h); z-index: 13;",
+		".detail-sticky {\n  position: sticky; top: 0; z-index: 13;",
 		".detail-sticky .detail-nav { position: static; top: auto; margin-top: 0; }",
 		"flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;",
 		".detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }",
@@ -417,6 +420,7 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		`item.link.setAttribute('aria-current', 'location')`,
 		"prefers-reduced-motion: reduce",
 		"sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom",
+		"parseFloat(getComputedStyle(item.section).marginTop) || 0",
 		"nav.closest('.detail-sticky')",
 		"history.pushState(null, '', link.getAttribute('href'))",
 		"nav.dataset.pinned = item.section.id",

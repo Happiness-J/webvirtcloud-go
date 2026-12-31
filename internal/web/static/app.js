@@ -1189,7 +1189,8 @@ function bindDetailNav(nav) {
     const box = scroller();
     const sticky = nav.closest('.detail-sticky');
     const cover = sticky ? sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom;
-    const top = item.section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (cover - box.getBoundingClientRect().top) - 12;
+    const margin = parseFloat(getComputedStyle(item.section).marginTop) || 0;
+    const top = item.section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop + margin - (cover - box.getBoundingClientRect().top) - 12;
     box.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
     mark(item);
   };
