@@ -1073,6 +1073,7 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   .palette-dialog, .palette-list a { transition: none; }
 
   .sidebar, .sidebar-collapse, main.container { transition: none; }
+  .monitor-chart, .monitor-chart canvas, .monitor-value number-flow { animation: none; transition: none; }
 }
 
 .job-table-wrap { max-width: 100%; }
@@ -1228,4 +1229,31 @@ table th, table td {
 }
 @media (max-width: 640px) {
   .monitor-kpis { grid-template-columns: 1fr; }
+}
+
+.monitor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; min-width: 0; }
+.monitor-ranges { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; }
+.monitor-ranges button, .monitor-live { min-height: 44px; min-width: 44px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: var(--radius-sm); padding: 0 12px; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.monitor-ranges button[aria-pressed="true"], .monitor-live[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+.monitor-live { display: inline-flex; align-items: center; gap: 8px; }
+.monitor-live.is-on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.monitor-error { margin: 0 0 12px; color: var(--warn); }
+.monitor-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.monitor-chart { margin: 0; min-width: 0; }
+.monitor-chart header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.monitor-chart h2 { margin: 0 0 8px; font-size: 14px; }
+.monitor-plot { position: relative; height: 180px; }
+.monitor-plot canvas { width: 100%; height: 100%; display: block; }
+.monitor-empty { margin: 8px 0 0; color: var(--muted); }
+.monitor-empty[hidden], .monitor-tip[hidden], .monitor-error[hidden] { display: none; }
+.monitor-tip { position: absolute; top: 8px; transform: translateX(-50%); display: grid; gap: 2px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); border: 1px solid var(--line); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+.monitor-legend { color: var(--muted); display: inline-flex; gap: 8px; align-items: center; }
+.monitor-legend i { width: 10px; height: 3px; display: inline-block; background: var(--brand); }
+.monitor-legend i[data-swatch="tx"], .monitor-legend i[data-swatch="write"] { background: var(--ok); }
+.monitor-value { display: flex; align-items: baseline; gap: 4px; }
+.monitor-value number-flow { font: inherit; letter-spacing: inherit; }
+.monitor-unit { font-size: 14px; color: var(--muted); font-weight: 600; }
+@media (max-width: 800px) {
+  .monitor-charts { grid-template-columns: 1fr; }
+  .monitor-toolbar { align-items: stretch; flex-wrap: wrap; }
 }

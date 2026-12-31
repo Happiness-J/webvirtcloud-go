@@ -11,11 +11,13 @@ import (
 )
 
 func TestMetricWindowRejectsUnknownRange(t *testing.T) {
-	for _, raw := range []string{"", "24h"} {
-		window, label, ok := metricWindow(raw)
-		if !ok || label != "24h" || window != 24*time.Hour {
-			t.Fatalf("range %q = %s %s %v", raw, window, label, ok)
-		}
+	window, label, ok := metricWindow("")
+	if !ok || label != "1h" || window != time.Hour {
+		t.Fatalf("default range = %s %s %v", window, label, ok)
+	}
+	window, label, ok = metricWindow("24h")
+	if !ok || label != "24h" || window != 24*time.Hour {
+		t.Fatalf("range 24h = %s %s %v", window, label, ok)
 	}
 	for _, raw := range []string{"5m", "15m"} {
 		window, label, ok := metricWindow(raw)
