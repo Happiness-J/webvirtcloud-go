@@ -1605,3 +1605,28 @@ if (jobCenter && jobCenterOpen) {
   window.addEventListener('resize', placeJobDrawer);
   loadJobs();
 }
+
+const vmRows = [...document.querySelectorAll('.vm-table tbody tr[data-vm-row]')];
+if (vmRows.length) {
+  const moveVMRow = (from, step) => {
+    const index = vmRows.indexOf(from);
+    if (index < 0) return;
+    const next = vmRows[(index + step + vmRows.length) % vmRows.length];
+    next.focus();
+  };
+  vmRows.forEach((row) => {
+    row.addEventListener('keydown', (event) => {
+      if (event.target !== row) return;
+      if (event.key === 'ArrowDown') { event.preventDefault(); moveVMRow(row, 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); moveVMRow(row, -1); }
+      else if (event.key === 'Home') { event.preventDefault(); vmRows[0].focus(); }
+      else if (event.key === 'End') { event.preventDefault(); vmRows[vmRows.length - 1].focus(); }
+      else if (event.key === 'Enter') {
+        const open = row.querySelector('a.vm-name');
+        if (!open) return;
+        event.preventDefault();
+        open.click();
+      }
+    });
+  });
+}

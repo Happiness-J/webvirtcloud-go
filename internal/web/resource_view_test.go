@@ -370,6 +370,28 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 	if !strings.Contains(string(page), `</table></div>`) {
 		t.Fatal("vm table wrap is not closed")
 	}
+	if !strings.Contains(string(page), `<tr tabindex="0" data-vm-row>`) {
+		t.Fatal("vm rows are not keyboard focusable")
+	}
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(script)
+	for _, want := range []string{
+		`document.querySelectorAll('.vm-table tbody tr[data-vm-row]')`,
+		`event.key === 'ArrowDown'`,
+		`event.key === 'ArrowUp'`,
+		`event.key === 'Enter'`,
+		`row.querySelector('a.vm-name')`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("vm row keyboard script missing %s", want)
+		}
+	}
+	if !strings.Contains(style, `.vm-table tbody tr[data-vm-row]:focus-visible`) {
+		t.Fatal("focused vm row has no visible focus style")
+	}
 }
 
 func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
