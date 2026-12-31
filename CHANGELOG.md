@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The signed-in top bar keeps a job indicator. It opens a drawer of recent jobs in the same scope as the jobs page, and the virtual-machine detail header stays visible with its section tabs.
+
 - Data tables use a compact 36px row or a comfortable 44px row. The choice is kept in the browser and applied before the first paint. Viewports at 720px and below stay at least 44px tall.
 
 - The panel uses local Inter and JetBrains Mono at a 13px base. Counts, tables, and resource figures use tabular figures. Chinese text still falls back to the CJK stack.

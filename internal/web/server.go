@@ -471,6 +471,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("GET /api/v1/hosts/{id}/vms/{vm}/snapshots", s.protect("viewer", s.apiVMSnapshots))
 	mux.Handle("POST /api/v1/hosts/{id}/vms/{vm}/actions", s.protect("operator", s.apiVMAction))
 	mux.Handle("DELETE /api/v1/hosts/{id}/vms/{vm}", s.protect("admin", s.apiVMDelete))
+	mux.Handle("GET /api/v1/jobs/recent", s.protect("viewer", s.recentJobsAPI))
 	mux.Handle("GET /api/v1/jobs/{id}", s.protect("viewer", s.jobAPI))
 	mux.Handle("GET /api/v1/resources", s.protect("viewer", s.apiResources))
 	mux.Handle("GET /audit", s.protect("operator", s.auditPage))

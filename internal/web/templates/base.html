@@ -20,6 +20,11 @@
   <button type="button" class="palette-open" id="palette-open" aria-haspopup="dialog" aria-controls="command-palette">搜索</button>
   <a class="brand" href="/">WebVirtCloud <span>Go</span></a>
   <div class="account">
+    <button type="button" class="job-center-open" id="job-center-open" aria-haspopup="dialog" aria-controls="job-center" aria-expanded="false" data-job-recent="/api/v1/jobs/recent">
+      <span class="job-center-icon" aria-hidden="true"></span>
+      <span class="job-center-label">任务</span>
+      <span class="job-center-count" data-job-count hidden>0</span>
+    </button>
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">深色</button>
     <button type="button" class="theme-toggle density-toggle" id="density-toggle" aria-pressed="false" aria-label="切换为舒适">紧凑</button>
     <a {{if eq .Nav "account"}}class="active" aria-current="page"{{else}}class="account-name"{{end}} href="/account/security" title="账号安全">{{.User.Username}}</a><span class="badge">{{roleName .User.Role}}</span>
@@ -65,6 +70,19 @@
   <a {{if eq .Nav "jobs"}}class="active"{{end}} href="/jobs">任务</a>
   <button type="button" class="palette-open" id="palette-open-mobile" aria-haspopup="dialog" aria-controls="command-palette">搜索</button>
 </nav>
+<div class="job-drawer" id="job-center" hidden>
+  <button type="button" class="job-drawer-backdrop" data-job-close tabindex="-1" aria-label="关闭任务中心"></button>
+  <aside class="job-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="job-center-title">
+    <header class="job-drawer-head">
+      <h2 id="job-center-title">任务中心</h2>
+      <button type="button" class="btn small" data-job-close>关闭</button>
+    </header>
+    <p class="job-drawer-summary" data-job-summary>正在读取最近任务</p>
+    <ul class="job-drawer-list" data-job-list></ul>
+    <p class="job-drawer-empty" data-job-empty hidden>还没有任务。创建或操作虚拟机后，进度会显示在这里。</p>
+    <footer class="job-drawer-foot"><a class="btn" href="/jobs">查看全部</a></footer>
+  </aside>
+</div>
 <div class="palette" id="command-palette" hidden>
   <button type="button" class="palette-backdrop" data-palette-close tabindex="-1" aria-label="关闭命令面板"></button>
   <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="palette-label">
