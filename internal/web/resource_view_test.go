@@ -431,7 +431,8 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		"sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom",
 		"parseFloat(getComputedStyle(item.section).marginTop) || 0",
 		"nav.closest('.detail-sticky')",
-		"history.pushState(null, '', link.getAttribute('href'))",
+		"history.pushState(null, '', href)",
+		"if (href && location.hash !== href) history.replaceState(null, '', href);",
 		"nav.dataset.pinned = item.section.id",
 		"document.querySelectorAll('.detail-nav').forEach(bindDetailNav);",
 	} {
@@ -467,6 +468,13 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 			t.Fatalf("section nav %s is before an earlier section", href)
 		}
 		previous = at
+	}
+	for _, id := range []string{"vm-checkpoints", "vm-snapshots"} {
+		section := strings.Index(text, `<section class="panel" id="`+id+`">`)
+		heading := strings.Index(text, `id="`+id+`"`)
+		if section < 0 || heading != section+len(`<section class="panel" `) {
+			t.Fatalf("section %s is not the scroll target", id)
+		}
 	}
 }
 

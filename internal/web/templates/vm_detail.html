@@ -1088,11 +1088,11 @@
 {{if .Data.Schedules}}<table><thead><tr><th>类型</th><th>周期</th><th>下次</th><th></th></tr></thead><tbody>{{range .Data.Schedules}}<tr><td>{{if eq .Kind "snapshot"}}快照 · 保留 {{.RetainCount}}{{else}}电源 · {{.PowerAction}}{{end}}</td><td>{{.IntervalHours}} 小时</td><td class="muted">{{date .NextRunAt}}</td><td><form method="post" action="/hosts/{{$.Data.Host.ID}}/vms/{{pathEscape $.Data.VM}}/schedule/delete" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="kind" value="{{.Kind}}"><label class="confirm"><input type="checkbox" name="confirm" value="yes" required>确认</label><button class="btn danger" data-confirm="确定删除这个定时任务吗？">删除</button></form></td></tr>{{end}}</tbody></table>{{else}}<p class="empty">还没有定时快照或电源动作。</p>{{end}}
 <p class="hint">到期后由面板创建静默快照，并按保留数量删除更旧的自动快照。手工快照不计入、也不会被删除。</p>
 </section>
-<section class="panel">
+<section class="panel" id="vm-checkpoints">
   <h3>备份新旧 <button type="button" class="help-tip" aria-label="说明" data-tip="看最近一次增量检查点距现在有多久。超过两周算过期，从来没有检查点会单独标出。这里只提示，不会创建备份，也不会恢复。">?</button></h3>
   <p class="hint">{{.Data.BackupAge.Label}}{{if .Data.BackupAge.When}}，记录时间 {{.Data.BackupAge.When}}{{end}}。{{if eq .Data.BackupAge.Status "stale"}}建议补一次检查点。{{else if eq .Data.BackupAge.Status "none"}}还没有增量检查点。{{end}}检查点不能把磁盘或内存回到某个时刻，整机恢复请用下方快照。</p>
 {{template "unbackeddisks" .}}
-  <h2 id="vm-checkpoints">增量备份检查点<button type="button" class="help-tip" aria-label="说明" data-tip="增量检查点记录磁盘变化链，不是一份可以直接开机的整机副本。恢复校验只核对记录的摘要和检查点名称，不会自动恢复虚拟机。">?</button></h2>
+  <h2>增量备份检查点<button type="button" class="help-tip" aria-label="说明" data-tip="增量检查点记录磁盘变化链，不是一份可以直接开机的整机副本。恢复校验只核对记录的摘要和检查点名称，不会自动恢复虚拟机。">?</button></h2>
   <p class="hint">这里只核对增量检查点链是否连续。检查点不是可启动的整机副本，也不能把磁盘恢复到检查点时点。要回到某个磁盘和内存状态，请用下面的恢复向导，在快照树创建快照并恢复。父检查点为空表示这条链的起点。</p>
   <h3 id="checkpoint-restore">整机恢复向导 <button type="button" class="help-tip" aria-label="说明" data-tip="检查点名称不能当作恢复点。向导只说明顺序，并跳到已有的同名快照。它不会从检查点回滚磁盘或内存。">?</button></h3>
   <ol class="plain-list">
@@ -1168,8 +1168,8 @@
   <h3>近期事件</h3>
   <pre class="output">{{if .Data.Detail.Events}}{{.Data.Detail.Events}}{{else}}检查窗口内没有新事件。{{end}}</pre>
 </section>
-<section class="panel">
-  <h2 id="vm-snapshots">快照树<button type="button" class="help-tip" aria-label="说明" data-tip="快照是虚拟机某个时刻的恢复点。内部快照保存在原磁盘中，外部快照会生成独立磁盘文件。内部快照可以在运行中恢复；外部磁盘快照必须先关闭虚拟机。">?</button></h2>
+<section class="panel" id="vm-snapshots">
+  <h2>快照树<button type="button" class="help-tip" aria-label="说明" data-tip="快照是虚拟机某个时刻的恢复点。内部快照保存在原磁盘中，外部快照会生成独立磁盘文件。内部快照可以在运行中恢复；外部磁盘快照必须先关闭虚拟机。">?</button></h2>
   <h3>快照摘要 <button type="button" class="help-tip" aria-label="说明" data-tip="先看一共有多少份、当前用的是哪一份、哪些快照下面还挂着子快照。有子快照时，删除父快照会被拒绝，子快照不会被一起删掉。这里只汇总，不会删除或恢复。">?</button></h3>
   {{if .Data.Snapshots.Count}}<p class="hint">共 {{.Data.Snapshots.Count}} 份{{if .Data.Snapshots.Current}}，当前是 {{.Data.Snapshots.Current}}{{end}}{{if .Data.Snapshots.Depth}}，最深 {{.Data.Snapshots.Depth}} 层{{end}}。</p>{{if .Data.Snapshots.Parents}}<ul class="plain-list">{{range .Data.Snapshots.Parents}}<li>{{.Name}} 下面有 {{.Children}} 份子快照</li>{{end}}</ul>{{else}}<p class="hint">这些快照都没有子快照。删除一份只去掉这一层，不会带着别的快照。</p>{{end}}{{else}}<p class="hint">还没有快照可以汇总。</p>{{end}}
   <p class="hint">用来在变更前保存恢复点，并在误操作后回到所选快照。内部快照适合单磁盘快速回退；外部快照会留下独立磁盘文件，删除前要确认没有被其他磁盘引用。内部快照在虚拟机运行时会回滚内存和磁盘。外部磁盘快照没有内存状态，运行中恢复会被拒绝，请先关闭虚拟机。</p>
