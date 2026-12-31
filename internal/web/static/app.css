@@ -150,7 +150,7 @@ a:hover { text-decoration: underline; }
 .sidebar a span { min-width: 0; }
 .sidebar a:hover { background: rgba(230, 232, 236, 0.08); text-decoration: none; }
 .sidebar a.active { background: var(--panel); color: var(--ink); }
-.sidebar a:focus-visible { outline: 3px solid var(--focus-shell); outline-color: var(--focus-shell); outline-offset: 2px; }
+.sidebar a:focus-visible { outline: 3px solid var(--focus-shell); outline-offset: 2px; }
 .nav-toggle { display: none; }
 @media (max-width: 960px) { .nav-toggle { display: inline-flex; } }
 .topbar {
@@ -167,7 +167,7 @@ a:hover { text-decoration: underline; }
 .account a.active, .account-name.active { color: var(--topbar-ink); text-decoration: none; }
 .account { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--topbar-ink); white-space: nowrap; min-width: 0; }
 .job-center-open { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--topbar-ink) 35%, transparent); border-radius: 6px; background: transparent; color: var(--topbar-ink); font: inherit; font-size: 13px; font-weight: 560; cursor: pointer; }
-.job-center-open:focus-visible { outline: 3px solid var(--focus-shell); outline-color: var(--focus-shell); outline-offset: 2px; }
+.job-center-open:focus-visible { outline: 3px solid var(--focus-shell); outline-offset: 2px; }
 .job-center-icon { width: 14px; height: 14px; flex: 0 0 auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%201.8h5.2L12.2%205v9.2H4zM9%201.8V5h3.2M6%208h4M6%2010.6h3%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%201.8h5.2L12.2%205v9.2H4zM9%201.8V5h3.2M6%208h4M6%2010.6h3%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
 .job-center-count { min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: var(--brand); color: var(--on-brand-top); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.5; text-align: center; }
 .job-center-count[hidden] { display: none; }
@@ -942,11 +942,11 @@ pre, kbd, samp, textarea, .output, .serial-screen, .command-syntax code, .comman
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.theme-toggle:focus-visible, .density-toggle:focus-visible, .nav-toggle:focus-visible, .sidebar a:focus-visible {
+.theme-toggle:focus-visible, .density-toggle:focus-visible, .nav-toggle:focus-visible {
   outline: 2px solid var(--focus-shell);
-  outline-color: var(--focus-shell);
   outline-offset: 2px;
 }
+.sidebar a:focus-visible { outline-color: var(--focus-shell); }
 input, select, textarea {
   background: var(--panel);
   color: var(--ink);
@@ -1077,7 +1077,7 @@ body.sidebar-collapsed .sidebar-collapse { margin-right: auto; margin-left: auto
 }
 body:not(.sidebar-collapsed) .sidebar a[title]:hover::after,
 body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: none; }
-.sidebar-collapse:focus-visible { outline: 2px solid var(--focus-shell); outline-color: var(--focus-shell); outline-offset: 2px; }
+.sidebar-collapse:focus-visible { outline: 2px solid var(--focus-shell); outline-offset: 2px; }
 .sidebar, .sidebar-collapse, main.container { transition: width 150ms ease, flex-basis 150ms ease; }
 
 @media (max-width: 960px) {
