@@ -1294,6 +1294,7 @@ table th, table td {
 .status-dot.ok { background: var(--ok); }
 .status-dot.warn { background: var(--warn); }
 .status-dot.bad { background: var(--bad); }
+.vm-table .pill { box-sizing: border-box; height: 20px; padding: 0 8px; line-height: 18px; border-color: transparent; }
 .vm-table .status-icon { width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--muted); display: inline-block; vertical-align: 1px; }
 .vm-table .status-icon.ok { background: var(--ok); }
 .vm-table .status-icon.warn { background: var(--warn); }
