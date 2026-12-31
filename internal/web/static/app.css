@@ -1304,6 +1304,7 @@ table th, table td {
 .vm-table .spark-cell { width: 92px; }
 .vm-table .spark-mini { display: block; margin-left: auto; }
 .vm-table td.actions .btn.small { min-height: 28px; padding: 2px 8px; }
+.vm-table tbody tr[data-vm-row]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (max-width: 900px) {
   .bento { grid-template-columns: 1fr; }
   .bento-card, .bento-wide, .bento-health { grid-column: auto; }
