@@ -460,3 +460,36 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		previous = at
 	}
 }
+
+func TestResourceChartsUseOneAccent(t *testing.T) {
+	page, err := os.ReadFile("templates/vm_detail.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	history := string(page)
+	start := strings.Index(history, `id="vm-history"`)
+	if start < 0 {
+		t.Fatal("vm history section missing")
+	}
+	section := history[start:]
+	if end := strings.Index(section, "</section>"); end >= 0 {
+		section = section[:end]
+	}
+	if strings.Contains(section, "data-color") {
+		t.Fatal("vm history charts keep per-series colors")
+	}
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(script)
+	for _, banned := range []string{"#2f80ed", "#27ae60", "#f2994a", "#eb5757", "#9b51e0", "#2d9cdb", "dataset.color"} {
+		if strings.Contains(source, banned) {
+			t.Fatalf("resource charts still use %s", banned)
+		}
+	}
+	want := `getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()`
+	if strings.Count(source, want) < 2 {
+		t.Fatal("live resource and history strokes do not both use the brand accent")
+	}
+}
