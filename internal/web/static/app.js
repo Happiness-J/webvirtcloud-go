@@ -982,6 +982,7 @@ if (createForm) {
     if (field.name === 'name') return 'name';
     return '';
   };
+  const stepFieldOf = (key) => createForm.elements.namedItem(stepField[key]);
   const paintSteps = (activeName, invalidName) => {
     if (!steps) return;
     const active = stepFor({name: activeName || ''}) || 'os';
@@ -990,7 +991,7 @@ if (createForm) {
     steps.querySelectorAll('[data-step]').forEach((item) => {
       const key = item.dataset.step;
       const at = stepOrder.indexOf(key);
-      const field = createForm[stepField[key]];
+      const field = stepFieldOf(key);
       const filled = key === 'name' ? fieldValueValid(field) : (field && field.value.trim() !== '');
       const on = key === active;
       item.classList.toggle('is-current', on);
@@ -1173,13 +1174,33 @@ function bindDetailNav(nav) {
     link.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   };
   const current = () => {
-    const line = nav.getBoundingClientRect().bottom + 12;
+    const pinned = targets.find((item) => item.section.id === nav.dataset.pinned);
+    if (pinned) return pinned;
+    const line = nav.getBoundingClientRect().bottom + 8;
     let active = targets[0];
     for (const item of targets) {
       if (item.section.getBoundingClientRect().top <= line) active = item;
     }
     return active;
   };
+  const scroller = () => nav.closest('main') || document.scrollingElement || document.documentElement;
+  const reveal = (item) => {
+    if (!item) return;
+    const box = scroller();
+    const top = item.section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (nav.getBoundingClientRect().bottom - box.getBoundingClientRect().top) - 12;
+    box.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    mark(item);
+  };
+  nav.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || !nav.contains(link)) return;
+    const item = targets.find((entry) => entry.link === link);
+    if (!item) return;
+    event.preventDefault();
+    history.pushState(null, '', link.getAttribute('href'));
+    nav.dataset.pinned = item.section.id;
+    reveal(item);
+  });
   let frame = 0;
   const sync = () => {
     if (frame) return;
@@ -1191,11 +1212,17 @@ function bindDetailNav(nav) {
   if (!nav.dataset.navBound) {
     nav.dataset.navBound = '1';
     const scroller = nav.closest('main') || document;
-    scroller.addEventListener('scroll', sync, { passive: true });
+    scroller().addEventListener('scroll', () => { delete nav.dataset.pinned; sync(); }, { passive: true });
     window.addEventListener('resize', sync);
-    window.addEventListener('hashchange', sync);
+    window.addEventListener('hashchange', () => {
+      const item = targets.find((entry) => '#' + entry.section.id === location.hash);
+      if (item) { nav.dataset.pinned = item.section.id; reveal(item); }
+      else sync();
+    });
   }
-  sync();
+  const initial = targets.find((entry) => '#' + entry.section.id === location.hash);
+  if (initial) { nav.dataset.pinned = initial.section.id; reveal(initial); }
+  else sync();
 }
 
 document.querySelectorAll('.detail-nav').forEach(bindDetailNav);
