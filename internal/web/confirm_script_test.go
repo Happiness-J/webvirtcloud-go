@@ -20,6 +20,12 @@ func TestConfirmScriptChecksFormBeforeDialog(t *testing.T) {
 	if !strings.Contains(script, "连接已隐藏") || !strings.Contains(script, "已隐藏") {
 		t.Fatal("preview does not hide connection or secret text")
 	}
+	if strings.Contains(script, "button.closest('section, form, body').prepend(dialog)") {
+		t.Fatal("change preview is inserted inside the section that owns the clicked row")
+	}
+	if !strings.Contains(script, "anchor.parentElement.insertBefore(dialog, anchor)") {
+		t.Fatal("change preview no longer opens ahead of the submitted form")
+	}
 }
 
 func TestCreateFormExplainsPatternWithoutNativeValidation(t *testing.T) {
