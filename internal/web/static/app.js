@@ -1435,11 +1435,11 @@ function bindDetailNav(nav) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const gutter = 16;
     const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
-    const left = link.offsetLeft - gutter;
-    const right = link.offsetLeft + link.offsetWidth + gutter;
+    const navBox = nav.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
     let next = nav.scrollLeft;
-    if (left < nav.scrollLeft) next = left;
-    else if (right > nav.scrollLeft + nav.clientWidth) next = right - nav.clientWidth;
+    if (linkBox.left < navBox.left + gutter) next -= navBox.left + gutter - linkBox.left;
+    else if (linkBox.right > navBox.right - gutter) next += linkBox.right - (navBox.right - gutter);
     next = Math.min(max, Math.max(0, next));
     if (Math.abs(next - nav.scrollLeft) > 1) {
       if (reduce) nav.scrollLeft = next;
@@ -1449,7 +1449,9 @@ function bindDetailNav(nav) {
   const current = () => {
     const pinned = targets.find((item) => item.section.id === nav.dataset.pinned);
     if (pinned) return pinned;
-    const line = nav.getBoundingClientRect().bottom + 8;
+    const sticky = nav.closest('.detail-sticky');
+    const cover = sticky ? sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom;
+    const line = cover + 16;
     let active = targets[0];
     for (const item of targets) {
       const heading = item.section.querySelector('h2, h3') || item.section;
@@ -1462,13 +1464,22 @@ function bindDetailNav(nav) {
     if (!item) return;
     const box = scroller();
     const sticky = nav.closest('.detail-sticky');
-    const cover = sticky ? sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom;
+    const stickyBox = (sticky || nav).getBoundingClientRect();
     const margin = parseFloat(getComputedStyle(item.section).marginTop) || 0;
-    const top = item.section.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop + margin - (cover - box.getBoundingClientRect().top) - 12;
-    const nextTop = Math.max(0, top);
-    nav.dataset.pinnedTop = String(nextTop);
+    const heading = item.section.querySelector('h2, h3') || item.section;
+    const line = stickyBox.bottom + 16;
+    const maxTop = Math.max(0, box.scrollHeight - box.clientHeight);
+    const nextTop = Math.min(maxTop, Math.max(0, box.scrollTop + heading.getBoundingClientRect().top - (stickyBox.bottom + 16) + margin + 4));
     box.scrollTo({ top: nextTop, behavior: 'auto' });
-    mark(item);
+    nav.dataset.pinnedTop = String(box.scrollTop);
+    if (heading.getBoundingClientRect().top - line > 24) {
+      delete nav.dataset.pinned;
+      delete nav.dataset.pinnedTop;
+      const visible = current();
+      mark(visible);
+      const href = visible ? '#' + visible.section.id : '';
+      if (href && location.hash !== href) history.replaceState(null, '', href);
+    } else mark(item);
   };
   nav.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]');
@@ -1494,7 +1505,7 @@ function bindDetailNav(nav) {
     const box = nav.closest('main') || document;
     box.addEventListener('scroll', () => {
       if (nav.dataset.pinned) {
-        if (Math.abs(box.scrollTop - Number(nav.dataset.pinnedTop || 0)) > 24) delete nav.dataset.pinned;
+        if (Math.abs(box.scrollTop - Number(nav.dataset.pinnedTop || 0)) > 48) delete nav.dataset.pinned;
         else return;
       }
       const item = current();
