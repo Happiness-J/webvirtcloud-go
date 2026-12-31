@@ -1123,6 +1123,10 @@ func metricWindow(raw string) (time.Duration, string, bool) {
 	switch strings.TrimSpace(raw) {
 	case "", "24h":
 		return 24 * time.Hour, "24h", true
+	case "5m":
+		return 5 * time.Minute, "5m", true
+	case "15m":
+		return 15 * time.Minute, "15m", true
 	case "1h":
 		return time.Hour, "1h", true
 	case "6h":
@@ -1162,7 +1166,7 @@ func (s *Server) vmMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 	window, label, ok := metricWindow(r.URL.Query().Get("range"))
 	if !ok {
-		writeAPIError(w, r, http.StatusBadRequest, "invalid_range", "History range must be 1h, 6h, or 24h")
+		writeAPIError(w, r, http.StatusBadRequest, "invalid_range", "History range must be 5m, 15m, 1h, 6h, or 24h")
 		return
 	}
 	samples, err := s.db.ListMetricSamples(r.Context(), host.ID, vmName, time.Now().Add(-window))

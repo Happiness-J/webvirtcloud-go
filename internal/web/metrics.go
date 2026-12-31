@@ -168,7 +168,7 @@ func (s *Server) monitoringPage(w http.ResponseWriter, r *http.Request) {
 	if !s.hostVisibleOrDeny(w, r, host.ID) {
 		return
 	}
-	s.render(w, r, "monitoring", pageData{Title: "监控对接", Nav: "hosts", Data: map[string]any{"Host": host, "Enabled": s.cfg.MetricsToken != "", "MetricsTarget": metricsScrapeTarget(s.cfg.Addr)}})
+	s.render(w, r, "monitoring", pageData{Title: "监控", Nav: "hosts", Data: map[string]any{"Host": host, "Enabled": s.cfg.MetricsToken != "", "MetricsTarget": metricsScrapeTarget(s.cfg.Addr)}})
 }
 
 // metricsScrapeTarget is the host:port Prometheus should scrape. A wildcard

@@ -46,7 +46,7 @@ func TestMonitoringExampleUsesListenPort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := pageData{Title: "监控对接", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
+	page := pageData{Title: "监控", CSRF: "csrf", User: &store.User{Role: "viewer"}, Data: map[string]any{
 		"Host": store.Host{ID: "host-1", Name: "compute"}, "Enabled": true, "MetricsTarget": "panel:9090",
 	}}
 	var rendered strings.Builder
