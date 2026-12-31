@@ -1294,6 +1294,11 @@ table th, table td {
 .status-dot.ok { background: var(--ok); }
 .status-dot.warn { background: var(--warn); }
 .status-dot.bad { background: var(--bad); }
+.vm-table .status-icon { width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--muted); display: inline-block; vertical-align: 1px; }
+.vm-table .status-icon.ok { background: var(--ok); }
+.vm-table .status-icon.warn { background: var(--warn); }
+.vm-table .status-icon.bad { background: var(--bad); }
+.vm-table .status-icon.muted { background: var(--muted); }
 .vm-table .spark-cell { width: 92px; }
 .vm-table .spark-mini { display: block; margin-left: auto; }
 .vm-table td.actions .btn.small { min-height: 28px; padding: 2px 8px; }
