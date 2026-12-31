@@ -1237,6 +1237,7 @@ if (createForm) {
   const steps = document.querySelector('#create-steps');
   const stepOrder = ['os', 'size', 'name'];
   const stepField = { os: 'os_profile', size: 'size', name: 'name' };
+  let stepOverride = '';
   const stepFor = (field) => {
     if (!field || !field.name) return '';
     if (field.name === 'os_profile') return 'os';
@@ -1248,7 +1249,7 @@ if (createForm) {
   const paintSteps = (activeName, invalidName) => {
     if (!steps) return;
     const active = stepFor({name: activeName || ''}) || 'os';
-    const invalid = stepFor({name: invalidName || ''});
+    const invalid = invalidName ? stepFor({name: invalidName}) : '';
     const activeAt = stepOrder.indexOf(active);
     steps.querySelectorAll('[data-step]').forEach((item) => {
       const key = item.dataset.step;
@@ -1274,8 +1275,25 @@ if (createForm) {
     slot.hidden = !message;
     slot.textContent = message || '';
   };
+  const clearFieldError = (field) => {
+    field.classList.remove('field-error');
+    field.setCustomValidity('');
+    showFieldError(field, '');
+  };
+  const clearCreateErrors = () => {
+    for (const field of createForm.querySelectorAll('[required], [pattern], .field-error')) {
+      clearFieldError(field);
+    }
+    const error = document.querySelector('#create-error');
+    if (error) {
+      error.hidden = true;
+      error.textContent = '';
+    }
+  };
   const syncSteps = (invalidName) => {
-    const active = stepFor(document.activeElement) || 'os';
+    const focused = stepFor(document.activeElement);
+    const active = stepOverride || focused || 'os';
+    if (focused) stepOverride = '';
     paintSteps(stepField[active] || 'os_profile', invalidName || '');
     if (!steps || invalidName) return;
     const flow = steps.querySelector('.is-current number-flow');
@@ -1289,9 +1307,7 @@ if (createForm) {
     let first = null;
     let firstMessage = '';
     for (const field of createForm.querySelectorAll('[required], [pattern]')) {
-      field.classList.remove('field-error');
-      field.setCustomValidity('');
-      showFieldError(field, '');
+      clearFieldError(field);
       if (!fieldValueValid(field)) {
         const message = fieldMessage(field);
         field.setCustomValidity(message);
@@ -1312,7 +1328,8 @@ if (createForm) {
       createForm.querySelector('[data-group="cpu"]').open = true;
       if (!first) { first = createForm.sockets; firstMessage = '插槽、核心和线程的乘积要等于处理器数量。'; }
     }
-    paintSteps(first ? first.name : (stepFor(document.activeElement) ? stepField[stepFor(document.activeElement)] : 'os_profile'), first ? first.name : '');
+    if (!first) stepOverride = '';
+    paintSteps(first ? first.name : (stepOverride || (stepFor(document.activeElement) ? stepField[stepFor(document.activeElement)] : 'os_profile')), first ? first.name : '');
     if (first) {
       event.preventDefault();
       for (const field of createForm.querySelectorAll('[required], [pattern]')) {
@@ -1328,8 +1345,54 @@ if (createForm) {
     }
   });
   createForm.addEventListener('focusin', () => syncSteps());
-  createForm.addEventListener('input', () => syncSteps());
+  createForm.addEventListener('input', (event) => {
+    if (event.target && event.target.classList && event.target.classList.contains('field-error') && fieldValueValid(event.target)) {
+      clearFieldError(event.target);
+      if (![...createForm.querySelectorAll('.field-error')].length) {
+        const error = document.querySelector('#create-error');
+        if (error) { error.hidden = true; error.textContent = ''; }
+      }
+    }
+    syncSteps();
+  });
   createForm.addEventListener('change', () => syncSteps());
+  steps?.querySelectorAll('[data-step]').forEach((item) => {
+    item.addEventListener('click', () => {
+      const field = stepFieldOf(item.dataset.step);
+      if (!field) return;
+      stepOverride = item.dataset.step;
+      document.querySelectorAll('.help-tip').forEach((tip) => tip.blur());
+      document.body.classList.add('create-step-moving');
+      window.setTimeout(() => document.body.classList.remove('create-step-moving'), 400);
+      const group = field.closest('details');
+      if (group) group.open = true;
+      syncSteps();
+      field.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+      field.focus();
+    });
+    item.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      item.click();
+    });
+  });
+  const cancelCreate = document.querySelector('#create-cancel');
+  cancelCreate?.addEventListener('click', () => {
+    stepOverride = '';
+    clearCreateErrors();
+    syncSteps();
+  });
+  createForm.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !event.target || !event.target.classList) return;
+    if (!event.target.classList.contains('field-error')) return;
+    event.preventDefault();
+    clearFieldError(event.target);
+    if (![...createForm.querySelectorAll('.field-error')].length) {
+      const error = document.querySelector('#create-error');
+      if (error) { error.hidden = true; error.textContent = ''; }
+    }
+    syncSteps();
+  });
   syncSteps();
 }
 

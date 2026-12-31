@@ -168,9 +168,10 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 	body := rendered.String()
 	for _, want := range []string{
 		`id="create-steps"`,
-		`data-step="os" aria-current="step"`,
-		`data-step="size"`,
-		`data-step="name"`,
+		`data-step="os" aria-current="step" tabindex="0" role="button"`,
+		`data-step="size" tabindex="0" role="button"`,
+		`data-step="name" tabindex="0" role="button"`,
+		`id="create-cancel" href="/vms"`,
 		`<number-flow data-value="1">1</number-flow>`,
 		`<number-flow data-value="2">2</number-flow>`,
 		`<number-flow data-value="3">3</number-flow>`,
@@ -205,6 +206,11 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 		"prefers-reduced-motion: reduce",
 		"error.textContent = ''",
 		"field.placeholder = ''",
+		"const clearCreateErrors",
+		"clearFieldError(event.target)",
+		"item.click()",
+		"stepOverride = ''",
+		"event.key !== 'Escape'",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("create wizard script missing %s", want)
@@ -223,6 +229,9 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 		`.create-steps li.is-invalid .create-step-label::after { content: " · 未通过";`,
 		".field-error-text { color: var(--bad);",
 		"#vm-create-form .btn { min-height: 44px; }",
+		"#vm-create-form .help-tip { width: 44px; height: 44px; }",
+		"#vm-create-form input:not([type=checkbox]), #vm-create-form select, #vm-create-form textarea { min-height: 44px; }",
+		"#vm-create-form .confirm { display: flex; align-items: center; gap: 10px; min-height: 44px;",
 		".create-steps { grid-template-columns: 1fr; }",
 	} {
 		if !strings.Contains(style, want) {
