@@ -1430,9 +1430,15 @@ function bindDetailNav(nav) {
       else item.link.removeAttribute('aria-current');
     }
     const link = current && current.link;
-    if (!link || typeof link.scrollIntoView !== 'function') return;
+    if (!link || typeof nav.scrollTo !== 'function') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    link.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    const gutter = 16;
+    const navBox = nav.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    let delta = 0;
+    if (linkBox.left < navBox.left + gutter) delta = linkBox.left - navBox.left - gutter;
+    else if (linkBox.right > navBox.right - gutter) delta = linkBox.right - navBox.right + gutter;
+    if (delta) nav.scrollTo({ left: nav.scrollLeft + delta, behavior: reduce ? 'auto' : 'smooth' });
   };
   const current = () => {
     const pinned = targets.find((item) => item.section.id === nav.dataset.pinned);
@@ -1440,7 +1446,8 @@ function bindDetailNav(nav) {
     const line = nav.getBoundingClientRect().bottom + 8;
     let active = targets[0];
     for (const item of targets) {
-      if (item.section.getBoundingClientRect().top <= line) active = item;
+      const heading = item.section.querySelector('h2, h3') || item.section;
+      if (heading.getBoundingClientRect().top <= line) active = item;
     }
     return active;
   };
@@ -1463,7 +1470,7 @@ function bindDetailNav(nav) {
     event.preventDefault();
     const href = link.getAttribute('href');
     if (location.hash !== href) history.pushState(null, '', href);
-    nav.dataset.pinned = item.section.id;
+    delete nav.dataset.pinned;
     reveal(item);
   });
   let frame = 0;
@@ -1476,9 +1483,9 @@ function bindDetailNav(nav) {
   };
   if (!nav.dataset.navBound) {
     nav.dataset.navBound = '1';
-    const scroller = nav.closest('main') || document;
-    scroller().addEventListener('scroll', () => {
-      delete nav.dataset.pinned;
+    const box = nav.closest('main') || document;
+    box.addEventListener('scroll', () => {
+      if (nav.dataset.pinned) return;
       const item = current();
       const href = item ? '#' + item.section.id : '';
       if (href && location.hash !== href) history.replaceState(null, '', href);
@@ -1492,8 +1499,11 @@ function bindDetailNav(nav) {
     });
   }
   const initial = targets.find((entry) => '#' + entry.section.id === location.hash);
-  if (initial) { nav.dataset.pinned = initial.section.id; reveal(initial); }
-  else sync();
+  if (initial) {
+    nav.dataset.pinned = initial.section.id;
+    mark(initial);
+    window.requestAnimationFrame(() => reveal(initial));
+  } else sync();
 }
 
 document.querySelectorAll('.detail-nav').forEach(bindDetailNav);

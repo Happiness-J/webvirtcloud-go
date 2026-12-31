@@ -383,7 +383,7 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 		t.Fatal("vm detail header is not sticky below the topbar")
 	}
 	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: 168px;") {
-		if !strings.Contains(style, "@media (max-width: 720px) {\n  .detail-hero ~ [id], .detail-sticky ~ [id],\n  .detail-sticky ~ * [id] { scroll-margin-top: 236px; }\n}") {
+		if !strings.Contains(style, "@media (max-width: 720px) {\n  .detail-hero ~ [id], .detail-sticky ~ [id],\n  .detail-sticky ~ * [id] { scroll-margin-top: 340px; }\n  .detail-sticky .detail-nav, .detail-hero + .detail-nav { scroll-padding-inline: 16px; }\n}") {
 			t.Fatal("vm detail sections do not clear the taller sticky header on a phone")
 		}
 		t.Fatal("vm detail sections reserve topbar space inside the scrolling main region")
@@ -428,11 +428,14 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		"function bindDetailNav(nav)",
 		`item.link.setAttribute('aria-current', 'location')`,
 		"prefers-reduced-motion: reduce",
+		"const gutter = 16;",
 		"sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom",
 		"parseFloat(getComputedStyle(item.section).marginTop) || 0",
 		"nav.closest('.detail-sticky')",
 		"history.pushState(null, '', href)",
+		"if (nav.dataset.pinned) return;",
 		"if (href && location.hash !== href) history.replaceState(null, '', href);",
+		"const heading = item.section.querySelector('h2, h3') || item.section;",
 		"nav.dataset.pinned = item.section.id",
 		"document.querySelectorAll('.detail-nav').forEach(bindDetailNav);",
 	} {
