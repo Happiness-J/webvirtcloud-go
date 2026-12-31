@@ -17,6 +17,12 @@ func TestMetricWindowRejectsUnknownRange(t *testing.T) {
 			t.Fatalf("range %q = %s %s %v", raw, window, label, ok)
 		}
 	}
+	for _, raw := range []string{"5m", "15m"} {
+		window, label, ok := metricWindow(raw)
+		if !ok || label != raw {
+			t.Fatalf("range %q = %s %s %v", raw, window, label, ok)
+		}
+	}
 	if _, _, ok := metricWindow("7d"); ok {
 		t.Fatal("accepted a range the chart does not offer")
 	}

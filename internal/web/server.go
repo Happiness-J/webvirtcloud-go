@@ -416,6 +416,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /images/delete", s.protect("operator", s.imageLibraryDelete))
 	mux.Handle("GET /hosts/{id}/storage", s.protect("viewer", s.storagePage))
 	mux.Handle("GET /hosts/{id}/monitoring", s.protect("viewer", s.monitoringPage))
+	mux.Handle("GET /hosts/{id}/monitoring/data", s.protect("viewer", s.monitoringData))
 	mux.Handle("POST /hosts/{id}/storage/action", s.protect("operator", s.storageAction))
 	mux.Handle("GET /hosts/{id}/networks", s.protect("viewer", s.networksPage))
 	mux.Handle("POST /hosts/{id}/ip-pools", s.protect("operator", s.ipPoolCreate))

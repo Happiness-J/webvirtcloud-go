@@ -51,3 +51,26 @@ func (db *Store) LatestMetricSample(ctx context.Context, hostID, vmName string) 
 	latest := rows[len(rows)-1]
 	return &latest, nil
 }
+
+// ListHostMetricSamples returns every virtual machine sample on one host since
+// the cutoff, oldest first, capped at limit rows. Callers that need a bounded
+// chart downsample the result; this query does not invent buckets.
+func (db *Store) ListHostMetricSamples(ctx context.Context, hostID string, since time.Time, limit int) ([]MetricSample, error) {
+	if limit < 1 {
+		limit = 1
+	}
+	rows, err := db.pool.Query(ctx, `SELECT host_id, vm_name, cpu_percent, memory_percent, disk_read_bps, disk_write_bps, net_rx_bytes, net_tx_bytes, cpu_time_ns, sampled_at FROM metric_samples WHERE host_id=$1 AND sampled_at>=$2 ORDER BY sampled_at, vm_name LIMIT $3`, hostID, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []MetricSample
+	for rows.Next() {
+		var sample MetricSample
+		if err := rows.Scan(&sample.HostID, &sample.VMName, &sample.CPUPercent, &sample.MemoryPercent, &sample.DiskReadBps, &sample.DiskWriteBps, &sample.NetRxBytes, &sample.NetTxBytes, &sample.CPUTimeNs, &sample.SampledAt); err != nil {
+			return nil, err
+		}
+		out = append(out, sample)
+	}
+	return out, rows.Err()
+}
