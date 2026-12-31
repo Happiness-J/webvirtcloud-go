@@ -475,7 +475,7 @@ document.addEventListener('change', (event) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = '#d5e0ea';
     ctx.beginPath(); ctx.moveTo(0, canvas.height - 1); ctx.lineTo(canvas.width, canvas.height - 1); ctx.stroke();
-    ctx.strokeStyle = '#2f80ed'; ctx.lineWidth = 2 * devicePixelRatio; ctx.beginPath();
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2'; ctx.lineWidth = 2 * devicePixelRatio; ctx.beginPath();
     values.forEach((value, index) => {
       const x = values.length === 1 ? 0 : (index / (values.length - 1)) * canvas.width;
       const y = canvas.height - (Math.max(0, Math.min(100, value)) / 100) * (canvas.height - 4);
@@ -691,7 +691,7 @@ document.addEventListener('change', (event) => {
     const peak = percent ? 100 : Math.max(1, ...values);
     ctx.strokeStyle = '#d5e0ea';
     ctx.beginPath(); ctx.moveTo(0, canvas.height - 1); ctx.lineTo(canvas.width, canvas.height - 1); ctx.stroke();
-    ctx.strokeStyle = canvas.dataset.color || '#2f80ed';
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2';
     ctx.lineWidth = 2 * devicePixelRatio;
     ctx.beginPath();
     values.forEach((value, index) => {
