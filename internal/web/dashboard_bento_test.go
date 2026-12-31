@@ -1,6 +1,7 @@
 package web
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -49,5 +50,18 @@ func TestDashboardRendersBento(t *testing.T) {
 	}
 	if strings.Contains(body, "<style>") {
 		t.Fatal("dashboard kept an inline style block")
+	}
+	style, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(style)
+	for _, want := range []string{
+		`.bento-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-column: span 3; padding: 16px 18px; background: var(--panel-2);`,
+		`.monitor-kpi { min-width: 0; display: grid; gap: 6px; align-content: start; background: var(--panel-2); box-shadow: none; }`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("missing %s", want)
+		}
 	}
 }
