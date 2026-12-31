@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The panel uses local Inter and JetBrains Mono at a 13px base. Counts, tables, and resource figures use tabular figures. Chinese text still falls back to the CJK stack.
 - The signed-in panel uses one type scale, quieter borders, and the same surfaces on every page. Mobile keeps a four-item bar. Counts still roll in, and motion stays off when reduced motion is requested.
 
 - The signed-in panel uses a sidebar shell, warmer paper surfaces, and clearer type, cards, and status pills. Dashboard counts still roll in, and motion stays off when reduced motion is requested.
