@@ -358,6 +358,12 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 	if !strings.Contains(string(page), `<div class="table-wrap vm-table-wrap"><table class="vm-table">`) {
 		t.Fatal("vm list no longer scrolls as its own table")
 	}
+	if !strings.Contains(string(page), `<span class="status-icon {{statusClass $domain.State}}" aria-hidden="true"></span>{{statusName $domain.State}}`) {
+		t.Fatal("vm status pill is text only, without a status icon")
+	}
+	if !strings.Contains(style, ".vm-table .status-icon") {
+		t.Fatal("vm status icon has no table style")
+	}
 	if !strings.Contains(string(page), `</table></div>`) {
 		t.Fatal("vm table wrap is not closed")
 	}
