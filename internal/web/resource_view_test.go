@@ -373,8 +373,8 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 	if !strings.Contains(style, rule) {
 		t.Fatal("vm detail header is not sticky below the topbar")
 	}
-	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: calc(var(--topbar-h) + 9.5rem);") {
-		t.Fatal("vm detail sections can slide under the sticky header")
+	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: 12px;") {
+		t.Fatal("vm detail sections reserve topbar space inside the scrolling main region")
 	}
 	page, err := os.ReadFile("templates/vm_detail.html")
 	if err != nil {
@@ -416,7 +416,8 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		"function bindDetailNav(nav)",
 		`item.link.setAttribute('aria-current', 'location')`,
 		"prefers-reduced-motion: reduce",
-		"nav.getBoundingClientRect().bottom - box.getBoundingClientRect().top) - 12",
+		"sticky.getBoundingClientRect().bottom : nav.getBoundingClientRect().bottom",
+		"nav.closest('.detail-sticky')",
 		"history.pushState(null, '', link.getAttribute('href'))",
 		"nav.dataset.pinned = item.section.id",
 		"document.querySelectorAll('.detail-nav').forEach(bindDetailNav);",
