@@ -74,11 +74,14 @@ func TestCommandPaletteMarkupScriptAndStyle(t *testing.T) {
 	style := string(css)
 	for _, want := range []string{
 		".palette { position: fixed; inset: 0; z-index: 40;",
-		"border-radius: 12px;",
-		".palette-query { margin-bottom: 8px; border-radius: 10px; }",
+		"border-radius: var(--radius-lg);",
+		".palette-query { margin-bottom: 8px; border-radius: var(--radius); }",
 		`.palette-list a[aria-selected="true"], .palette-list a:focus { background: var(--panel-2); color: var(--ink);`,
 		".palette-open {",
 		"border-radius: 6px;",
+		"--radius-sm: 6px;",
+		"--radius: 10px;",
+		"--radius-lg: 12px;",
 		"transition: background-color 150ms ease, box-shadow 150ms ease;",
 		".bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
 		".palette-dialog, .palette-list a { transition: none; }",
