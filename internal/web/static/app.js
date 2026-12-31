@@ -1461,7 +1461,8 @@ function bindDetailNav(nav) {
     const item = targets.find((entry) => entry.link === link);
     if (!item) return;
     event.preventDefault();
-    history.pushState(null, '', link.getAttribute('href'));
+    const href = link.getAttribute('href');
+    if (location.hash !== href) history.pushState(null, '', href);
     nav.dataset.pinned = item.section.id;
     reveal(item);
   });
@@ -1476,7 +1477,13 @@ function bindDetailNav(nav) {
   if (!nav.dataset.navBound) {
     nav.dataset.navBound = '1';
     const scroller = nav.closest('main') || document;
-    scroller().addEventListener('scroll', () => { delete nav.dataset.pinned; sync(); }, { passive: true });
+    scroller().addEventListener('scroll', () => {
+      delete nav.dataset.pinned;
+      const item = current();
+      const href = item ? '#' + item.section.id : '';
+      if (href && location.hash !== href) history.replaceState(null, '', href);
+      sync();
+    }, { passive: true });
     window.addEventListener('resize', sync);
     window.addEventListener('hashchange', () => {
       const item = targets.find((entry) => '#' + entry.section.id === location.hash);
