@@ -1448,7 +1448,10 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
     commandPalette.hidden = true;
     document.body.classList.remove('palette-open');
     paletteReturn = null;
-    if (back) back.focus();
+    const jobCenter = document.getElementById('job-center');
+    const jobOpen = document.getElementById('job-center-open');
+    if (jobCenter && !jobCenter.hidden && jobOpen) jobOpen.focus();
+    else if (back) back.focus();
   };
   const movePalette = (delta) => {
     const items = visiblePaletteItems();
@@ -1460,7 +1463,9 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
   document.querySelectorAll('.palette-open').forEach((button) => button.addEventListener('click', openPalette));
   commandPalette.querySelector('[data-palette-close]').addEventListener('click', closePalette);
   paletteQuery.addEventListener('input', () => { paletteIndex = 0; paintPalette(); });
+  const paletteComposing = (event) => event.isComposing || event.keyCode === 229;
   commandPalette.addEventListener('keydown', (event) => {
+    if (paletteComposing(event)) return;
     if (event.key === 'Escape') { event.preventDefault(); closePalette(); return; }
     if (event.key === 'ArrowDown') { event.preventDefault(); movePalette(1); return; }
     if (event.key === 'ArrowUp') { event.preventDefault(); movePalette(-1); return; }
@@ -1472,7 +1477,11 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
     }
   });
   document.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+    const editable = event.target && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && !paletteComposing(event)) {
+      const jobCenter = document.getElementById('job-center');
+      if (jobCenter && !jobCenter.hidden) return;
+      if (editable && event.target !== paletteQuery && commandPalette.hidden) return;
       event.preventDefault();
       if (commandPalette.hidden) openPalette();
       else closePalette();
@@ -1689,10 +1698,25 @@ if (jobCenter && jobCenterOpen) {
     jobReturn = null;
     if (back) back.focus();
   };
+  const jobItems = () => Array.from(jobCenter.querySelectorAll('.job-drawer-list a, .job-drawer-foot a'));
   jobCenterOpen.addEventListener('click', openJobCenter);
+  jobCenterOpen.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' || event.altKey || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    openJobCenter();
+  });
   jobCenter.querySelectorAll('[data-job-close]').forEach((button) => button.addEventListener('click', closeJobCenter));
   jobCenter.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { event.preventDefault(); closeJobCenter(); }
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeJobCenter(); return; }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = jobItems();
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    if (current < 0 && event.key === 'ArrowUp') return;
+    event.preventDefault();
+    const next = event.key === 'ArrowDown' ? Math.min(items.length - 1, current + 1) : Math.max(0, current - 1);
+    items[next].focus();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs(); });
   window.setInterval(loadJobs, 15000);

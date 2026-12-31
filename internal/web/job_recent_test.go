@@ -1,6 +1,7 @@
 package web
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +62,24 @@ func TestSignedInShellIncludesJobDrawer(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("shell missing %s", want)
+		}
+	}
+}
+
+func TestJobDrawerKeyboardMovesBetweenTasks(t *testing.T) {
+	script, err := os.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(script)
+	for _, want := range []string{
+		"const jobItems = () => Array.from(jobCenter.querySelectorAll('.job-drawer-list a, .job-drawer-foot a'));",
+		"if (event.key !== 'ArrowDown' || event.altKey || event.metaKey || event.ctrlKey) return;",
+		"if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;",
+		"items[next].focus();",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("job drawer keyboard missing %s", want)
 		}
 	}
 }
