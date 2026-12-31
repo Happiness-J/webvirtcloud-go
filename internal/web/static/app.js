@@ -61,6 +61,29 @@ if (themeToggle) {
 }
 
 
+const densityToggle = document.getElementById('density-toggle');
+if (densityToggle) {
+  const storedDensity = localStorage.getItem('wvc-density');
+  if (storedDensity !== 'comfortable') document.documentElement.dataset.density = 'compact';
+  const isComfortable = () => document.documentElement.dataset.density === 'comfortable';
+  const paintDensity = () => {
+    const comfortable = isComfortable();
+    densityToggle.textContent = comfortable ? '舒适' : '紧凑';
+    densityToggle.setAttribute('aria-pressed', comfortable ? 'true' : 'false');
+    densityToggle.setAttribute('aria-label', comfortable ? '切换为紧凑' : '切换为舒适');
+  };
+  const paintDensityFromDocument = () => paintDensity();
+  paintDensity();
+  new MutationObserver(paintDensityFromDocument).observe(document.documentElement, {attributes: true, attributeFilter: ['data-density']});
+  densityToggle.addEventListener('click', () => {
+    const nextDensity = isComfortable() ? 'compact' : 'comfortable';
+    document.documentElement.dataset.density = nextDensity;
+    localStorage.setItem('wvc-density', nextDensity);
+    paintDensity();
+  });
+}
+
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-confirm]');
   if (!button || button.dataset.confirmed === 'yes' || button.disabled) return;

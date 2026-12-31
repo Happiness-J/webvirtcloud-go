@@ -13,11 +13,13 @@ func TestOverviewButtonsMeetMobileTouchTarget(t *testing.T) {
 	}
 	css := string(data)
 	rule := "main .page-head .actions .btn, main .empty-state .btn { min-height: 44px; }"
-	blockStart := strings.LastIndex(css, "@media (max-width: 720px) {")
+	blockStart := strings.LastIndex(css[:strings.Index(css, rule)], "@media (max-width: 720px) {")
 	if blockStart < 0 {
 		t.Fatal("narrow layout no longer has a 720px breakpoint")
 	}
-	if strings.Index(css, rule) < blockStart {
+	rest := css[blockStart:]
+	end := strings.Index(rest, "\n}")
+	if end < 0 || !strings.Contains(rest[:end], rule) {
 		t.Fatal("overview actions stay at the shared 34px button height on a phone")
 	}
 }
