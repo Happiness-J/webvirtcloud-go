@@ -444,7 +444,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .page-kicker{margin:0 0 var(--space-2);color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .vm-table td:first-child a{font-weight:700}
 .empty-state{display:grid;gap:var(--space-2);justify-items:center;padding:36px 16px;border:1px dashed var(--line);border-radius:var(--radius);background:var(--panel);color:var(--muted)}
-.empty-state strong{color:var(--ink);font-size:18px}
+.empty-state strong{color:var(--ink);font-size:13px;font-weight:620}
 .detail-hero{display:flex;justify-content:space-between;gap:var(--space-4);align-items:flex-start}
 .detail-hero .actions{justify-content:flex-end}
 
@@ -864,7 +864,7 @@ main.container { padding: 26px 28px 64px; }
   border-radius: var(--radius);
   color: var(--muted);
 }
-.empty-state strong { color: var(--ink); font-size: 16px; font-weight: 620; }
+.empty-state strong { color: var(--ink); font-size: 13px; font-weight: 620; }
 .empty-state { text-align: center; }
 .empty-state .btn { margin-top: 4px; }
 .fold-group .advanced-body { padding: 0 14px 14px; }

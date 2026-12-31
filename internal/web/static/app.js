@@ -1651,7 +1651,17 @@ if (jobCenter && jobCenterOpen) {
       jobSnapshot = payload;
       paintJobs(payload);
     } catch (error) {
-      if (jobSnapshot) paintJobs(jobSnapshot);
+      if (jobSnapshot) {
+        paintJobs(jobSnapshot);
+        if (jobSummary) jobSummary.textContent = '刷新失败，仍显示上次任务。';
+        return;
+      }
+      if (jobSummary) jobSummary.textContent = '最近任务暂时不可用。';
+      if (jobEmpty) {
+        jobEmpty.hidden = false;
+        jobEmpty.textContent = '最近任务暂时不可用。打开任务队列查看全部。';
+      }
+      if (jobList) jobList.hidden = true;
     }
   };
   const placeJobDrawer = () => {
