@@ -1065,8 +1065,9 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   .empty-state { scroll-margin-bottom: calc(72px + env(safe-area-inset-bottom)); }
   header.topbar { display: flex; flex-wrap: nowrap; height: 52px; min-height: 52px; align-items: center; padding: 0 10px; gap: 8px; max-width: 100%; min-width: 0; overflow: hidden; }
   header.topbar .account { flex: 1 1 auto; width: auto; margin-left: auto; min-width: 0; max-width: 100%; justify-content: flex-end; gap: 6px; overflow: hidden; }
-  header.topbar .brand { flex: 0 0 auto; min-width: 7.5rem; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
+  header.topbar .brand { flex: 1 1 auto; min-width: 0; max-width: 42%; overflow: hidden; text-overflow: ellipsis; }
   header.topbar .brand span { display: none; }
+  header.topbar .job-center-open { position: relative; z-index: 1; flex: 0 0 auto; }
   header.topbar .account .badge { flex: 0 1 auto; min-width: 0; max-width: 4.5rem; overflow: hidden; text-overflow: ellipsis; }
   header.topbar .nav-toggle { flex: 0 0 auto; }
   .topbar .palette-open { display: none; }
@@ -1232,6 +1233,9 @@ table th, table td {
 
 
 @media (max-width: 720px) {
+  header.topbar .account .theme-toggle,
+  header.topbar .account .density-toggle,
+  header.topbar .account .badge { display: none; }
   table th, table td {
     box-sizing: border-box;
     height: auto;
