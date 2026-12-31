@@ -375,7 +375,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .resource-groups { display: grid; gap: 22px; }
 .resource-group h3 { margin: 0 0 12px; }
 .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
-.resource-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: var(--panel); }
+.resource-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: var(--panel-2); }
 .resource-card header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px; }
 .resource-card dl { display: grid; gap: 7px; margin: 0; }
 .resource-card dl div { display: flex; justify-content: space-between; gap: 16px; }
