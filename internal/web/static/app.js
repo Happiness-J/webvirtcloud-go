@@ -1383,6 +1383,7 @@ if (createForm) {
   cancelCreate?.addEventListener('click', () => {
     stepOverride = '';
     clearCreateErrors();
+    if (typeof createForm.reset === 'function') createForm.reset();
     syncSteps();
   });
   createForm.addEventListener('keydown', (event) => {
