@@ -1015,7 +1015,7 @@ footer { color: var(--muted); background: transparent; border-top: 1px solid var
   .bottom-nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    position: absolute;
+    position: fixed;
     left: 0; right: 0; bottom: 0;
     width: 100%;
     max-width: 100%;
@@ -1107,7 +1107,9 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .bottom-nav .palette-open { border: 0; border-radius: 8px; min-height: 40px; padding: 0; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; }
   .bottom-nav .palette-open::after { content: none; }
-  .palette { padding-top: 10vh; }
+  .palette { padding-top: max(16px, calc(var(--topbar-h) + 16px)); }
+  .bottom-nav { z-index: 46; }
+  .job-drawer-panel { bottom: calc(64px + env(safe-area-inset-bottom)); }
 
 
   .sidebar-collapse { display: none; }
