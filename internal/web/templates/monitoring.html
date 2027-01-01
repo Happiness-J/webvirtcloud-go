@@ -13,7 +13,7 @@
 </div>
 <p id="monitor-error" class="monitor-error" hidden>刷新失败，仍显示上次数据。</p>
 
-<div id="monitor-alerts" class="monitor-alerts" data-quiet="1" hidden></div>
+<div id="monitor-alerts" class="monitor-alerts" data-quiet="1" hidden><p class="monitor-quiet">无告警</p></div>
 
 <section class="monitor-kpis" id="monitor-kpis" aria-label="主机指标">
   <article class="stat monitor-kpi"><span class="stat-label">主机 CPU</span><strong class="monitor-value"><number-flow data-value="等待采样" data-suffix="%">等待采样</number-flow></strong><span class="stat-note" data-note>采样时间</span><svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"></svg></article>
@@ -24,10 +24,10 @@
 </section>
 
 <section class="monitor-charts" id="monitor-charts" aria-label="趋势">
-  <article class="panel monitor-chart" data-chart="cpu"><header><h2>CPU</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="CPU 百分比"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
-  <article class="panel monitor-chart" data-chart="memory"><header><h2>内存</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="内存百分比"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
-  <article class="panel monitor-chart" data-chart="net"><header><h2>网络</h2><span class="monitor-legend"><i data-swatch="rx"></i>收 <i data-swatch="tx"></i>发</span></header><div class="monitor-plot"><canvas aria-label="网络收发"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
-  <article class="panel monitor-chart" data-chart="disk"><header><h2>磁盘</h2><span class="monitor-legend"><i data-swatch="read"></i>读 <i data-swatch="write"></i>写</span></header><div class="monitor-plot"><canvas aria-label="磁盘读写"></canvas><div class="monitor-tip" hidden></div></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="cpu"><header><h2>CPU</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="CPU 百分比"></canvas><div class="monitor-tip" hidden></div><p class="monitor-failure" hidden>监控数据暂时不可用</p></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="memory"><header><h2>内存</h2><span class="muted">%</span></header><div class="monitor-plot"><canvas aria-label="内存百分比"></canvas><div class="monitor-tip" hidden></div><p class="monitor-failure" hidden>监控数据暂时不可用</p></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="net"><header><h2>网络</h2><span class="monitor-legend"><i data-swatch="rx"></i>收 <i data-swatch="tx"></i>发</span></header><div class="monitor-plot"><canvas aria-label="网络收发"></canvas><div class="monitor-tip" hidden></div><p class="monitor-failure" hidden>监控数据暂时不可用</p></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
+  <article class="panel monitor-chart" data-chart="disk"><header><h2>磁盘</h2><span class="monitor-legend"><i data-swatch="read"></i>读 <i data-swatch="write"></i>写</span></header><div class="monitor-plot"><canvas aria-label="磁盘读写"></canvas><div class="monitor-tip" hidden></div><p class="monitor-failure" hidden>监控数据暂时不可用</p></div><p class="monitor-empty" hidden>所选范围没有采样</p></article>
 </section>
 
 <section class="panel">

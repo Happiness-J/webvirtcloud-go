@@ -1368,7 +1368,19 @@ table th, table td {
 .monitor-plot { position: relative; height: 180px; }
 .monitor-plot canvas { width: 100%; height: 100%; display: block; }
 .monitor-empty { margin: 8px 0 0; color: var(--muted); }
-.monitor-empty[hidden], .monitor-tip[hidden], .monitor-error[hidden] { display: none; }
+.monitor-failure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+}
+.monitor-empty[hidden], .monitor-tip[hidden], .monitor-error[hidden], .monitor-failure[hidden] { display: none; }
+.monitor-alerts .monitor-quiet { margin: 0; }
 .monitor-tip { position: absolute; top: 8px; transform: translateX(-50%); display: grid; gap: 2px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); border: 1px solid var(--line); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .monitor-legend { color: var(--muted); display: inline-flex; gap: 8px; align-items: center; }
 .monitor-legend i { width: 10px; height: 3px; display: inline-block; background: var(--brand); }
@@ -1378,5 +1390,6 @@ table th, table td {
 .monitor-unit { font-size: 14px; color: var(--muted); font-weight: 600; }
 @media (max-width: 800px) {
   .monitor-charts { grid-template-columns: 1fr; }
+  .monitor-error, .monitor-alerts, .monitor-failure { overflow-wrap: anywhere; }
   .monitor-toolbar { align-items: stretch; flex-wrap: wrap; }
 }
