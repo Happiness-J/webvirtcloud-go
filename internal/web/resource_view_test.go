@@ -419,7 +419,7 @@ func TestVMDetailHeaderStaysBelowTheTopbar(t *testing.T) {
 		t.Fatal("vm detail header is not sticky below the topbar")
 	}
 	if !strings.Contains(style, ".detail-sticky ~ [id],\n.detail-sticky ~ * [id] {\n  scroll-margin-top: 168px;") {
-		if !strings.Contains(style, "@media (max-width: 720px) {\n  .detail-hero ~ [id], .detail-sticky ~ [id],\n  .detail-sticky ~ * [id] { scroll-margin-top: 340px; }\n  .detail-sticky .detail-nav, .detail-hero + .detail-nav { scroll-padding-inline: 16px; }\n}") {
+		if !strings.Contains(style, "@media (max-width: 720px) {\n  .detail-hero ~ [id], .detail-sticky ~ [id],\n  .detail-sticky ~ * [id] { scroll-margin-top: 340px; }\n}") {
 			t.Fatal("vm detail sections do not clear the taller sticky header on a phone")
 		}
 		t.Fatal("vm detail sections reserve topbar space inside the scrolling main region")
@@ -447,6 +447,7 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		".detail-sticky {\n  position: sticky; top: 0; z-index: 13;",
 		".detail-sticky .detail-nav { position: static; top: auto; margin-top: 0; }",
 		"flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;",
+		"scroll-padding-inline: 16px;",
 		".detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }",
 		`.detail-hero + .detail-nav a[aria-current="location"] {`,
 		"box-shadow: inset 0 -2px 0 var(--brand);",
@@ -465,6 +466,8 @@ func TestVMDetailSectionNavScrollsOnNarrowScreens(t *testing.T) {
 		`item.link.setAttribute('aria-current', 'location')`,
 		"prefers-reduced-motion: reduce",
 		"const gutter = 16;",
+		"const fits = linkBox.width <= Math.max(0, navBox.width - gutter * 2);",
+		"const edge = fits ? gutter : 0;",
 		"nav.getBoundingClientRect()",
 		"link.getBoundingClientRect()",
 		"nav.scrollWidth - nav.clientWidth",
