@@ -179,7 +179,7 @@ a:hover { text-decoration: underline; }
 .job-drawer-head h2 { margin: 0; min-width: 0; }
 .job-drawer-summary, .job-drawer-empty { margin: 0; color: var(--muted); font-size: 13px; }
 .job-drawer-list { list-style: none; margin: 0; padding: 0; overflow: auto; display: grid; gap: 8px; align-content: start; }
-.job-drawer-list a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink); text-decoration: none; }
+.job-drawer-list a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; padding: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); text-decoration: none; }
 .job-drawer-list a:hover, .job-drawer-list a:focus-visible { border-color: var(--line-strong); }
 .job-status-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--muted); }
 .job-status-dot[data-status="running"] { background: var(--ok); }
@@ -671,7 +671,7 @@ footer { margin-top: auto; background: transparent; }
   .nav-toggle {
     display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 10px;
     border: 1px solid color-mix(in srgb, var(--topbar-ink) 35%, transparent); background: transparent; color: var(--topbar-ink);
-    border-radius: 8px; font: inherit; cursor: pointer;
+    font: inherit; cursor: pointer;
   }
   main.container { width: auto; margin: 0; padding: 16px 14px 28px; }
 }
@@ -804,7 +804,7 @@ h3 { font-size: 0.92rem; font-weight: 620; letter-spacing: -0.02em; }
 .account { gap: 12px; font-size: 12px; }
 .account a, .account-name { font-weight: 560; }
 .badge { border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 620; letter-spacing: 0.01em; }
-.theme-toggle, .density-toggle, .nav-toggle { border-radius: 8px; min-height: 32px; font-size: 13px; font-weight: 560; }
+.theme-toggle, .density-toggle, .nav-toggle { min-height: 32px; font-size: 13px; font-weight: 560; }
 .topbar .link { font-size: 13px; }
 
 .sidebar {
@@ -890,7 +890,7 @@ main.container { padding: 26px 28px 64px; }
 .fold-group .advanced-body .hint { margin-bottom: 0; }
 .login-wrap { background: var(--bg); }
 .login-card { box-shadow: var(--shadow); }
-.login-mark { border-radius: 8px; background: var(--ink); color: var(--bg); }
+.login-mark { background: var(--ink); color: var(--bg); }
 
 table { font-size: 13px; font-variant-numeric: tabular-nums; }
 th {
@@ -991,7 +991,7 @@ label { font-weight: 580; font-size: 13px; }
 .flash.error { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); color: var(--ink); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
 .flash.warn { background: color-mix(in srgb, var(--warn) 14%, var(--panel)); color: var(--ink); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
 .danger-zone { background: color-mix(in srgb, var(--bad) 8%, var(--panel)); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
-.detail-nav a { border-radius: 8px; background: var(--panel); border-color: var(--line); font-weight: 560; }
+.detail-nav a { background: var(--panel); border-color: var(--line); font-weight: 560; }
 .detail-nav a:hover, .detail-nav a:focus { border-color: var(--line-strong); color: var(--ink); }
 .meter { height: 4px; background: var(--panel-2); }
 .meter span { background: var(--brand); }
@@ -1105,7 +1105,7 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   header.topbar .nav-toggle { flex: 0 0 auto; }
   .topbar .palette-open { display: none; }
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .bottom-nav .palette-open { border: 0; border-radius: 8px; min-height: 40px; padding: 0; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; }
+  .bottom-nav .palette-open { border: 0; min-height: 40px; padding: 0; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; }
   .bottom-nav .palette-open::after { content: none; }
   .palette { padding-top: max(16px, calc(var(--topbar-h) + 16px)); }
   .bottom-nav { z-index: 46; }
@@ -1239,7 +1239,7 @@ html:has(.detail-sticky) { overflow-anchor: none; }
 }
 
 .create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-.create-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 580; cursor: pointer; }
+.create-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 580; cursor: pointer; }
 .create-steps li:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .create-step-index { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); font-variant-numeric: tabular-nums; }
 .create-step-index number-flow { font-size: 12px; font-weight: 650; line-height: 1; }
@@ -1255,7 +1255,10 @@ html:has(.detail-sticky) { overflow-anchor: none; }
 #vm-create-form .btn { min-height: 44px; }
 #vm-create-form .form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 640px) {
-  #vm-create-form .help-tip { width: 44px; height: 44px; }
+  #vm-create-form .advanced-group summary { min-height: 60px; pointer-events: none; }
+  #vm-create-form .advanced-group summary .summary-toggle { display: inline-flex; align-items: center; min-height: 44px; pointer-events: auto; }
+  #vm-create-form .advanced-group summary .help-tip { pointer-events: auto; }
+  #vm-create-form .help-tip { width: 44px; height: 44px; border-radius: 8px; padding: 0; }
   #vm-create-form input:not([type=checkbox]), #vm-create-form select, #vm-create-form textarea { min-height: 44px; }
   #vm-create-form .confirm { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; }
   #vm-create-form .confirm input[type=checkbox] { width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; accent-color: var(--brand); }
