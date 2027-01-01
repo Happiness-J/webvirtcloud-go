@@ -1663,6 +1663,8 @@ if (jobCenter && jobCenterOpen) {
       error.textContent = message;
     });
     jobEmpty.hidden = jobs.length > 0;
+    if (jobEmpty.hidden) delete jobEmpty.dataset.state;
+    else jobEmpty.dataset.state = "empty";
     jobList.hidden = jobs.length === 0;
   };
   const loadJobs = async () => {
@@ -1682,6 +1684,7 @@ if (jobCenter && jobCenterOpen) {
       if (jobSummary) jobSummary.textContent = '最近任务暂时不可用。';
       if (jobEmpty) {
         jobEmpty.hidden = false;
+        jobEmpty.dataset.state = "error";
         jobEmpty.textContent = '最近任务暂时不可用。打开任务队列查看全部。';
       }
       if (jobList) jobList.hidden = true;
