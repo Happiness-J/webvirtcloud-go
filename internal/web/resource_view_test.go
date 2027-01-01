@@ -357,7 +357,9 @@ func TestVMListScrollsInsideItsWrap(t *testing.T) {
 		".vm-table .status-pills { max-width: min(28rem, 100%); }",
 		"main .panel table.vm-table { width: max-content; min-width: 100%; }",
 		"main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }",
-		".vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
+		`html[data-density="comfortable"] .vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }`,
+		".vm-table th, .vm-table td { height: var(--row-h); min-height: 0; line-height: normal; padding-top: 0; padding-bottom: 0; }",
+		`html[data-density="comfortable"] .vm-table tr:has(td.actions .btn) td { height: auto; min-height: var(--row-h); }`,
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("vm table CSS missing %s", rule)

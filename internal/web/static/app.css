@@ -1201,12 +1201,14 @@ body.create-step-moving .help-tip::after{opacity:0 !important;display:none !impo
 
 @media (max-width: 720px) {
   main .panel .vm-table-wrap { overflow-x: auto; max-width: 100%; }
-  .vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }
+  html[data-density="comfortable"] .vm-table td.actions .btn.small { min-height: 44px; min-width: 44px; }
   main .panel table.vm-table { width: max-content; min-width: 100%; }
   main .panel table.vm-table th,
   main .panel table.vm-table td { white-space: nowrap; overflow-wrap: normal; }
   main .panel table.vm-table td:has(.status-pills) { white-space: normal; overflow-wrap: anywhere; width: 11rem; max-width: 11rem; }
   main .panel table.vm-table .status-pills { max-width: 100%; }
+  .vm-table th, .vm-table td { height: var(--row-h); min-height: 0; line-height: normal; padding-top: 0; padding-bottom: 0; }
+  html[data-density="comfortable"] .vm-table tr:has(td.actions .btn) td { height: auto; min-height: var(--row-h); }
 }
 
 html:has(.detail-sticky) { overflow-anchor: none; }
