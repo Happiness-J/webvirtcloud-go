@@ -167,6 +167,7 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 	}
 	body := rendered.String()
 	for _, want := range []string{
+		`id="vm-create-form" autocomplete="off"`,
 		`id="create-steps"`,
 		`data-step="os" aria-current="step" tabindex="0" role="button"`,
 		`data-step="size" tabindex="0" role="button"`,
@@ -210,6 +211,7 @@ func TestCreateWizardStepsExposeStateBesideFields(t *testing.T) {
 		"clearFieldError(event.target)",
 		"item.click()",
 		"stepOverride = ''",
+		"createForm.reset()",
 		"event.key !== 'Escape'",
 	} {
 		if !strings.Contains(source, want) {
