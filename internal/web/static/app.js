@@ -1472,7 +1472,13 @@ if (commandPalette && paletteQuery && paletteList && paletteItems.length) {
     items.forEach((item, index) => item.setAttribute('aria-selected', index === paletteIndex ? 'true' : 'false'));
     items[paletteIndex].scrollIntoView({block: 'nearest'});
   };
-  document.querySelectorAll('.palette-open').forEach((button) => button.addEventListener('click', openPalette));
+  document.querySelectorAll('.palette-open').forEach((button) => button.addEventListener('click', () => {
+    const jobCenter = document.getElementById('job-center');
+    if (jobCenter && !jobCenter.hidden) {
+      document.querySelectorAll('#job-center [data-job-close]').forEach((close) => close.click());
+    }
+    openPalette();
+  }));
   commandPalette.querySelector('[data-palette-close]').addEventListener('click', closePalette);
   paletteQuery.addEventListener('input', () => { paletteIndex = 0; paintPalette(); });
   const paletteComposing = (event) => event.isComposing || event.keyCode === 229;
@@ -1697,6 +1703,11 @@ if (jobCenter && jobCenterOpen) {
   };
   const openJobCenter = () => {
     if (!jobCenter.hidden) return;
+    const commandPalette = document.getElementById('command-palette');
+    if (commandPalette && !commandPalette.hidden) {
+      const close = commandPalette.querySelector('[data-palette-close]');
+      if (close) close.click();
+    }
     placeJobDrawer();
     jobReturn = jobFocusable(document.activeElement) ? document.activeElement : jobCenterOpen;
     jobCenter.hidden = false;
