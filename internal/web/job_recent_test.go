@@ -82,4 +82,11 @@ func TestJobDrawerKeyboardMovesBetweenTasks(t *testing.T) {
 			t.Fatalf("job drawer keyboard missing %s", want)
 		}
 	}
+	css, err := os.ReadFile("static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(css), ".job-drawer { position: fixed; inset: 0; z-index: 45; width: 100%; }") {
+		t.Fatal("job drawer must stay fixed to the viewport so its footer is reachable")
+	}
 }
