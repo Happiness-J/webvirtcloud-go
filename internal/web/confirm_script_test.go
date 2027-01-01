@@ -23,8 +23,8 @@ func TestConfirmScriptChecksFormBeforeDialog(t *testing.T) {
 	if strings.Contains(script, "button.closest('section, form, body').prepend(dialog)") {
 		t.Fatal("change preview is inserted inside the section that owns the clicked row")
 	}
-	if !strings.Contains(script, "anchor.parentElement.insertBefore(dialog, anchor)") {
-		t.Fatal("change preview no longer opens ahead of the submitted form")
+	if !strings.Contains(script, "const anchor = document.querySelector('main') || document.body;") || !strings.Contains(script, "anchor.parentElement.insertBefore(dialog, anchor)") {
+		t.Fatal("change preview no longer opens ahead of the page, outside a scrolling row")
 	}
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
