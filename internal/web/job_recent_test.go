@@ -86,7 +86,14 @@ func TestJobDrawerKeyboardMovesBetweenTasks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(css), ".job-drawer { position: fixed; inset: 0; z-index: 45; width: 100%; }") {
+	style := string(css)
+	if !strings.Contains(style, ".job-drawer { position: fixed; inset: 0; z-index: 45; width: 100%; }") {
 		t.Fatal("job drawer must stay fixed to the viewport so its footer is reachable")
+	}
+	if !strings.Contains(style, "position: fixed;\n    left: 0; right: 0; bottom: 0;") {
+		t.Fatal("mobile bottom navigation must stay fixed to the viewport")
+	}
+	if !strings.Contains(style, ".job-drawer-panel { bottom: calc(64px + env(safe-area-inset-bottom)); }") {
+		t.Fatal("job drawer must clear the mobile bottom navigation")
 	}
 }
