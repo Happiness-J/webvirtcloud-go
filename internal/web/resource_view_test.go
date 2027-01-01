@@ -552,3 +552,24 @@ func TestResourceChartsUseOneAccent(t *testing.T) {
 		t.Fatal("live resource and history strokes do not both use the brand accent")
 	}
 }
+
+func TestVMGroupReadFailureUsesErrorEmptyState(t *testing.T) {
+	templates, err := parseTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pageData{Title: "虚拟机", CSRF: "csrf", User: &store.User{Role: "operator"}, Data: map[string]any{
+		"Groups": []vmGroup{{Host: store.Host{ID: "host", Name: "空机", Enabled: true}, Err: "无法读取虚拟机清单，请检查主机连接或查看服务日志"}},
+	}}
+	var rendered strings.Builder
+	if err := templates["vms"].ExecuteTemplate(&rendered, "base", page); err != nil {
+		t.Fatal(err)
+	}
+	body := rendered.String()
+	if !strings.Contains(body, "暂时读不到这台主机的虚拟机") || !strings.Contains(body, "empty-state-error") || !strings.Contains(body, "无法读取虚拟机清单") {
+		t.Fatalf("read failure empty state missing: %s", body)
+	}
+	if strings.Contains(body, "这台主机还没有虚拟机") {
+		t.Fatal("a failed inventory still says the host has no VMs")
+	}
+}
