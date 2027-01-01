@@ -1521,9 +1521,11 @@ function bindDetailNav(nav) {
     const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
     const navBox = nav.getBoundingClientRect();
     const linkBox = link.getBoundingClientRect();
+    const fits = linkBox.width <= Math.max(0, navBox.width - gutter * 2);
+    const edge = fits ? gutter : 0;
     let next = nav.scrollLeft;
-    if (linkBox.left < navBox.left + gutter) next -= navBox.left + gutter - linkBox.left;
-    else if (linkBox.right > navBox.right - gutter) next += linkBox.right - (navBox.right - gutter);
+    if (linkBox.left < navBox.left + edge) next -= navBox.left + edge - linkBox.left;
+    else if (linkBox.right > navBox.right - edge) next += linkBox.right - (navBox.right - edge);
     next = Math.min(max, Math.max(0, next));
     if (Math.abs(next - nav.scrollLeft) > 1) {
       if (reduce) nav.scrollLeft = next;

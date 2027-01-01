@@ -1220,8 +1220,9 @@ html:has(.detail-sticky) { overflow-anchor: none; }
 .detail-sticky .detail-nav { position: static; top: auto; margin-top: 0; }
 .detail-sticky .detail-nav, .detail-hero + .detail-nav {
   position: relative; z-index: 1; top: auto;
-  margin-top: 0; padding: 8px 0 10px; background: var(--bg);
+  margin-top: 0; padding: 8px 16px 10px; background: var(--bg);
   flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-padding-inline: 16px;
 }
 .detail-sticky .detail-nav a, .detail-hero + .detail-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 36px; font-size: 13px; }
 .detail-sticky .detail-nav a[aria-current="location"], .detail-hero + .detail-nav a[aria-current="location"] {
@@ -1235,7 +1236,6 @@ html:has(.detail-sticky) { overflow-anchor: none; }
 @media (max-width: 720px) {
   .detail-hero ~ [id], .detail-sticky ~ [id],
   .detail-sticky ~ * [id] { scroll-margin-top: 340px; }
-  .detail-sticky .detail-nav, .detail-hero + .detail-nav { scroll-padding-inline: 16px; }
 }
 
 .create-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
