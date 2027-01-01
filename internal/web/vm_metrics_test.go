@@ -2,6 +2,7 @@ package web
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -106,9 +107,14 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page)
-	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-series="net"`, `data-series="disk"`, `data-history-range="5m"`, `data-history-range="15m"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`, `id="vm-history-live"`, `id="vm-history-kpis"`, `id="vm-history-alerts"`, `id="vm-history-rows"`, `number-flow`, `class="spark"`} {
+	for _, want := range []string{`data-series="cpu"`, `data-series="memory"`, `data-series="disk-read"`, `data-series="disk-write"`, `data-series="net-rx"`, `data-series="net-tx"`, `data-series="net"`, `data-series="disk"`, `data-history-range="5m"`, `data-history-range="15m"`, `data-history-range="1h"`, `data-history-range="6h"`, `data-history-range="24h"`, `id="vm-history-live"`, `id="vm-history-kpis"`, `id="vm-history-alerts"`, `id="vm-history-rows"`, `number-flow`, `class="spark"`, `data-kpi="cpu"`, `data-kpi="memory"`, `data-kpi="net"`, `data-kpi="disk"`, `data-note>等待采样`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("history chart missing %s", want)
+		}
+	}
+	for _, stale := range []string{"最近采样", "气球占用", "收 + 发", "读 + 写"} {
+		if strings.Contains(body, stale) {
+			t.Fatalf("kpi note still uses a static label %q", stale)
 		}
 	}
 	script, err := os.ReadFile("static/app.js")
@@ -116,7 +122,7 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	js := string(script)
-	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "计数已重置", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline", "wvcMonitorChart", "closePath", "vm-history-live", "visibilitychange", "页面提示 90.0%", "number-flow"} {
+	for _, want := range []string{"所选范围没有采样", "等待下一次采样", "已关机，不再采样", "计数已重置", "采样间隔 ", "data-history-range", "NetRxBytes", "BlockReadBytes", "seriesHasBaseline", "wvcMonitorChart", "closePath", "vm-history-live", "visibilitychange", "页面提示 90.0%", "number-flow", "均值 ", "峰值 ", "收 ${", "发 ${", "读 ${", "写 ${", "note.textContent = noteText"} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("history script missing %s", want)
 		}
@@ -135,6 +141,17 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 	}
 	if !strings.Contains(js, "return sample.DiskReadBps != null;") || !strings.Contains(js, "return sample.CPUPercent != null;") || !strings.Contains(js, "return sample.MemoryPercent != null;") {
 		t.Fatal("chart treats a measured zero the same as a missing baseline")
+	}
+}
+
+func TestVMKPISubmetricsFromSamples(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	cmd := exec.Command("node", "static/kpi_notes_check.cjs")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("kpi notes: %v\n%s", err, out)
 	}
 }
 
