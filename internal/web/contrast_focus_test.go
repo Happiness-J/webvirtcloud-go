@@ -28,6 +28,7 @@ func TestDarkBrandTextAndShellFocusContrast(t *testing.T) {
 		":root { --focus-shell: #E6E8EC; }",
 		".sidebar a:focus-visible { outline: 3px solid var(--focus-shell); outline-offset: 2px; }",
 		".sidebar a:focus-visible { outline-color: var(--focus-shell); }",
+		".brand span { color: var(--topbar-ink); }",
 	} {
 		if !strings.Contains(style, want) {
 			t.Fatalf("contrast rule missing %s", want)
