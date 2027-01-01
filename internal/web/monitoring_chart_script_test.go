@@ -26,6 +26,7 @@ func TestMonitoringChartScriptKeepsGapsAndLivePause(t *testing.T) {
 		`id="monitor-live"`, `aria-pressed`, `visibilitychange`, `number-flow`,
 		`monitor-charts`, `/static/monitoring-chart.js`, `searchParams.set("range"`,
 		`刷新失败，仍显示上次数据。`, `监控数据暂时不可用`, `告警暂时不可用`, `class="monitor-failure"`, `className = "monitor-quiet"`, `所选范围没有虚拟机采样`, `采样 60 秒`,
+		`dataset.state = "empty"`, `dataset.state = "alert"`, `dataset.state = "error"`, `data-state="empty"`,
 		`numberSuffix`, `value.includes(".")`, `data-suffix="%"`,
 		`el.closest(".monitor-kpi")`,
 	} {

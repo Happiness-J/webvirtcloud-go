@@ -194,15 +194,19 @@
     alerts.dataset.quiet = breaches.length ? "0" : "1";
     charts?.querySelectorAll(".monitor-failure").forEach((node) => { node.hidden = true; });
     if (!breaches.length) {
+      alerts.dataset.state = "empty";
       const line = document.createElement("p");
       line.className = "monitor-quiet";
       line.textContent = "无告警";
       alerts.appendChild(line);
-    } else breaches.forEach((item) => {
-      const line = document.createElement("p");
-      line.textContent = `${item.vm || "主机"} · ${metricLabel(item.metric)} ${Number(item.value).toFixed(1)}% · 阈值 ${Number(item.threshold).toFixed(1)}%`;
-      alerts.appendChild(line);
-    });
+    } else {
+      alerts.dataset.state = "alert";
+      breaches.forEach((item) => {
+        const line = document.createElement("p");
+        line.textContent = `${item.vm || "主机"} · ${metricLabel(item.metric)} ${Number(item.value).toFixed(1)}% · 阈值 ${Number(item.threshold).toFixed(1)}%`;
+        alerts.appendChild(line);
+      });
+    }
 
     rows.replaceChildren();
     const vms = data.vms || [];
@@ -275,6 +279,7 @@
       if (!lastPayload && alerts) {
         alerts.hidden = false;
         alerts.dataset.quiet = "1";
+        alerts.dataset.state = "error";
         alerts.replaceChildren();
         const line = document.createElement("p");
         line.className = "monitor-quiet";
