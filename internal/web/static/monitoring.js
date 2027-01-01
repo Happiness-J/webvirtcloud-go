@@ -192,8 +192,13 @@
     alerts.hidden = false;
     alerts.replaceChildren();
     alerts.dataset.quiet = breaches.length ? "0" : "1";
-    if (!breaches.length) alerts.textContent = "无告警";
-    else breaches.forEach((item) => {
+    charts?.querySelectorAll(".monitor-failure").forEach((node) => { node.hidden = true; });
+    if (!breaches.length) {
+      const line = document.createElement("p");
+      line.className = "monitor-quiet";
+      line.textContent = "无告警";
+      alerts.appendChild(line);
+    } else breaches.forEach((item) => {
       const line = document.createElement("p");
       line.textContent = `${item.vm || "主机"} · ${metricLabel(item.metric)} ${Number(item.value).toFixed(1)}% · 阈值 ${Number(item.threshold).toFixed(1)}%`;
       alerts.appendChild(line);
@@ -267,6 +272,23 @@
     } catch (_) {
       error.hidden = false;
       error.textContent = lastPayload ? "刷新失败，仍显示上次数据。" : "监控数据暂时不可用。";
+      if (!lastPayload && alerts) {
+        alerts.hidden = false;
+        alerts.dataset.quiet = "1";
+        alerts.replaceChildren();
+        const line = document.createElement("p");
+        line.className = "monitor-quiet";
+        line.textContent = "告警暂时不可用";
+        alerts.appendChild(line);
+      }
+      if (!lastPayload) {
+        charts?.querySelectorAll(".monitor-chart").forEach((card) => {
+          const empty = card.querySelector(".monitor-empty");
+          const failure = card.querySelector(".monitor-failure");
+          if (empty) empty.hidden = true;
+          if (failure) failure.hidden = false;
+        });
+      }
       if (!lastPayload && rows) {
         rows.replaceChildren();
         const tr = document.createElement("tr");
