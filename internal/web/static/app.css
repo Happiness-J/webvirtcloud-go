@@ -800,7 +800,7 @@ h3 { font-size: 0.92rem; font-weight: 620; letter-spacing: -0.02em; }
 }
 .brand { font-size: 14px; font-weight: 640; letter-spacing: -0.03em; gap: 9px; }
 .brand::before { width: 9px; height: 9px; border-radius: 2px; box-shadow: none; background: var(--brand); }
-.brand span { color: var(--brand); }
+.brand span { color: var(--topbar-ink); }
 .account { gap: 12px; font-size: 12px; }
 .account a, .account-name { font-weight: 560; }
 .badge { border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 620; letter-spacing: 0.01em; }
