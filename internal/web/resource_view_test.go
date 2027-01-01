@@ -229,7 +229,9 @@ func TestStorageTablesScrollInsideTheirWrap(t *testing.T) {
 		"font-variant-numeric: tabular-nums;",
 		"font-variant-numeric: tabular-nums; text-align: right;",
 		".storage-table td.actions { flex-wrap: nowrap; width: max-content; }",
-		".storage-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
+		`html[data-density="comfortable"] .storage-table td.actions .btn.small { min-height: 44px; min-width: 44px; }`,
+		".storage-table th, .storage-table td { height: var(--row-h); min-height: 0; line-height: normal; padding-top: 0; padding-bottom: 0; }",
+		`html[data-density="comfortable"] .storage-table tr:has(td.actions .btn) td { height: auto; min-height: var(--row-h); }`,
 	} {
 		if !strings.Contains(style, rule) {
 			t.Fatalf("storage table CSS missing %s", rule)
@@ -242,6 +244,9 @@ func TestStorageTablesScrollInsideTheirWrap(t *testing.T) {
 	body := string(page)
 	if strings.Count(body, `class="table-wrap storage-table-wrap"><table class="storage-table">`) != 2 {
 		t.Fatal("storage pool and volume lists no longer scroll as their own tables")
+	}
+	if strings.Contains(style, "  .storage-table td.actions .btn.small { min-height: 44px; min-width: 44px; }") {
+		t.Fatal("compact storage rows still force 44px action buttons")
 	}
 }
 
@@ -256,7 +261,9 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 		".network-table { width: max-content; min-width: 100%; table-layout: auto; }",
 		".network-table th, .network-table td { white-space: nowrap; }",
 		".network-table td.actions { flex-wrap: nowrap; width: max-content; }",
-		".network-table td.actions .btn.small { min-height: 44px; min-width: 44px; }",
+		`html[data-density="comfortable"] .network-table td.actions .btn.small { min-height: 44px; min-width: 44px; }`,
+		".network-table th, .network-table td { height: var(--row-h); min-height: 0; line-height: normal; padding-top: 0; padding-bottom: 0; }",
+		`html[data-density="comfortable"] .network-table tr:has(td.actions .btn) td { height: auto; min-height: var(--row-h); }`,
 		".address-table-wrap { max-width: 100%; }",
 		".address-table { width: max-content; min-width: 100%; }",
 		".address-table th, .address-table td { white-space: nowrap; }",
@@ -272,6 +279,9 @@ func TestNetworkListScrollsInsideItsWrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(page)
+	if strings.Contains(style, "  .network-table td.actions .btn.small { min-height: 44px; min-width: 44px; }") {
+		t.Fatal("compact network rows still force 44px action buttons")
+	}
 	if !strings.Contains(body, `class="table-wrap network-table-wrap"><table class="network-table">`) {
 		t.Fatal("network list no longer scrolls as its own table")
 	}
