@@ -17,6 +17,9 @@ func TestDarkBrandTextAndShellFocusContrast(t *testing.T) {
 		t.Fatal("dark brand text or shell focus ring is missing")
 	}
 	light := style[:strings.Index(style, "@media (prefers-color-scheme: dark)")]
+	if !strings.Contains(light, "--focus: #4450B0;") {
+		t.Fatal("light focus color is below 4.5:1 on the page background")
+	}
 	for _, want := range []string{"--on-brand: #FFFFFF;", "--on-brand-top: #FFFFFF;"} {
 		if !strings.Contains(light, want) {
 			t.Fatalf("light theme missing %s", want)
