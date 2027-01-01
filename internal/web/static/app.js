@@ -833,6 +833,12 @@ document.addEventListener('change', (event) => {
     }
     return null;
   };
+  const band = (samples, key) => {
+    const values = samples.map((sample) => finite(sample[key])).filter((value) => value != null);
+    if (!values.length) return null;
+    const avg = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return `均值 ${avg.toFixed(1)}% · 峰值 ${Math.max(...values).toFixed(1)}%`;
+  };
   const paintKpis = (samples) => {
     const cpu = latest(samples, 'CPUPercent');
     const memory = latest(samples, 'MemoryPercent');
@@ -841,15 +847,17 @@ document.addEventListener('change', (event) => {
     const read = latest(samples, 'DiskReadBps');
     const write = latest(samples, 'DiskWriteBps');
     const values = [
-      ['cpu', cpu == null ? '等待采样' : cpu.toFixed(1), '%', sparkPoints(samples, ['CPUPercent'])],
-      ['memory', memory == null ? '等待采样' : memory.toFixed(1), '%', sparkPoints(samples, ['MemoryPercent'])],
-      ['net', rx == null && tx == null ? '等待采样' : bps((rx || 0) + (tx || 0)), '', sparkPoints(samples, ['NetRxBps', 'NetTxBps'])],
-      ['disk', read == null && write == null ? '等待采样' : bps((read || 0) + (write || 0)), '', sparkPoints(samples, ['DiskReadBps', 'DiskWriteBps'])],
+      ['cpu', cpu == null ? '等待采样' : cpu.toFixed(1), '%', sparkPoints(samples, ['CPUPercent']), band(samples, 'CPUPercent') || '等待采样'],
+      ['memory', memory == null ? '等待采样' : memory.toFixed(1), '%', sparkPoints(samples, ['MemoryPercent']), band(samples, 'MemoryPercent') || '等待采样'],
+      ['net', rx == null && tx == null ? '等待采样' : bps((rx || 0) + (tx || 0)), '', sparkPoints(samples, ['NetRxBps', 'NetTxBps']), rx == null && tx == null ? '等待采样' : `收 ${rx == null ? '—' : bps(rx)} · 发 ${tx == null ? '—' : bps(tx)}`],
+      ['disk', read == null && write == null ? '等待采样' : bps((read || 0) + (write || 0)), '', sparkPoints(samples, ['DiskReadBps', 'DiskWriteBps']), read == null && write == null ? '等待采样' : `读 ${read == null ? '—' : bps(read)} · 写 ${write == null ? '—' : bps(write)}`],
     ];
-    values.forEach(([key, value, suffix, points]) => {
+    values.forEach(([key, value, suffix, points, noteText]) => {
       const card = cards.find((item) => item.dataset.kpi === key);
       if (!card) return;
       setFlow(card.querySelector('.monitor-value'), value, suffix);
+      const note = card.querySelector('[data-note]');
+      if (note) note.textContent = noteText;
       const svg = card.querySelector('svg');
       svg.replaceChildren();
       if (!points) return;
