@@ -1144,7 +1144,7 @@ body.create-step-moving .help-tip::after{opacity:0 !important;display:none !impo
 
 .palette-open { border: 1px solid color-mix(in srgb, var(--topbar-ink) 35%, transparent); background: transparent; color: var(--topbar-ink); border-radius: 6px; min-height: 32px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 560; cursor: pointer; }
 .palette-open::after { content: "Ctrl K"; margin-left: 8px; color: var(--sidebar-muted); font-size: 11px; letter-spacing: 0.02em; }
-.palette { position: fixed; inset: 0; z-index: 40; display: grid; place-items: start center; padding: 12vh 16px 16px; }
+.palette { position: fixed; inset: 0; z-index: 50; display: grid; place-items: start center; padding: 12vh 16px 16px; }
 .palette[hidden] { display: none; }
 .palette-backdrop { position: absolute; inset: 0; border: 0; padding: 0; background: color-mix(in srgb, var(--bg-2) 62%, transparent); cursor: pointer; }
 .palette-dialog { position: relative; width: min(560px, 100%); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 14px; }

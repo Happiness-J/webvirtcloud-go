@@ -54,6 +54,8 @@ func TestCommandPaletteMarkupScriptAndStyle(t *testing.T) {
 		"window.location.assign",
 		"const paletteComposing = (event) => event.isComposing || event.keyCode === 229;",
 		"if (jobCenter && !jobCenter.hidden) return;",
+		"document.querySelectorAll('#job-center [data-job-close]').forEach((close) => close.click());",
+		"const close = commandPalette.querySelector('[data-palette-close]');",
 		"if (jobCenter && !jobCenter.hidden && jobOpen) jobOpen.focus();",
 		"if (editable && event.target !== paletteQuery && commandPalette.hidden) return;",
 		"data-palette-close",
@@ -77,7 +79,7 @@ func TestCommandPaletteMarkupScriptAndStyle(t *testing.T) {
 	}
 	style := string(css)
 	for _, want := range []string{
-		".palette { position: fixed; inset: 0; z-index: 40;",
+		".palette { position: fixed; inset: 0; z-index: 50;",
 		"border-radius: var(--radius-lg);",
 		".palette-query { margin-bottom: 8px; border-radius: var(--radius); }",
 		`.palette-list a[aria-selected="true"], .palette-list a:focus { background: var(--panel-2); color: var(--ink);`,
