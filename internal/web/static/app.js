@@ -675,6 +675,22 @@ document.addEventListener('change', (event) => {
     if (abs >= 1024) return `${sign}${(abs / 1024).toFixed(1)} KiB/s`;
     return `${sign}${Math.round(abs)} B/s`;
   };
+  const paintAxis = (card, scale) => {
+    const axis = card.querySelector('.monitor-axis');
+    if (!axis) return;
+    axis.replaceChildren();
+    if (!scale) return;
+    const plot = axis.closest('.monitor-chart-body')?.querySelector('.monitor-plot');
+    const height = plot ? plot.getBoundingClientRect().height : 180;
+    const innerH = Math.max(1, height - pad.top - pad.bottom);
+    scale.ticks.forEach((tick) => {
+      const label = document.createElement('span');
+      const ratio = scale.max > 0 ? Math.max(0, Math.min(1, tick.value / scale.max)) : 0;
+      label.textContent = tick.text;
+      label.style.top = `${pad.top + innerH * (1 - ratio)}px`;
+      axis.appendChild(label);
+    });
+  };
   const cssColor = (name) => {
     const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5E6AD2';
     if (name !== 'brand') {
@@ -749,18 +765,23 @@ document.addEventListener('change', (event) => {
       if (!canvas) return;
       const ready = samples.some((sample) => spec.some((item) => seriesHasBaseline(sample, item.series)));
       if (!samples.length) {
+        paintAxis(card, null);
         empty.hidden = false;
         empty.textContent = '所选范围没有采样';
         paintMessage(canvas, '所选范围没有采样');
         return;
       }
       if (!ready) {
+        paintAxis(card, null);
         empty.hidden = false;
         empty.textContent = '等待下一次采样';
         paintMessage(canvas, '等待下一次采样');
         return;
       }
       const model = chartApi.chartModel(samples, spec.map((item) => item.key));
+      const axis = chartApi.axisScale(model.peak, kind === 'cpu' || kind === 'memory');
+      const drawModel = { ...model, peak: axis.max };
+      paintAxis(card, axis);
       const rect = canvas.getBoundingClientRect();
       const ratio = window.devicePixelRatio || 1;
       canvas.width = Math.max(1, Math.floor((rect.width || 320) * ratio));
@@ -772,6 +793,7 @@ document.addEventListener('change', (event) => {
       ctx.clearRect(0, 0, width, height);
       empty.hidden = model.present;
       if (!model.present) {
+        paintAxis(card, null);
         paintMessage(canvas, '等待下一次采样');
         return;
       }
@@ -793,7 +815,7 @@ document.addEventListener('change', (event) => {
         let first = null;
         let last = null;
         model.lines[lineIndex].forEach((_, index) => {
-          const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
+          const point = chartApi.coordinates(drawModel, index, width, height, pad)[lineIndex];
           if (!point) { open = false; return; }
           if (!open) { ctx.moveTo(point.x, point.y); first = point; open = true; }
           else ctx.lineTo(point.x, point.y);
@@ -811,7 +833,7 @@ document.addEventListener('change', (event) => {
           ctx.beginPath();
           open = false;
           model.lines[lineIndex].forEach((_, index) => {
-            const point = chartApi.coordinates(model, index, width, height, pad)[lineIndex];
+            const point = chartApi.coordinates(drawModel, index, width, height, pad)[lineIndex];
             if (!point) { open = false; return; }
             if (!open) { ctx.moveTo(point.x, point.y); open = true; }
             else ctx.lineTo(point.x, point.y);
@@ -821,7 +843,7 @@ document.addEventListener('change', (event) => {
         ctx.lineWidth = 1.75;
         ctx.stroke();
       });
-      canvas._model = model;
+      canvas._model = drawModel;
       canvas._samples = samples;
       canvas._spec = spec;
     });
@@ -995,7 +1017,9 @@ document.addEventListener('change', (event) => {
         row.textContent = `${line.label} ${line.text}`;
         tip.appendChild(row);
       });
-      tip.style.left = `${x}px`;
+      const plotWidth = plot.getBoundingClientRect().width;
+      const half = tip.getBoundingClientRect().width / 2;
+      tip.style.left = `${Math.min(Math.max(half, plotWidth - half), Math.max(half, x))}px`;
     });
     plot.addEventListener('pointerleave', () => { tip.hidden = true; });
   });

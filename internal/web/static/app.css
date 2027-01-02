@@ -497,7 +497,13 @@ details summary { cursor: pointer; color: var(--brand); }
 .trend-card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:650}
 .trend-lines{display:grid;gap:6px}
 #vm-history .monitor-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-#vm-history .monitor-table-wrap{max-height:280px;overflow:auto}
+#vm-history .monitor-chart-body{display:grid;grid-template-columns:minmax(52px,max-content) minmax(0,1fr);column-gap:8px;align-items:stretch}
+#vm-history .monitor-axis{position:relative;min-height:180px;color:var(--muted);font-size:11px;line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;pointer-events:none;user-select:none}
+#vm-history .monitor-axis span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+#vm-history .monitor-plot{overflow:hidden}
+#vm-history .monitor-plot canvas{position:absolute;inset:0}
+#vm-history .monitor-plot canvas[hidden]{display:none}
+#vm-history .monitor-table-wrap{position:relative;z-index:1;max-height:280px;overflow:auto;background:var(--panel)}
 @media (max-width:1100px){#vm-history .monitor-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){#vm-history .monitor-kpis{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){#vm-history .monitor-chart,#vm-history .monitor-chart canvas,#vm-history .monitor-value number-flow{animation:none;transition:none}}
