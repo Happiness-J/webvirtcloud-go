@@ -147,7 +147,15 @@ func TestVMHistoryShowsEverySeriesAndEmptyRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	css := string(style)
-	for _, want := range []string{"#vm-history .monitor-axis", "font-variant-numeric:tabular-nums", "#vm-history .monitor-plot canvas[hidden]{display:none}", "#vm-history .monitor-plot{overflow:hidden}"} {
+	for _, want := range []string{
+		"#vm-history .monitor-axis",
+		"font-variant-numeric:tabular-nums",
+		"#vm-history .monitor-plot canvas[hidden]{display:none}",
+		"#vm-history .monitor-plot{overflow:hidden}",
+		"#vm-history .monitor-kpi{justify-content:stretch;justify-items:center;align-content:center;align-items:center;gap:8px;min-height:152px;padding:18px 16px 16px;text-align:center}",
+		"#vm-history .monitor-kpi .monitor-value{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;min-height:48px;font-size:32px;line-height:1}",
+		"#vm-history .monitor-kpi .spark{width:min(100%,220px);height:28px}",
+	} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("vm history chart containment missing %s", want)
 		}

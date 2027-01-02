@@ -497,6 +497,10 @@ details summary { cursor: pointer; color: var(--brand); }
 .trend-card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:650}
 .trend-lines{display:grid;gap:6px}
 #vm-history .monitor-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#vm-history .monitor-kpi{justify-content:stretch;justify-items:center;align-content:center;align-items:center;gap:8px;min-height:152px;padding:18px 16px 16px;text-align:center}
+#vm-history .monitor-kpi .stat-label,#vm-history .monitor-kpi .stat-note{width:100%;text-align:center}
+#vm-history .monitor-kpi .monitor-value{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;min-height:48px;font-size:32px;line-height:1}
+#vm-history .monitor-kpi .spark{width:min(100%,220px);height:28px}
 #vm-history .monitor-chart-body{display:grid;grid-template-columns:minmax(52px,max-content) minmax(0,1fr);column-gap:8px;align-items:stretch}
 #vm-history .monitor-axis{position:relative;min-height:180px;color:var(--muted);font-size:11px;line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;pointer-events:none;user-select:none}
 #vm-history .monitor-axis span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
@@ -1131,6 +1135,7 @@ body:not(.sidebar-collapsed) .sidebar a[title]:focus-visible::after { content: n
   .palette { padding-top: max(16px, calc(var(--topbar-h) + 16px)); }
   .bottom-nav { z-index: 46; }
   .job-drawer-panel { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  main .detail-sticky { top: -18px; }
 
 
   .sidebar-collapse { display: none; }
@@ -1237,9 +1242,11 @@ body.create-step-moving .help-tip::after{opacity:0 !important;display:none !impo
 }
 
 html:has(.detail-sticky) { overflow-anchor: none; }
+html:has(.detail-sticky) main .panel { isolation: isolate; }
 .detail-sticky {
-  position: sticky; top: 0; z-index: 13;
+  position: sticky; top: -26px; z-index: 13;
   margin: -8px 0 12px; padding: 8px 0 0; background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
 }
 .detail-sticky .detail-hero { margin-bottom: 0; padding-bottom: 10px; }
 .detail-sticky .detail-nav { position: static; top: auto; margin-top: 0; }
