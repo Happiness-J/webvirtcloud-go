@@ -8,7 +8,7 @@
     <form method="post" action="/account/security/totp/disable" class="inline-form">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <label>当前验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
-      <button class="btn danger">关闭验证器</button>
+      <button class="btn danger" data-confirm="确定关闭验证器吗？关闭后只凭密码就能登录，当前会话也会退出。">关闭验证器</button>
     </form>
   {{else}}
     <p><span class="pill">未启用</span> 启用后，密码正确仍需验证器验证码才能登录。</p>
@@ -49,7 +49,7 @@
     <td>{{.Name}}</td><td>{{roleName .Role}}</td>
     <td>{{if .Active}}<span class="pill ok">有效</span>{{else if .RevokedAt}}<span class="pill bad">已吊销</span>{{else if .ExpiresAt}}<span class="pill bad">已过期</span>{{else}}<span class="pill bad">已失效</span>{{end}}</td>
     <td class="muted">{{date .CreatedAt}}</td>
-    <td>{{if not .RevokedAt}}<form method="post" action="/account/security/tokens/{{.ID}}/revoke" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn small danger">吊销</button></form>{{end}}</td>
+    <td>{{if not .RevokedAt}}<form method="post" action="/account/security/tokens/{{.ID}}/revoke" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn small danger" data-confirm="确定吊销这个 API 令牌吗？使用它的脚本会立即无法访问。">吊销</button></form>{{end}}</td>
   </tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>还没有个人 API 令牌</strong><span>创建一个令牌后，可以用 Bearer 调用 API。令牌只显示一次。</span></div>{{end}}
 </section>
 
@@ -62,7 +62,7 @@
     <td>{{date .LastSeen}}{{if .Current}} <span class="badge">当前</span>{{end}}</td>
     <td class="muted">{{.RemoteIP}}</td>
     <td class="muted">{{short .UserAgent}}</td>
-    <td><form method="post" action="/account/security/sessions/{{.ID}}/revoke" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn small danger">退出此会话</button></form></td>
+    <td><form method="post" action="/account/security/sessions/{{.ID}}/revoke" class="inline"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn small danger"{{if .Current}} data-confirm="确定退出当前会话吗？这个浏览器会立即回到登录页。"{{else}} data-confirm="确定退出这个会话吗？对应浏览器的下次请求会被拒绝。"{{end}}>退出此会话</button></form></td>
   </tr>{{end}}</tbody></table>{{else}}<div class="empty-state"><strong>没有其他有效会话</strong><span>其他浏览器登录后会出现在这里，可以单独退出。</span></div>{{end}}
 </section>
 {{end}}

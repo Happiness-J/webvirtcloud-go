@@ -478,7 +478,7 @@ details summary { cursor: pointer; color: var(--brand); }
 .field-error{outline:2px solid color-mix(in srgb, var(--bad) 45%, var(--line));border-color:var(--bad)}
 .form-error{color:var(--bad);font-weight:650}
 
-.change-preview{position:fixed;z-index:40;top:calc(var(--topbar-h) + 16px);left:50%;width:min(440px, calc(100vw - 32px));transform:translateX(-50%);border-color:color-mix(in srgb, var(--bad) 40%, var(--line));background:color-mix(in srgb, var(--bad) 8%, var(--panel));box-shadow:var(--shadow)}
+.change-preview{position:fixed;z-index:40;top:calc(var(--topbar-h) + 16px);left:max(16px, calc(50vw - min(220px, calc(50vw - 16px))));width:min(440px, calc(100vw - 32px));border-color:color-mix(in srgb, var(--bad) 40%, var(--line));background:color-mix(in srgb, var(--bad) 8%, var(--panel));box-shadow:var(--shadow);overflow-wrap:anywhere}
 .change-preview .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .danger-note{color:var(--bad);font-weight:650}
 @media (max-width: 640px) {

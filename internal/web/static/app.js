@@ -116,7 +116,7 @@ function showChangePreview(button) {
   const impact = safePreviewText(button.dataset.confirm || '确定继续吗？');
   const danger = button.classList.contains('danger') || button.dataset.deleteSubmit === '';
   dialog.innerHTML = '<h2 id="change-preview-title">确认变更 <button type="button" class="help-tip" aria-label="说明" data-tip="提交前先看这次操作会影响什么。这里只显示动作和影响，不会显示连接地址、密钥或口令。">?</button></h2><p class="hint">用来在危险操作真正提交前再确认一次。确认后才会继续。</p>' + (danger ? '<p class="hint danger-note">此操作不可恢复。取消是默认选择，按 Esc 也会关闭且不会提交。</p>' : '') + '<p><strong>动作</strong> ' + escapePreview(button.textContent.trim()) + '</p><p><strong>影响</strong> ' + escapePreview(impact) + '</p><div class="actions"><button type="button" class="btn" data-preview-cancel>返回</button><button type="button" class="btn danger" data-preview-continue>确认并继续</button></div>';
-  const anchor = button.closest('form') || button.closest('section') || document.body;
+  const anchor = document.querySelector('main') || document.body;
   anchor.parentElement.insertBefore(dialog, anchor);
   const cancel = dialog.querySelector('[data-preview-cancel]');
   dialog.querySelector('[data-preview-cancel]').addEventListener('click', () => closeChangePreview(dialog));
